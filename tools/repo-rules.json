@@ -1,0 +1,68 @@
+{
+  "$comment": [
+    "Reglas del repo que verifica tools/check-repo.js (npm run check:repo).",
+    "Por qué y cómo pedir una excepción: el ADR que cita cada grupo.",
+    "Las líneas base nacen vacías y solo bajan; subirlas es una edición a mano, visible en el PR."
+  ],
+  "markdown": {
+    "adr": "0001",
+    "allowed": ["README.md", "HANDOFF.md"],
+    "patterns": ["^docs/adr/\\d{4}-[a-z0-9-]+\\.md$", "^docs/estetica/[a-z0-9-]+\\.md$"],
+    "temporary": []
+  },
+  "root": {
+    "adr": "0001",
+    "allowed": [
+      ".gitattributes", ".gitignore", ".prettierignore", ".prettierrc.json",
+      "eslint.config.js", "HANDOFF.md", "index.html", "package-lock.json",
+      "package.json", "README.md", "tsconfig.json", "vercel.json"
+    ],
+    "dirs": [".github", "assets", "docs", "src", "test", "tools"],
+    "exceptions": []
+  },
+  "size": {
+    "adr": "0001",
+    "lines": [
+      { "label": "pruebas", "match": "^test/.*\\.js$", "max": 800 },
+      { "label": "módulos del juego", "match": "^src/", "max": 400 },
+      { "label": "código", "match": "\\.(js|css|html)$", "max": 600 }
+    ],
+    "bytes": [
+      { "label": "el HANDOFF, solo lo vigente", "match": "^HANDOFF\\.md$", "max": 61440 },
+      { "label": "cualquier archivo versionado", "match": ".", "max": 614400 }
+    ],
+    "waits": [
+      { "label": "los recorridos e2e", "match": "^test/e2e/", "max": 0, "fix": "Espera una condición, no un tiempo." }
+    ],
+    "baseline": {}
+  },
+  "bundle": {
+    "adr": "0001",
+    "groups": [{ "label": "primera descarga", "dir": "dist", "match": ".", "max": 1048576 }]
+  },
+  "adrs": { "adr": "0002", "dir": "docs/adr" },
+  "ci": {
+    "adr": "0003",
+    "workflow": ".github/workflows/ci.yml",
+    "required": "regression",
+    "parts": "tools/ci-partes.json",
+    "e2e": "test/e2e/"
+  },
+  "capas": {
+    "adr": "0005",
+    "files": "^src/.*\\.js$",
+    "mapa": [
+      { "id": "juego", "match": "^src/main\\.js$", "usa": ["interfaz", "dibujo", "efectos", "entrada", "partida", "fisica", "piezas", "base"] },
+      { "id": "interfaz", "match": "^src/interfaz/", "usa": ["entrada", "piezas", "base"] },
+      { "id": "dibujo", "match": "^src/dibujo/", "usa": ["fisica", "piezas", "base"] },
+      { "id": "efectos", "match": "^src/efectos/", "usa": ["base"] },
+      { "id": "entrada", "match": "^src/entrada/", "usa": ["base"] },
+      { "id": "partida", "match": "^src/partida/", "usa": ["fisica", "piezas", "base"] },
+      { "id": "fisica", "match": "^src/fisica/", "usa": ["piezas", "base"] },
+      { "id": "piezas", "match": "^src/piezas/", "usa": ["base"] },
+      { "id": "base", "match": "^src/base/", "usa": [] }
+    ],
+    "puros": { "files": ["^src/(base|piezas|fisica|partida|entrada)/"], "salvo": [], "baseline": {} },
+    "baseline": { "imports": {}, "estado": {} }
+  }
+}

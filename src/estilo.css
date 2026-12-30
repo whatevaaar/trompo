@@ -1,0 +1,151 @@
+:root {
+  --fondo: #241c19;
+  --papel: #f5efe0;
+  --tinta: #241c19;
+  --rojo: #c1121f;
+  --oro: #f7b801;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--fondo);
+  color: var(--papel);
+  font:
+    600 15px/1.35 system-ui,
+    sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#mesa {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+header {
+  position: fixed;
+  inset: calc(env(safe-area-inset-top) + 12px) 16px auto;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.lado {
+  display: grid;
+  align-content: start;
+  width: 7.5rem;
+}
+.lado:last-child {
+  text-align: right;
+}
+.lado span {
+  font-size: 12px;
+  opacity: 0.85;
+}
+#marcador {
+  font-size: 30px;
+  font-weight: 800;
+}
+#aviso {
+  position: fixed;
+  inset: 13% 24px auto;
+  margin: 0;
+  text-align: center;
+  font-size: 22px;
+  text-wrap: balance;
+  text-shadow: 0 2px 8px var(--fondo);
+  pointer-events: none;
+}
+#habilidades {
+  position: fixed;
+  inset: auto 12px calc(env(safe-area-inset-bottom) + 14px);
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  pointer-events: none;
+}
+#habilidades .gastada {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+body:not([data-fase="juega"]) #habilidades,
+body:not([data-fase="arma"]) #taller,
+body[data-fase="arma"] header {
+  display: none;
+}
+#taller {
+  position: fixed;
+  inset: auto 0 0;
+  max-width: 480px;
+  margin: auto;
+  padding: 14px 16px calc(env(safe-area-inset-bottom) + 16px);
+  background: var(--papel);
+  color: var(--tinta);
+  border-radius: 16px 16px 0 0;
+}
+#taller h1 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+fieldset {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+legend {
+  float: left;
+  width: 4.2rem;
+  padding: 0;
+}
+fieldset label {
+  position: relative;
+  flex: 1;
+  text-align: center;
+}
+fieldset input {
+  position: absolute;
+  opacity: 0;
+}
+fieldset span {
+  display: block;
+  padding: 10px 2px;
+  border: 2px solid var(--tinta);
+  border-radius: 8px;
+}
+fieldset input:checked + span {
+  background: var(--tinta);
+  color: var(--papel);
+}
+fieldset input:focus-visible + span {
+  outline: 3px solid var(--oro);
+}
+.botones {
+  display: flex;
+  gap: 8px;
+}
+button {
+  flex: 1;
+  min-height: 48px;
+  border: 2px solid var(--tinta);
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+#jugar {
+  flex: 2;
+  background: var(--rojo);
+  color: var(--papel);
+}

@@ -1,0 +1,54 @@
+// Juega rondas completas con manos simuladas, sin dibujar.
+import { azar } from "../src/base/rng.js";
+import { DT } from "../src/fisica/mundo.js";
+import { MANOS, PIENSA, piensa, tiroDe } from "../src/partida/manos.js";
+import { avanza, ronda, tira } from "../src/partida/ronda.js";
+
+// Cuánto espera el segundo antes de lanzar, y el tope de una ronda (s).
+const ESPERA = [0.8, 2];
+const TOPE = 120;
+const CADA = Math.round(PIENSA / DT);
+
+// a, b: { armado, mano, zurdo }. abre: 0 o 1.
+export function juega(a, b, { semilla, abre = 0, piezas, mira } = {}) {
+  const rand = azar(semilla);
+  const quien = [a, b];
+  const manos = quien.map((q) =>
+    typeof q.mano === "string" ? MANOS[q.mano] : q.mano,
+  );
+  const r = ronda(a.armado, b.armado, piezas);
+  const cuenta = { golpes: 0, picotazos: 0, marcas: 0, sucesos: [] };
+  const tiro = (i) => {
+    const t = tiroDe(r, i, manos[i], rand);
+    tira(r, i, { ...t, mano: quien[i].zurdo ? -1 : 1 });
+  };
+  tiro(abre);
+  const espera = ESPERA[0] + rand() * (ESPERA[1] - ESPERA[0]);
+  for (let n = 1; r.gana === null && r.mundo.t < TOPE; n++) {
+    avanza(r, (s) => {
+      if (s.que === "golpe") {
+        cuenta.golpes++;
+        if (s.golpe.conA === "punta" || s.golpe.conB === "punta")
+          cuenta.picotazos = Math.max(cuenta.picotazos, s.golpe.fuerza);
+      } else cuenta.sucesos.push(s);
+    });
+    if (!r.lados[1 - abre].lanzado && r.mundo.t >= espera) tiro(1 - abre);
+    if (n % CADA === 0)
+      for (const i of [0, 1])
+        if (r.lados[i].lanzado) piensa(r, i, manos[i], rand);
+    mira?.(r);
+  }
+  return { ronda: r, gana: r.gana, motivo: r.motivo, t: r.mundo.t, ...cuenta };
+}
+
+// Parte de rondas que gana `a`, alternando quién abre.
+export function duelo(a, b, n, semilla) {
+  const out = { gana: 0, rotura: 0, t: 0, n };
+  for (let k = 0; k < n; k++) {
+    const j = juega(a, b, { semilla: semilla + k, abre: k % 2 });
+    out.gana += Number(j.gana === 0) / n;
+    out.rotura += Number(j.motivo === "rotura") / n;
+    out.t += j.t / n;
+  }
+  return out;
+}

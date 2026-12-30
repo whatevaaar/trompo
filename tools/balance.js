@@ -1,0 +1,138 @@
+// Compuerta de diseño (ADR 0009): juega rondas con la física real y falla si
+// el juego deja de premiar la habilidad o si una pieza se vuelve obligada.
+//
+//   npm run balance                  todo
+//   npm run balance -- --parte duelos  una parte (tools/ci-partes.json)
+import fs from "node:fs";
+import { azar } from "../src/base/rng.js";
+import { trompo } from "../src/fisica/cuerpo.js";
+import { detenido, mundo, paso } from "../src/fisica/mundo.js";
+import { armados, armar } from "../src/piezas/catalogo.js";
+import { GANA, anota, partida } from "../src/partida/partida.js";
+import { lanza } from "../src/partida/lanzar.js";
+import { MANOS, tiroDe } from "../src/partida/manos.js";
+import { ronda } from "../src/partida/ronda.js";
+import { campo } from "./campo.js";
+import { juega } from "./juega.js";
+
+// Una pieza de cada una: el trompo de los duelos entre manos.
+const COMUN = { punta: "bola", cuerpo: "panzon", cabeza: "plana" };
+const EXPERTO = MANOS.experto;
+const SIN = { ...EXPERTO, usa: "nunca" };
+const AZAR = { ...EXPERTO, usa: "azar" };
+const SEMILLAS = { duelo: 1e6, solo: 2e6, partida: 3e6 };
+
+const media = (l) => l.reduce((s, x) => s + x, 0) / l.length;
+const serie = (n, f) => Array.from({ length: n }, (_, k) => f(k));
+// a contra b con el mismo trompo; se alterna quién abre.
+const gana = (n, a, b) =>
+  media(
+    serie(n, (k) => {
+      const [x, y] = [a, b].map((mano) => ({ armado: COMUN, mano }));
+      const j = juega(x, y, { semilla: SEMILLAS.duelo + k, abre: k % 2 });
+      return Number(j.gana === 0);
+    }),
+  );
+// Cuánto baila (s) un trompo solo, lanzado por esta mano.
+function solo(mano, armado, semilla) {
+  const rand = azar(semilla);
+  const t = trompo(armar(armado));
+  lanza(t, tiroDe(ronda(armado, armado), 0, mano, rand), 1);
+  const m = mundo([t]);
+  while (!detenido(t)) paso(m);
+  return m.t;
+}
+// Partidas entre expertos que llegan con una pieza en ese estado: qué parte de
+// las rondas acaba en rotura.
+function roturas(n, llega) {
+  const motivos = serie(n, (k) => {
+    const p = partida(k % 2);
+    const out = [];
+    for (const piezas of p.piezas)
+      piezas[(k >> 1) % 2 ? "cabeza" : "cuerpo"] = llega;
+    for (let i = 0; p.gana === null; i++) {
+      const lado = { armado: COMUN, mano: EXPERTO };
+      const semilla = SEMILLAS.partida + k * (2 * GANA) + i;
+      const j = juega(lado, lado, { semilla, abre: p.abre, piezas: p.piezas });
+      anota(p, j.ronda);
+      out.push(Number(j.motivo === "rotura"));
+    }
+    return out;
+  });
+  return media(motivos.flat());
+}
+
+export const N = { duelos: 3000, solo: 40, partidas: 1200, campo: 100 };
+const MS = 1000;
+// Lo mínimo que debe bailar el tiro de un novato (s).
+const BAILA = 8;
+
+// Cada control: qué mide, su rango, y `hoy` y `error` (ADR 0003).
+export const BLOQUES = {
+  piso: async () => {
+    const tiempos = armados().flatMap((a, i) =>
+      serie(N.solo, (k) =>
+        solo(MANOS.novato, a, SEMILLAS.solo + i * N.solo + k),
+      ),
+    );
+    return { bailan: media(tiempos.map((t) => Number(t >= BAILA))) };
+  },
+  duelos: async () => ({
+    maestria: gana(N.duelos, EXPERTO, MANOS.novato),
+    escalon: gana(N.duelos, MANOS.aprendiz, MANOS.novato),
+    habilidades: gana(N.duelos, EXPERTO, SIN),
+    aporrear: gana(N.duelos, AZAR, SIN),
+  }),
+  mesa: async () => ({
+    abrir: media(
+      serie(N.duelos, (k) => {
+        const lado = { armado: COMUN, mano: EXPERTO };
+        return Number(
+          juega(lado, lado, { semilla: SEMILLAS.duelo + k }).gana === 0,
+        );
+      }),
+    ),
+    sanas: roturas(N.partidas, 0),
+    rajadas: roturas(N.partidas, 2),
+  }),
+  campo: async () => {
+    const c = await campo(N.campo);
+    const mejor = c.armados[0];
+    const peor = c.armados.at(-1);
+    console.log(`  arriba ${mejor[0]}, abajo ${peor[0]}`);
+    return { mejor: mejor[1], peor: peor[1] };
+  },
+};
+export const CONTROLES = JSON.parse(
+  fs.readFileSync(new URL("./balance-controles.json", import.meta.url), "utf8"),
+);
+
+const pct = (x) => `${(100 * x).toFixed(1)}%`;
+
+async function main(argv) {
+  const i = argv.indexOf("--parte");
+  const partes = JSON.parse(
+    fs.readFileSync(new URL("./ci-partes.json", import.meta.url), "utf8"),
+  ).balance;
+  const ids = i < 0 ? Object.keys(BLOQUES) : partes[argv[i + 1]];
+  if (!ids) throw new Error(`No hay parte «${argv[i + 1]}».`);
+  let mal = 0;
+  for (const id of ids) {
+    const ini = performance.now();
+    const cifras = await BLOQUES[id]();
+    for (const [nombre, v] of Object.entries(cifras)) {
+      const { min, max, que } = CONTROLES[id][nombre];
+      const bien = v >= min && v <= max;
+      if (!bien) mal++;
+      console.log(
+        `${bien ? "ok  " : "MAL "} ${id}/${nombre}: ${pct(v)} ` +
+          `(de ${pct(min)} a ${pct(max)}) · ${que}`,
+      );
+    }
+    console.log(`  ${id}: ${((performance.now() - ini) / MS).toFixed(1)} s`);
+  }
+  return mal;
+}
+
+if (process.argv[1]?.endsWith("balance.js"))
+  process.exitCode = (await main(process.argv.slice(2))) ? 1 : 0;

@@ -1,0 +1,32 @@
+{
+  "name": "trompo",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npm run check:repo && npm run lint && npm run test:unit && npm run build && npm run test:e2e",
+    "test:unit": "node --test \"test/*.test.js\"",
+    "test:e2e": "node tools/e2e.js",
+    "check:repo": "node tools/check-repo.js",
+    "types": "tsc",
+    "lint": "npm run types && eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "balance": "node tools/balance.js",
+    "build": "node tools/build.js",
+    "dev": "node tools/build.js --servir"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/three": "^0.180.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "~5.9.3"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "$comment": "Qué corre en cada parte de las matrices del CI (ADR 0003).",
+  "e2e": { "a": ["patio"] },
+  "balance": {
+    "duelos": ["piso", "duelos"],
+    "mesa": ["mesa"],
+    "campo": ["campo"]
+  }
+}

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+artifacts/
+*.md
+package-lock.json
+lcov.info
+# Lo reescribe npm run check:repo -- --update-baseline.
+tools/repo-rules.json
