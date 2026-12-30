@@ -15,7 +15,7 @@ Patio de pruebas jugable contra una mano simulada: física 3D, gesto, tres habil
 
 ## Qué sigue
 
-1. **Jugarlo en un teléfono** y decidir si el gesto se siente bien, si las tres habilidades son demasiadas y si montarse se logra a propósito.
+1. **Seguir jugándolo en un teléfono** y decidir si el jalón se siente bien (ADR 0012), si las tres habilidades son demasiadas y si montarse se logra a propósito.
 2. **Sonido:** el zumbido que baja de tono es la barra de vida del trompo.
 3. **Una estrategia por punta** en las manos simuladas, y con ella el triángulo de estilos (ADR 0009).
 4. **Desgaste a la vista:** las piezas marcadas y rajadas se ven con grietas de tinta (ADR 0010).

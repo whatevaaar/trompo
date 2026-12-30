@@ -1,6 +1,6 @@
 // La escena en Three.js: junta el patio, la tarde, la cámara y los efectos.
 import * as THREE from "three";
-import { alturaPiso } from "../fisica/mundo.js";
+import { alturaPiso, PISO } from "../fisica/mundo.js";
 import { calidad } from "./calidad.js";
 import { camara } from "./camara.js";
 import { efectos } from "./efectos.js";
@@ -18,6 +18,8 @@ import { diana } from "./vinetas.js";
  * @property {(portada: boolean) => void} modo
  * @property {(dt: number, seg: number) => void} pinta
  * @property {(m: { x: number, z: number } | null) => void} meta
+ * @property {(x: number, y: number) => { x: number, z: number }} enPiso  qué
+ *   punto del círculo está en ese pixel
  * @property {(donde: Vec, fuerza: number) => void} golpe
  * @property {(lado: number, p: Vec | null) => void} rastro  la punta en el piso
  * @property {() => void} limpia
@@ -25,6 +27,9 @@ import { diana } from "./vinetas.js";
  */
 
 const DPR = 2;
+// Vueltas para dar con el hoyito, que no es plano.
+const BUSCA = 4;
+const ARRIBA = new THREE.Vector3(0, 1, 0);
 const META = { tam: 7, alza: 0.2, gira: 0.8 };
 
 /** @type {() => THREE.Mesh} */
@@ -54,6 +59,9 @@ export function creaEscena(canvas) {
   const { avanza, golpe, rastro, limpia } = efectos(escena);
   const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  const rayo = new THREE.Raycaster();
+  const plano = new THREE.Plane();
+  const toca = new THREE.Vector3();
   let parte = 1;
   function resuelve() {
     const dpr = parte * Math.min(DPR, devicePixelRatio);
@@ -94,6 +102,20 @@ export function creaEscena(canvas) {
       mira.avanza(dt, t);
       marca.rotation.y = t * META.gira;
       render.render(escena, mira.cam);
+    },
+    enPiso(x, y) {
+      const { clientWidth: w, clientHeight: h } = canvas;
+      const en = new THREE.Vector2((2 * x) / w - 1, 1 - (2 * y) / h);
+      rayo.setFromCamera(en, mira.cam);
+      toca.set(0, 0, 0);
+      for (let i = 0; i < BUSCA; i++) {
+        // Fuera del círculo el piso sube mucho: se busca a la altura del borde.
+        const q = Math.min(PISO.circulo, Math.hypot(toca.x, toca.z));
+        plano.set(ARRIBA, -alturaPiso(q, 0));
+        rayo.ray.intersectPlane(plano, toca);
+      }
+      const k = Math.min(1, PISO.circulo / (Math.hypot(toca.x, toca.z) || 1));
+      return { x: toca.x * k, z: toca.z * k };
     },
     meta(m) {
       marca.visible = !!m;

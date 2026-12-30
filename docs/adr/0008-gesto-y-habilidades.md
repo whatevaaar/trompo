@@ -8,7 +8,7 @@ Después de lanzar, una ronda sigue girando varios segundos. Sin nada que hacer,
 
 ## Decisión
 
-**Lanzar:** el dedo sube y jala de regreso. Subir decide dónde cae y con qué fuerza; el jalón, el giro. Quien no jala no falla: sale con 62 % del giro.
+**Lanzar:** lo decide el ADR 0012.
 
 **Después de lanzar:**
 
@@ -16,7 +16,7 @@ Después de lanzar, una ronda sigue girando varios segundos. Sin nada que hacer,
 |---|---|---|---|
 | Enderezar | Mantener | Estabilidad | Giro mientras se aprieta; con poco giro rinde menos |
 | Respingo | Toque, una vez | Avienta al rival si hay contacto en 0.14 s | Estabilidad: poca si acierta, mucha si falla |
-| A la mano | Subir, una vez | Recoger el trompo y soltarlo en otro lado | 10 % del giro; no lo recupera |
+| A la mano | Arrastrar, una vez | Recoger el trompo y soltarlo en otro lado | 10 % del giro; no lo recupera |
 
 Se descartó una onda de repulsión sin contacto: anulaba picar y montarse, que son el techo, y siempre convenía en el mismo momento.
 
