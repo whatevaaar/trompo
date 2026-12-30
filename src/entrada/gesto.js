@@ -30,7 +30,7 @@ export function lee(m, H) {
   /** @type {(q: Muestra) => number} */
   const baja = (q) => (q.y - y0) / H;
   if (baja(m[m.length - 1]) < GESTO.minimo) return null;
-  const hondo = m.reduce((a, q) => (q.y > a.y ? q : a));
+  const hondo = m.reduce((a, q) => (q.y > a.y ? q : a), m[0]);
   let sale = m[0];
   for (const q of m) {
     if (q === hondo) break;
