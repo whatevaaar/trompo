@@ -48,7 +48,17 @@ export default async function patio({ browser, url }) {
   page.on("pageerror", (e) => errores.push(e.message));
   page.on("console", (m) => m.type() === "error" && errores.push(m.text()));
   await page.goto(url);
+  // El trompo se queda: con su nombre y sus piezas.
+  await page.getByLabel("Tu trompo").fill("La Ñera 🌀");
+  await page.keyboard.press("Enter");
   await page.getByText("clavo", { exact: true }).click();
+  const semilla = () => page.evaluate(() => window.__trompo.pinta.semilla);
+  const antes = await semilla();
+  await page.reload();
+  await page.waitForSelector("[data-fase=arma]");
+  assert.equal(await page.inputValue("#nombre"), "La Ñera");
+  assert.ok(await page.isChecked("input[value=clavo]"));
+  assert.equal(await semilla(), antes);
   await page.getByText("novato", { exact: true }).click();
   await page.screenshot({ path: "artifacts/taller.png" });
   await page.getByRole("button", { name: "Al patio" }).click();

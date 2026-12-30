@@ -200,8 +200,34 @@ body[data-fase="carga"] header {
   border-width: 4px 0 0;
 }
 #taller h1 {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px;
   margin: 0 0 10px;
   font: 400 23px/1 var(--cartel);
+}
+#nombre {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 3px dashed var(--tinta);
+  border-radius: 0;
+  background: none;
+  color: var(--rojo);
+  font: inherit;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#nombre::placeholder {
+  color: var(--rojo);
+  opacity: 1;
+}
+#nombre:focus {
+  outline: 0;
+  border-bottom: 3px solid var(--rojo);
 }
 fieldset {
   display: flex;
