@@ -3,6 +3,8 @@
 //
 //   npm run balance                  todo
 //   npm run balance -- --parte duelos  una parte (tools/ci-partes.json)
+//   npm run balance -- --campo 1/4     un cuarto de las parejas del campo, a
+//                                      artifacts/campo/; --campo junta las une
 import fs from "node:fs";
 import { azar } from "../src/base/rng.js";
 import { trompo } from "../src/fisica/cuerpo.js";
@@ -12,7 +14,7 @@ import { GANA, anota, partida } from "../src/partida/partida.js";
 import { lanza } from "../src/partida/lanzar.js";
 import { MANOS, tiroDe } from "../src/partida/manos.js";
 import { ronda } from "../src/partida/ronda.js";
-import { campo } from "./campo.js";
+import { juegaCampo, resume } from "./campo.js";
 import { juega } from "./juega.js";
 
 // Una pieza de cada una: el trompo de los duelos entre manos.
@@ -96,39 +98,68 @@ export const BLOQUES = {
     rajadas: roturas(N.partidas, 2),
   }),
   campo: async () => {
-    const c = await campo(N.campo);
-    const mejor = c.armados[0];
-    const peor = c.armados.at(-1);
-    console.log(`  arriba ${mejor[0]}, abajo ${peor[0]}`);
-    return { mejor: mejor[1], peor: peor[1] };
+    const c = resume(await juegaCampo(N.campo, {}));
+    return extremos(c);
   },
 };
+function extremos(c) {
+  const mejor = c.armados[0];
+  const peor = c.armados.at(-1);
+  console.log(`  arriba ${mejor[0]}, abajo ${peor[0]}`);
+  return { mejor: mejor[1], peor: peor[1] };
+}
 export const CONTROLES = JSON.parse(
   fs.readFileSync(new URL("./balance-controles.json", import.meta.url), "utf8"),
 );
 
 const pct = (x) => `${(100 * x).toFixed(1)}%`;
 
+function revisa(id, cifras) {
+  let mal = 0;
+  for (const [nombre, v] of Object.entries(cifras)) {
+    const { min, max, que } = CONTROLES[id][nombre];
+    const bien = v >= min && v <= max;
+    if (!bien) mal++;
+    console.log(
+      `${bien ? "ok  " : "MAL "} ${id}/${nombre}: ${pct(v)} ` +
+        `(de ${pct(min)} a ${pct(max)}) · ${que}`,
+    );
+  }
+  return mal;
+}
+
+// El campo en partes: cada trabajo del CI juega las suyas y otro las junta.
+const CAMPO = "artifacts/campo";
+async function porPartes(cual) {
+  if (cual === "junta") {
+    const juegos = fs
+      .readdirSync(CAMPO)
+      .flatMap((f) => JSON.parse(fs.readFileSync(`${CAMPO}/${f}`, "utf8")));
+    return revisa("campo", extremos(resume(juegos)));
+  }
+  const [n, partes] = cual.split("/").map(Number);
+  if (!(n >= 1 && n <= partes)) throw new Error(`Parte inválida: ${cual}`);
+  const juegos = await juegaCampo(N.campo, { parte: n - 1, partes });
+  fs.mkdirSync(CAMPO, { recursive: true });
+  fs.writeFileSync(`${CAMPO}/${n}.json`, JSON.stringify(juegos));
+  console.log(`${juegos.length} parejas`);
+  return 0;
+}
+
 async function main(argv) {
-  const i = argv.indexOf("--parte");
+  const valor = (clave) => argv[argv.indexOf(clave) + 1];
+  if (argv.includes("--campo")) return porPartes(valor("--campo"));
   const partes = JSON.parse(
     fs.readFileSync(new URL("./ci-partes.json", import.meta.url), "utf8"),
   ).balance;
-  const ids = i < 0 ? Object.keys(BLOQUES) : partes[argv[i + 1]];
-  if (!ids) throw new Error(`No hay parte «${argv[i + 1]}».`);
+  const ids = argv.includes("--parte")
+    ? partes[valor("--parte")]
+    : Object.keys(BLOQUES);
+  if (!ids) throw new Error(`No hay parte «${valor("--parte")}».`);
   let mal = 0;
   for (const id of ids) {
     const ini = performance.now();
-    const cifras = await BLOQUES[id]();
-    for (const [nombre, v] of Object.entries(cifras)) {
-      const { min, max, que } = CONTROLES[id][nombre];
-      const bien = v >= min && v <= max;
-      if (!bien) mal++;
-      console.log(
-        `${bien ? "ok  " : "MAL "} ${id}/${nombre}: ${pct(v)} ` +
-          `(de ${pct(min)} a ${pct(max)}) · ${que}`,
-      );
-    }
+    mal += revisa(id, await BLOQUES[id]());
     console.log(`  ${id}: ${((performance.now() - ini) / MS).toFixed(1)} s`);
   }
   return mal;

@@ -81,7 +81,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [duelos, mesa, campo]
+        parte: [duelos, mesa]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -91,10 +91,50 @@ jobs:
       - run: npm ci
       - run: npm run balance -- --parte ${{ matrix.parte }}
 
+  # Los 27 armados entre sí: cada parte juega un cuarto de las parejas y
+  # `campo-junto` revisa el total. La muestra es la misma que sin partir.
+  campo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run balance -- --campo ${{ matrix.parte }}/4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: campo-${{ matrix.parte }}
+          path: artifacts/campo/
+
+  campo-junto:
+    needs: [campo]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: campo-*
+          path: artifacts/campo
+          merge-multiple: true
+      - run: npm run balance -- --campo junta
+
   # El check que exige la protección de main: no cambies su nombre.
   regression:
     if: always()
-    needs: [estatico, unit, build, e2e, balance]
+    needs: [estatico, unit, build, e2e, balance, campo, campo-junto]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
