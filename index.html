@@ -6,23 +6,25 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#241c19" />
+    <meta name="theme-color" content="#9c5426" />
     <title>Trompo · patio de pruebas</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="patio.css" />
   </head>
-  <body data-fase="arma">
+  <body data-fase="carga">
     <canvas id="mesa"></canvas>
     <header>
-      <div class="lado"><b>Tú</b><span id="piezas-0"></span></div>
+      <div class="lado"><b id="nombre-0">Tú</b><span id="piezas-0"></span></div>
       <output id="marcador">0 – 0</output>
-      <div class="lado"><b>Rival</b><span id="piezas-1"></span></div>
+      <div class="lado">
+        <b id="nombre-1">Rival</b><span id="piezas-1"></span>
+      </div>
     </header>
-    <p id="aviso" role="status"></p>
+    <p id="aviso" role="status">Torneando los trompos…</p>
     <footer id="habilidades">
-      <span id="h-respingo">Toca: respingo</span>
-      <span>Mantén: endereza</span>
-      <span id="h-mano">Sube: a la mano</span>
+      <span id="h-respingo"><b>Toca</b> respingo</span>
+      <span><b>Mantén</b> endereza</span>
+      <span id="h-mano"><b>Sube</b> a la mano</span>
     </footer>
     <form id="taller">
       <h1>Arma tu trompo</h1>

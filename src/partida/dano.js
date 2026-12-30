@@ -7,6 +7,9 @@
 
 export const ESTADOS = ["sana", "marcada", "rajada", "rota"];
 export const ROTA = ESTADOS.length - 1;
+/** «punta rajada», «cuerpo rajado». @type {(l: Lugar, n: number) => string} */
+export const estado = (l, n) =>
+  `${l} ${l === "cuerpo" ? ESTADOS[n].replace(/a$/, "o") : ESTADOS[n]}`;
 
 export const AGUANTE = {
   // Impulso (g·cm/s) desde el que un golpe deja marca, según qué lo recibe.

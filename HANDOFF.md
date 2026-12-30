@@ -4,7 +4,7 @@
 
 ## Estado (30 dic 2026)
 
-Patio de pruebas jugable contra una mano simulada: física 3D, gesto, tres habilidades, desgaste dentro de la partida, 27 armados y pinta por semilla. Sin sonido, guardado, colección ni apuestas.
+Patio de pruebas jugable contra una mano simulada: física 3D, gesto, tres habilidades, desgaste dentro de la partida, 27 armados y pinta por semilla, con el estilo «Patio dibujado» (ADR 0011). Sin sonido, guardado, colección ni apuestas.
 
 ## Visión
 
@@ -18,13 +18,14 @@ Patio de pruebas jugable contra una mano simulada: física 3D, gesto, tres habil
 1. **Jugarlo en un teléfono** y decidir si el gesto se siente bien, si las tres habilidades son demasiadas y si montarse se logra a propósito.
 2. **Sonido:** el zumbido que baja de tono es la barra de vida del trompo.
 3. **Una estrategia por punta** en las manos simuladas, y con ella el triángulo de estilos (ADR 0009).
-4. **Dirección de arte** y más variedad en la pinta, cicatrices incluidas (ADR 0010).
+4. **Desgaste a la vista:** las piezas marcadas y rajadas se ven con grietas de tinta (ADR 0010).
 5. **De a devis:** guardado, apuesta y taller (ADR 0007).
 6. Campañas.
 
 ## Pendientes
 
-- Repositorio remoto, protección de `main` y Vercel. SonarCloud, como en Volteazo.
+- Protección de `main` en GitHub.
+- El estilo corre a 60 cuadros en computadora; falta medirlo en un teléfono de gama media.
 - El control `piso/bailan` está en el filo (`tools/balance-controles.json`).
 - El gesto solo se ha probado con mouse simulado: sus umbrales (`src/entrada/gesto.js`) piden dedos reales.
 - Pruebas propias para `tools/check-*.js`. En Volteazo las tienen; aquí se portó el código sin ellas.

@@ -13,6 +13,8 @@ const opciones = {
   format: "esm",
   target: "es2022",
   outdir: "dist",
+  // Las tipografías salen junto al CSS, con el nombre de su contenido.
+  loader: { ".woff2": /** @type {const} */ ("file") },
   logLevel: "info",
 };
 await esbuild.build({ ...opciones, entryPoints: { patio: "src/estilo.css" } });

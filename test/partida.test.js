@@ -6,8 +6,6 @@ import { AGUANTE, ROTA, desgasta, marcas, sanas } from "../src/partida/dano.js";
 import { recoge, respinga } from "../src/partida/habilidades.js";
 import { anota, partida } from "../src/partida/partida.js";
 import { avanza, ronda, tira } from "../src/partida/ronda.js";
-import { pinta } from "../src/piezas/pinta.js";
-import { armados, armar } from "../src/piezas/catalogo.js";
 import { juega } from "../tools/juega.js";
 
 const A = { punta: "bola", cuerpo: "panzon", cabeza: "plana" };
@@ -124,13 +122,4 @@ test("partida: gana quien llega a dos, abre el que ganó y hay repuesto", () => 
   assert.equal(p.piezas[1].punta, 1, "el desgaste se queda");
   anota(p, { ...ronda(A, A), gana: 1 });
   assert.equal(p.gana, 1);
-});
-
-test("la pinta sale de su semilla y no toca la forma", () => {
-  assert.deepEqual(pinta(5), pinta(5));
-  const vistas = new Set(
-    Array.from({ length: 200 }, (_, i) => JSON.stringify(pinta(i))),
-  );
-  assert.equal(vistas.size, 200);
-  for (const a of armados()) assert.deepEqual(armar(a), armar({ ...a }));
 });

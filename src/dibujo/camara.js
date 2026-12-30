@@ -1,0 +1,116 @@
+// Desde dónde se mira: la portada, de cerca y a la altura del trompo; la mesa,
+// desde arriba y siguiendo la pelea.
+import * as THREE from "three";
+import { entre } from "../base/num.js";
+/** @import { Vec } from "../base/vec.js" */
+
+const LENTE = { cerca: 0.5, lejos: 400 };
+const PORTADA = {
+  fov: 34,
+  // Lo que debe caber a lo ancho y a lo alto (cm).
+  cabe: [15, 17],
+  ojo: 13,
+  mira: 8,
+  mece: [0.1, 0.45],
+};
+// Pares: en vertical y en horizontal.
+const MESA = {
+  fov: 46,
+  // Elevación (rad) y lo más que se aleja (medio ancho, cm).
+  sube: [0.66, 0.5],
+  tope: [21, 27],
+  minimo: 8.5,
+  aire: 6.5,
+  solo: 5,
+  // Lo hondo ocupa distinto que lo ancho.
+  hondo: [0.72, 1.15],
+  mira: 1.5,
+  // Qué tan rápido va (1/s) al seguir, al alejarse y al acercarse.
+  sigue: 5.5,
+  abre: 9,
+  cierra: 2,
+};
+/** Más angosto que esto (ancho/alto) es vertical. */
+const VERTICAL = 0.8;
+/** @type {(fov: number) => number} */
+const mitad = (fov) => Math.tan((fov * Math.PI) / 360);
+
+export function camara() {
+  const { cerca, lejos } = LENTE;
+  const cam = new THREE.PerspectiveCamera(MESA.fov, 1, cerca, lejos);
+  const ve = { x: 0, z: 0, ancho: MESA.tope[0] };
+  let quiere = { ...ve };
+  let portada = true;
+  let [w, h] = [1, 1];
+  let tapado = { abajo: 0, lado: 0 };
+  const cual = () => (cam.aspect < VERTICAL ? 0 : 1);
+
+  /** @type {(seg: number) => void} */
+  function enPortada(seg) {
+    // La distancia sale del hueco que deja el taller.
+    const [ancho, alto] = PORTADA.cabe;
+    const cabe =
+      Math.max(ancho / (w - tapado.lado), alto / (h - tapado.abajo)) * h;
+    const largo = cabe / 2 / mitad(PORTADA.fov);
+    const [cuanto, ritmo] = PORTADA.mece;
+    const a = cuanto * Math.sin(seg * ritmo);
+    cam.position.set(Math.sin(a) * largo, PORTADA.ojo, Math.cos(a) * largo);
+    cam.lookAt(0, PORTADA.mira, 0);
+  }
+  /** @type {(dt: number) => void} */
+  function enMesa(dt) {
+    const k = 1 - Math.exp(-MESA.sigue * dt);
+    ve.x += (quiere.x - ve.x) * k;
+    ve.z += (quiere.z - ve.z) * k;
+    const va = quiere.ancho > ve.ancho ? MESA.abre : MESA.cierra;
+    ve.ancho += (quiere.ancho - ve.ancho) * (1 - Math.exp(-va * dt));
+    const largo = ve.ancho / (mitad(MESA.fov) * Math.min(1, cam.aspect));
+    const sube = MESA.sube[cual()];
+    const z = ve.z + Math.cos(sube) * largo;
+    cam.position.set(ve.x, Math.sin(sube) * largo, z);
+    cam.lookAt(ve.x, MESA.mira, ve.z);
+  }
+  function ajusta() {
+    cam.aspect = w / h;
+    cam.fov = portada ? PORTADA.fov : MESA.fov;
+    // Lo que tapa el taller no cuenta: el trompo se centra en lo que queda.
+    const { abajo, lado } = tapado;
+    if (portada) cam.setViewOffset(w, h, lado / 2, abajo / 2, w, h);
+    else cam.clearViewOffset();
+    cam.updateProjectionMatrix();
+  }
+  return {
+    cam,
+    /** @type {(ancho: number, alto: number, tapa: { abajo: number, lado: number }) => void} */
+    mide(ancho, alto, tapa) {
+      [w, h, tapado] = [ancho, alto, tapa];
+      ajusta();
+    },
+    /** @type {(si: boolean) => void} */
+    modo(si) {
+      portada = si;
+      ajusta();
+      Object.assign(ve, { x: 0, z: 0, ancho: MESA.tope[cual()] });
+      quiere = { ...ve };
+    },
+    /** Encuadra estos puntos; sin puntos, el círculo. @type {(p: Vec[]) => void} */
+    sigue(p) {
+      const i = cual();
+      const tope = MESA.tope[i];
+      quiere = { x: 0, z: 0, ancho: tope };
+      if (!p.length) return;
+      const x = p.reduce((s, q) => s + q.x, 0) / p.length;
+      const z = p.reduce((s, q) => s + q.z, 0) / p.length;
+      const lejos = p.map((q) =>
+        Math.max(Math.abs(q.x - x), Math.abs(q.z - z) * MESA.hondo[i]),
+      );
+      const d = p.length > 1 ? Math.max(...lejos) : MESA.solo;
+      quiere = { x, z, ancho: entre(d + MESA.aire, MESA.minimo, tope) };
+    },
+    /** @type {(dt: number, seg: number) => void} */
+    avanza(dt, seg) {
+      if (portada) enPortada(seg);
+      else enMesa(dt);
+    },
+  };
+}

@@ -1,128 +1,143 @@
-// El trompo en 3D: un perfil torneado a partir de su forma y su pinta. Quieto
-// enseña el dibujo; girando, el dibujo se funde en anillos de color.
+// El trompo en 3D: madera torneada y pintada, con contorno de tinta. Quieto
+// enseña su pintura; girando, el nombre pasa barrido a doce cuadros.
 import * as THREE from "three";
 import { rampa } from "../base/num.js";
 import { giro } from "../fisica/cuerpo.js";
-import { dibuja, funde, textura } from "./textura.js";
+import { TINTA, TINTAS } from "../piezas/tintas.js";
+import { relieve, textura } from "./lienzo.js";
+import { enRelieve, girando, quieta } from "./pintura.js";
+import { aire, coma, delinea, entinta, GRUESO } from "./tinta.js";
+import { silueta, tornea } from "./torno.js";
+/** @import { Vec } from "../base/vec.js" */
 /** @import { Forma } from "../piezas/catalogo.js" */
 /** @import { Pinta } from "../piezas/pinta.js" */
 /** @import { Trompo } from "../fisica/cuerpo.js" */
 
-/** @typedef {{ grupo: THREE.Group, pon: (t: Trompo) => void, libera: () => void }} Modelo */
+/** @typedef {{ pos: Vec, eje: Vec, fase: number, giro: number }} Pose */
+/**
+ * @typedef {object} Modelo
+ * @property {THREE.Group} grupo
+ * @property {(q: Pose, seg: number) => void} posa
+ * @property {(t: Trompo, seg: number) => void} pon
+ * @property {() => void} libera
+ */
 
-const TORNO = { lados: 48, pasos: 18 };
-// Entre estos giros (rad/s) el dibujo se funde.
-const FUNDE = [18, 60];
-const PUNTA = { metal: 0.85, aspero: 0.3, color: "#c9ced6" };
-const MADERA = { roughness: 0.45, metalness: 0.05 };
-// Del cuello al cuerpo baja en cono, como pera: ancho del cuello (parte del
-// radio) y ángulo de la esfera donde empieza el cono. Solo es dibujo: la
-// física toca con las esferas de la forma.
-const PERA = { cuello: 0.2, desde: -0.45 };
+const MADERA = { roughness: 0.4, metalness: 0, envMapIntensity: 1.6 };
+const METAL = { color: "#d9c9ae", metalness: 1, roughness: 0.25 };
+const BULTO = 5;
+// Entre estos giros (rad/s) el dibujo pasa de quieto a barrido.
+const FUNDE = [16, 60];
+// El giro dibujado: cuadros por segundo y cuánto avanza el nombre en cada uno.
+const CARICATURA = { cuadros: 12, paso: 0.62 };
+const AIRE = {
+  desde: 0.5,
+  corre: 1.9,
+  aparta: 2.3,
+  // Cada cuántos cuadros descansa una línea.
+  descansa: 5,
+  // Radio (partes del trompo), arco, grueso (cm) y altura sobre la panza (cm).
+  lineas: [
+    { r: 1.24, arco: 2.2, w: 0.62, y: 0.9, color: TINTA },
+    { r: 1.4, arco: 1.7, w: 0.5, y: -0.5, color: TINTAS.papel },
+    { r: 1.22, arco: 1.6, w: 0.42, y: -1.5, color: TINTA },
+  ],
+};
 const ARRIBA = new THREE.Vector3(0, 1, 0);
 
-/** Donde acaba el metal y empieza la madera. @type {(f: Forma) => { y: number, r: number }} */
-function cuello({ esferas: [punta, cuerpo] }) {
+/** @type {(f: Forma, grupo: THREE.Group) => THREE.Mesh[]} */
+const vientos = (f, grupo) =>
+  AIRE.lineas.map(({ r, arco, w, y, color }) => {
+    const m = new THREE.Mesh(coma(f.radio * r, arco, w), aire(color, f.radio));
+    m.position.y = f.esferas[1].z - f.cm + y;
+    grupo.add(m);
+    return m;
+  });
+
+/**
+ * Lo pintado de un trompo. Va aparte del modelo: cambiar de pieza no repinta.
+ * @typedef {{ pinta: Pinta, quieto: THREE.Texture, bulto: THREE.Texture, barrido: THREE.Texture }} Pintura
+ */
+/** @type {(p: Pinta) => Pintura} */
+export function pintura(p) {
+  const g = quieta(p);
   return {
-    y: Math.max(punta.z, cuerpo.z - cuerpo.r),
-    r: Math.max(punta.r, cuerpo.r * PERA.cuello),
+    pinta: p,
+    quieto: textura(g),
+    bulto: relieve(enRelieve(p)),
+    barrido: textura(girando(g, p.semilla)),
   };
 }
-/** Del cuello al hombro. @type {(f: Forma) => THREE.Vector2[]} */
-function perfil(f) {
-  const cuerpo = f.esferas[1];
-  const { y, r } = cuello(f);
-  const hombro = Math.acos(f.cara.r / cuerpo.r);
-  const out = [new THREE.Vector2(r, y)];
-  for (let i = 0; i <= TORNO.pasos; i++) {
-    const a = PERA.desde + (hombro - PERA.desde) * (i / TORNO.pasos);
-    const r = cuerpo.r * Math.cos(a);
-    const y = cuerpo.z + cuerpo.r * Math.sin(a);
-    out.push(new THREE.Vector2(r, y));
-  }
-  return out;
-}
-/** Del hombro a la cara, con su curva. @type {(f: Forma) => THREE.Vector2[]} */
-function perfilCabeza({ cara, esferas: [, cuerpo] }) {
-  const base = cuerpo.z + Math.sqrt(cuerpo.r ** 2 - cara.r ** 2);
-  const out = [new THREE.Vector2(cara.r, base)];
-  for (let i = TORNO.pasos; i >= 0; i--) {
-    const r = (cara.r * i) / TORNO.pasos;
-    out.push(new THREE.Vector2(r, cara.z + cara.curva * r * r));
-  }
-  return out;
+/** @type {(p: Pintura) => void} */
+export function despinta(p) {
+  for (const t of [p.quieto, p.bulto, p.barrido]) t.dispose();
 }
 
-/** @type {(f: Forma, p: Pinta) => Modelo} */
+/** @type {(f: Forma, p: Pintura) => Modelo} */
 export function modelo(f, p) {
   const grupo = new THREE.Group();
   const gira = new THREE.Group();
   grupo.add(gira);
-  const quieto = dibuja(p);
-  const cuerpo = new THREE.LatheGeometry(perfil(f), TORNO.lados);
-  const cabeza = new THREE.LatheGeometry(perfilCabeza(f), TORNO.lados);
-  const bola = f.esferas[0];
-  const punta = new THREE.SphereGeometry(bola.r, TORNO.lados);
-  const { y: arriba, r: grueso } = cuello(f);
-  const espiga = new THREE.CylinderGeometry(
-    grueso,
-    bola.r,
-    Math.max(arriba - bola.z, bola.r / 2),
-    TORNO.lados,
-  );
-  const madera = { side: THREE.DoubleSide, ...MADERA };
-  const tinta = new THREE.MeshStandardMaterial({
-    map: textura(quieto),
-    ...madera,
+  const forma = silueta(f);
+  /** @type {(o: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial} */
+  const material = (o) =>
+    entinta(new THREE.MeshStandardMaterial({ ...MADERA, ...o }));
+  const pintado = material({
+    map: p.quieto,
+    bumpMap: p.bulto,
+    bumpScale: BULTO,
   });
-  const anillos = new THREE.MeshStandardMaterial({
-    map: textura(funde(quieto)),
+  const barrido = material({
+    map: p.barrido,
     transparent: true,
     polygonOffset: true,
     polygonOffsetFactor: -1,
-    ...madera,
   });
-  const tapa = new THREE.MeshStandardMaterial({
-    color: p.tintas[2],
-    ...madera,
-  });
-  const metal = new THREE.MeshStandardMaterial({
-    color: PUNTA.color,
-    roughness: PUNTA.aspero,
-    metalness: PUNTA.metal,
-  });
-  const bolita = new THREE.Mesh(punta, metal);
-  bolita.position.y = bola.z;
-  const clavo = new THREE.Mesh(espiga, metal);
-  clavo.position.y = (arriba + bola.z) / 2;
-  const mallas = [
-    new THREE.Mesh(cuerpo, tinta),
-    new THREE.Mesh(cuerpo, anillos),
-    new THREE.Mesh(cabeza, tapa),
-    bolita,
-    clavo,
-  ];
-  for (const m of mallas) {
-    m.castShadow = true;
-    m.position.y -= f.cm;
-    gira.add(m);
-  }
+  const cuerpo = tornea(forma.cuerpo);
+  /** @type {(g: THREE.BufferGeometry, m: THREE.Material) => THREE.Mesh} */
+  const pieza = (g, m) => {
+    const malla = new THREE.Mesh(g, m);
+    malla.position.y = -f.cm;
+    malla.castShadow = malla.receiveShadow = true;
+    gira.add(malla);
+    return malla;
+  };
+  delinea(pieza(cuerpo, pintado), GRUESO.trompo);
+  const tapa = material({ color: TINTAS[p.pinta.colores.tapa] });
+  delinea(pieza(tornea(forma.cabeza), tapa), GRUESO.trompo);
+  delinea(pieza(tornea(forma.clavo), material(METAL)), GRUESO.trompo);
+  const capa = pieza(cuerpo, barrido);
+  capa.castShadow = false;
+  const lineas = vientos(f, grupo);
   const eje = new THREE.Vector3();
+
+  /** @type {Modelo["posa"]} */
+  function posa(q, seg) {
+    grupo.position.set(q.pos.x, q.pos.y, q.pos.z);
+    eje.set(q.eje.x, q.eje.y, q.eje.z);
+    grupo.quaternion.setFromUnitVectors(ARRIBA, eje);
+    gira.rotation.y = q.fase;
+    const k = rampa(Math.abs(q.giro), FUNDE[0], FUNDE[1]);
+    const va = Math.sign(q.giro) || 1;
+    const n = Math.floor(seg * CARICATURA.cuadros);
+    barrido.opacity = k;
+    capa.visible = k > 0;
+    capa.rotation.y = va * n * CARICATURA.paso - q.fase;
+    lineas.forEach((l, i) => {
+      l.visible = k > AIRE.desde && (n + i) % AIRE.descansa !== 0;
+      l.rotation.y = va * (n * AIRE.corre + i * AIRE.aparta);
+    });
+  }
   return {
     grupo,
-    pon(t) {
-      grupo.position.set(t.pos.x, t.pos.y, t.pos.z);
-      eje.set(t.eje.x, t.eje.y, t.eje.z);
-      grupo.quaternion.setFromUnitVectors(ARRIBA, eje);
-      gira.rotation.y = t.fase;
-      anillos.opacity = rampa(Math.abs(giro(t)), FUNDE[0], FUNDE[1]);
-    },
+    posa,
+    pon: (t, seg) =>
+      posa({ pos: t.pos, eje: t.eje, fase: t.fase, giro: giro(t) }, seg),
     libera() {
-      for (const g of [cuerpo, cabeza, punta, espiga]) g.dispose();
-      for (const m of [tinta, anillos, tapa, metal]) {
-        m.map?.dispose();
-        m.dispose();
-      }
+      grupo.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        o.geometry.dispose();
+        o.material.dispose();
+      });
     },
   };
 }

@@ -17,4 +17,4 @@ Con Node 24: `npm ci`, `npm run dev` y abre http://localhost:5173.
 
 Pierdes la ronda si tu trompo se detiene o se le rompe una pieza. Gana quien llega a dos.
 
-Las decisiones están en `docs/adr/`; el estado y lo que sigue, en `HANDOFF.md`.
+El estilo está en `docs/estetica/patio-dibujado.md`, las decisiones en `docs/adr/`; el estado y lo que sigue, en `HANDOFF.md`.

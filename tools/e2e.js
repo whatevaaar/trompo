@@ -11,6 +11,7 @@ const TIPOS = {
   ".html": "text/html",
   ".js": "text/javascript",
   ".css": "text/css",
+  ".woff2": "font/woff2",
 };
 const partes = JSON.parse(
   fs.readFileSync(new URL("./ci-partes.json", import.meta.url), "utf8"),
