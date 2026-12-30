@@ -20,37 +20,42 @@ function parejas() {
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) out.push([i, j]);
   return out;
 }
-function juegaParejas({ hilo, hilos, rondas, serie }) {
+function juegaParejas({ hilo, hilos, rondas, serie, parte, partes }) {
   const todos = armados();
   return parejas().flatMap(([i, j], k) => {
-    if (k % hilos !== hilo) return [];
+    if (k % partes !== parte) return [];
+    if (Math.floor(k / partes) % hilos !== hilo) return [];
     const [a, b] = [i, j].map((q) => ({ armado: todos[q], mano: "experto" }));
     const semilla = SEMILLA + (serie * parejas().length + k) * TRAMO;
     return [[i, j, duelo(a, b, rondas, semilla).gana]];
   });
 }
 
-// → { armados: [[nombre, parte que gana]], cruces: { punta: { a: { b } } } }
-export async function campo(rondas, serie = 0) {
+// Los resultados de una parte de las parejas: [[i, j, parte que gana i]].
+export async function juegaCampo(rondas, { serie = 0, parte = 0, partes = 1 }) {
   const hilos = Math.max(1, os.availableParallelism());
-  const partes = await Promise.all(
+  const trozos = await Promise.all(
     Array.from(
       { length: hilos },
       (_, hilo) =>
         new Promise((ok, mal) => {
           const w = new Worker(new URL(import.meta.url), {
-            workerData: { hilo, hilos, rondas, serie },
+            workerData: { hilo, hilos, rondas, serie, parte, partes },
           });
           w.once("message", ok);
           w.once("error", mal);
         }),
     ),
   );
-  return resume(partes.flat());
+  return trozos.flat();
 }
 
-function resume(juegos) {
+// → { armados: [[nombre, parte que gana]], cruces: { punta: { a: { b } } } }
+export function resume(juegos) {
   const todos = armados();
+  const hechas = new Set(juegos.map(([i, j]) => `${i}-${j}`));
+  if (hechas.size !== parejas().length || juegos.length !== hechas.size)
+    throw new Error(`Faltan o sobran parejas: ${juegos.length} jugadas.`);
   const gana = todos.map(() => 0);
   const suma = Object.fromEntries(LUGARES.map((l) => [l, {}]));
   const anota = (i, j, g) => {
