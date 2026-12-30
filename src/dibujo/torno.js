@@ -6,7 +6,7 @@ import { polar } from "./lienzo.js";
 /** @import { Forma } from "../piezas/catalogo.js" */
 /** @import { P } from "./lienzo.js" */
 
-const LADOS = 96;
+const LADOS = 64;
 const CONO = {
   // Dónde empieza la madera entre el clavo y la panza, y su grueso mínimo (cm).
   arranca: 0.5,

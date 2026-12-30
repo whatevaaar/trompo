@@ -1,6 +1,7 @@
 // La escena en Three.js: junta el patio, la tarde, la cámara y los efectos.
 import * as THREE from "three";
 import { alturaPiso } from "../fisica/mundo.js";
+import { calidad } from "./calidad.js";
 import { camara } from "./camara.js";
 import { efectos } from "./efectos.js";
 import { patio } from "./patio.js";
@@ -53,6 +54,19 @@ export function creaEscena(canvas) {
   const { avanza, golpe, rastro, limpia } = efectos(escena);
   const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  let parte = 1;
+  function resuelve() {
+    const dpr = parte * Math.min(DPR, devicePixelRatio);
+    render.setPixelRatio(dpr);
+    render.setSize(canvas.clientWidth, canvas.clientHeight, false);
+    ponPunto(dpr);
+  }
+  const reloj = calidad((nivel) => {
+    parte = nivel.dpr;
+    resuelve();
+    luz.sombra(nivel.sombra);
+  });
+
   return {
     escena,
     golpe,
@@ -60,20 +74,18 @@ export function creaEscena(canvas) {
     limpia,
     sigue: mira.sigue,
     mide(tapa) {
-      const { clientWidth: w, clientHeight: h } = canvas;
-      const dpr = Math.min(DPR, devicePixelRatio);
-      render.setPixelRatio(dpr);
-      render.setSize(w, h, false);
-      ponPunto(dpr);
-      mira.mide(w, h, tapa);
+      resuelve();
+      mira.mide(canvas.clientWidth, canvas.clientHeight, tapa);
     },
     modo(si) {
       portada.visible = si;
       mesa.visible = !si;
       luz.modo(si);
+      reloj.olvida();
       mira.modo(si);
     },
     pinta(dt, seg) {
+      reloj.cuadro(performance.now());
       // Con menos movimiento, la tinta no tiembla y el aire se queda quieto.
       const t = calma ? 0 : seg;
       late(t);

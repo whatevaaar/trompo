@@ -7,15 +7,15 @@ import { TINTAS } from "../piezas/tintas.js";
 import { barda, etiqueta } from "./barda.js";
 import { polar, textura, VUELTA } from "./lienzo.js";
 import { piso } from "./piso.js";
-import { delinea, entinta, GRUESO } from "./tinta.js";
+import { delinea, entinta, GRUESO, UMBRAL } from "./tinta.js";
 
 /** Dónde va cada cosa. Cajas: posición (cm), giro y escala. Cerillos: x, z y
  * hacia dónde apuntan.
  * @typedef {{ cajas: { en: number[], gira: number[], escala: number }[], cerillos: number[][] }} Lugar */
 
 const PIEDRAS = {
-  cuantas: 220,
-  q: [41, 83],
+  cuantas: 130,
+  q: [41, 72],
   tam: [0.25, 2.45],
   curva: 5,
   hunde: 0.25,
@@ -44,7 +44,6 @@ const CERILLO = {
   lados: 20,
 };
 const CAJA = { cm: [3.8, 5.2, 1.5], lija: "#4a2a22", carton: "#dcb98a" };
-const ASPERO = 0.8;
 /** @type {Lugar} */
 const EN_PORTADA = {
   cajas: [{ en: [-4.7, 2.8, -6.5], gira: [-0.03, 0.3, 0], escala: 1.05 }],
@@ -70,14 +69,11 @@ const EN_MESA = {
   ],
 };
 
-/** @type {(color: string, map?: THREE.Texture) => THREE.MeshStandardMaterial} */
+/** @type {(color: string, map?: THREE.Texture) => THREE.MeshLambertMaterial} */
 const mate = (color, map) =>
   entinta(
-    new THREE.MeshStandardMaterial({
-      color,
-      roughness: ASPERO,
-      ...(map && { map }),
-    }),
+    new THREE.MeshLambertMaterial({ color, ...(map && { map }) }),
+    UMBRAL.mate,
   );
 /** Mete una malla con sombra y contorno.
  * @type {(grupo: THREE.Group, m: THREE.Mesh, grueso: number, forma?: "lisa" | "caja" | "piedra") => void} */

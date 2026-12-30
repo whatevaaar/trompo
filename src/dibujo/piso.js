@@ -16,8 +16,17 @@ import { entinta, UMBRAL } from "./tinta.js";
 const SUELO = { color: "#ac6a3a", hondo: "#6d381c", bulto: 5 };
 // El disco con detalle: radio (cm), lado de sus lienzos (px) y malla.
 const DISCO = { radio: 49, px: 2048, relieve: 1024, lados: 128, anillos: 34 };
-// La tierra de afuera, que se repite.
-const LEJOS = { lado: 220, malla: 90, baja: -0.12, px: 1024, repite: 4 };
+// La tierra de afuera, que se repite. Empieza donde acaba el disco: debajo de él
+// nadie la vería y costaría dibujarla.
+const LEJOS = {
+  dentro: 48.5,
+  fuera: 137.5,
+  lados: 96,
+  anillos: 24,
+  baja: -0.12,
+  px: 1024,
+  repite: 5,
+};
 const VIRUTA = {
   rojo: ["#d7282e", "#a9161f", "#f0524c"],
   oro: ["#f6b02c", "#d98a17", "#ffd062"],
@@ -336,9 +345,9 @@ function amolda(g, alza = 0) {
   g.computeVertexNormals();
   return g;
 }
-/** @type {(g: THREE.BufferGeometry, o: THREE.MeshStandardMaterialParameters) => THREE.Mesh} */
+/** @type {(g: THREE.BufferGeometry, o: THREE.MeshLambertMaterialParameters) => THREE.Mesh} */
 function suelo(g, o) {
-  const mat = new THREE.MeshStandardMaterial({ roughness: 1, ...o });
+  const mat = new THREE.MeshLambertMaterial(o);
   const m = new THREE.Mesh(g, entinta(mat, UMBRAL.piso));
   m.receiveShadow = true;
   return m;
@@ -347,14 +356,20 @@ function suelo(g, o) {
 export function piso() {
   const { color, bulto } = circulo();
   const { radio, lados, anillos } = DISCO;
-  const { lado, malla, baja, repite } = LEJOS;
+  const { baja, repite } = LEJOS;
+  const afuera = new THREE.RingGeometry(
+    LEJOS.dentro,
+    LEJOS.fuera,
+    LEJOS.lados,
+    LEJOS.anillos,
+  );
   return [
     suelo(amolda(new THREE.RingGeometry(0, radio, lados, anillos)), {
       map: textura(color),
       bumpMap: relieve(bulto),
       bumpScale: SUELO.bulto,
     }),
-    suelo(amolda(new THREE.PlaneGeometry(lado, lado, malla, malla), baja), {
+    suelo(amolda(afuera, baja), {
       map: textura(tierra(), repite),
     }),
   ];

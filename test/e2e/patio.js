@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 
 const W = 390;
 const H = 844;
+// El CI dibuja sin GPU: todo tarda más (ms).
+const LENTO = 180000;
 const fase = (page, ...f) =>
-  page.waitForFunction((f) => f.includes(document.body.dataset.fase), f, {
-    timeout: 180000,
-  });
+  page.waitForFunction((f) => f.includes(document.body.dataset.fase), f);
 // Sube y jala de regreso, como la cuerda.
 async function lanza(page, dx = 0) {
   await page.mouse.move(W / 2, H * 0.8);
@@ -16,8 +16,19 @@ async function lanza(page, dx = 0) {
   await page.mouse.up();
 }
 
+// Muy lento, un toque puede llegar como «mantener»: se repite, como cualquiera.
+async function respinga(page) {
+  const gastada = page.locator("#h-respingo.gastada");
+  for (let i = 0; i < 8 && !(await gastada.count()); i++) {
+    await page.mouse.click(W / 2, H * 0.8);
+    await gastada.waitFor({ timeout: 3000 }).catch(() => {});
+  }
+  assert.equal(await gastada.count(), 1, "el respingo se gasta");
+}
+
 export default async function patio({ browser, url }) {
   const page = await browser.newPage({ viewport: { width: W, height: H } });
+  page.setDefaultTimeout(LENTO);
   const errores = [];
   page.on("pageerror", (e) => errores.push(e.message));
   page.on("console", (m) => m.type() === "error" && errores.push(m.text()));
@@ -38,12 +49,14 @@ export default async function patio({ browser, url }) {
         () => document.getElementById("aviso").textContent === "",
       );
       await page.waitForFunction(() =>
-        window.__trompo.r.lados.every((l) => l.lanzado && l.trompo.pos.y < 4),
+        window.__trompo.r.lados.every(
+          // Ya cayó: la punta anda cerca del hoyito, que en la orilla sube 2 cm.
+          (l) => l.lanzado && l.trompo.pos.y - l.trompo.forma.cm < 2.5,
+        ),
       );
       await page.screenshot({ path: "artifacts/ronda.png" });
       // Un toque es el respingo: queda gastado.
-      await page.mouse.click(W / 2, H * 0.8);
-      await page.waitForSelector("#h-respingo.gastada");
+      await respinga(page);
     }
     await fase(page, "acabo", "fin");
   }

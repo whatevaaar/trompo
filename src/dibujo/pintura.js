@@ -182,7 +182,7 @@ function renglon(datos, y) {
     c.forEach((v, k) => (suma[k] += v));
   }
   if (!n) return TINTA;
-  const { c } = [...cuenta.values()].reduce((a, b) => (b.n > a.n ? b : a));
+  const [{ c }] = [...cuenta.values()].sort((a, b) => b.n - a.n);
   const { manda } = BARRE;
   return `rgb(${c.map((v, k) => v * manda + (suma[k] / n) * (1 - manda)).join(" ")})`;
 }

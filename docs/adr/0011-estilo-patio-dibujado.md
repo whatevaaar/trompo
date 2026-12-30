@@ -17,6 +17,7 @@ La primera versión no tenía identidad: trompos de colores sobre un piso gris. 
 ## Consecuencias
 
 - Las texturas se pintan al abrir: más o menos un segundo en computadora. Cambiar de pieza no repinta; cambiar de pinta, sí.
+- Si el aparato no alcanza, la calidad baja sola: primero la resolución y luego las sombras (`src/dibujo/calidad.js`, con `test/calidad.test.js`).
 - Un material nuevo que no pase por `entinta`, o un objeto sin `delinea`, se ve ajeno.
 - Otros patios (cortina, charola, caja) son posibles si cumplen la guía.
 

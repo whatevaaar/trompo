@@ -16,8 +16,9 @@ const PUNTO = 6.4;
 const TIEMBLA = 8;
 /** Grueso del contorno, en partes de la pantalla. */
 export const GRUESO = { trompo: 0.0134, cosa: 0.0095, piedra: 0.0048 };
-/** Desde cuánta luz empieza la sombra. */
-export const UMBRAL = { cosa: 0.72, piso: 0.55 };
+/** Desde cuánta luz empieza la sombra. Los trompos reflejan el cielo; lo mate
+ * no, y recibe menos. */
+export const UMBRAL = { trompo: 0.72, mate: 0.46, piso: 0.36 };
 
 /** @type {(dpr: number) => void} */
 export const ponPunto = (dpr) => {
@@ -28,6 +29,8 @@ export const late = (t) => {
   U.t.value = Math.floor(t * TIEMBLA);
 };
 
+// Lo mate nunca se llena de sombra: siempre le quedan sus puntos de luz.
+const PUNTEADA = ".8";
 // `nivel`: 0 es un juguete real y 1, una caricatura.
 const PARTE_LA_LUZ = `{
   const float nivel = .68;
@@ -37,7 +40,8 @@ const PARTE_LA_LUZ = `{
   vec2 q = mat2(.7071, -.7071, .7071, .7071) * gl_FragCoord.xy / celda;
   float r = length(fract(q) - .5);
   float k = smoothstep(UMBRAL + .32, UMBRAL - .3, luz);
-  float punto = 1. - smoothstep(k * .76 - .06, k * .76 + .02, r);
+  float lleno = min(k, TOPE) * .76;
+  float punto = 1. - smoothstep(lleno - .06, lleno + .02, r);
   vec3 claro = diffuseColor.rgb * vec3(1.42, 1.3, 1.1);
   vec3 sombra = mix(diffuseColor.rgb * vec3(.62, .44, .5), tinta, .12);
   vec3 c = mix(claro, sombra, punto * step(.02, k));
@@ -48,11 +52,12 @@ const PARTE_LA_LUZ = `{
 
 /** Parte la luz del material en luz, semitono y sombra.
  * @type {<T extends Pintable>(m: T, umbral?: number) => T} */
-export function entinta(m, umbral = UMBRAL.cosa) {
+export function entinta(m, umbral = UMBRAL.trompo) {
   m.onBeforeCompile = (s) => {
     s.uniforms.celda = U.celda;
     s.uniforms.tinta = U.tinta;
     s.fragmentShader = `#define UMBRAL ${umbral.toFixed(2)}
+      #define TOPE ${m instanceof THREE.MeshLambertMaterial ? PUNTEADA : "1."}
       uniform float celda;
       uniform vec3 tinta;
       ${s.fragmentShader.replace("#include <opaque_fragment>", PARTE_LA_LUZ)}`;

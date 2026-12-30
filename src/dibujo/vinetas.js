@@ -61,7 +61,7 @@ function nube(k, cuadro) {
   for (const [x, y, q] of huecos) disco(g, x, y, q * abre[cuadro], TINTA);
   return textura(g);
 }
-export const nubes = () => NUBE.cuadros.map(nube);
+export const nubes = () => NUBE.cuadros.map((k, i) => nube(k, i));
 
 const VOCES = ["¡Zas!", "¡Toma!", "¡Cuas!"];
 const ESTALLIDO = {
@@ -105,7 +105,7 @@ function estallido(texto, i) {
   rotula(g, texto, 0, 0, { ...ESTALLIDO.voz, letra, cara: TINTAS.rojo });
   return textura(g);
 }
-export const estallidos = () => VOCES.map(estallido);
+export const estallidos = () => VOCES.map((v, i) => estallido(v, i));
 
 const DIANA = {
   px: 256,

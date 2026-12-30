@@ -4,7 +4,8 @@ import * as THREE from "three";
 /** @typedef {CanvasRenderingContext2D} G */
 /** @typedef {[number, number]} P */
 
-const NITIDEZ = 8;
+// Muestras a lo hondo: más que esto no se nota con el semitono encima.
+const NITIDEZ = 4;
 export const VUELTA = 2 * Math.PI;
 
 /** @type {(ancho: number, alto?: number) => G} */
@@ -21,7 +22,6 @@ export function lienzo(ancho, alto = ancho) {
  * @type {(g: G, repite?: number) => THREE.CanvasTexture} */
 export function relieve(g, repite = 1) {
   const t = new THREE.CanvasTexture(g.canvas);
-  t.anisotropy = NITIDEZ;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(repite, repite);
   return t;
@@ -29,6 +29,7 @@ export function relieve(g, repite = 1) {
 /** @type {(g: G, repite?: number) => THREE.CanvasTexture} */
 export function textura(g, repite = 1) {
   const t = relieve(g, repite);
+  t.anisotropy = NITIDEZ;
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }

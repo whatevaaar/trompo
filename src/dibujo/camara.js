@@ -18,7 +18,7 @@ const MESA = {
   fov: 46,
   // Elevación (rad) y lo más que se aleja (medio ancho, cm).
   sube: [0.66, 0.5],
-  tope: [21, 27],
+  tope: [25, 30],
   minimo: 8.5,
   aire: 6.5,
   solo: 5,

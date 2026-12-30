@@ -14,7 +14,7 @@ import {
   VUELTA,
 } from "./lienzo.js";
 import { achura, grieta, trazo } from "./plumilla.js";
-import { entinta } from "./tinta.js";
+import { entinta, UMBRAL } from "./tinta.js";
 /** @import { Azar } from "../base/rng.js" */
 /** @import { G, P } from "./lienzo.js" */
 
@@ -26,7 +26,6 @@ const BARDA = {
   cm: [64, 40],
   px: [2048, 1280],
   en: [0, 15, -11],
-  aspero: 0.93,
   centro: 0.717,
   letrero: 0.475,
 };
@@ -148,10 +147,8 @@ export function barda() {
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(BARDA.cm[0], BARDA.cm[1]),
     entinta(
-      new THREE.MeshStandardMaterial({
-        map: textura(pintada()),
-        roughness: BARDA.aspero,
-      }),
+      new THREE.MeshLambertMaterial({ map: textura(pintada()) }),
+      UMBRAL.mate,
     ),
   );
   m.position.set(BARDA.en[0], BARDA.en[1], BARDA.en[2]);

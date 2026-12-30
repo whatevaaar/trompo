@@ -74,9 +74,12 @@ function sol() {
   return l;
 }
 /**
- * @typedef {{ modo: (portada: boolean) => void, mece: (seg: number) => void }} Tarde
- * @type {(render: THREE.WebGLRenderer, escena: THREE.Scene) => Tarde}
+ * @typedef {object} Tarde
+ * @property {(portada: boolean) => void} modo
+ * @property {(seg: number) => void} mece
+ * @property {(lado: number) => void} sombra  lado del mapa (px); 0, sin sombra
  */
+/** @type {(render: THREE.WebGLRenderer, escena: THREE.Scene) => Tarde} */
 export function tarde(render, escena) {
   render.toneMapping = THREE.NeutralToneMapping;
   render.toneMappingExposure = EXPONE;
@@ -101,6 +104,13 @@ export function tarde(render, escena) {
       c.updateProjectionMatrix();
       const [x, y, z] = HOJAS.en[cual];
       arbol.position.set(x, y, z);
+    },
+    sombra(lado) {
+      luz.castShadow = lado > 0;
+      if (!lado) return;
+      luz.shadow.mapSize.set(lado, lado);
+      luz.shadow.map?.dispose();
+      luz.shadow.map = null;
     },
     mece(seg) {
       const [[a, va], [b, vb]] = HOJAS.mece;
