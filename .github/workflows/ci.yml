@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run check:repo
       - if: ${{ !cancelled() }}
         run: npm run lint
@@ -35,7 +35,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run test:unit
 
   build:
@@ -47,7 +47,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run build
       - run: npm run check:repo -- --bundle
 
@@ -64,7 +64,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e -- --parte ${{ matrix.parte }}
@@ -88,7 +88,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run balance -- --parte ${{ matrix.parte }}
 
   # Los 27 armados entre sí: cada parte juega un cuarto de las parejas y
@@ -106,7 +106,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run balance -- --campo ${{ matrix.parte }}/4
       - uses: actions/upload-artifact@v4
         with:
@@ -123,7 +123,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - uses: actions/download-artifact@v4
         with:
           pattern: campo-*
