@@ -7,12 +7,27 @@ const H = 844;
 const LENTO = 180000;
 const fase = (page, ...f) =>
   page.waitForFunction((f) => f.includes(document.body.dataset.fase), f);
-// Sube y jala de regreso, como la cuerda.
+// Apunta (hacia arriba y luego hacia abajo) y jala la cuerda, aparte.
 async function lanza(page, dx = 0) {
-  await page.mouse.move(W / 2, H * 0.8);
+  const meta = () => page.evaluate(() => window.__trompo.meta);
+  await page.mouse.move(W / 2, H * 0.55);
   await page.mouse.down();
-  await page.mouse.move(W / 2 + dx, H * 0.55, { steps: 6 });
-  await page.mouse.move(W / 2 + dx, H * 0.72, { steps: 4 });
+  await page.mouse.move(W / 2 + dx, H * 0.45, { steps: 3 });
+  await page.waitForFunction(() => window.__trompo.meta.z < 0);
+  await page.mouse.move(W / 2 + dx, H * 0.66, { steps: 3 });
+  await page.mouse.up();
+  await page.waitForFunction(() => window.__trompo.meta.z > 5);
+  assert.equal(
+    await page.evaluate(() => document.body.dataset.fase),
+    "lanza",
+    "apuntar hacia abajo no lanza",
+  );
+  const antes = await meta();
+  const { x, y, width, height } = await page.locator("#cuerda").boundingBox();
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2, y + height / 2 + 90, { steps: 3 });
+  assert.deepEqual(await meta(), antes, "jalar no mueve la puntería");
   await page.mouse.up();
 }
 
