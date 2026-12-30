@@ -17,3 +17,7 @@ export function azar(semilla) {
 /** Normal de media 0 y desviación 1 (Box-Muller). @type {(r: Azar) => number} */
 export const normal = (r) =>
   Math.sqrt(2 * -Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
+/** Un número del rango. @type {(r: Azar, par: number[]) => number} */
+export const rango = (r, [a, b]) => a + (b - a) * r();
+/** Uno de la lista. @type {<T>(r: Azar, l: readonly T[]) => T} */
+export const una = (r, l) => l[Math.floor(r() * l.length)];

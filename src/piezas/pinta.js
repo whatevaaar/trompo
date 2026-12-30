@@ -1,50 +1,89 @@
 // La pinta: cómo se ve un trompo (ADR 0010). Sale de su semilla y nunca toca
 // la física: dos trompos con las mismas piezas juegan igual y se ven distintos.
-import { azar } from "../base/rng.js";
+import { azar, rango, una } from "../base/rng.js";
+/** @import { TINTAS } from "./tintas.js" */
 
-/** @typedef {"gajos" | "espiral" | "lunares" | "picos" | "liso"} Dibujo */
+/** @typedef {keyof typeof TINTAS} Tinta */
+/** @typedef {"rotulo" | "manuscrita" | "bloque" | "gorda"} Letra */
+/** @typedef {"estrella" | "flor" | "ojo" | "rayo" | "sol"} Adorno */
+/** @typedef {"gajos" | "picos" | "aros" | "espiral"} Cono */
+/** @typedef {{ base: Tinta, cara: Tinta, filo: Tinta, tapa: Tinta }} Colores */
 /**
  * @typedef {object} Pinta
  * @property {number} semilla
+ * @property {string} nombre    rotulado en la panza: siempre se lee
+ * @property {Letra} letra
+ * @property {Colores} colores  pintura, letra, filetes y cabeza
+ * @property {Adorno} adorno    entre un nombre y el otro
+ * @property {Cono} cono        el dibujo sobre la madera, donde va la cuerda
  * @property {string} madera
- * @property {string[]} tintas   tres colores: dibujo, franja y cabeza
- * @property {Dibujo} dibujo
- * @property {number} veces      cuántas veces se repite alrededor
- * @property {{ v: number, ancho: number, tinta: number }[]} franjas  v: 0 punta, 1 hombro
+ * @property {number} raspones
  */
 
-const MADERAS = ["#d9a866", "#b97a43", "#8a5530", "#e8cb98", "#5f3a26"];
-const PALETAS = [
-  ["#d62828", "#f7b801", "#1d3557"],
-  ["#0b6e4f", "#f4f1de", "#c1121f"],
-  ["#e85d9e", "#3a0ca3", "#ffd60a"],
-  ["#00798c", "#edae49", "#d1495b"],
-  ["#f3722c", "#277da1", "#f9f7e8"],
-  ["#6a4c93", "#8ac926", "#ffca3a"],
-  ["#111111", "#f2f2f2", "#e63946"],
-  ["#2ec4b6", "#ff9f1c", "#5a189a"],
+export const NOMBRES = [
+  "El Grillo",
+  "La Zurda",
+  "Chamuco",
+  "Doña Mari",
+  "Don Chon",
+  "Relámpago",
+  "Tlacuache",
+  "Canelo",
+  "La Chata",
+  "Pinole",
+  "Cacahuate",
+  "La Bruja",
+  "El Catrín",
+  "Mazapán",
+  "La Comadre",
+  "Huarache",
+  "Tepache",
+  "La Brava",
+  "Pelusa",
+  "Trueno",
+  "El Gallo",
+  "Ajolote",
+  "Jicote",
+  "Cascabel",
+  "Torito",
+  "Merengue",
+  "La Tía Lola",
+  "Chilaquil",
+  "El Ñoño",
+  "Remolino",
 ];
-/** @type {Dibujo[]} */
-const DIBUJOS = ["gajos", "espiral", "lunares", "picos", "liso"];
-const RANGO = { veces: [3, 9], franjas: [1, 4], ancho: [0.025, 0.09] };
+/** Se escogen a mano para que el nombre resalte. @type {Colores[]} */
+export const COLORES = [
+  { base: "rojo", cara: "papel", filo: "oro", tapa: "oro" },
+  { base: "rojo", cara: "oro", filo: "papel", tapa: "azul" },
+  { base: "azul", cara: "oro", filo: "papel", tapa: "rojo" },
+  { base: "azul", cara: "papel", filo: "rojo", tapa: "oro" },
+  { base: "azul", cara: "papel", filo: "oro", tapa: "papel" },
+  { base: "oro", cara: "papel", filo: "rojo", tapa: "azul" },
+  { base: "oro", cara: "rojo", filo: "papel", tapa: "rojo" },
+  { base: "papel", cara: "rojo", filo: "azul", tapa: "rojo" },
+  { base: "papel", cara: "oro", filo: "rojo", tapa: "azul" },
+];
+/** @type {Letra[]} */
+const LETRAS = ["rotulo", "manuscrita", "bloque", "gorda"];
+/** @type {Adorno[]} */
+const ADORNOS = ["estrella", "flor", "ojo", "rayo", "sol"];
+/** @type {Cono[]} */
+const CONOS = ["gajos", "picos", "aros", "espiral"];
+const MADERAS = ["#d9a25e", "#c98b4a", "#e4b878"];
+const RASPONES = [24, 64];
 
 /** @type {(semilla: number) => Pinta} */
 export function pinta(semilla) {
   const r = azar(semilla);
-  /** @type {<T>(l: T[]) => T} */
-  const una = (l) => l[Math.floor(r() * l.length)];
-  /** @type {(par: number[]) => number} */
-  const de = ([a, b]) => a + (b - a) * r();
   return {
     semilla,
-    madera: una(MADERAS),
-    tintas: [...una(PALETAS)],
-    dibujo: una(DIBUJOS),
-    veces: Math.round(de(RANGO.veces)),
-    franjas: Array.from({ length: Math.round(de(RANGO.franjas)) }, () => ({
-      v: r(),
-      ancho: de(RANGO.ancho),
-      tinta: Math.floor(r() * 2) + 1,
-    })),
+    nombre: una(r, NOMBRES),
+    letra: una(r, LETRAS),
+    colores: una(r, COLORES),
+    adorno: una(r, ADORNOS),
+    cono: una(r, CONOS),
+    madera: una(r, MADERAS),
+    raspones: Math.round(rango(r, RASPONES)),
   };
 }

@@ -17,6 +17,11 @@
     "dev": "node tools/build.js --servir"
   },
   "dependencies": {
+    "@fontsource/alfa-slab-one": "^6.0.2",
+    "@fontsource/barlow-condensed": "^6.0.2",
+    "@fontsource/chango": "^6.0.0",
+    "@fontsource/lobster-two": "^6.0.0",
+    "@fontsource/oleo-script-swash-caps": "^6.0.0",
     "three": "^0.180.0"
   },
   "devDependencies": {

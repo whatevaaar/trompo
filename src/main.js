@@ -1,20 +1,25 @@
 // El patio de pruebas: une la partida, el gesto y el dibujo. No decide reglas.
 import { azar } from "./base/rng.js";
+import { mas } from "./base/vec.js";
 import { creaEscena } from "./dibujo/escena.js";
-import { modelo } from "./dibujo/modelo.js";
+import { cargaLetras } from "./dibujo/letras.js";
+import { despinta, modelo, pintura } from "./dibujo/modelo.js";
+import { vitrina } from "./dibujo/vitrina.js";
 import { golpea, siente } from "./efectos/haptica.js";
 import { SIN_JALAR } from "./entrada/gesto.js";
-import { DT, PISO } from "./fisica/mundo.js";
+import { alturaPiso, DT, PISO } from "./fisica/mundo.js";
 import { escucha } from "./interfaz/dedo.js";
 import { alCambiar, elegido, taller } from "./interfaz/taller.js";
-import { ESTADOS } from "./partida/dano.js";
+import { estado } from "./partida/dano.js";
 import { recoge, respinga } from "./partida/habilidades.js";
 import { MANOS, PIENSA, piensa, tiroDe } from "./partida/manos.js";
 import { anota, partida } from "./partida/partida.js";
 import { avanza, ronda, tira } from "./partida/ronda.js";
 import { armados, armar, LUGARES } from "./piezas/catalogo.js";
 import { pinta } from "./piezas/pinta.js";
-/** @import { Modelo } from "./dibujo/modelo.js" */
+/** @import { Vec } from "./base/vec.js" */
+/** @import { Modelo, Pintura } from "./dibujo/modelo.js" */
+/** @import { Trompo } from "./fisica/cuerpo.js" */
 /** @import { Armado } from "./piezas/catalogo.js" */
 /** @import { Suceso } from "./partida/ronda.js" */
 
@@ -30,18 +35,24 @@ const ESPERA = {
 const CUADRO = 0.05;
 const MS = 1000;
 const SEMILLAS = 1e9;
-const EN_TALLER = { alto: 5, gira: 1.6, z: -16, ladea: 0.15, escala: 4.2 };
+// Un golpe así de fuerte detiene la acción un instante (s).
+const PAUSA = { desde: 2700, tope: 9000, dura: 0.07 };
+// La punta raya la tierra si está a menos de esto (cm).
+const RAYA = 0.5;
 
 /** @type {(id: string) => HTMLElement} */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const lienzo = /** @type {HTMLCanvasElement} */ ($("mesa"));
+await cargaLetras();
 const vista = creaEscena(lienzo);
 const rand = azar(Date.now());
 const semilla = () => Math.floor(rand() * SEMILLAS);
 
-const pintas = [pinta(semilla()), pinta(semilla())];
+/** @type {Pintura[]} */
+const pintas = [pintura(pinta(semilla()))];
 /** @type {Modelo[]} */
 let modelos = [];
+const escaparate = vitrina();
 /** @type {[Armado, Armado]} */
 const equipo = [mio(), mio()];
 let p = partida(0);
@@ -51,6 +62,8 @@ let piensaEn = 0;
 /** Lo que falta (s) para el tiro que se espera. */
 let falta = 0;
 let avisoHasta = 0;
+/** Lo que falta (s) para que siga la acción tras un golpe fuerte. */
+let pausa = 0;
 
 /** @returns {Armado} */
 function mio() {
@@ -65,6 +78,7 @@ const suMano = () =>
 /** @type {(f: "arma" | "lanza" | "juega" | "acabo" | "fin") => void} */
 const ponFase = (f) => {
   document.body.dataset.fase = f;
+  vista.modo(f === "arma");
 };
 const fase = () => document.body.dataset.fase;
 /** @type {(texto: string, s?: number) => void} */
@@ -73,12 +87,25 @@ function avisa(texto, s = Infinity) {
   avisoHasta = performance.now() + s * MS;
 }
 
+/** @type {(lado: number, p: ReturnType<typeof pinta>) => void} */
+function repinta(lado, p) {
+  if (pintas[lado]) despinta(pintas[lado]);
+  pintas[lado] = pintura(p);
+  $(`nombre-${lado}`).textContent = p.nombre;
+}
+function mide() {
+  // Acostado, el taller va a un lado.
+  const { clientWidth: w, clientHeight: h } = lienzo;
+  const { offsetTop: y, offsetLeft: x } = $("taller");
+  vista.mide(w < h ? { abajo: h - y, lado: 0 } : { abajo: 0, lado: w - x });
+}
+/** Los trompos que ya tienen pintura: en el taller, solo el tuyo. */
 function viste() {
   for (const m of modelos) {
     vista.escena.remove(m.grupo);
     m.libera();
   }
-  modelos = equipo.map((a, i) => modelo(armar(a), pintas[i]));
+  modelos = pintas.map((p, i) => modelo(armar(equipo[i]), p));
   for (const m of modelos) vista.escena.add(m.grupo);
 }
 function marcador() {
@@ -86,7 +113,7 @@ function marcador() {
   p.piezas.forEach((piezas, i) => {
     const mal = LUGARES.filter((l) => piezas[l]);
     $(`piezas-${i}`).textContent =
-      mal.map((l) => `${l} ${ESTADOS[piezas[l]]}`).join(", ") || "todo sano";
+      mal.map((l) => estado(l, piezas[l])).join(", ") || "todo sano";
   });
 }
 
@@ -94,7 +121,8 @@ function marcador() {
 
 function otraRonda() {
   r = ronda(equipo[0], equipo[1], p.piezas);
-  sobra = piensaEn = 0;
+  sobra = piensaEn = pausa = 0;
+  vista.limpia();
   const mia = p.abre === 0;
   falta = mia ? Infinity : ESPERA.rival[0];
   avisa(mia ? "Tú abres: sube el dedo y jala" : "Abre el rival");
@@ -128,12 +156,15 @@ const QUIEN = ["Tu", "Su"];
 /** @type {(s: Suceso) => void} */
 function sucede(s) {
   if (s.que === "golpe") {
-    vista.chispa(s.golpe.donde, s.golpe.fuerza);
-    golpea(s.golpe.fuerza);
+    const { donde, fuerza } = s.golpe;
+    vista.golpe(donde, fuerza);
+    golpea(fuerza);
+    if (fuerza > PAUSA.desde)
+      pausa = PAUSA.dura * Math.min(1, fuerza / PAUSA.tope);
   } else if (s.que === "marca" || s.que === "rompe") {
     siente(s.que);
-    const como = ESTADOS[p.piezas[s.lado][s.lugar]];
-    avisa(`${QUIEN[s.lado]} ${s.lugar}: ${como}`, ESPERA.aviso);
+    const como = estado(s.lugar, p.piezas[s.lado][s.lugar]);
+    avisa(`${QUIEN[s.lado]} ${como}`, ESPERA.aviso);
     marcador();
   } else if (s.que === "respingo" && !s.lado)
     avisa(s.bien ? "¡Respingo!" : "Respingo al aire", ESPERA.aviso);
@@ -152,6 +183,8 @@ function acaba() {
 function juega(dt) {
   falta -= dt;
   if (falta <= 0) toca();
+  pausa -= dt;
+  if (pausa > 0) return;
   for (sobra += dt; sobra >= DT && r.gana === null; sobra -= DT) {
     avanza(r, sucede);
     piensaEn -= DT;
@@ -164,18 +197,24 @@ function juega(dt) {
 
 // --- El cuadro --------------------------------------------------------------
 
-/** @type {(t: number) => void} */
-function ponModelos(t) {
+/** Dónde raya la punta, si toca el piso. @type {(t: Trompo) => Vec | null} */
+function pisa({ pos, eje, forma, dentro }) {
+  const p = mas(pos, eje, -forma.cm);
+  return dentro && p.y - alturaPiso(p.x, p.z) < RAYA ? p : null;
+}
+/** @type {(dt: number, seg: number) => void} */
+function ponModelos(dt, seg) {
   const arma = fase() === "arma";
   modelos.forEach((m, i) => {
-    const l = r.lados[i];
-    m.grupo.visible = arma ? !i : l.trompo.dentro;
-    m.grupo.scale.setScalar(arma ? EN_TALLER.escala : 1);
-    m.pon(l.trompo);
-    if (!arma) return;
-    const alto = EN_TALLER.alto + l.trompo.forma.cm * EN_TALLER.escala;
-    m.grupo.position.set(0, alto, EN_TALLER.z);
-    m.grupo.rotation.set(EN_TALLER.ladea, (t / MS) * EN_TALLER.gira, 0);
+    const { trompo, lanzado } = r.lados[i];
+    m.grupo.visible = arma ? !i : trompo.dentro;
+    if (arma) {
+      if (!i) escaparate.pon(m, trompo.forma.cm, dt, seg);
+      return;
+    }
+    m.grupo.scale.setScalar(1);
+    m.pon(trompo, seg);
+    if (lanzado) vista.rastro(i, pisa(trompo));
   });
 }
 let antes = performance.now();
@@ -189,7 +228,7 @@ function cuadro(t) {
     falta -= dt;
     if (falta <= 0) otraRonda();
   }
-  ponModelos(t);
+  ponModelos(dt, t / MS);
   const juntos = r.lados.every((l) => l.lanzado);
   const enMesa = r.lados.filter((l) => l.trompo.dentro);
   if (f !== "acabo" && f !== "fin")
@@ -198,7 +237,7 @@ function cuadro(t) {
   const { puede } = r.lados[0];
   $("h-respingo").classList.toggle("gastada", !puede.respingo);
   $("h-mano").classList.toggle("gastada", !puede.mano);
-  vista.pinta(dt);
+  vista.pinta(dt, t / MS);
   requestAnimationFrame(cuadro);
 }
 
@@ -214,7 +253,8 @@ escucha(lienzo, PISO.circulo, {
     r.lados[0].aprieta = si && fase() === "juega";
   },
   toca() {
-    if (fase() === "juega") respinga(r, 0);
+    if (fase() === "arma") escaparate.echa();
+    else if (fase() === "juega") respinga(r, 0);
     else if (fase() === "fin") {
       avisa("");
       ponFase("arma");
@@ -225,7 +265,7 @@ escucha(lienzo, PISO.circulo, {
     else if (fase() === "lanza" && tiro) lanzoYo(tiro);
   },
 });
-addEventListener("resize", vista.mide);
+addEventListener("resize", mide);
 // Solo para mirar desde la consola y los recorridos.
 Object.defineProperty(window, "__trompo", { get: () => ({ r, p }) });
 
@@ -236,21 +276,28 @@ alCambiar(() => {
   viste();
 });
 $("otra-pinta").addEventListener("click", () => {
-  pintas[0] = pinta(semilla());
+  repinta(0, pinta(semilla()));
   viste();
+  escaparate.echa();
 });
 $("taller").addEventListener("submit", (e) => {
   e.preventDefault();
   const todos = armados();
   equipo[0] = mio();
   equipo[1] = todos[Math.floor(rand() * todos.length)];
-  // Que no salgan los dos de los mismos colores.
-  do pintas[1] = pinta(semilla());
-  while (pintas[1].tintas[0] === pintas[0].tintas[0]);
+  // Que no salgan los dos del mismo color ni con el mismo nombre.
+  const mia = pintas[0].pinta;
+  let suya = pinta(semilla());
+  while (suya.colores.base === mia.colores.base || suya.nombre === mia.nombre)
+    suya = pinta(semilla());
+  repinta(1, suya);
   viste();
   p = partida(rand() < 1 / 2 ? 0 : 1);
   otraRonda();
 });
-vista.mide();
+$("nombre-0").textContent = pintas[0].pinta.nombre;
+mide();
 viste();
+ponFase("arma");
+escaparate.echa();
 requestAnimationFrame(cuadro);

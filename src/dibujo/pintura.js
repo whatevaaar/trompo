@@ -1,0 +1,226 @@
+// La pintura de un trompo: quieto, en relieve y girando. Girando no se
+// difumina: se dibuja el barrido, para que el nombre se siga leyendo.
+import { azar, rango } from "../base/rng.js";
+import { TINTA, TINTAS } from "../piezas/tintas.js";
+import { adorna, dibujaCono } from "./adornos.js";
+import { rotula } from "./letras.js";
+import { disco, lienzo } from "./lienzo.js";
+import { raya, trazo } from "./plumilla.js";
+/** @import { Azar } from "../base/rng.js" */
+/** @import { Pinta } from "../piezas/pinta.js" */
+/** @import { G } from "./lienzo.js" */
+
+const TEX = { ancho: 2048, alto: 768 };
+// Alturas en el lienzo, de arriba (el hombro) a abajo (la punta).
+const ALTO = {
+  petalos: 65,
+  filoAlto: 120,
+  nombre: 280,
+  puntos: 403,
+  filoBajo: 411,
+  tinta: 434,
+  cono: 460,
+};
+const FILETE = { alto: 30, bajo: 9, tinta: 26, sombra: 14 };
+const PETALO = { cuantos: 36, ancho: 10, alto: 24 };
+// Uno por cada lado: van a un cuarto y a tres cuartos del lienzo.
+const NOMBRES = 4;
+const NOMBRE = { px: 230, ancho: 630, grueso: 10, fondo: 15 };
+const SEMITONO = { filas: 5, paso: 16, sube: 14, radio: 6.4, baja: 1.25 };
+const VETA = { cuantas: 420, color: "rgb(92 44 14 / 11%)", w: [0.6, 3.6] };
+const TORNO = { paso: 6, color: "rgb(60 20 5 / 13%)", w: 0.8 };
+const RASPON = { y: [92, 437], largo: [6, 96], curva: 3, w: [1.5, 6.5] };
+const RASPON_TINTA = { desde: 16, extra: 5, corre: 2 };
+const INCLINA = 0.12;
+// El mismo dibujo en grises: lo claro queda levantado, como pintura gruesa.
+const GRIS = {
+  fondo: "#4a4a4a",
+  tinta: "#8a8a8a",
+  cara: "#ffffff",
+  filo: "#cfcfcf",
+  hondo: "#1c1c1c",
+};
+// El rastro del nombre: copias, separación y cuánto pesa cada una.
+const RASTRO = {
+  copias: 46,
+  paso: 7,
+  pesa: [0.05, 0.21],
+  cara: 0.95,
+  y: 154,
+  alto: 245,
+};
+const RAYAS = { cuantas: 58, largo: [90, 510], w: [4, 16], papel: 0.45 };
+// Para el barrido: se mira un pixel de cada tantos, se juntan colores vecinos
+// y se salta la tinta, que sola haría gris el promedio.
+const BARRE = { salto: 4, junta: 4, tinta: [60, 60, 120], manda: 0.78 };
+const RGBA = 4;
+
+/** @typedef {{ base: string, madera: string, tinta: string, cara: string, filo: string }} Tonos */
+/** @type {(p: Pinta) => Tonos} */
+const tonos = ({ colores: c, madera }) => ({
+  base: TINTAS[c.base],
+  cara: TINTAS[c.cara],
+  filo: TINTAS[c.filo],
+  madera,
+  tinta: TINTA,
+});
+const EN_GRIS = { ...GRIS, base: GRIS.fondo, madera: GRIS.fondo };
+
+/** @type {(g: G, p: Pinta, c: Tonos) => void} */
+function decora(g, p, c) {
+  const { ancho, alto } = TEX;
+  g.fillStyle = c.madera;
+  g.fillRect(0, 0, ancho, alto);
+  g.fillStyle = c.base;
+  g.fillRect(0, 0, ancho, ALTO.cono);
+  g.save();
+  g.translate(0, ALTO.cono);
+  dibujaCono(g, p.cono, ancho, alto - ALTO.cono);
+  g.restore();
+  /** @type {(y: number, h: number, color: string) => void} */
+  const banda = (y, h, color) => {
+    g.fillStyle = color;
+    g.fillRect(0, y, ancho, h);
+  };
+  banda(ALTO.tinta, FILETE.tinta, c.tinta);
+  banda(ALTO.filoBajo, FILETE.bajo, c.filo);
+  banda(ALTO.filoAlto, FILETE.alto + FILETE.sombra, c.tinta);
+  banda(ALTO.filoAlto, FILETE.alto, c.filo);
+  for (let i = 0; i < PETALO.cuantos; i++) {
+    const x = ((i + 1 / 2) * ancho) / PETALO.cuantos;
+    g.beginPath();
+    g.ellipse(x, ALTO.petalos, PETALO.ancho, PETALO.alto, 0, 0, 2 * Math.PI);
+    g.fill();
+  }
+}
+/** @type {(g: G, p: Pinta, c: Tonos) => void} */
+function rotulado(g, p, c) {
+  const { ancho } = TEX;
+  for (const lado of [-1, 1]) {
+    rotula(g, p.nombre, (ancho * (2 + lado)) / NOMBRES, ALTO.nombre, {
+      ...NOMBRE,
+      letra: p.letra,
+      cara: c.cara,
+      tinta: c.tinta,
+    });
+  }
+  // El de la orilla se dibuja en las dos, para que no se note la costura.
+  for (const x of [0, ancho / 2, ancho]) adorna(g, p.adorno, x, ALTO.nombre, c);
+}
+function semitono(/** @type {G} */ g) {
+  for (let f = 0; f < SEMITONO.filas; f++)
+    for (let x = (f % 2) * (SEMITONO.paso / 2); x < TEX.ancho;) {
+      const y = ALTO.puntos - f * SEMITONO.sube;
+      disco(g, x, y, SEMITONO.radio - f * SEMITONO.baja, TINTA);
+      x += SEMITONO.paso;
+    }
+}
+/** @type {(g: G, r: Azar) => void} */
+function veta(g, r) {
+  for (let i = 0; i < VETA.cuantas; i++)
+    raya(
+      g,
+      r() * TEX.ancho,
+      0,
+      Math.PI / 2,
+      TEX.alto,
+      rango(r, VETA.w),
+      VETA.color,
+    );
+}
+/** Raspones que dejan ver el palo; los largos llevan su raya de tinta.
+ * @type {(g: G, r: Azar, n: number, color: string, tinta: boolean) => void} */
+function raspa(g, r, n, color, tinta) {
+  for (let i = 0; i < n; i++) {
+    const [x, y] = [r() * TEX.ancho, rango(r, RASPON.y)];
+    const [min, max] = RASPON.largo;
+    const largo = min + (max - min) * r() ** RASPON.curva;
+    const a = rango(r, [-INCLINA, INCLINA]);
+    const w = rango(r, RASPON.w);
+    const { desde, extra, corre } = RASPON_TINTA;
+    if (tinta && largo > desde)
+      raya(g, x + corre, y + corre, a, largo + extra, w + extra, TINTA);
+    raya(g, x, y, a, largo, w, color);
+  }
+}
+/** @type {(p: Pinta, c: Tonos, gris: boolean) => G} */
+function pinta(p, c, gris) {
+  const g = lienzo(TEX.ancho, TEX.alto);
+  const r = azar(p.semilla);
+  decora(g, p, c);
+  if (!gris) semitono(g);
+  rotulado(g, p, c);
+  // Los raspones van antes que la veta: así caen igual en color y en relieve.
+  raspa(g, r, p.raspones, gris ? GRIS.hondo : p.madera, !gris);
+  if (!gris) veta(g, r);
+  g.fillStyle = TORNO.color;
+  for (let y = 0; y < TEX.alto; y += TORNO.paso)
+    g.fillRect(0, y, TEX.ancho, TORNO.w);
+  return g;
+}
+/** @type {(p: Pinta) => G} */
+export const quieta = (p) => pinta(p, tonos(p), false);
+/** @type {(p: Pinta) => G} */
+export const enRelieve = (p) => pinta(p, EN_GRIS, true);
+
+/** El color de un renglón que gira: manda el que más ocupa.
+ * @type {(datos: Uint8ClampedArray, y: number) => string} */
+function renglon(datos, y) {
+  /** @type {Map<string, { c: number[], n: number }>} */
+  const cuenta = new Map();
+  const suma = [0, 0, 0];
+  let n = 0;
+  for (let x = 0; x < TEX.ancho; x += BARRE.salto) {
+    const i = (y * TEX.ancho + x) * RGBA;
+    const c = [datos[i], datos[i + 1], datos[i + 2]];
+    if (c.every((v, k) => v < BARRE.tinta[k])) continue;
+    const clave = c.map((v) => v >> BARRE.junta).join();
+    const e = cuenta.get(clave) ?? { c, n: 0 };
+    e.n++;
+    cuenta.set(clave, e);
+    n++;
+    c.forEach((v, k) => (suma[k] += v));
+  }
+  if (!n) return TINTA;
+  const [{ c }] = [...cuenta.values()].sort((a, b) => b.n - a.n);
+  const { manda } = BARRE;
+  return `rgb(${c.map((v, k) => v * manda + (suma[k] / n) * (1 - manda)).join(" ")})`;
+}
+/** Franjas de color, el nombre con su rastro y rayas de velocidad.
+ * @type {(g: G, semilla: number) => G} */
+export function girando(g, semilla) {
+  const { ancho, alto } = TEX;
+  const o = lienzo(ancho, alto);
+  const r = azar(semilla);
+  const { data } = g.getImageData(0, 0, ancho, alto);
+  for (let y = 0; y < alto; y++) {
+    o.fillStyle = renglon(data, y);
+    o.fillRect(0, y, ancho, 1);
+  }
+  const { copias, paso, pesa, y, alto: h } = RASTRO;
+  for (let k = copias; k >= 0; k--) {
+    const cerca = (1 - k / copias) ** 2;
+    o.globalAlpha = k ? pesa[0] + (pesa[1] - pesa[0]) * cerca : RASTRO.cara;
+    for (const x of [-k * paso, ancho - k * paso])
+      o.drawImage(g.canvas, 0, y, ancho, h, x, y, ancho, h);
+  }
+  o.globalAlpha = 1;
+  for (let i = 0; i < RAYAS.cuantas; i++) {
+    const [x, ry] = [r() * ancho, r() * alto];
+    const [l, w] = [rango(r, RAYAS.largo), rango(r, RAYAS.w)];
+    const color = r() < RAYAS.papel ? TINTAS.papel : TINTA;
+    for (const c of [x, x - ancho])
+      trazo(
+        o,
+        [
+          [c, ry],
+          [c + l / 2, ry],
+          [c + l, ry],
+        ],
+        w,
+        color,
+        0,
+      );
+  }
+  return o;
+}

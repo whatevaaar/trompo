@@ -1,0 +1,47 @@
+# Patio dibujado
+
+Una caja de cerillos que cobró vida a las cinco de la tarde. El porqué está en el ADR 0011; aquí, cómo se hace.
+
+## Colores
+
+| Nombre | Color | Para qué |
+|---|---|---|
+| Papel | `#f8e9cb` | Fondos de la interfaz, letras claras |
+| Rojo | `#cf2430` | Lo que se aprieta, el marcador |
+| Oro | `#f4b02c` | Filetes, rayos |
+| Azul | `#244a9c` | Pintura de los trompos |
+| Tinta | `#14265c` | Todo contorno, toda sombra de letra |
+
+Más los cafés de la tierra y la madera. No hay negro ni gris: lo oscuro es tinta azul. Viven en `src/piezas/tintas.js` y en `src/estilo.css`.
+
+Las combinaciones de un trompo se escogen a mano (`COLORES`, en `src/piezas/pinta.js`) para que el nombre resalte. El rojo no va sobre tinta: en chico no se lee.
+
+## Tinta
+
+- Todo objeto lleva contorno, y su grueso cambia como hecho a mano. Los trompos llevan el más grueso; las piedras, el más delgado.
+- El contorno tiembla a ocho cuadros por segundo. Con «reducir movimiento» se queda quieto.
+- La sombra es semitono: puntos a 45 grados.
+- Los trazos empiezan y acaban en punta (`trazo`, en `src/dibujo/plumilla.js`). Nada de líneas parejas.
+
+## Piso
+
+El centro va claro y limpio, porque ahí se pelea. El detalle fuerte, rojo y azul, va fuera del aro de cal. La punta raya la tierra y ese surco se queda toda la ronda.
+
+## Letras
+
+- Los trompos usan cuatro: Lobster Two, Oleo Script Swash Caps, Alfa Slab One y Chango. Siempre con contorno y sombra maciza de tinta.
+- La interfaz usa dos: Alfa Slab One para títulos y el botón principal, Barlow Condensed para lo demás.
+- Un nombre tiene hasta 12 letras y ocupa menos de un tercio de la vuelta: así se ve completo de frente.
+
+## Movimiento
+
+- Girando rápido, el nombre pasa barrido y se sigue leyendo; al cansarse aparece la pintura completa.
+- Un golpe fuerte detiene la acción unas centésimas y suelta una voz: ¡ZAS!, ¡TOMA!, ¡CUAS! Una a la vez.
+- El polvo son cuatro dibujos, no humo.
+
+## Qué no se vale
+
+- Degradados, brillos difusos y sombras borrosas en la interfaz.
+- Materiales sin tinta o figuras sin contorno.
+- Tapar la pelea: ningún efecto cubre a los dos trompos más de medio segundo.
+- Imitar una marca de cerillos real.

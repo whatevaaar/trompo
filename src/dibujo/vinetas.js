@@ -1,0 +1,147 @@
+// Los dibujos planos de la pelea: polvo en cuatro cuadros, estallidos con su
+// voz y la marca de dónde vas a tirar.
+import { lista } from "../base/num.js";
+import { azar, rango } from "../base/rng.js";
+import { TINTA, TINTAS } from "../piezas/tintas.js";
+import { rotula } from "./letras.js";
+import { disco, lienzo, polar, textura, traza, VUELTA } from "./lienzo.js";
+import { trazo } from "./plumilla.js";
+/** @import { CanvasTexture } from "three" */
+/** @import { P } from "./lienzo.js" */
+
+const NUBE = {
+  px: 256,
+  centro: [128, 170],
+  // Tamaño en cada cuadro: sale, crece, se abre y se deshace.
+  cuadros: [0.62, 0.95, 1, 0.8],
+  bolas: [
+    [0, -20, 50],
+    [-44, -6, 36],
+    [44, -6, 38],
+    [-22, -52, 36],
+    [24, -58, 32],
+    [-74, 8, 20],
+    [74, 8, 21],
+  ],
+  huecos: [
+    [0, -2, 30],
+    [-36, 8, 22],
+    [40, 6, 24],
+    [12, -48, 18],
+  ],
+  // Cuánto se abren los huecos en cada cuadro.
+  abre: [0, 0, 0.75, 1.9],
+  varia: [0.9, 1.1],
+  tinta: { color: "#6b3514", w: 6 },
+  color: "#d99a5c",
+  luz: { color: "#f2c68d", w: -6, corre: [-5, -7] },
+};
+/** @type {(k: number, cuadro: number) => CanvasTexture} */
+function nube(k, cuadro) {
+  const g = lienzo(NUBE.px);
+  const r = azar(cuadro);
+  const { tinta, luz, abre, huecos } = NUBE;
+  g.translate(NUBE.centro[0], NUBE.centro[1]);
+  const bolas = NUBE.bolas.map(([x, y, q]) => [
+    x * k,
+    y * k,
+    q * k * rango(r, NUBE.varia),
+  ]);
+  /** @type {(color: string, w: number) => void} */
+  const todas = (color, w) => {
+    for (const [x, y, q] of bolas) disco(g, x, y, Math.max(0, q + w), color);
+  };
+  todas(tinta.color, tinta.w);
+  todas(NUBE.color, 0);
+  g.save();
+  g.translate(luz.corre[0], luz.corre[1]);
+  todas(luz.color, luz.w);
+  g.restore();
+  g.globalCompositeOperation = "destination-out";
+  for (const [x, y, q] of huecos) disco(g, x, y, q * abre[cuadro], TINTA);
+  return textura(g);
+}
+export const nubes = () => NUBE.cuadros.map((k, i) => nube(k, i));
+
+const VOCES = ["¡Zas!", "¡Toma!", "¡Cuas!"];
+const ESTALLIDO = {
+  px: [640, 512],
+  picos: 26,
+  radio: [300, 236],
+  hondo: 0.62,
+  largo: [0.86, 1.02],
+  dentro: 0.76,
+  tinta: 18,
+  ladea: -0.1,
+  papel: "#fff6e0",
+  voz: { px: 150, ancho: 385, grueso: 12, fondo: 9 },
+};
+/** @type {(texto: string, i: number) => CanvasTexture} */
+function estallido(texto, i) {
+  const [w, h] = ESTALLIDO.px;
+  const g = lienzo(w, h);
+  const r = azar(i);
+  g.translate(w / 2, h / 2);
+  const { picos, hondo, largo, dentro, radio } = ESTALLIDO;
+  /** @type {P[]} */
+  const pts = lista(picos, (k) => {
+    const [x, y] = polar(k % 2 ? hondo : rango(r, largo), (k * VUELTA) / picos);
+    return [x * radio[0], y * radio[1]];
+  });
+  g.strokeStyle = TINTA;
+  g.lineWidth = ESTALLIDO.tinta;
+  traza(g, pts);
+  g.stroke();
+  g.fillStyle = TINTAS.oro;
+  g.fill();
+  traza(
+    g,
+    pts.map(([x, y]) => [x * dentro, y * dentro]),
+  );
+  g.fillStyle = ESTALLIDO.papel;
+  g.fill();
+  g.rotate(ESTALLIDO.ladea);
+  const letra = /** @type {const} */ ("bloque");
+  rotula(g, texto, 0, 0, { ...ESTALLIDO.voz, letra, cara: TINTAS.rojo });
+  return textura(g);
+}
+export const estallidos = () => VOCES.map((v, i) => estallido(v, i));
+
+const DIANA = {
+  px: 256,
+  radio: 92,
+  tramos: 4,
+  llena: 0.72,
+  pasos: 12,
+  w: [50, 24],
+  cruz: 26,
+};
+/** Aro partido y cruz: papel con orilla de tinta. @type {() => CanvasTexture} */
+export function diana() {
+  const g = lienzo(DIANA.px);
+  g.translate(DIANA.px / 2, DIANA.px / 2);
+  const { radio, tramos, llena, pasos, cruz } = DIANA;
+  const paso = VUELTA / tramos;
+  DIANA.w.forEach((w, i) => {
+    const color = i ? TINTAS.papel : TINTA;
+    for (let k = 0; k < tramos; k++) {
+      const pts = lista(pasos + 1, (j) =>
+        polar(radio, (k + (llena * j) / pasos) * paso),
+      );
+      trazo(g, pts, w, color, 1 / 2);
+    }
+    for (const s of [cruz, -cruz])
+      trazo(
+        g,
+        [
+          [-cruz, -s],
+          [0, 0],
+          [cruz, s],
+        ],
+        w,
+        color,
+        1 / 2,
+      );
+  });
+  return textura(g);
+}
