@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { estado } from "../src/partida/dano.js";
 import { armados, armar } from "../src/piezas/catalogo.js";
-import { COLORES, NOMBRES, pinta } from "../src/piezas/pinta.js";
+import { COLORES, LARGO, NOMBRES, pinta } from "../src/piezas/pinta.js";
 import { TINTA, TINTAS } from "../src/piezas/tintas.js";
 
 // Contraste de WCAG entre dos colores «#rrggbb».
@@ -46,7 +46,7 @@ test("el nombre se lee: resalta de su fondo o de su contorno", () => {
 
 test("los nombres no se repiten y caben en la panza", () => {
   assert.equal(new Set(NOMBRES).size, NOMBRES.length);
-  for (const n of NOMBRES) assert.ok(n.length <= 12, n);
+  for (const n of NOMBRES) assert.ok(n.length <= LARGO, n);
 });
 
 test("el estado concuerda con su pieza", () => {

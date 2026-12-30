@@ -4,7 +4,7 @@
 
 ## Estado (30 dic 2026)
 
-Patio de pruebas jugable contra una mano simulada: física 3D, gesto, tres habilidades, desgaste dentro de la partida, 27 armados y pinta por semilla, con el estilo «Patio dibujado» (ADR 0011). Sin sonido, guardado, colección ni apuestas.
+Patio de pruebas jugable contra una mano simulada: física 3D, gesto, tres habilidades, desgaste dentro de la partida, 27 armados y pinta por semilla, con el estilo «Patio dibujado» (ADR 0011). Tu trompo tiene el nombre que le pongas y se guarda en el aparato (ADR 0013). Sin sonido, colección ni apuestas.
 
 ## Visión
 
@@ -19,7 +19,7 @@ Patio de pruebas jugable contra una mano simulada: física 3D, gesto, tres habil
 2. **Sonido:** el zumbido que baja de tono es la barra de vida del trompo.
 3. **Una estrategia por punta** en las manos simuladas, y con ella el triángulo de estilos (ADR 0009).
 4. **Desgaste a la vista:** las piezas marcadas y rajadas se ven con grietas de tinta (ADR 0010).
-5. **De a devis:** guardado, apuesta y taller (ADR 0007).
+5. **De a devis:** colección, apuesta y taller (ADR 0007).
 6. Campañas.
 
 ## Pendientes

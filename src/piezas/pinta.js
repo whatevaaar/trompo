@@ -20,6 +20,8 @@ import { azar, rango, una } from "../base/rng.js";
  * @property {number} raspones
  */
 
+/** Lo más que cabe en la panza (letras). */
+export const LARGO = 12;
 export const NOMBRES = [
   "El Grillo",
   "La Zurda",

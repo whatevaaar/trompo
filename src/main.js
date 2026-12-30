@@ -10,13 +10,21 @@ import { SIN_JALAR } from "./entrada/gesto.js";
 import { alturaPiso, DT } from "./fisica/mundo.js";
 import { cuerda } from "./interfaz/cuerda.js";
 import { escucha } from "./interfaz/dedo.js";
-import { alCambiar, elegido, taller } from "./interfaz/taller.js";
+import { guarda, recuerda } from "./interfaz/guardado.js";
+import {
+  alCambiar,
+  elegido,
+  escogido,
+  rotulo,
+  taller,
+} from "./interfaz/taller.js";
 import { estado } from "./partida/dano.js";
 import { recoge, respinga } from "./partida/habilidades.js";
 import { MANOS, PIENSA, piensa, tiroDe } from "./partida/manos.js";
 import { anota, partida } from "./partida/partida.js";
 import { avanza, ronda, tira } from "./partida/ronda.js";
 import { armados, armar, LUGARES } from "./piezas/catalogo.js";
+import { limpia } from "./piezas/ficha.js";
 import { pinta } from "./piezas/pinta.js";
 /** @import { Vec } from "./base/vec.js" */
 /** @import { Modelo, Pintura } from "./dibujo/modelo.js" */
@@ -51,8 +59,17 @@ const vista = creaEscena(lienzo);
 const rand = azar(Date.now());
 const semilla = () => Math.floor(rand() * SEMILLAS);
 
+const ficha = recuerda();
+taller(ficha);
+/** Tu pinta, con el nombre que le pusiste. @type {(semilla: number) => ReturnType<typeof pinta>} */
+function miPinta(semilla) {
+  const suya = pinta(semilla);
+  const propio = limpia(elegido("nombre"));
+  rotulo(propio, suya.nombre);
+  return propio ? { ...suya, nombre: propio } : suya;
+}
 /** @type {Pintura[]} */
-const pintas = [pintura(pinta(semilla()))];
+const pintas = [pintura(miPinta(ficha?.semilla ?? semilla()))];
 /** @type {Modelo[]} */
 let modelos = [];
 const escaparate = vitrina();
@@ -287,17 +304,32 @@ cuerda($("cuerda"), (jalon) => {
 });
 addEventListener("resize", mide);
 // Solo para mirar desde la consola y los recorridos.
-Object.defineProperty(window, "__trompo", { get: () => ({ r, p, meta }) });
+Object.defineProperty(window, "__trompo", {
+  get: () => ({ r, p, meta, pinta: pintas[0].pinta }),
+});
 
-taller();
+/** Guarda tu trompo tal como está en el taller. */
+function guardaMio() {
+  const nombre = limpia(elegido("nombre"));
+  const { semilla } = pintas[0].pinta;
+  guarda({ semilla, nombre, elige: escogido() });
+}
 alCambiar(() => {
+  const antes = pintas[0].pinta;
+  const mia = miPinta(antes.semilla);
+  if (mia.nombre !== antes.nombre) {
+    repinta(0, mia);
+    escaparate.echa();
+  }
   equipo[0] = mio();
   r = ronda(equipo[0], equipo[1]);
   viste();
+  guardaMio();
 });
 $("otra-pinta").addEventListener("click", () => {
-  repinta(0, pinta(semilla()));
+  repinta(0, miPinta(semilla()));
   viste();
+  guardaMio();
   escaparate.echa();
 });
 $("taller").addEventListener("submit", (e) => {
@@ -319,5 +351,6 @@ $("nombre-0").textContent = pintas[0].pinta.nombre;
 mide();
 viste();
 ponFase("arma");
+guardaMio();
 escaparate.echa();
 requestAnimationFrame(cuadro);
