@@ -20,7 +20,7 @@ import { pica } from "./partida/picada.js";
 import { apunta } from "./partida/punteria.js";
 import { pelea } from "./pelea.js";
 import { armados, armar } from "./piezas/catalogo.js";
-import { vecino } from "./dibujo/rivales/vecinos.js";
+import { reparto } from "./dibujo/rivales/vecinos.js";
 import { contraria, pinta } from "./piezas/pinta.js";
 /** @import { Modelo, Pintura } from "./dibujo/modelo.js" */
 /** @import { Punto } from "./interfaz/dedo.js" */
@@ -33,6 +33,7 @@ const MS = 1000;
 const SEMILLAS = 1e9;
 /** @type {(id: string) => HTMLElement} */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+const vecino = reparto();
 const marco = $("retrato");
 const lienzo = /** @type {HTMLCanvasElement} */ ($("mesa"));
 await cargaLetras();

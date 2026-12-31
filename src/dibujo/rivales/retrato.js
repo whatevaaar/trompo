@@ -12,9 +12,9 @@ import { crearRival } from "./busto.js";
 /** @import {WebGLRenderer} from 'three' */
 const plano = {
   campo: 27,
-  distancia: 11,
+  distancia: 11.4,
   alto: 1.48,
-  centro: 0.38,
+  centro: 0.84,
   luz: 2.2,
   cielo: 1.16,
 };

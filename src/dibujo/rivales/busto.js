@@ -1,3 +1,5 @@
+import { tender } from "./piola.js";
+import { InstancedMesh } from "three";
 // Un pivote por parte que cambia de pose. Las medidas se expresan en el
 // espacio local del busto, con el eje Z hacia quien mira.
 import { brazo, firme, impulso } from "./gestos.js";
@@ -9,6 +11,9 @@ import { TINTA, TINTAS, MADERA } from "../../piezas/tintas.js";
  * @typedef {object} Ficha
  * @property {string} nombre
  * @property {string} piel
+ * @property {boolean} [infantil]
+ * @property {boolean} [piola]
+ * @property {{ceja:number,sonrisa:number,giro:number,guiño:number,desafio:boolean}} [rasgos]
  * @property {string} camisa
  * @property {number[]} escala
  * @property {number[]} cabeza
@@ -39,9 +44,9 @@ const inclinacion = 0.34;
 
 const lados = [-1, 1];
 const cuello = [0, 0.48, 0],
-  base = [0, -0.78, 0],
+  base = [0, -1.28, 0],
   altura = 1.02;
-const pecho = [3, 2.6, 1.48],
+const pecho = [3, 3.6, 1.48],
   grosor = 0.43;
 const centro = [0, 0.54, 0],
   nariz = [0, 0.45, 0.89],
@@ -69,6 +74,7 @@ const gestos = [
   { abre: 0.092, mira: 0.08 },
   { abre: 0.19, mira: 0 },
 ];
+const severo = { ceja: 1, sonrisa: 0.79, giro: 0.24, guiño: 1, desafio: true };
 const labios = [
   [
     [-0.47, -0.1],
@@ -86,38 +92,45 @@ const labios = [
     [0, -0.156],
   ],
 ];
-/** @type {(i:number)=>{mirada:Group,labios:Group}} */
-function expresion(i) {
+/** @type {(i:number,f:Ficha)=>{mirada:Group,labios:Group}} */
+function expresion(i, f) {
+  const { infantil, rasgos = severo } = f;
+  const sonrisa = i === 1 || (!rasgos.desafio && i === 0 && !infantil);
+  const trazo = sonrisa ? labios[1] : labios[0];
   const { abre, mira } = gestos[i];
   const { x, y, z, ancho, blanco, pupila, relieve: r } = ojos;
-  const a = ceja.angulo[i];
+  const a = infantil && i === 0 ? -ceja.angulo[1] : ceja.angulo[i];
   /** @type {Pieza[]} */
   const piezas =
-    i === 2
+    (i === 2 && !rasgos.desafio) || (infantil && i === 0)
       ? [ovalo(TINTA, boca, sorpresa, true)]
       : [
           {
             color: TINTA,
             en: boca,
-            recorte: labios[i],
+            recorte: trazo.map(([x, y]) => [
+              x * (sonrisa ? rasgos.sonrisa : 1),
+              y * (sonrisa ? rasgos.sonrisa : 1),
+            ]),
             grueso: 0.035,
             sinFilo: true,
           },
         ];
   for (const s of lados) {
+    const alto = s === 1 && i === 1 ? abre * rasgos.guiño : abre;
     const en = [s * x, y, z],
       gira = [0, 0, (s * a) / 2];
     piezas.push(
-      { ...ovalo(TINTA, en, [ancho, abre + r, r], true), gira },
+      { ...ovalo(TINTA, en, [ancho, alto + r, r], true), gira },
       {
-        ...ovalo(TINTAS.papel, [s * x, y, z + r / 2], [blanco, abre, r], true),
+        ...ovalo(TINTAS.papel, [s * x, y, z + r / 2], [blanco, alto, r], true),
         gira,
       },
-      ovalo(TINTA, [s * x + mira, y, z + r * 2], [pupila, abre, r], true),
+      ovalo(TINTA, [s * x + mira, y, z + r * 2], [pupila, alto, r], true),
       {
         color: TINTA,
         en: [s * x, ceja.alto - a * r, z + r],
-        caja: [ceja.largo, ceja.ancho, r],
+        caja: [ceja.largo, ceja.ancho * rasgos.ceja, r],
         gira: [0, 0, s * a],
         sinFilo: true,
       },
@@ -152,6 +165,7 @@ function cabeza(f) {
 function soltar(raiz) {
   raiz.traverse((m) => {
     if (m instanceof Mesh) {
+      if (m instanceof InstancedMesh) m.dispose();
       m.geometry.dispose();
       for (const material of [m.material].flat()) material.dispose();
     }
@@ -182,7 +196,7 @@ export function crearRival(f) {
     });
   const torso = segmento(piezas),
     cara = cabeza(f);
-  const caras = gestos.map((_, i) => expresion(i));
+  const caras = gestos.map((_, i) => expresion(i, f));
 
   const estilo = f.gesto ?? firme;
   const brazos = [
@@ -191,12 +205,15 @@ export function crearRival(f) {
   ];
   torso.add(cara, ...brazos.map((b) => b.grupo));
   torso.scale.fromArray(f.escala);
+  const muevePiola = f.piola
+    ? tender(torso, brazos[0].mano, brazos[1].mano)
+    : null;
   const raiz = new Group();
   raiz.add(torso);
   if (f.frente.length) raiz.add(segmento(f.frente));
   const poses = [
     f.actitud,
-    [-estilo.orgullo, 0.24, -0.12],
+    [-estilo.orgullo, (f.rasgos ?? severo).giro, -0.12],
     [estilo.revés, -0.2, 0.14],
   ];
   let anterior = 0,
@@ -229,6 +246,7 @@ export function crearRival(f) {
       (c, i) => (c.mirada.visible = c.labios.visible = i === estado),
     );
     for (const b of brazos) b.mueve(t, desde, estado);
+    muevePiola?.();
   }
   animar(0, 0);
   return { raiz, animar, soltar: () => soltar(raiz) };

@@ -92,7 +92,7 @@ const giro = {
   vivo: 0.031,
   entrada: 0.35,
 };
-/** @type {(piel:string,i:number,pose:Ademan,extra?:Pieza[])=>{grupo:import('three').Group,mueve:(t:number,desde:number,estado:number)=>void}} */
+/** @type {(piel:string,i:number,pose:Ademan,extra?:Pieza[])=>{grupo:import('three').Group,mano:import('three').Group,mueve:(t:number,desde:number,estado:number)=>void}} */
 export function brazo(piel, i, pose, extra = []) {
   const s = i === 0 ? -1 : 1;
   const grupo = segmento([
@@ -105,6 +105,7 @@ export function brazo(piel, i, pose, extra = []) {
   grupo.position.fromArray(codo);
   return {
     grupo,
+    mano,
     mueve(t, desde, estado) {
       const k =
         impulso(desde, i) *
