@@ -27,6 +27,15 @@ Las combinaciones de un trompo se escogen a mano (`COLORES`, en `src/piezas/pint
 
 El centro va claro y limpio, porque ahí se pelea. El detalle fuerte, rojo y azul, va fuera del aro de cal. La punta raya la tierra y ese surco se queda toda la ronda.
 
+## Lugares
+
+Patio, Carpintería, Cancha y Azotea (ADR 0022). Cada uno se reconoce en tres cosas: el dibujo alrededor del bordo, lo que hay detrás y el color de los rayos de la portada.
+
+- El centro sigue claro y limpio. La orilla del círculo siempre lleva su raya: de cal, de gis o de lápiz rojo.
+- La utilería es sólida, con contorno y sombra de verdad, y va fuera del bordo. Pintado en el piso, solo lo que en la vida va pintado: rayas de cancha, azulejo, un gato con gis.
+- Lo más reconocible va atrás y al centro, entre el bordo y la pared: es lo que se ve en un teléfono parado.
+- Aparte de las cuatro tintas, cada lugar trae un color propio y no más: madera, verde cancha, rosa y tabique.
+
 ## Letras
 
 - Los trompos usan cuatro: Lobster Two, Oleo Script Swash Caps, Alfa Slab One y Chango. Siempre con contorno y sombra maciza de tinta.

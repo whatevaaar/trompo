@@ -2,7 +2,7 @@
 // pantalla: el nuevo se arma a ratos y, ya completo, toma el lugar del viejo.
 import * as THREE from "three";
 import { ACABADOS } from "./escenarios.js";
-import { lugar } from "./patio.js";
+import { lugar, ponMesa } from "./patio.js";
 /** @import { Escenario } from "../piezas/escenarios.js" */
 /** @import { Armado } from "./patio.js" */
 
@@ -18,11 +18,11 @@ const cada = (o, haz) =>
 const materiales = (m) => [m.material].flat();
 /** @type {(a: Armado) => THREE.Object3D[]} */
 const partes = ({ suelo, portada, mesa }) => [...suelo, portada, mesa];
-/** @type {(a: Armado) => THREE.Texture[]} */
-function texturas(a) {
+/** @type {(cosas: THREE.Object3D[]) => THREE.Texture[]} */
+function texturas(cosas) {
   /** @type {Set<THREE.Texture>} */
   const todas = new Set();
-  for (const o of partes(a))
+  for (const o of cosas)
     cada(o, (m) => {
       for (const mat of materiales(m))
         if (mat instanceof THREE.MeshLambertMaterial)
@@ -33,7 +33,7 @@ function texturas(a) {
 /** Suelta todo lo de la tarjeta de video. Lo que comparta con la caja de
  * Tesoros se vuelve a subir solo. @type {(a: Armado) => void} */
 function suelta(a) {
-  for (const t of texturas(a)) t.dispose();
+  for (const t of texturas(partes(a))) t.dispose();
   for (const o of partes(a))
     cada(o, (m) => {
       m.geometry.dispose();
@@ -67,6 +67,8 @@ export function sitio(inicial, sube, puso) {
   /** @type {Armado | null} */
   let puesto = null;
   let cual = inicial;
+  /** Si lo puesto ya tiene su mesa. */
+  let completo = false;
   /** @type {{ id: Escenario, pasos: Generator<boolean | void>, armado: Armado | null } | null} */
   let obra = null;
   /** @type {(() => void) | null} */
@@ -83,35 +85,43 @@ export function sitio(inicial, sube, puso) {
     mesa.add(a.mesa);
     puso(id);
   }
-  /** Da `true` cuando no hay más que esperar al siguiente cuadro.
-   * @type {(id: Escenario) => Generator<boolean | void>} */
-  function* arma(id) {
-    const a = yield* lugar(ACABADOS[id]);
-    if (obra) obra.armado = a;
-    for (const t of texturas(a)) {
+  /** Lo sube a la tarjeta de video, de una cosa por cuadro. Da `true` cuando no
+   * hay más que esperar al siguiente.
+   * @type {(cosas: THREE.Object3D[]) => Generator<boolean | void>} */
+  function* alza(cosas) {
+    for (const t of texturas(cosas)) {
+      yield true;
       sube(t);
-      yield;
     }
     let faltan = 0;
-    for (const o of partes(a)) {
-      const va = sube(o);
-      if (!va) continue;
+    for (const o of cosas) {
+      yield true;
       faltan++;
-      va.finally(() => faltan--);
-      yield;
+      Promise.resolve(sube(o)).finally(() => faltan--);
     }
     while (faltan) yield true;
   }
-  function tira() {
-    if (obra?.armado) suelta(obra.armado);
-    obra = null;
+  /** @type {(id: Escenario) => Generator<boolean | void>} */
+  function* arma(id) {
+    const a = yield* lugar(ACABADOS[id]);
+    if (obra) obra.armado = a;
+    yield* ponMesa(ACABADOS[id], a.mesa);
+    yield* alza(partes(a));
+  }
+  /** @type {(a: Armado) => Generator<boolean | void>} */
+  function* acaba({ mesa }) {
+    yield* ponMesa(ACABADOS[inicial], mesa);
+    yield* alza([mesa]);
   }
   {
-    // El primero se arma de un jalón: todavía no hay nada que trabar.
+    // Del primero se arma de un jalón lo que se ve en la portada. Su mesa se
+    // pone después, con la portada ya a la vista.
     const pasos = lugar(ACABADOS[inicial]);
     let paso = pasos.next();
     while (!paso.done) paso = pasos.next();
-    pon(inicial, paso.value);
+    const armado = paso.value;
+    pon(inicial, armado);
+    obra = { id: inicial, armado, pasos: acaba(armado) };
   }
   return {
     suelo,
@@ -120,8 +130,11 @@ export function sitio(inicial, sube, puso) {
     cual: () => cual,
     cambia(id) {
       if (id === (obra?.id ?? cual)) return;
-      tira();
-      if (id !== cual) obra = { id, pasos: arma(id), armado: null };
+      if (obra?.armado && obra.armado !== puesto) suelta(obra.armado);
+      obra = null;
+      // Si te arrepientes antes de que acabe el primero, se arma otra vez.
+      if (id !== cual || !completo)
+        obra = { id, pasos: arma(id), armado: null };
     },
     listo(haz) {
       if (obra) espera = haz;
@@ -135,7 +148,8 @@ export function sitio(inicial, sube, puso) {
         if (done && obra.armado) {
           const { id, armado } = obra;
           obra = null;
-          pon(id, armado);
+          if (armado !== puesto) pon(id, armado);
+          completo = true;
           const haz = espera;
           espera = null;
           haz?.();

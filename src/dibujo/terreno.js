@@ -14,7 +14,7 @@ import { entinta, UMBRAL } from "./tinta.js";
 /** @typedef {object} Suelo
  * @property {number} repite  cuántas losetas de lado a lado; impar, para que
  *   una quede al centro
- * @property {(g: G, r: Azar) => void} loseta  la pinta en cm, de 0 a `LOSETA`
+ * @property {(g: G, r: Azar) => Pausado<void>} loseta  la pinta en cm, de 0 a `LOSETA`
  * @property {(g: G, r: Azar) => Pausado<void>} circulo  pinta el disco, en cm
  *   desde el centro y encima de la loseta
  * @property {(g: G) => void} [alturas]  qué tan claro, tan levantado
@@ -63,7 +63,7 @@ export function* terreno({ repite, loseta, circulo, alturas }) {
   const afuera = lienzo(px);
   afuera.save();
   afuera.scale(px / LOSETA, px / LOSETA);
-  loseta(afuera, azar(px));
+  yield* loseta(afuera, azar(px));
   afuera.restore();
   yield;
   const color = enCm(DISCO.px, PLANO);

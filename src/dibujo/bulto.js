@@ -12,6 +12,7 @@ import { TINTA, TINTAS } from "../piezas/tintas.js";
 import { polar, VUELTA } from "./lienzo.js";
 import { contorno, entinta, GRUESO, UMBRAL } from "./tinta.js";
 /** @import { P } from "./lienzo.js" */
+/** @import { Pausado } from "./terreno.js" */
 
 /** Una pieza, en cm. Lleva una sola figura:
  * `caja` ancho, alto y hondo; `palo` radio de arriba, de abajo y largo (y
@@ -201,8 +202,8 @@ function talla(p, donde) {
   return { cuerpo, filo: soldado.toNonIndexed() };
 }
 /** Todas las cosas de un grupo, sobre el piso, con sombra y contorno.
- * @type {(cosas: Puesta[]) => THREE.Mesh[]} */
-export function bultos(cosas) {
+ * @type {(cosas: Puesta[]) => Pausado<THREE.Mesh[]>} */
+export function* bultos(cosas) {
   /** @type {THREE.BufferGeometry[]} */
   const cuerpos = [];
   /** @type {THREE.BufferGeometry[]} */
@@ -227,6 +228,7 @@ export function bultos(cosas) {
       cuerpos.push(cuerpo);
       if (filo) filos.push(filo);
     }
+    yield;
   }
   const material = entinta(
     new THREE.MeshLambertMaterial({ vertexColors: true, color: "white" }),

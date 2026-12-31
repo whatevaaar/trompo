@@ -37,7 +37,7 @@ const PINTURA = {
   piedras: { n: 60, tam: [0.08, 0.26] },
 };
 /** @type {Suelo["loseta"]} */
-function cemento(g, r) {
+function* cemento(g, r) {
   const { verde, tonos, libre, manchas, gastado, rodillo } = PINTURA;
   const { grietas, piedras } = PINTURA;
   const donde = () => LOSETA * rango(r, libre);
@@ -63,6 +63,7 @@ function cemento(g, r) {
     ];
     trazo(g, pts, rango(r, rodillo.w), tonos[i % 2]);
   }
+  yield;
   for (let i = 0; i < grietas.n; i++) {
     const raja = { x: donde(), y: donde(), a: r() * VUELTA, w: grietas.w };
     grieta(g, r, { ...raja, largo: rango(r, grietas.largo) }, "#1f5a4a", 1);

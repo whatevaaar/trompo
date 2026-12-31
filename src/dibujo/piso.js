@@ -243,7 +243,7 @@ const TIERRA = {
   colores: ["#d49a62", "#c08050", "#e3b27c"],
 };
 /** @type {Suelo["loseta"]} */
-function tierra(g, r) {
+function* tierra(g, r) {
   const { px } = TIERRA;
   g.scale(LOSETA / px, LOSETA / px);
   g.fillStyle = SUELO.color;
@@ -258,6 +258,7 @@ function tierra(g, r) {
     const raja = { x: libre(), y: libre(), a: r() * VUELTA, w: grietas.w };
     grieta(g, r, { ...raja, largo: rango(r, grietas.largo) });
   }
+  yield;
   for (let i = 0; i < sombras.n; i++) {
     const { rayas: n, largo, paso, w } = sombras;
     const a = rango(r, sombras.a);

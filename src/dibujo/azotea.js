@@ -37,12 +37,13 @@ const TABIQUE = {
   picado: { n: 6, tam: [0.1, 0.4], hasta: 0.4 },
 };
 /** @type {Suelo["loseta"]} */
-function tabiques(g, r) {
+function* tabiques(g, r) {
   const { largo, alto, junta, mezcla, tonos, luz, picado } = TABIQUE;
   const { brillo } = TABIQUE;
   g.fillStyle = mezcla;
   g.fillRect(0, 0, LOSETA, LOSETA);
-  for (let f = 0; f * alto < LOSETA; f++)
+  for (let f = 0; f * alto < LOSETA; f++) {
+    yield;
     for (let c = 0; c * largo < LOSETA; c++) {
       const color = una(r, tonos);
       const y = f * alto + junta / 2;
@@ -67,6 +68,7 @@ function tabiques(g, r) {
           "#7c2a1e",
         );
     }
+  }
 }
 
 // Radio (cm) y cuánto tiembla la mano. La raya de cal va sobre la orilla del

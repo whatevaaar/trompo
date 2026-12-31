@@ -39,7 +39,7 @@ const DUELA = {
   aserrin: { n: 90, tam: [0.12, 0.5], color: "#e8b56a" },
 };
 /** @type {Suelo["loseta"]} */
-function duela(g, r) {
+function* duela(g, r) {
   const { cuantas, tonos, vetas, veta, junta, corte, clavo, aserrin } = DUELA;
   const ancho = LOSETA / cuantas;
   for (let i = 0; i < cuantas; i++) {
@@ -86,6 +86,7 @@ function duela(g, r) {
     g.fillRect(x - junta / 2, 0, junta, LOSETA);
     g.fillRect(x + ancho - junta / 2, 0, junta, LOSETA);
     g.restore();
+    yield;
   }
   for (let i = 0; i < aserrin.n; i++)
     mancha(
