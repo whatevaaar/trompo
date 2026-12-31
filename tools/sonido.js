@@ -6,7 +6,7 @@ import fs from "node:fs";
 import * as esbuild from "esbuild";
 import { chromium } from "playwright";
 import { SONIDOS } from "../src/efectos/recetas.js";
-import { final, sigueFinal, zumbaEnFinal } from "../src/partida/final.js";
+import { final, sigueFinal, suenaEnFinal } from "../src/partida/final.js";
 import { suenan, zumbidos } from "../src/sucesos.js";
 import { juega } from "./juega.js";
 
@@ -18,7 +18,11 @@ export const PIDE = {
   pico: 0.95,
   // Parte de la energía por encima de 200 Hz.
   agudo: 0.6,
-  // Cuánto más fuerte que los dos zumbidos juntos va un aviso del rival, en la
+  // Lo más que un tono puede sobresalir, medio segundo seguido, del ruido que
+  // lo rodea (dB). El ruido blanco da 6; el zumbido con nota que sonaba a avión,
+  // 53.
+  nota: 15,
+  // Cuánto más fuerte que los dos raspando va un aviso del rival, en la
   // banda que reproduce un teléfono (dB).
   aviso: 9,
 };
@@ -84,30 +88,61 @@ export function fuerte(x, hz = HZ) {
     mejor = Math.max(mejor, mide(x.subarray(i, i + n), hz).telefono);
   return mejor;
 }
-/** La nota, por autocorrelación (Hz). */
-export function tono(x, hz = HZ, [grave, agudo] = [30, 400]) {
-  const n = Math.min(x.length >> 1, hz >> 2);
-  let [mejor, en] = [-1, 0];
-  const puntos = [];
-  for (let d = Math.floor(hz / agudo); d < hz / grave; d++) {
-    let [s, p, q] = [0, 0, 0];
-    for (let i = 0; i < n; i += 2) {
-      s += x[i] * x[i + d];
-      p += x[i] ** 2;
-      q += x[i + d] ** 2;
+const VENTANA = 4096;
+/** La energía por frecuencia de un cachito. */
+function espectro(x, i0) {
+  const [re, im] = [new Float64Array(VENTANA), new Float64Array(VENTANA)];
+  for (let i = 0; i < VENTANA; i++)
+    re[i] =
+      (x[i0 + i] ?? 0) * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / VENTANA));
+  fft(re, im);
+  return re.subarray(0, VENTANA / 2).map((v, k) => v * v + im[k] * im[k]);
+}
+/** Lo que más sobresale un tono de sus vecinos, sostenido medio segundo (dB).
+ * Un toque suelto no cuenta; una nota, sí. */
+export function sobresale(x) {
+  const [junta, medio] = [11, VENTANA / 2];
+  const cuadros = [];
+  for (let i = 0; i + VENTANA < x.length; i += medio)
+    cuadros.push(espectro(x, i));
+  let peor = 0;
+  for (let j = 0; j + junta <= cuadros.length; j += 3) {
+    const van = cuadros.slice(j, j + junta);
+    const suma = van.reduce((s, c) => s + c.reduce((a, b) => a + b, 0), 0);
+    if (suma / junta < 3e-3) continue;
+    const m = Array.from({ length: medio }, (_, k) =>
+      van.reduce((s, c) => s + (10 * Math.log10(c[k] + 1e-12)) / junta, 0),
+    );
+    for (let k = 6; k < 1100; k++) {
+      const [de, a] = [Math.min(k * 0.84, k - 6), Math.max(k * 1.19, k + 6)];
+      const vecinos = m
+        .slice(Math.max(2, Math.floor(de)), Math.ceil(a) + 1)
+        .filter((_, i) => Math.abs(i + Math.max(2, Math.floor(de)) - k) > 2)
+        .sort((a, b) => a - b);
+      peor = Math.max(peor, m[k] - vecinos[vecinos.length >> 1]);
     }
-    const c = s / Math.sqrt(p * q || 1);
-    puntos.push([d, c]);
-    if (c > mejor) [mejor, en] = [c, d];
   }
-  // El primer pico casi tan bueno como el mejor: si no, sale una octava abajo.
-  const i = puntos.findIndex(
-    ([, c], i) =>
-      c > mejor * 0.93 &&
-      c >= (puntos[i - 1]?.[1] ?? 1) &&
-      c >= (puntos[i + 1]?.[1] ?? 1),
+  return peor;
+}
+/** Hacia dónde se va el centro de la energía (octavas por segundo). Solo es un
+ * dato: en tramos cortos brinca, y los toques de madera lo bajan sin que nada
+ * se deslice. Que el raspado no baje lo cuida test/tierra.test.js. */
+export function desliza(x, hz = HZ) {
+  const p = [];
+  for (let i = 0; i + VENTANA * 2 < x.length; i += hz >> 2) {
+    let [e, s] = [0, 0];
+    espectro(x, i).forEach((v, k) => {
+      if (k < 4) return;
+      e += v;
+      s += v * Math.log2((k * hz) / VENTANA);
+    });
+    if (e > 1e-3) p.push([i / hz, s / e]);
+  }
+  const [mx, my] = [0, 1].map((k) =>
+    p.reduce((s, v) => s + v[k] / p.length, 0),
   );
-  return hz / (puntos[i]?.[0] ?? en);
+  const arriba = p.reduce((s, [t, c]) => s + (t - mx) * (c - my), 0);
+  return arriba / p.reduce((s, [t]) => s + (t - mx) ** 2, 0);
 }
 /** @type {(nombre: string, canales: Float32Array[]) => void} */
 function guarda(nombre, canales) {
@@ -135,9 +170,10 @@ function guarda(nombre, canales) {
   fs.writeFileSync(`${SALE}/${nombre}.wav`, b);
 }
 
+const IGUAL = { punta: "bola", cuerpo: "panzon", cabeza: "plana" };
 /** Lo que el juego le pediría a la consola, con su hora (s): la misma ronda de
  * siempre, con sus golpes, sus avisos y el final. */
-export function guion(semilla, manos = ["experto", "experto"]) {
+export function guion(semilla, armados = [IGUAL, IGUAL], hz = 60) {
   const pide = [];
   let t = 0;
   const anota = (...que) => pide.push([t, ...que]);
@@ -148,7 +184,7 @@ export function guion(semilla, manos = ["experto", "experto"]) {
   };
   const zumban = zumbidos(oido);
   const oye = suenan(oido);
-  const armado = { punta: "bola", cuerpo: "panzon", cabeza: "plana" };
+  const cada = 1 / hz;
   let cuadro = 0;
   let puestos = [false, false];
   const mira = (r) => {
@@ -159,32 +195,28 @@ export function guion(semilla, manos = ["experto", "experto"]) {
       return l.lanzado;
     });
     if (t < cuadro) return;
-    cuadro += CUADRO;
-    zumban(r, () => 1);
+    cuadro += cada;
+    zumban(r, () => ({}));
   };
   // `juega` se queda los sucesos; aquí se oyen en su momento.
-  const j = juega(
-    { armado, mano: manos[0] },
-    { armado, mano: manos[1] },
-    {
-      semilla,
-      mira,
-      pasa: (r, s) => {
-        t = r.mundo.t;
-        oye(r, s);
-      },
+  const j = juega(...armados.map((armado) => ({ armado, mano: "experto" })), {
+    semilla,
+    mira,
+    pasa: (r, s) => {
+      t = r.mundo.t;
+      oye(r, s);
     },
-  );
+  });
   const r = j.ronda;
   const f = final(r);
   const acaba = r.mundo.t;
-  for (let s = 0; s < 4.5; s += CUADRO) {
+  for (let s = 0; s < 4.5; s += cada) {
     t = acaba + s;
-    const hora = sigueFinal(r, f, CUADRO, false);
+    const hora = sigueFinal(r, f, cada, false);
     if (hora === "tumba") oido.suena({ que: "tumba" });
     if (hora === "remate")
       oido.suena({ que: "remate", como: r.gana ? "perdida" : "ronda" });
-    zumban(r, (r, i) => zumbaEnFinal(r, f, i));
+    zumban(r, (r, i) => suenaEnFinal(r, f, i));
   }
   return { pide, dura: t + 0.3, acaba, motivo: r.motivo };
 }
@@ -192,7 +224,7 @@ export function guion(semilla, manos = ["experto", "experto"]) {
 /** En la página: toca una lista de pedidos y devuelve las muestras. */
 const EN_PAGINA = `
   import { consola } from "./src/efectos/mezcla.js";
-  import { nota, vozDe } from "./src/efectos/tonos.js";
+  import { vozDe } from "./src/efectos/tonos.js";
   import { azar } from "./src/base/rng.js";
   const cinta = new Map();
   window.toca = async (pide, dura, hz) => {
@@ -205,11 +237,7 @@ const EN_PAGINA = `
         if (v) mesa.toca(v, a[1] ?? 0, t);
       }
       else if (que === "golpea") mesa.golpea(a[0], a[1], a[2] ?? 0, t);
-      else {
-        const [lado, g, pan, k = 1] = a;
-        const n = g && nota(g, lado);
-        mesa.zumba(lado, n && { ...n, fuerza: n.fuerza * k }, pan ?? 0, t);
-      }
+      else mesa.zumba(...a, t);
     }
     const b = await ctx.startRendering();
     return [0, 1].map((i) => {
@@ -251,20 +279,16 @@ export async function cabina() {
   };
 }
 
-const anda = (giro, ladeo = 0.04) => ({ giro, ladeo, cabeceo: 0, planta: 0 });
-/** Un trompo zumbando parejo, o como diga `g` a cada hora. */
-const zumbando = (lado, g, dura) =>
-  Array.from({ length: Math.round(dura / CUADRO) }, (_, i) => [
-    i * CUADRO,
-    "zumba",
-    lado,
-    g(i * CUADRO),
-    0,
-  ]);
-const bamboleo = (t) => ({
-  ...anda(140, 0.55),
-  cabeceo: Math.sin(2 * Math.PI * 1.4 * t),
-});
+/** Un trompo parejo, o como diga `va` a cada hora: `[giro, ladeo]`. */
+const raspando = (quienes, punta, va, dura) =>
+  Array.from({ length: Math.round(dura / CUADRO) }, (_, i) => {
+    const [giro, ladeo] = va(i * CUADRO);
+    const anda = { giro, ladeo, corre: 5, piso: true, fuerza: 1 };
+    const quien = { de: { ...IGUAL, punta }, anda };
+    return [i * CUADRO, "zumba", quienes.map((si) => (si ? quien : null))];
+  });
+/** Se le acaba el giro y se va ladeando. */
+const seAcaba = (t) => [420 * (1 - t / 6) ** 1.4, 0.05 + 0.8 * (t / 6) ** 3];
 /** Los sucesos, tal como los pide el juego. */
 const PEDIDOS = {
   "jalon-corto": { que: "jalon", como: "corto" },
@@ -314,58 +338,34 @@ async function mideTodo() {
       mas,
     );
   console.log("sonido                   pico       rms   >200   >400 Hz");
-  const zumbidos = {};
-  const casos = [600, 400, 250, 120, 60];
-  for (const lado of [0, 1])
-    for (const giro of casos) {
-      const c = await toca(
-        zumbando(lado, () => anda(giro), 1.5),
-        1.5,
-      );
+  for (const punta of ["clavo", "bola", "chata"])
+    for (const [como, va, dura] of [
+      ["sano", () => [400, 0.05], 3],
+      ["falla", () => [150, 0.75], 3],
+      ["se-acaba", seAcaba, 6],
+    ]) {
+      const c = await toca(raspando([1, 0], punta, va, dura), dura);
+      const nombre = `${punta}-${como}`;
       const x = junta(c).subarray(HZ / 2);
-      const m = mide(x);
-      zumbidos[`${lado}-${giro}`] = { ...m, tono: tono(x) };
-      const quien = lado ? "suyo" : "tuyo";
-      guarda(`zumbido-${quien}-${giro}`, c);
-      renglon(`zumbido-${quien}-${giro}`, m, `${tono(x).toFixed(0)} Hz`);
-      pide(
-        m.agudo > PIDE.agudo,
-        `el zumbido ${quien} a ${giro} no se oye en un teléfono`,
+      const [nota, baja] = [sobresale(x), desliza(x)];
+      guarda(nombre, c);
+      renglon(
+        nombre,
+        mide(x),
+        `nota ${nota.toFixed(1)} dB, centro ${baja.toFixed(2)} oct/s`,
       );
+      pide(mide(x).agudo > PIDE.agudo, `${nombre} no se oye en un teléfono`);
+      pide(nota < PIDE.nota, `${nombre} tiene una nota sostenida`);
     }
-  for (const lado of [0, 1]) {
-    const t = casos.map((g) => zumbidos[`${lado}-${g}`].tono);
-    pide(
-      t.every((v, i) => !i || v < t[i - 1]),
-      `el tono no baja con el giro: ${t}`,
-    );
-  }
-  const chueco = await toca(zumbando(0, bamboleo, 3), 3);
-  guarda("zumbido-bambolea", chueco);
-  renglon("zumbido-bambolea", mide(junta(chueco)));
-  const muere = await toca(
-    zumbando(
-      0,
-      (t) => anda(420 * (1 - t / 6) ** 1.4, 0.05 + 0.6 * (t / 6) ** 3),
-      6,
-    ),
-    6.4,
-  );
-  guarda("zumbido-se-acaba", muere);
-  renglon("zumbido-se-acaba", mide(junta(muere)));
-
   const dos = junta(
     await toca(
-      [
-        ...zumbando(0, () => anda(420), 1.5),
-        ...zumbando(1, () => anda(420), 1.5),
-      ].sort((a, b) => a[0] - b[0]),
+      raspando([1, 1], "bola", () => [420, 0.05], 1.5),
       1.5,
     ),
   ).subarray(HZ / 2);
   const fondo = fuerte(dos);
   console.log(
-    `los dos zumbidos juntos: ${fondo.toFixed(1)} dB en la banda de teléfono`,
+    `los dos raspando: ${fondo.toFixed(1)} dB en la banda de teléfono`,
   );
   const sueltos = [
     ...Object.entries(PEDIDOS).map(([n, s]) => [n, [[0.01, "suena", s, 0]]]),
@@ -376,10 +376,10 @@ async function mideTodo() {
     guarda(nombre, c);
     const x = junta(c);
     const sobre = fuerte(x) - fondo;
-    renglon(nombre, mide(x), `${sobre.toFixed(1)} dB sobre el zumbido`);
+    renglon(nombre, mide(x), `${sobre.toFixed(1)} dB sobre el raspado`);
     pide(mide(x).agudo > PIDE.agudo, `${nombre} no se oye en un teléfono`);
     if (nombre.includes("avisa-rival")) {
-      pide(sobre > PIDE.aviso, `${nombre} se pierde en el zumbido`);
+      pide(sobre > PIDE.aviso, `${nombre} se pierde en el raspado`);
       // De entrada, no al final: es para reaccionar.
       // El limitador tarda 6 ms, y el pedido va a los 10.
       const entra = Math.round(HZ * 0.016);
@@ -414,4 +414,4 @@ async function mideTodo() {
   for (const q of mal) console.log(`MAL  ${q}`);
   process.exitCode = mal.length ? 1 : 0;
 }
-await mideTodo();
+if (process.argv[1]?.endsWith("sonido.js")) await mideTodo();
