@@ -1,5 +1,6 @@
 // Un pivote por parte que cambia de pose. Las medidas se expresan en el
 // espacio local del busto, con el eje Z hacia quien mira.
+import { brazo, firme, impulso } from "./gestos.js";
 import { Group, Mesh } from "three";
 import { segmento } from "../bulto.js";
 import { TINTA, TINTAS, MADERA } from "../../piezas/tintas.js";
@@ -15,6 +16,9 @@ import { TINTA, TINTAS, MADERA } from "../../piezas/tintas.js";
  * @property {Pieza[]} ropa
  * @property {Pieza[]} frente
  * @property {number[]} actitud
+ * @property {import("./gestos.js").Ademan} [gesto]
+ * @property {Pieza[]} [izquierda]
+ * @property {Pieza[]} [derecha]
  */
 /** @type {(color:string,en:number[],bola:number[],sinFilo?:boolean)=>Pieza} */
 export const ovalo = (color, en, bola, sinFilo = false) => ({
@@ -32,7 +36,7 @@ const sien = 1.068;
 const canal = 1.12;
 const hombro = 1.39;
 const inclinacion = 0.34;
-const apoyo = 1.5;
+
 const lados = [-1, 1];
 const cuello = [0, 0.48, 0],
   base = [0, -0.78, 0],
@@ -59,6 +63,7 @@ const ceja = {
   ancho: 0.132,
   angulo: [0.32, 0.12, -0.24],
 };
+const ojosAltura = ojos.y;
 const gestos = [
   { abre: 0.125, mira: -0.06 },
   { abre: 0.092, mira: 0.08 },
@@ -81,7 +86,7 @@ const labios = [
     [0, -0.156],
   ],
 ];
-/** @type {(i:number)=>Group} */
+/** @type {(i:number)=>{mirada:Group,labios:Group}} */
 function expresion(i) {
   const { abre, mira } = gestos[i];
   const { x, y, z, ancho, blanco, pupila, relieve: r } = ojos;
@@ -118,7 +123,8 @@ function expresion(i) {
       },
     );
   }
-  return segmento(piezas);
+  const [labio, ...resto] = piezas;
+  return { mirada: segmento(resto), labios: segmento([labio]) };
 }
 /** @type {(f:Ficha)=>Group} */
 function cabeza(f) {
@@ -142,20 +148,6 @@ function cabeza(f) {
   cabeza.scale.fromArray(f.cabeza);
   return cabeza;
 }
-/** @type {(f:Ficha,s:number)=>Group} */
-function brazo(f, s) {
-  const codo = [s * apoyo, -0.49, 1.05],
-    centro = [0, 0, 1],
-    mano = [0, 0, 2.37];
-  const volumen = [0.424, 0.39, 1.42],
-    palma = [0.29, 0.33, 0.56];
-  const b = segmento([
-    ovalo(f.piel, centro, volumen),
-    ovalo(f.piel, mano, palma),
-  ]);
-  b.position.fromArray(codo);
-  return b;
-}
 /** Libera sólo las mallas creadas para este busto. @type {(raiz:Group)=>void} */
 function soltar(raiz) {
   raiz.traverse((m) => {
@@ -165,14 +157,13 @@ function soltar(raiz) {
     }
   });
 }
-const alzar = [-0.23, 0.24, -0.12],
-  caer = [0.12, -0.2, 0.14];
 const ritmo = {
   respira: 0.023,
   asiente: 0.04,
-  cruza: 1.37,
-  fondo: -0.135,
-  paso: 0.174,
+  parpadeo: 3.8,
+  cierra: 2.64,
+  duracion: 0.079,
+  guiño: 0.92,
 };
 /** @type {(f:Ficha)=>{raiz:Group,animar:(t:number,estado:number)=>void,soltar:()=>void}} */
 export function crearRival(f) {
@@ -192,24 +183,52 @@ export function crearRival(f) {
   const torso = segmento(piezas),
     cara = cabeza(f);
   const caras = gestos.map((_, i) => expresion(i));
-  cara.add(...caras);
-  const brazos = lados.map((s) => brazo(f, s));
-  torso.add(cara, ...brazos);
+
+  const estilo = f.gesto ?? firme;
+  const brazos = [
+    brazo(f.piel, 0, estilo, f.izquierda),
+    brazo(f.piel, 1, estilo, f.derecha),
+  ];
+  torso.add(cara, ...brazos.map((b) => b.grupo));
   torso.scale.fromArray(f.escala);
   const raiz = new Group();
   raiz.add(torso);
   if (f.frente.length) raiz.add(segmento(f.frente));
-  const poses = [f.actitud, alzar, caer];
+  const poses = [
+    f.actitud,
+    [-estilo.orgullo, 0.24, -0.12],
+    [estilo.revés, -0.2, 0.14],
+  ];
+  let anterior = 0,
+    inicio = 0;
+  const ojos = new Group();
+  ojos.position.y = ojosAltura;
+  for (const c of caras) {
+    c.mirada.position.y = -ojosAltura;
+    ojos.add(c.mirada);
+    cara.add(c.labios);
+  }
+  cara.add(ojos);
   /** @type {(t:number,estado:number)=>void} */
   function animar(t, estado) {
+    if (estado !== anterior) {
+      anterior = estado;
+      inicio = t;
+    }
+    const desde = t - inicio;
     const [x, y, z] = poses[estado];
+    const parpado = ((t % ritmo.parpadeo) - ritmo.cierra) / ritmo.duracion;
+    ojos.scale.y = 1 - ritmo.guiño * Math.exp(-parpado * parpado);
     torso.position.y = ritmo.respira * Math.sin(t * 2);
-    cara.rotation.set(x + ritmo.asiente * Math.sin(t), y, z);
-    caras.forEach((c, i) => (c.visible = i === estado));
-    brazos.forEach((b, i) => {
-      const s = lados[i];
-      b.rotation.set(ritmo.fondo + s * ritmo.paso, -s * ritmo.cruza, 0, "YXZ");
-    });
+    cara.rotation.set(
+      x + ritmo.asiente * Math.sin(t) + ritmo.asiente * impulso(desde, 0),
+      y,
+      z,
+    );
+    caras.forEach(
+      (c, i) => (c.mirada.visible = c.labios.visible = i === estado),
+    );
+    for (const b of brazos) b.mueve(t, desde, estado);
   }
   animar(0, 0);
   return { raiz, animar, soltar: () => soltar(raiz) };
