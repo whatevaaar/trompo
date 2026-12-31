@@ -2,10 +2,12 @@
 // plantado.
 import * as THREE from "three";
 import { lista, mezcla, rampa } from "../base/num.js";
+import { mas } from "../base/vec.js";
 import { alturaPiso, PISO } from "../fisica/mundo.js";
 import { TINTAS } from "../piezas/tintas.js";
 import { trasluce } from "./tinta.js";
 import { diana, estacas } from "./vinetas.js";
+/** @import { Vec } from "../base/vec.js" */
 /** @import { Trompo } from "../fisica/cuerpo.js" */
 
 /** @typedef {{ x: number, z: number }} Lugar */
@@ -20,6 +22,8 @@ import { diana, estacas } from "./vinetas.js";
  * @property {(dt: number, seg: number) => void} avanza
  */
 
+// La punta raya la tierra si está a menos de esto (cm).
+const RAYA = 0.5;
 const META = { tam: 9, alza: 0.2, gira: 0.8 };
 // La diana se amolda a la hondonada: en cuántos cuadros se parte por lado, y su
 // orden, encima de lo demás que hay en el piso.
@@ -138,4 +142,9 @@ export function aplasta(grupo, t, k) {
   const { ancho, bajo } = PLANTA;
   grupo.scale.set(1 + ancho * k, 1 - bajo * k, 1 + ancho * k);
   grupo.position.y -= t.forma.cm * bajo * k;
+}
+/** Dónde raya la punta, si toca el piso. @type {(t: Trompo) => Vec | null} */
+export function pisa({ pos, eje, forma }) {
+  const p = mas(pos, eje, -forma.cm);
+  return p.y - alturaPiso(p.x, p.z) < RAYA ? p : null;
 }

@@ -15,6 +15,8 @@ import { estallidos, jugadas, nubes } from "./vinetas.js";
  * @property {(p: Vec) => void} arranca
  * @property {(lado: number, p: Vec | null) => void} rastro
  * @property {(cual: Jugada, p: Vec) => void} jugada
+ * @property {(p: Vec, k: number) => void} aterriza  algo pesado que cae: tierra
+ *   y, según k, chispas
  * @property {() => void} limpia
  * @property {(color: string) => void} raya  de qué color queda el surco
  * @property {Avanza} avanza
@@ -255,6 +257,10 @@ export function efectos(escena) {
   return {
     raya: surco.raya,
     arranca: (p) => levanta(p, POLVO.arranca),
+    aterriza(p, k) {
+      levanta(p, POLVO.jugada);
+      if (k > 0) astilla.salta(p, k);
+    },
     jugada(cual, p) {
       levanta(p, POLVO.jugada);
       astilla.salta(p, 1);

@@ -65,6 +65,27 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
+/* El sonido: en la portada y en la pausa (ADR 0023). */
+.bocina svg {
+  width: 26px;
+  fill: currentcolor;
+  stroke: currentcolor;
+  stroke-linejoin: round;
+}
+.bocina .suena,
+.bocina .calla {
+  fill: none;
+  stroke-width: 2.4;
+}
+.bocina[aria-pressed="true"] .calla,
+.bocina[aria-pressed="false"] .suena {
+  display: none;
+}
+.bocina[aria-pressed="false"] {
+  background: var(--tinta);
+  color: var(--papel);
+}
+
 /* --- Inicio: la etiqueta de la caja, con su marco -------------------------- */
 #inicio {
   --orilla: 8px;
@@ -259,6 +280,11 @@ body:not([data-fase="fin"]) #fin {
   #a-reta {
     font-size: clamp(24px, 4vw, 29px);
   }
+  #fin {
+    right: calc(env(safe-area-inset-right) + 14px);
+    left: auto;
+    width: 310px;
+  }
   .hoja {
     inset: 0 0 0 auto;
     justify-content: center;
@@ -307,4 +333,17 @@ body:not([data-fase="fin"]) #fin {
 }
 .estampas input:focus-visible + span {
   outline-color: var(--oro);
+}
+
+/* --- El sonido, en su esquina ---------------------------------------------- */
+#inicio .bocina {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  pointer-events: auto;
+}
+#salida .bocina {
+  position: absolute;
+  top: 12px;
+  right: 12px;
 }

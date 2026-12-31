@@ -10,6 +10,7 @@ const LLAVE = "trompo.mio";
 const CAJA = "trompo.tesoros.1";
 const PISTAS = "trompo.pistas";
 const VECES = "trompo.tesoros.veces";
+const MUDO = "trompo.mudo";
 const CIERRA = "trompo.tesoros.cierra";
 
 /** @type {() => Ficha | null} */
@@ -78,5 +79,20 @@ export function recuerdaPistas() {
 export function guardaPistas(s) {
   try {
     localStorage.setItem(PISTAS, JSON.stringify(s));
+  } catch {}
+}
+/** Si lo dejó en silencio. @type {() => boolean} */
+export function recuerdaMudo() {
+  try {
+    return localStorage.getItem(MUDO) === "1";
+  } catch {
+    return false;
+  }
+}
+/** @type {(si: boolean) => void} */
+export function guardaMudo(si) {
+  try {
+    if (si) localStorage.setItem(MUDO, "1");
+    else localStorage.removeItem(MUDO);
   } catch {}
 }

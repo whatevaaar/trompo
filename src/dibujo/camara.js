@@ -51,8 +51,10 @@ const mitad = (fov) => Math.tan((fov * Math.PI) / 360);
 export function camara(calma) {
   const { cerca, lejos } = LENTE;
   const cam = new THREE.PerspectiveCamera(MESA.fov, 1, cerca, lejos);
-  const ve = { x: 0, z: 0, ancho: MESA.tope[0] };
+  const ve = { x: 0, y: MESA.mira, z: 0, ancho: MESA.tope[0] };
   let quiere = { ...ve };
+  /** Qué tan rápido va a lo que se le pidió ver (1/s); 0, sigue la pelea. */
+  let enfoca = 0;
   let portada = true;
   let [w, h] = [1, 1];
   let tapado = { abajo: 0, lado: 0 };
@@ -102,16 +104,20 @@ export function camara(calma) {
   }
   /** @type {(dt: number) => void} */
   function enMesa(dt) {
-    const k = 1 - Math.exp(-MESA.sigue * dt);
+    const salto = calma && enfoca;
+    const k = salto ? 1 : 1 - Math.exp(-(enfoca || MESA.sigue) * dt);
     ve.x += (quiere.x - ve.x) * k;
+    ve.y += (quiere.y - ve.y) * k;
     ve.z += (quiere.z - ve.z) * k;
     const va = quiere.ancho > ve.ancho ? MESA.abre : MESA.cierra;
-    ve.ancho += (quiere.ancho - ve.ancho) * (1 - Math.exp(-va * dt));
+    const cambia = enfoca ? k : 1 - Math.exp(-va * dt);
+    ve.ancho += (quiere.ancho - ve.ancho) * cambia;
     const largo = ve.ancho / (mitad(MESA.fov) * Math.min(1, cam.aspect));
     const sube = MESA.sube[cual()];
     const z = ve.z + Math.cos(sube) * largo;
-    cam.position.set(ve.x, Math.sin(sube) * largo, z);
-    cam.lookAt(ve.x, MESA.mira, ve.z);
+    const alto = ve.y - MESA.mira;
+    cam.position.set(ve.x, Math.sin(sube) * largo + alto, z);
+    cam.lookAt(ve.x, ve.y, ve.z);
   }
   function ajusta() {
     cam.aspect = w / h;
@@ -152,14 +158,17 @@ export function camara(calma) {
       salta = true;
       va = 0;
       ajusta();
-      Object.assign(ve, { x: 0, z: 0, ancho: MESA.tope[cual()] });
+      const ancho = MESA.tope[cual()];
+      Object.assign(ve, { x: 0, y: MESA.mira, z: 0, ancho });
       quiere = { ...ve };
+      enfoca = 0;
     },
     /** Encuadra estos puntos; sin puntos, el círculo. @type {(p: Vec[]) => void} */
     sigue(p) {
       const i = cual();
       const tope = MESA.tope[i];
-      quiere = { x: 0, z: 0, ancho: tope };
+      enfoca = 0;
+      quiere = { x: 0, y: MESA.mira, z: 0, ancho: tope };
       if (!p.length) return;
       const x = p.reduce((s, q) => s + q.x, 0) / p.length;
       const z = p.reduce((s, q) => s + q.z, 0) / p.length;
@@ -167,8 +176,17 @@ export function camara(calma) {
         Math.max(Math.abs(q.x - x), Math.abs(q.z - z) * MESA.hondo[i]),
       );
       const d = p.length > 1 ? Math.max(...lejos) : MESA.solo;
-      quiere = { x, z, ancho: entre(d + MESA.aire, MESA.minimo, tope) };
+      const ancho = entre(d + MESA.aire, MESA.minimo, tope);
+      quiere = { x, y: MESA.mira, z, ancho };
     },
+    /** Se va a ver algo en particular: qué punto, con cuánto a los lados (cm) y
+     * qué tan rápido (1/s). @type {(p: Vec, ancho: number, ritmo: number) => void} */
+    enfoca(p, ancho, ritmo) {
+      enfoca = ritmo;
+      quiere = { ...p, ancho };
+    },
+    /** 1 si la pantalla está acostada; si no, 0. */
+    acostado: cual,
     /** @type {(dt: number, seg: number) => void} */
     avanza(dt, seg) {
       if (portada) enPortada(dt, seg);

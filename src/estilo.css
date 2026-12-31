@@ -206,7 +206,16 @@ header {
   opacity: 0.6;
   pointer-events: none;
 }
-body:not([data-fase="juega"]) #consejo,
+/* El remate lo dice la caja de cerillos; esto queda para el lector de pantalla. */
+[data-fase="acabo"] #aviso,
+[data-fase="fin"] #aviso {
+  opacity: 0;
+}
+/* Ya no hay picada de ese lado. */
+[data-fase="acabo"] #consejo {
+  right: 16px;
+}
+body:not([data-fase="juega"], [data-fase="acabo"]) #consejo,
 body:not([data-fase="juega"]) #picada,
 body:not([data-fase="lanza"]) #cuerda,
 body[data-fase="arma"] header,

@@ -1,17 +1,17 @@
 // El patio de pruebas: une la pelea, el gesto y el dibujo. No decide reglas.
 import { azar } from "./base/rng.js";
-import { mas } from "./base/vec.js";
 import { creaEscena } from "./dibujo/escena.js";
 import { cargaLetras } from "./dibujo/letras.js";
 import { despinta, modelo, pintura } from "./dibujo/modelo.js";
-import { aplasta } from "./dibujo/marcas.js";
+import { aplasta, pisa } from "./dibujo/marcas.js";
 import { vitrina } from "./dibujo/vitrina.js";
 import { siente } from "./efectos/haptica.js";
-import { alturaPiso } from "./fisica/mundo.js";
+import { sonido } from "./efectos/sonido.js";
+import { bocina } from "./interfaz/bocina.js";
 import { cuerda } from "./interfaz/cuerda.js";
 import { escucha, saca } from "./interfaz/dedo.js";
 import { dondeJuegas, dondeQuedo } from "./interfaz/donde.js";
-import { guarda, recuerda } from "./interfaz/guardado.js";
+import { guarda, recuerda, recuerdaMudo } from "./interfaz/guardado.js";
 import { menu } from "./interfaz/menu.js";
 import { elegido, escogido, escrito, rotulo } from "./interfaz/opciones.js";
 import { embiste } from "./partida/embestida.js";
@@ -21,9 +21,7 @@ import { apunta } from "./partida/punteria.js";
 import { pelea } from "./pelea.js";
 import { armados, armar } from "./piezas/catalogo.js";
 import { contraria, pinta } from "./piezas/pinta.js";
-/** @import { Vec } from "./base/vec.js" */
 /** @import { Modelo, Pintura } from "./dibujo/modelo.js" */
-/** @import { Trompo } from "./fisica/cuerpo.js" */
 /** @import { Punto } from "./interfaz/dedo.js" */
 /** @import { Fase } from "./pelea.js" */
 /** @import { Armado } from "./piezas/catalogo.js" */
@@ -32,9 +30,6 @@ import { contraria, pinta } from "./piezas/pinta.js";
 const CUADRO = 0.05;
 const MS = 1000;
 const SEMILLAS = 1e9;
-// La punta raya la tierra si está a menos de esto (cm).
-const RAYA = 0.5;
-
 /** @type {(id: string) => HTMLElement} */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const lienzo = /** @type {HTMLCanvasElement} */ ($("mesa"));
@@ -44,6 +39,8 @@ const semilla = () => Math.floor(rand() * SEMILLAS);
 
 const ficha = recuerda();
 const vista = creaEscena(lienzo, dondeQuedo(ficha));
+const oido = sonido(recuerdaMudo());
+bocina(recuerdaMudo(), oido.calla);
 const elMenu = menu(ficha, {
   mira: mide,
   cambia,
@@ -88,7 +85,8 @@ const suMano = () =>
 /** @type {(f: Fase) => void} */
 const ponFase = (f) => {
   document.body.dataset.fase = f;
-  vista.modo(f === "arma");
+  // Al acabar, la cámara sigue donde estaba.
+  if (f !== "acabo" && f !== "fin") vista.modo(f === "arma");
   elMenu.fase(f);
 };
 const fase = () => document.body.dataset.fase;
@@ -118,6 +116,8 @@ function viste() {
 }
 const reto = pelea({
   vista,
+  oido,
+  rival: () => pintas[1].pinta.nombre,
   rand,
   equipo,
   suMano,
@@ -129,11 +129,6 @@ const reto = pelea({
 
 // --- El cuadro --------------------------------------------------------------
 
-/** Dónde raya la punta, si toca el piso. @type {(t: Trompo) => Vec | null} */
-function pisa({ pos, eje, forma }) {
-  const p = mas(pos, eje, -forma.cm);
-  return p.y - alturaPiso(p.x, p.z) < RAYA ? p : null;
-}
 /** @type {(dt: number, seg: number) => void} */
 function ponModelos(dt, seg) {
   const arma = fase() === "arma";
@@ -177,6 +172,9 @@ function cuadro(t) {
   antes = t;
   const f = fase();
   reto.avanza(f, dt);
+  oido.espera(espera);
+  oido.cuadro();
+  reto.zumba(fase());
   ponModelos(dt, t / MS);
   const r = reto.ronda();
   const juntos = r.lados.every((l) => l.lanzado);
@@ -216,6 +214,7 @@ const mesa = escucha(lienzo, {
   },
   toca() {
     if (fase() === "arma") escaparate.echa();
+    else if (fase() === "acabo") reto.adelanta();
   },
 });
 const picada = saca($("picada"), {
@@ -233,7 +232,7 @@ const suelten = () => [mesa, picada, argolla].forEach((olvida) => olvida());
 addEventListener("resize", mide);
 // Solo para mirar desde la consola y los recorridos.
 const { caja, lugar, linea } = vista;
-const asoma = { caja, lugar, linea };
+const asoma = { caja, lugar, linea, oido };
 Object.defineProperty(window, "__trompo", {
   get: () => ({
     ...asoma,

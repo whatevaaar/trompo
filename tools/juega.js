@@ -12,7 +12,7 @@ const JUNTOS = 0.3;
 const CADA = Math.round(PIENSA / DT);
 
 // a, b: { armado, mano, zurdo }. abre: 0 o 1.
-export function juega(a, b, { semilla, abre = 0, piezas, mira } = {}) {
+export function juega(a, b, { semilla, abre = 0, piezas, mira, pasa } = {}) {
   const rand = azar(semilla);
   const quien = [a, b];
   const manos = quien.map((q) =>
@@ -31,6 +31,7 @@ export function juega(a, b, { semilla, abre = 0, piezas, mira } = {}) {
   const espera = ESPERA[0] + rand() * (ESPERA[1] - ESPERA[0]);
   for (let n = 1; r.gana === null && r.mundo.t < TOPE; n++) {
     avanza(r, (s) => {
+      pasa?.(r, s);
       if (s.que === "golpe") {
         cuenta.golpes++;
         if (r.mundo.t - ultimo > JUNTOS) cuenta.encuentros++;

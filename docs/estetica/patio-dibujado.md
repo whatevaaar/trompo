@@ -46,6 +46,7 @@ Patio, Carpintería, Cancha y Azotea (ADR 0022). Cada uno se reconoce en tres co
 
 - Girando rápido, el nombre pasa barrido y se sigue leyendo; al cansarse aparece la pintura completa.
 - Un golpe fuerte detiene la acción unas centésimas y suelta una voz: ¡ZAS!, ¡TOMA!, ¡CUAS! Una a la vez.
+- El resultado de la ronda lo dice una caja de cerillos que cae en el lugar, prendida o apagada. Es un objeto: nada de letreros encima.
 - El polvo son cuatro dibujos, no humo.
 
 ## Qué no se vale
