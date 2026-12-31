@@ -19,7 +19,7 @@ Los números viven en `BORDO` y `PISO` (`src/fisica/mundo.js`).
 ## Consecuencias
 
 - Para la física el bordo no tiene altura: nada pasa por encima. El dibujo mide 2.5 cm, lo que alcanza la panza.
-- Con la hondonada más honda, quien abre se queda en el centro y el segundo tiro le caía encima: ganaba 35 % de las rondas. El tiro ahora sale de más abajo y vuela 0.6 s en vez de 0.4: llega más despacio, se ve todo el camino y abrir vuelve a ser parejo.
+- Con la hondonada más honda, quien abre se queda en el centro y el segundo tiro le caía encima: ganaba 35 % de las rondas. El tiro ahora sale de más abajo y vuela 0.65 s en vez de 0.4: llega más despacio, se ve todo el camino y abrir vuelve a ser parejo.
 - Hay menos picotazos y las piezas rajadas pesaban poco. Cuerpo y cabeza se marcan con golpes más leves (`AGUANTE`, en `src/partida/dano.js`) y las manos simuladas sueltan «a la mano» encima de un rival rajado.
 - De cerca, la guarnición tapa la punta de un trompo pegado a la orilla de abajo.
 - La cámara se aleja un poco más para que se vea.

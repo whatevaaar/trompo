@@ -42,7 +42,7 @@ const VUELO = {
   atras: 24,
   alto: [4, 16],
   // Cuánto tarda en caer (s).
-  dura: [0.6, 0.6],
+  dura: [0.65, 0.65],
 };
 
 /** El giro (rad/s) que da un buen jalón. @type {(t: Trompo) => number} */
