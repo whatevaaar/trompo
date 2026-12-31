@@ -89,8 +89,14 @@
       {
         "label": "primera descarga",
         "dir": "dist",
-        "match": ".",
+        "match": "^(?!(icono|recortable|iphone|pestana)-)",
         "max": 1048576
+      },
+      {
+        "label": "íconos de la app, que solo bajan si el navegador los pide (ADR 0028)",
+        "dir": "dist",
+        "match": "^(icono|recortable|iphone|pestana)-",
+        "max": 102400
       }
     ]
   },
@@ -142,6 +148,11 @@
         ]
       },
       {
+        "id": "app",
+        "match": "^src/app/",
+        "usa": []
+      },
+      {
         "id": "efectos",
         "match": "^src/efectos/",
         "usa": [
@@ -187,7 +198,8 @@
     ],
     "puros": {
       "files": [
-        "^src/(base|piezas|fisica|partida|entrada)/"
+        "^src/(base|piezas|fisica|partida|entrada)/",
+        "^src/app/trato\\.js$"
       ],
       "salvo": [],
       "baseline": {}

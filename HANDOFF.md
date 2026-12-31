@@ -4,7 +4,7 @@
 
 ## Estado (31 dic 2026)
 
-Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón en tres zonas, embestida, plantarse y picada, que se contestan entre sí (ADR 0017 y 0018), desgaste dentro de la partida, 27 armados y pinta por semilla, con el estilo «Patio dibujado» (ADR 0011) y una sola paleta, «Lotería» (ADR 0024). Los gestos se enseñan con pistas mientras juegas (ADR 0019). Tu trompo tiene el nombre que le pongas y se guarda en el aparato (ADR 0013). El menú es una caja de cerillos 3D: la funda corre a un lado para armar tu trompo y al otro para la reta, y raspar el cerillo es jugar (ADR 0025). Junto a ella está la caja de Tesoros: tu trompo y siete muestras, que se tocan para mirarlos de cerca y se arrastran para acomodarlos; se cierra bajando la tapa (ADR 0021). Se juega en el Patio, la Carpintería, la Cancha o la Azotea: se escoge por su estampa en la caja (ADR 0022). Los tres primeros solo cambian el aspecto; la Azotea no tiene bordo y caerse pierde la ronda (ADR 0026). Suena: cada trompo raspa la tierra según su giro y toca madera cuando se tambalea, los golpes y las jugadas tienen su voz, y se silencia en el menú o en la pausa. Enfrente está un vecino: siete, repartidos por lugar, que se presentan en su estampa, le hacen gestos a la pelea y todavía no cambian cómo se juega (ADR 0027). La ronda acaba en cámara lenta y con una caja de cerillos que prende si ganaste (ADR 0023). Sin colección ni apuestas.
+Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón en tres zonas, embestida, plantarse y picada, que se contestan entre sí (ADR 0017 y 0018), desgaste dentro de la partida, 27 armados y pinta por semilla, con el estilo «Patio dibujado» (ADR 0011) y una sola paleta, «Lotería» (ADR 0024). Los gestos se enseñan con pistas mientras juegas (ADR 0019). Tu trompo tiene el nombre que le pongas y se guarda en el aparato (ADR 0013). El menú es una caja de cerillos 3D: la funda corre a un lado para armar tu trompo y al otro para la reta, y raspar el cerillo es jugar (ADR 0025). Junto a ella está la caja de Tesoros: tu trompo y siete muestras, que se tocan para mirarlos de cerca y se arrastran para acomodarlos; se cierra bajando la tapa (ADR 0021). Se juega en el Patio, la Carpintería, la Cancha o la Azotea: se escoge por su estampa en la caja (ADR 0022). Los tres primeros solo cambian el aspecto; la Azotea no tiene bordo y caerse pierde la ronda (ADR 0026). Suena: cada trompo raspa la tierra según su giro y toca madera cuando se tambalea, los golpes y las jugadas tienen su voz, y se silencia en el menú o en la pausa. Enfrente está un vecino: siete, repartidos por lugar, que se presentan en su estampa, le hacen gestos a la pelea y todavía no cambian cómo se juega (ADR 0027). La ronda acaba en cámara lenta y con una caja de cerillos que prende si ganaste (ADR 0023). Se instala desde la página como app, en pantalla completa y sin internet, y se actualiza sola (ADR 0028). Sin colección ni apuestas.
 
 ## Visión
 
@@ -26,6 +26,8 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 
 ## Pendientes
 
+- La app instalada solo se ha probado en Chromium de escritorio. En iPhone falta todo: agregarla a inicio, la imagen de arranque, la hora sobre el cielo, las orillas y que se actualice. En Android falta el aviso de verdad y el «atrás» en pantalla completa.
+- En iPhone, la app no comparte lo guardado con Safari: se empieza con otro trompo. El ADR 0028 propone cómo traérselo.
 - Protección de `main` en GitHub.
 - El estilo corre a 60 cuadros en computadora; falta medirlo en un teléfono de gama media, también al cambiar de lugar.
 - El menú solo se ha probado con dedo simulado y en Chromium: faltan iPhone, un lector de pantalla y cuánto hay que jalar la funda (`CORRE`, en `src/dibujo/cerillera/cerillera.js`).
@@ -46,4 +48,5 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 - Para cambiar un sonido, edita su receta (`src/efectos/recetas.js`) y corre `npm run sonido`: lo mide y deja los WAV en `artifacts/sonido/`.
 - Un lugar es un `Acabado` (`src/dibujo/escenarios.js`): su suelo, bordo o vacío, fondo y utilería. Para verlo sin pasar por el menú, `/?escenario=carpinteria`, `cancha`, `azotea` o `patio`.
 - Un vecino es una `Ficha` (`src/dibujo/rivales/`) y sus muecas; quién sale en cada lugar está en `vecinos.js`.
+- El ícono se vuelve a dibujar con `npm run icono`. Si un service worker sale mal, `SIN_CONEXION = false` en `tools/build.js` y publicar: se retira solo (ADR 0028).
 - Este archivo se actualiza reemplazando lo que dejó de ser cierto.

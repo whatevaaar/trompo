@@ -2,6 +2,7 @@
    son variables que pone tools/build.js desde src/piezas/tintas.js. */
 @import "./interfaz/menu.css";
 @import "./interfaz/caja.css";
+@import "./interfaz/invita.css";
 @font-face {
   font-family: "Alfa Slab One";
   src: url("../node_modules/@fontsource/alfa-slab-one/files/alfa-slab-one-latin-400-normal.woff2");

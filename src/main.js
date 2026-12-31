@@ -7,8 +7,10 @@ import { aplasta, pisa } from "./dibujo/marcas.js";
 import { vitrina } from "./dibujo/vitrina.js";
 import { relieveDe } from "./fisica/relieve.js";
 import { cargaEstampas } from "./dibujo/cerillera/estampas.js";
-import { aquieta, rasca, siente } from "./efectos/haptica.js";
+import { aquieta, siente } from "./efectos/haptica.js";
+import { efectosDeMenu } from "./efectos/menu.js";
 import { sonido } from "./efectos/sonido.js";
+import { app } from "./interfaz/app.js";
 import { apagador } from "./interfaz/bocina.js";
 import { cuerda } from "./interfaz/cuerda.js";
 import { escucha, saca } from "./interfaz/dedo.js";
@@ -40,6 +42,7 @@ const VOLADO = "¡Aguas! De ahí te vas pa’ abajo";
 /** @type {(id: string) => HTMLElement} */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const lienzo = /** @type {HTMLCanvasElement} */ ($("mesa"));
+const enApp = app();
 await Promise.all([cargaLetras(), cargaEstampas()]);
 const rand = azar(Date.now());
 const semilla = () => Math.floor(rand() * SEMILLAS);
@@ -84,8 +87,7 @@ apagador("tiembla", quieto, (si) => {
 aquieta(quieto.recuerda());
 vista.menu.voltea("sonido", !mudo.recuerda());
 vista.menu.voltea("vibra", !quieto.recuerda());
-/** En el menú, lo que pasa se oye. @type {(como: string) => void} */
-const suena = (como) => oido.suena({ que: "menu", como });
+const { suena, ...efectos } = efectosDeMenu(oido);
 const elMenu = menu(elige, {
   escoge,
   otraMano() {
@@ -104,14 +106,7 @@ const elMenu = menu(elige, {
   juega: reta,
   otraVez: () => reto.otraVez(),
   sale,
-  avisa(que) {
-    suena(que);
-    if (que !== "corre") siente(que);
-  },
-  roza({ rapidez, calor, corrio }) {
-    oido.raspa(rapidez, calor);
-    rasca(rapidez, corrio);
-  },
+  ...efectos,
   cerillera: vista.menu,
   caja: {
     ...vista.caja,
@@ -146,6 +141,7 @@ const ponFase = (f) => {
     acomoda(f === "arma");
   }
   elMenu.fase(f);
+  enApp(f);
 };
 const fase = () => document.body.dataset.fase;
 /** @type {(texto: string, s?: number) => void} */
