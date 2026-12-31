@@ -278,6 +278,69 @@ async function acomoda(page) {
   assert.deepEqual((await guardado(page)).slice(0, 3), [0, -1, 1]);
 }
 
+/** Al recargar, un cuadro puede tardar más que el viaje de la cámara: los botones
+ * de los lugares llegan con ella de todos modos. */
+async function cuadroLargo(page) {
+  await page.evaluate(() => sessionStorage.setItem("traba", 1));
+  await page.reload();
+  await lista(page);
+  await cuadros(page, 2);
+  const [boton, marco] = await page.evaluate(() => {
+    const r = document.querySelector("#lugares button").getBoundingClientRect();
+    const m = window.__trompo.caja.marco(0);
+    return [r, m].map(({ x, y }) => [x, y].map(Math.round));
+  });
+  assert.deepEqual(boton, marco, "el botón está sobre su trompo");
+}
+/** Se traba más de un segundo en cuanto la caja se abre, una vez. */
+function traba() {
+  if (!sessionStorage.getItem("traba")) return;
+  sessionStorage.removeItem("traba");
+  const TARDA = 1200;
+  const cuadro = () => {
+    if (document.getElementById("tesoros")?.hidden !== false)
+      return requestAnimationFrame(cuadro);
+    const hasta = performance.now() + TARDA;
+    while (performance.now() < hasta);
+  };
+  requestAnimationFrame(cuadro);
+}
+
+/** Con movimiento y el reloj en la mano: tocar un trompo que ya se ve, aunque la
+ * tapa siga abriéndose, lo saca. */
+async function abriendo({ browser, url }) {
+  const page = await browser.newPage({
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
+  });
+  page.setDefaultTimeout(LENTO);
+  await page.goto(url);
+  await boton(page, "Al patio").waitFor();
+  await boton(page, "Tesoros").click();
+  await lista(page);
+  const nombre = (await nombres(page))[4];
+  await page.keyboard.press("Escape");
+  await caja(page).waitFor({ state: "hidden" });
+  await page.waitForFunction(() => window.__trompo.caja.abertura() === 0);
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 1000);
+  const hasta = async (cuanto) => {
+    while ((await abertura(page)) < cuanto) await page.clock.runFor(16);
+  };
+  await boton(page, "Tesoros").click();
+  await hasta(0.6);
+  assert.ok((await abertura(page)) < 0.9, "todavía se está abriendo");
+  await foto(page, "abriendo");
+  // La cámara también viene en camino: se toca donde se ve ahora.
+  const { x, y, w, h } = await page.evaluate(() =>
+    window.__trompo.caja.marco(4),
+  );
+  await page.mouse.click(x + w / 2, y + h / 2);
+  assert.equal(await pieza(page), 1, "el toque no se perdió");
+  assert.equal(await page.locator("#rotulo > *").first().textContent(), nombre);
+  await page.close();
+}
+
 /** Recargar deja la caja como estaba; atrás quita una cosa a la vez. */
 async function regresa(page) {
   const antes = await nombres(page);
@@ -476,6 +539,7 @@ export default async function tesoros({ browser, url }) {
     viewport: { width: 390, height: 844 },
   });
   await contexto.addInitScript(cuenta);
+  await contexto.addInitScript(traba);
   await contexto.addInitScript((ficha) => {
     if (!localStorage.getItem("trompo.mio"))
       localStorage.setItem("trompo.mio", ficha);
@@ -499,8 +563,10 @@ export default async function tesoros({ browser, url }) {
     INICIAL.toSorted(orden),
     "no se perdió ninguno",
   );
+  await cuadroLargo(page);
   await regresa(page);
   await sinContexto(page);
   assert.deepEqual(errores, []);
   await contexto.close();
+  await abriendo({ browser, url });
 }
