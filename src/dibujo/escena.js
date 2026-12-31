@@ -58,10 +58,10 @@ export function creaEscena(canvas, donde) {
   const deja = efectos(escena);
   const lugar = sitio(
     donde,
-    (que) =>
-      que instanceof THREE.Texture
-        ? render.initTexture(que)
-        : render.compileAsync(que, mira.cam, escena),
+    {
+      sube: (t) => render.initTexture(t),
+      prepara: (o) => render.compileAsync(o, mira.cam, escena),
+    },
     (id) => deja.raya(ACABADOS[id].surco),
   );
   const { portada, mesa } = lugar;

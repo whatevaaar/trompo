@@ -55,12 +55,13 @@ function suelta(a) {
  */
 /**
  * @param {Escenario} inicial
- * @param {(que: THREE.Texture | THREE.Object3D) => Promise<unknown> | void} sube  a
- *   la tarjeta de video
+ * @param {object} tarjeta  lo que se le pide a la de video
+ * @param {(t: THREE.Texture) => void} tarjeta.sube
+ * @param {(o: THREE.Object3D) => Promise<unknown>} tarjeta.prepara
  * @param {(id: Escenario) => void} puso
  * @returns {Sitio}
  */
-export function sitio(inicial, sube, puso) {
+export function sitio(inicial, { sube, prepara }, puso) {
   const suelo = new THREE.Group();
   const portada = new THREE.Group();
   const mesa = new THREE.Group();
@@ -94,10 +95,14 @@ export function sitio(inicial, sube, puso) {
       sube(t);
     }
     let faltan = 0;
+    // Si una no se pudo preparar antes, se prepara al pintarla: no se atora.
+    const listo = () => {
+      faltan--;
+    };
     for (const o of cosas) {
       yield true;
       faltan++;
-      Promise.resolve(sube(o)).finally(() => faltan--);
+      prepara(o).then(listo, listo);
     }
     while (faltan) yield true;
   }

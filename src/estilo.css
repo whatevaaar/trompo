@@ -200,7 +200,8 @@ header {
 #picada.gastada {
   translate: 0 4px;
   border-style: dashed;
-  background: none;
+  /* Lo de abajo cambia con el lugar: sin fondo, la letra se pierde. */
+  background: var(--tinta);
   box-shadow: none;
   opacity: 0.6;
   pointer-events: none;
