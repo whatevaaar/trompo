@@ -78,8 +78,8 @@ export function sigueFinal(r, f, dt, partida) {
   const antes = f.t;
   f.t += dt;
   f.sobra += dt * (f.t < FINAL.lento ? FINAL.corre : 1);
-  const mueve = f.t < REMATE + FINAL.solo + FINAL.apaga;
-  for (; mueve && f.sobra >= DT; f.sobra -= DT) cae(r);
+  if (f.t < REMATE + FINAL.solo + FINAL.apaga)
+    for (; f.sobra >= DT; f.sobra -= DT) cae(r);
   /** @type {(s: number) => boolean} */
   const cruza = (s) => antes < s && f.t >= s;
   if (cruza(FINAL.lento)) return "tumba";

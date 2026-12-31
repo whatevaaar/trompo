@@ -74,7 +74,7 @@ export function sonido(mudo) {
   for (const g of GESTOS) addEventListener(g, despierta, { passive: true });
   document.addEventListener("visibilitychange", () => {
     // Antes de cualquier gesto no hay nada que despertar.
-    if (ctx) cambia();
+    if (ctx) void cambia();
   });
   addEventListener("pagehide", duerme);
 

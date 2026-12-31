@@ -47,13 +47,17 @@ async function lanza(page) {
     window.__trompo.r.lados.every((l) => l.lanzado && l.trompo.pos.y < 7),
   );
 }
+/** La da por acabada, si todavía se pelea. */
 const acaba = (page, gana, marcador) =>
-  page.evaluate(
+  page.waitForFunction(
     ([gana, marcador]) => {
       const { p, r } = window.__trompo;
+      if (document.body.dataset.fase !== "juega" || r.gana !== null)
+        return false;
       p.marcador.splice(0, 2, ...marcador);
       r.gana = gana;
       r.motivo = "detenido";
+      return true;
     },
     [gana, marcador],
   );
@@ -109,12 +113,22 @@ async function calla(page) {
   await page.mouse.click(195, 300);
   await estado(page, "running");
 }
+async function salte(page) {
+  await boton(page, "Salir de la partida").click();
+  await boton(page, "Salir").click();
+  await enFase(page, "arma");
+  await page.waitForFunction(() => history.state.hondo === 0);
+}
 async function remata(page) {
   const letrero = (t) =>
     page.waitForFunction(
       (t) => document.getElementById("aviso").textContent.includes(t),
       t,
     );
+  // Una ronda nueva: la otra pudo acabar sola.
+  await salte(page);
+  await entra(page);
+  await lanza(page);
   await acaba(page, 1, [0, 0]);
   await enFase(page, "acabo");
   await letrero("Se te apagó");
@@ -122,9 +136,6 @@ async function remata(page) {
   // Tocar es seguir.
   await page.mouse.click(195, 300);
   await enFase(page, "lanza");
-  await boton(page, "Salir de la partida").click();
-  await boton(page, "Salir").click();
-  await enFase(page, "arma");
 }
 /** Las fotos: van sin movimiento, así salen iguales en cualquier máquina. */
 async function retrata(browser, url, errores) {
