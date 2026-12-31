@@ -20,8 +20,8 @@ import { pica } from "./partida/picada.js";
 import { apunta } from "./partida/punteria.js";
 import { pelea } from "./pelea.js";
 import { armados, armar } from "./piezas/catalogo.js";
-import { reparto } from "./dibujo/rivales/vecinos.js";
 import { contraria, pinta } from "./piezas/pinta.js";
+import { seCae } from "./sucesos.js";
 /** @import { Puesto } from "./dibujo/cerillera/cerillera.js" */
 /** @import { Modelo, Pintura } from "./dibujo/modelo.js" */
 /** @import { Punto } from "./interfaz/dedo.js" */
@@ -35,8 +35,6 @@ const MS = 1000;
 const SEMILLAS = 1e9;
 /** @type {(id: string) => HTMLElement} */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
-const vecino = reparto();
-const marco = $("retrato");
 const lienzo = /** @type {HTMLCanvasElement} */ ($("mesa"));
 await Promise.all([cargaLetras(), cargaEstampas()]);
 const rand = azar(Date.now());
@@ -229,7 +227,8 @@ function cuadro(t) {
   const dt = Math.min(CUADRO, Math.max(0, va) / MS);
   antes = t;
   const f = fase();
-  reto.avanza(f, dt);
+  const { gana, lados } = reto.ronda();
+  if (!vista.careo.avanza(dt, gana, seCae(lados[1]))) reto.avanza(f, dt);
   oido.espera(espera);
   oido.cuadro();
   reto.zumba(fase());
@@ -248,8 +247,6 @@ function cuadro(t) {
   vista.pinta(dt, t / MS);
   elMenu.cuadro();
   requestAnimationFrame(cuadro);
-  if (!marco.hidden)
-    vista.retrato.pinta(dt, r.gana, marco.getBoundingClientRect());
 }
 
 // --- Entrada ----------------------------------------------------------------
@@ -291,9 +288,9 @@ const argolla = cuerda($("cuerda"), (jalon) => {
 const suelten = () => [mesa, picada, argolla].forEach((olvida) => olvida());
 addEventListener("resize", vista.mide);
 // Solo para mirar desde la consola y los recorridos.
-const { caja, lugar, linea, menu: cerillera } = vista;
+const { caja, careo, lugar, linea, menu: cerillera } = vista;
 const portada = () => vista.encuadre(modelos[0].grupo);
-const asoma = { caja, cerillera, lugar, linea, oido, portada };
+const asoma = { caja, careo, cerillera, lugar, linea, oido, portada };
 Object.defineProperty(window, "__trompo", {
   get: () => ({
     ...asoma,
@@ -351,24 +348,15 @@ function otraPinta() {
 function reta() {
   const todos = armados();
   equipo[1] = todos[Math.floor(rand() * todos.length)];
-  const quien = vecino(vista.lugar.cual());
-  vista.retrato.elige(quien);
-  marco.hidden = !quien;
-  const otra = contraria(pintas[0].pinta, semilla);
-  repinta(
-    1,
-    quien && quien.nombre !== pintas[0].pinta.nombre
-      ? { ...otra, nombre: quien.nombre }
-      : otra,
-  );
+  const nombre = vista.careo.llega(vista.lugar.cual());
+  repinta(1, { ...contraria(pintas[0].pinta, semilla), nombre });
   viste();
   reto.otraVez();
 }
 /** Al menú, sin nada de la partida. */
 function sale() {
   avisa("");
-  vista.retrato.elige(null);
-  marco.hidden = true;
+  vista.careo.quita();
   vista.limpia();
   ponFase("arma");
   escaparate.echa();

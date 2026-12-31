@@ -4,19 +4,13 @@ import {
   rosa,
   papel,
   MADERA,
-  medio,
+  nopal,
   oro,
+  PLATA,
 } from "../../piezas/tintas.js";
-import {
-  profunda,
-  canela,
-  negro,
-  lados,
-  plata,
-  juguete,
-  lentes,
-} from "./detalles.js";
-/** @import {Ficha} from "./busto.js" */
+import { AGUJA, CHISPA, SENO } from "./caras-mayores.js";
+import { negro, lados, juguete, lentes } from "./detalles.js";
+/** @import { Ficha } from "./busto.js" */
 const lectura = { alto: 0.323, ancho: 0.151 },
   cuadrados = { alto: 0.692, ancho: 0.287 },
   inicio = Math.PI / 4;
@@ -24,17 +18,11 @@ const blanco = papel.base;
 /** @type {Ficha} */
 export const chispa = {
   nombre: "Chispa",
-  piel: profunda,
+  rasgos: CHISPA,
   camisa: azul.base,
+  fondo: [oro.luz, rosa.luz],
   escala: [0.88, 0.96, 0.87],
   cabeza: [1.11, 1, 1.1],
-  rasgos: {
-    ceja: 0.82,
-    sonrisa: 1.18,
-    giro: -0.32,
-    guiño: 0.17,
-    desafio: false,
-  },
   actitud: [0.02, -0.31, 0.13],
   gesto: {
     dentro: [0.42, 1.24],
@@ -42,7 +30,6 @@ export const chispa = {
     abre: [0.17, 0.58],
     pulso: 7,
     orgullo: 0.17,
-    revés: 0.23,
   },
   pelo: [
     { color: negro, en: [0, 1.42, -0.23], bola: [1.08, 0.51, 0.81] },
@@ -83,17 +70,11 @@ export const chispa = {
 /** @type {Ficha} */
 export const aguja = {
   nombre: "Doña Aguja",
-  piel: canela,
+  rasgos: AGUJA,
   camisa: rosa.base,
+  fondo: [papel.luz, azul.luz],
   escala: [0.88, 0.91, 0.86],
   cabeza: [1.03, 1.047, 1.04],
-  rasgos: {
-    ceja: 0.69,
-    sonrisa: 0.68,
-    giro: -0.11,
-    guiño: 0.32,
-    desafio: true,
-  },
   actitud: [0.063, -0.23, -0.107],
   gesto: {
     dentro: [0.78, 0.73],
@@ -101,7 +82,6 @@ export const aguja = {
     abre: [0.19, 0.28],
     pulso: 1.7,
     orgullo: 0.096,
-    revés: 0.16,
   },
   pelo: [
     { color: negro, en: [0, 1.39, -0.13], bola: [1.1, 0.436, 0.91] },
@@ -116,7 +96,7 @@ export const aguja = {
   ],
   izquierda: [
     {
-      color: plata,
+      color: PLATA,
       palo: [0.019, 0.029, 0.85],
       en: [0, 0.39, 0.72],
       gira: [0, 0, -0.26],
@@ -128,11 +108,11 @@ export const aguja = {
 /** @type {Ficha} */
 export const seno = {
   nombre: "La Seño",
-  piel: medio(profunda, MADERA.honda),
+  rasgos: SENO,
   camisa: azul.sombra,
+  fondo: [papel.luz, nopal.luz],
   escala: [0.97, 0.93, 0.96],
   cabeza: [1.09, 1.061, 1.09],
-  rasgos: { ceja: 0.93, sonrisa: 0.9, giro: 0.37, guiño: 0.74, desafio: false },
   actitud: [-0.18, 0.19, -0.15],
   gesto: {
     dentro: [1.27, 0.082],
@@ -140,10 +120,9 @@ export const seno = {
     abre: [0.24, 0.054],
     pulso: 1.25,
     orgullo: 0.3,
-    revés: 0.041,
   },
   pelo: [
-    { color: plata, en: [0, 1.33, -0.28], bola: [1.29, 0.69, 0.92] },
+    { color: PLATA, en: [0, 1.33, -0.28], bola: [1.29, 0.69, 0.92] },
     ...lentes(cuadrados.alto, cuadrados.ancho),
   ],
   derecha: juguete(azul.base),
@@ -173,7 +152,7 @@ const corte = {
 for (let i = 0; i <= corte.rizos; i++) {
   const a = -inicio + (i * Math.PI * 3) / (2 * corte.rizos);
   const rizo = {
-    color: plata,
+    color: PLATA,
     en: [
       Math.cos(a) * corte.ancho,
       corte.cinta + Math.sin(a) * corte.alto,

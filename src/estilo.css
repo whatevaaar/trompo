@@ -222,18 +222,39 @@ body[data-fase="arma"] header,
 body[data-fase="carga"] header {
   display: none;
 }
-/* Debajo del nombre, al otro extremo de la salida. El marco sólo mide. */
+/* El rival, en su timbre: colgado de su nombre y, al presentarse, en grande. */
 #retrato {
-  border: 3px solid var(--tinta);
-  box-shadow: 0 3px var(--tinta);
-  box-sizing: border-box;
-  position: absolute;
-  right: 0;
-  top: calc(100% - 42px);
-  width: clamp(54px, 20vw, 88px);
-  aspect-ratio: 1;
-  pointer-events: none;
+  grid-area: 2 / 3;
+  justify-self: end;
+  width: clamp(72px, 20vw, 92px);
+  aspect-ratio: 5 / 6;
+  margin: -14px -4px 0 0;
+  rotate: 2deg;
+  transform-origin: 0 0;
 }
-header:has(#retrato:not([hidden])) + #aviso {
-  margin-inline: clamp(8px, 8vw, 44px);
+#retrato.grande {
+  position: fixed;
+  /* Arriba de la cuerda. */
+  inset: 64px 0 40vh;
+  width: min(68vw, 44vh);
+  margin: auto;
+  rotate: -2deg;
+  transform-origin: center;
+}
+@media (orientation: landscape) {
+  #retrato.grande {
+    inset: 0;
+    width: 64vh;
+  }
+}
+/* Mientras se presenta, va encima de todo y nadie más habla. */
+header:has(#retrato.grande) {
+  z-index: 1;
+}
+header:has(#retrato.grande) ~ :is(#aviso, #consejo) {
+  opacity: 0;
+}
+/* El aviso le deja su carril. */
+header:has(#retrato:not([hidden])) ~ #aviso {
+  right: calc(clamp(72px, 20vw, 92px) + 12px);
 }

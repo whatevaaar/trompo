@@ -1,15 +1,7 @@
 // Cada tramo sigue un arco entre los puntos de agarre. Una sola malla
 // instanciada por cuerda, sin intervenir en la física del lanzamiento.
-import {
-  CylinderGeometry,
-  InstancedMesh,
-  MeshBasicMaterial,
-  Object3D,
-  Vector3,
-} from "three";
-import { TINTAS } from "../../piezas/tintas.js";
-/** @import {Group} from "three" */
-const hilo = {
+import * as THREE from "three";
+const HILO = {
   tramos: 16,
   radio: 0.034,
   caida: 0.57,
@@ -18,23 +10,24 @@ const hilo = {
   agarre: [0, 0, 0.65],
   lados: 6,
 };
-/** @type {(torso:Group,a:Group,b:Group)=>()=>void} */
-export function tender(torso, a, b) {
-  const { radio, tramos, caida, solape, agarre, lados } = hilo;
-  const cuerda = new InstancedMesh(
-    new CylinderGeometry(radio, radio, 1, lados),
-    new MeshBasicMaterial({ color: TINTAS.papel }),
+/** De la mano `a` a la `b`. → la vuelve a tender, cuando se movieron.
+ * @type {(torso: THREE.Group, a: THREE.Group, b: THREE.Group, hilo: THREE.Material) => () => void} */
+export function tender(torso, a, b, hilo) {
+  const { radio, tramos, caida, solape, agarre, lados } = HILO;
+  const cuerda = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(radio, radio, 1, lados),
+    hilo,
     tramos,
   );
   cuerda.frustumCulled = false;
   torso.add(cuerda);
-  const pieza = new Object3D(),
-    eje = new Vector3(0, 1, 0);
-  const izquierda = new Vector3(),
-    derecha = new Vector3(),
-    previo = new Vector3(),
-    punto = new Vector3(),
-    delta = new Vector3();
+  const pieza = new THREE.Object3D(),
+    eje = new THREE.Vector3(0, 1, 0);
+  const izquierda = new THREE.Vector3(),
+    derecha = new THREE.Vector3(),
+    previo = new THREE.Vector3(),
+    punto = new THREE.Vector3(),
+    delta = new THREE.Vector3();
   return () => {
     torso.worldToLocal(a.localToWorld(izquierda.fromArray(agarre)));
     torso.worldToLocal(b.localToWorld(derecha.fromArray(agarre)));
@@ -44,7 +37,7 @@ export function tender(torso, a, b) {
       punto.lerpVectors(izquierda, derecha, p);
       punto.y -= caida * Math.sin(Math.PI * p);
       delta.subVectors(punto, previo);
-      pieza.position.lerpVectors(previo, punto, hilo.mitad);
+      pieza.position.lerpVectors(previo, punto, HILO.mitad);
       pieza.scale.y = delta.length() + solape;
       pieza.quaternion.setFromUnitVectors(eje, delta.normalize());
       pieza.updateMatrix();

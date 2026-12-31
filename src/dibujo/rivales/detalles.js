@@ -1,22 +1,9 @@
-import {
-  medio,
-  cuarto,
-  MADERA,
-  papel,
-  tinta,
-  rojo,
-  TINTA,
-  TINTAS,
-} from "../../piezas/tintas.js";
-/** @import {Pieza} from "../bulto.js" */
-export const canela = medio(MADERA.honda, cuarto(papel.sombra, rojo.sombra));
-export const morena = medio(MADERA.honda, canela);
-export const profunda = medio(morena, MADERA.vieja);
-export const plata = medio(papel.luz, tinta.luz);
+import { tinta, TINTA, TINTAS } from "../../piezas/tintas.js";
+/** @import { Pieza } from "../bulto.js" */
 export const negro = tinta.sombra;
 export const lados = [-1, 1];
 /** El accesorio se monta en la muñeca y gira con la palma.
- * @type {(color:string,bocaAbajo?:boolean)=>Pieza[]} */
+ * @type {(color: string, bocaAbajo?: boolean)=>Pieza[]} */
 export function juguete(color, bocaAbajo = false) {
   const cono = { punta: 0.046, alto: 0.32 };
   const s = bocaAbajo ? -1 : 1;
@@ -55,7 +42,7 @@ export function juguete(color, bocaAbajo = false) {
     { color: TINTA, bola: [0.065, 0.085, 0.065], en: [0, h.punta * s, 0.56] },
   ];
 }
-/** @type {(alto:number,ancho:number)=>Pieza[]} */
+/** @type {(alto: number, ancho: number)=>Pieza[]} */
 export function lentes(alto, ancho) {
   /** @type {Pieza[]} */
   const partes = [

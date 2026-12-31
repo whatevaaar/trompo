@@ -1,8 +1,8 @@
 // La utilería de cada lugar, armada con piezas sencillas que se describen como
 // datos. Todo lo de un grupo sale en una sola malla con su contorno: por más
 // cosas que haya, son dos dibujos por cuadro.
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import {
   mergeGeometries,
   mergeVertices,
@@ -37,7 +37,7 @@ import { contorno, entinta, GRUESO, UMBRAL } from "./tinta.js";
  * @property {number[]} [gira]
  * @property {boolean} [sinFilo]  sin contorno: lo delgado se haría pura tinta
  * @property {number[]} [caja]
- * @property {number} [radio] redondeo de la caja
+ * @property {number} [radio]  de las esquinas de la caja
  * @property {number[]} [palo]
  * @property {number[][]} [torno]
  * @property {number[]} [bola]
@@ -265,34 +265,27 @@ export function* bultos(cosas) {
     }
     yield;
   }
-  return junta(cuerpos, filos, GRUESO.fina);
+  const mate = new THREE.MeshLambertMaterial({ vertexColors: true });
+  return junta(cuerpos, filos, {
+    cuerpo: entinta(mate, UMBRAL.mate),
+    filo: contorno(GRUESO.fina),
+  });
 }
-/** Una sola parte rígida, en coordenadas locales del pivote.
- * @type {(piezas:Pieza[])=>THREE.Group} */
-export function segmento(piezas) {
-  const origen = new THREE.Matrix4();
-  const partes = piezas.map((p) => talla(p, origen));
-  const grupo = new THREE.Group();
-  grupo.add(
-    ...junta(
-      partes.map((p) => p.cuerpo),
-      partes.flatMap((p) => (p.filo ? [p.filo] : [])),
-      GRUESO.trompo,
-    ),
-  );
-  return grupo;
+/** @typedef {{ cuerpo: THREE.Material, filo: THREE.Material }} Tintas */
+/** Estas piezas en una sola cosa que se mueve entera, con tintas que pone y
+ * suelta quien la pide. @type {(piezas: Pieza[], tintas: Tintas) => THREE.Group} */
+export function segmento(piezas, tintas) {
+  const partes = piezas.map((p) => talla(p, new THREE.Matrix4()));
+  const cuerpos = partes.map((p) => p.cuerpo);
+  const filos = partes.flatMap(({ filo }) => filo ?? []);
+  return new THREE.Group().add(...junta(cuerpos, filos, tintas));
 }
-/** @type {(cuerpos:THREE.BufferGeometry[],filos:THREE.BufferGeometry[],grueso:number)=>THREE.Mesh[]} */
-function junta(cuerpos, filos, grueso) {
-  const material = entinta(
-    new THREE.MeshLambertMaterial({ vertexColors: true }),
-    UMBRAL.mate,
-  );
-  const m = new THREE.Mesh(mergeGeometries(cuerpos), material);
+/** @type {(cuerpos: THREE.BufferGeometry[], filos: THREE.BufferGeometry[], tintas: Tintas) => THREE.Mesh[]} */
+function junta(cuerpos, filos, tintas) {
+  const m = new THREE.Mesh(mergeGeometries(cuerpos), tintas.cuerpo);
   m.castShadow = m.receiveShadow = true;
   if (!filos.length) return [m];
-  const filo = new THREE.Mesh(mergeGeometries(filos), contorno(grueso));
-  return [m, filo];
+  return [m, new THREE.Mesh(mergeGeometries(filos), tintas.filo)];
 }
 /** Los colores de la utilería: las cuatro tintas y las maderas del patio. */
 export const TONO = {

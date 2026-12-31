@@ -1,8 +1,8 @@
 // Los ángulos pertenecen al gesto, las piezas de cada brazo se hacen una vez.
-import { MathUtils } from "three";
+import * as THREE from "three";
 import { segmento } from "../bulto.js";
 import { TINTA } from "../../piezas/tintas.js";
-/** @import {Pieza} from "../bulto.js" */
+/** @import { Pieza, Tintas } from "../bulto.js" */
 /**
  * @typedef {object} Ademan
  * @property {number[]} dentro giro hacia el pecho, izquierda y derecha
@@ -10,7 +10,6 @@ import { TINTA } from "../../piezas/tintas.js";
  * @property {number[]} abre amplitud al reaccionar
  * @property {number} pulso frecuencia del movimiento
  * @property {number} orgullo cuánto levanta la cara al ganar
- * @property {number} revés cuánto baja la cabeza al perder
  */
 export const firme = {
   dentro: [1.37, 1.37],
@@ -18,9 +17,9 @@ export const firme = {
   abre: [0.67, 0.56],
   pulso: 2,
   orgullo: 0.23,
-  revés: 0.12,
 };
-const compas = {
+const { smoothstep } = THREE.MathUtils;
+const COMPAS = {
   anticipa: 0.13,
   inicio: 0.22,
   tope: 0.58,
@@ -29,7 +28,7 @@ const compas = {
   retraso: 0.105,
   rebote: 0.07,
 };
-const anatomia = {
+const MANO = {
   apoyo: 1.49,
   ancho: 0.183,
   paso: 0.144,
@@ -38,23 +37,20 @@ const anatomia = {
   pulgar: 0.185,
   radio: 0.145,
 };
-const largos = [0.31, 0.35, 0.333, 0.269];
-/** @type {(t:number,lado:number)=>number} */
+const DEDOS = [0.31, 0.35, 0.333, 0.269];
+/** Cuánto va de una reacción a los `t` segundos: se prepara, llega y regresa.
+ * La otra mano va atrás. @type {(t: number, lado: number) => number} */
 export function impulso(t, lado) {
-  const { anticipa, inicio, tope, vuelta, fin, retraso, rebote } = compas;
+  const { anticipa, inicio, tope, vuelta, fin, retraso, rebote } = COMPAS;
   const x = t - lado * retraso;
-  const prepara =
-    MathUtils.smoothstep(x, 0, anticipa) -
-    MathUtils.smoothstep(x, anticipa, inicio);
+  const prepara = smoothstep(x, 0, anticipa) - smoothstep(x, anticipa, inicio);
   return (
-    MathUtils.smoothstep(x, inicio, tope) -
-    MathUtils.smoothstep(x, vuelta, fin) -
-    prepara * rebote
+    smoothstep(x, inicio, tope) - smoothstep(x, vuelta, fin) - prepara * rebote
   );
 }
-/** @type {(piel:string,s:number,extra:Pieza[])=>Pieza[]} */
-function dedos(piel, s, extra) {
-  const { paso, ancho, alto, profundo, pulgar, radio } = anatomia;
+/** @type {(piel: string, s: number, trae: Pieza[]) => Pieza[]} */
+function dedos(piel, s, trae) {
+  const { paso, ancho, alto, profundo, pulgar, radio } = MANO;
   /** @type {Pieza[]} */
   const piezas = [
     { color: piel, bola: [0.251, 0.326, 0.445], en: [0, 0, 0.28] },
@@ -65,9 +61,9 @@ function dedos(piel, s, extra) {
       gira: [0.43, 0, 0],
       sinFilo: true,
     },
-    ...extra,
+    ...trae,
   ];
-  largos.forEach((l, i) => {
+  DEDOS.forEach((l, i) => {
     const y = alto - i * paso;
     piezas.push({
       color: piel,
@@ -75,7 +71,7 @@ function dedos(piel, s, extra) {
       bola: [ancho, 0.096, l],
       sinFilo: true,
     });
-    if (i < largos.length - 1)
+    if (i < DEDOS.length - 1)
       piezas.push({
         color: TINTA,
         en: [-s * radio, y - paso / 2, profundo],
@@ -85,42 +81,47 @@ function dedos(piel, s, extra) {
   });
   return piezas;
 }
-const giro = {
+const GIRO = {
   muneca: 0.25,
   alza: 0.21,
   descanso: 0.047,
   vivo: 0.031,
-  entrada: 0.35,
 };
-/** @type {(piel:string,i:number,pose:Ademan,extra?:Pieza[])=>{grupo:import('three').Group,mano:import('three').Group,mueve:(t:number,desde:number,estado:number)=>void}} */
-export function brazo(piel, i, pose, extra = []) {
+/**
+ * @typedef {object} Brazo
+ * @property {THREE.Group} grupo
+ * @property {THREE.Group} mano
+ * @property {(t: number, desde: number, fuerza: number) => void} mueve  `desde`,
+ *   lo que lleva la reacción (s); `fuerza`, qué tanto abre: negativo, se encoge
+ */
+/** El izquierdo es el 0. @type {(piel: string, i: number, pose: Ademan, tintas: Tintas, trae?: Pieza[]) => Brazo} */
+export function brazo(piel, i, pose, tintas, trae = []) {
   const s = i === 0 ? -1 : 1;
-  const grupo = segmento([
-    { color: piel, en: [0, 0, 0.96], bola: [0.42, 0.394, 1.34] },
-  ]);
-  const mano = segmento(dedos(piel, s, extra));
+  const grupo = segmento(
+    [{ color: piel, en: [0, 0, 0.96], bola: [0.42, 0.394, 1.34] }],
+    tintas,
+  );
+  const mano = segmento(dedos(piel, s, trae), tintas);
   mano.position.z = 2;
   grupo.add(mano);
-  const codo = [s * anatomia.apoyo, -0.49, 1.05];
+  const codo = [s * MANO.apoyo, -0.49, 1.05];
   grupo.position.fromArray(codo);
   return {
     grupo,
     mano,
-    mueve(t, desde, estado) {
-      const k =
-        impulso(desde, i) *
-        (estado === 0 ? 1 : estado === 1 ? 1 : -giro.entrada);
-      const suelto = giro.vivo * Math.sin(t * pose.pulso + s);
+    mueve(t, desde, fuerza) {
+      const k = impulso(desde, i) * fuerza;
+      const suelto = GIRO.vivo * Math.sin(t * pose.pulso + s);
       grupo.rotation.set(
-        -pose.arriba[i] - k * giro.alza + suelto,
+        -pose.arriba[i] - k * GIRO.alza + suelto,
         -s * (pose.dentro[i] - k * pose.abre[i]),
-        s * k * giro.descanso,
+        s * k * GIRO.descanso,
         "YXZ",
       );
       mano.rotation.set(
-        giro.descanso + k * giro.alza,
-        s * (giro.descanso - k * giro.muneca),
-        s * k * giro.muneca,
+        GIRO.descanso + k * GIRO.alza,
+        s * (GIRO.descanso - k * GIRO.muneca),
+        s * k * GIRO.muneca,
       );
     },
   };

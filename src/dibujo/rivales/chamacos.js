@@ -1,21 +1,17 @@
 import {
-  TINTAS,
-  TINTA,
-  nopal,
   azul,
-  rojo,
+  nopal,
+  oro as amarillo,
   papel,
+  PLATA,
+  rojo,
+  TINTA,
+  TINTAS,
+  turquesa,
 } from "../../piezas/tintas.js";
-import {
-  morena,
-  profunda,
-  canela,
-  negro,
-  lados,
-  plata,
-  juguete,
-} from "./detalles.js";
-/** @import {Ficha} from "./busto.js" */
+import { CHICHARO, CUETE, PALOMA } from "./caras-chamacos.js";
+import { negro, lados, juguete } from "./detalles.js";
+/** @import { Ficha } from "./busto.js" */
 const { oro, papel: blanco } = TINTAS;
 const cuello = {
   color: blanco,
@@ -35,16 +31,15 @@ const fleco = {
 const nino = {
   escala: [0.78, 0.85, 0.82],
   cabeza: [1.35, 1.18, 1.27],
-  infantil: true,
 };
 /** @type {Ficha} */
 export const chicharo = {
   ...nino,
   nombre: "Chícharo",
   piola: true,
-  piel: morena,
+  rasgos: CHICHARO,
   camisa: nopal.base,
-  rasgos: { ceja: 0.67, sonrisa: 1.05, giro: 0.12, guiño: 1, desafio: false },
+  fondo: [amarillo.luz, amarillo.base],
   actitud: [0.14, -0.11, -0.13],
   gesto: {
     dentro: [0.34, 0.27],
@@ -52,7 +47,6 @@ export const chicharo = {
     abre: [0.21, 0.11],
     pulso: 4,
     orgullo: 0.13,
-    revés: 0.29,
   },
   pelo: [
     fleco,
@@ -97,15 +91,9 @@ export const chicharo = {
 export const paloma = {
   ...nino,
   nombre: "Paloma",
-  piel: profunda,
+  rasgos: PALOMA,
   camisa: blanco,
-  rasgos: {
-    ceja: 0.61,
-    sonrisa: 0.98,
-    giro: -0.31,
-    guiño: 0.22,
-    desafio: false,
-  },
+  fondo: [turquesa.luz, turquesa.base],
   actitud: [0.18, -0.24, 0.19],
   gesto: {
     dentro: [0.88, 0.84],
@@ -113,7 +101,6 @@ export const paloma = {
     abre: [0.42, 0.39],
     pulso: 3,
     orgullo: 0.26,
-    revés: 0.08,
   },
   pelo: [fleco],
   ropa: [
@@ -123,7 +110,7 @@ export const paloma = {
   frente: [
     { color: rojo.sombra, caja: [4.36, 0.98, 0.61], en: [0, -1.49, 1.99] },
     {
-      color: plata,
+      color: PLATA,
       bola: [0.336, 0.465, 0.313],
       en: [1.56, -0.47, 2.08],
       gira: [0, 0, -0.29],
@@ -163,11 +150,11 @@ for (const s of lados) {
 /** @type {Ficha} */
 export const cuete = {
   nombre: "El Cuete",
-  piel: canela,
+  rasgos: CUETE,
   camisa: nopal.base,
+  fondo: [papel.luz, rojo.luz],
   escala: [0.85, 0.91, 0.91],
   cabeza: [0.99, 1.05, 1],
-  rasgos: { ceja: 1.2, sonrisa: 1.29, giro: 0.36, guiño: 0.48, desafio: true },
   actitud: [-0.18, 0.27, 0.082],
   gesto: {
     dentro: [1.25, 0.14],
@@ -175,7 +162,6 @@ export const cuete = {
     abre: [0.38, 0.26],
     pulso: 5,
     orgullo: 0.34,
-    revés: 0.21,
   },
   pelo: [
     { color: negro, en: [0, 1.36, 0], bola: [1.1, 0.37, 0.87] },

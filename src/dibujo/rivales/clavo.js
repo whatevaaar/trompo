@@ -3,26 +3,24 @@ import {
   TINTAS,
   azul,
   rojo,
-  medio,
-  cuarto,
-  MADERA,
+  oro as amarillo,
   papel,
-  tinta,
+  PLATA,
 } from "../../piezas/tintas.js";
-/** @import {Ficha} from "./busto.js" */
-const gris = medio(papel.luz, tinta.luz);
-const piel = medio(MADERA.honda, cuarto(papel.sombra, rojo.sombra));
+import { CLAVO } from "./caras-mayores.js";
+/** @import { Ficha } from "./busto.js" */
 const { oro, papel: blanco } = TINTAS;
 /** @type {Ficha} */
 export const clavo = {
   nombre: "Don Clavo",
-  piel,
+  rasgos: CLAVO,
   camisa: rojo.base,
+  fondo: [papel.luz, amarillo.luz],
   escala: [1, 1, 1],
   cabeza: [1, 1, 1],
   actitud: [-0.09, -0.17, 0.04],
   pelo: [
-    { color: gris, en: [0, 1.44, -0.19], bola: [1.06, 0.39, 0.76] },
+    { color: PLATA, en: [0, 1.44, -0.19], bola: [1.06, 0.39, 0.76] },
     {
       color: oro,
       caja: [0.13, 1.45, 0.13],
@@ -64,7 +62,7 @@ const peine = {
 };
 for (let i = 0; i < peine.mechones; i++)
   clavo.pelo.push({
-    color: gris,
+    color: PLATA,
     en: [
       peine.inicio + i * peine.paso,
       peine.alto + peine.onda * Math.sin(i),
@@ -86,7 +84,7 @@ const patron = {
   perno: 1.56,
 };
 for (const s of [-1, 1]) {
-  const patilla = { color: gris, en: [s, 0.99, 0], bola: [0.19, 0.51, 0.63] };
+  const patilla = { color: PLATA, en: [s, 0.99, 0], bola: [0.19, 0.51, 0.63] };
   clavo.pelo.push(patilla);
   const tirante = {
     color: azul.sombra,
@@ -125,7 +123,7 @@ for (const s of [-1, 1]) {
   };
   clavo.ropa.push(tirante, cuello, boton, raya, borde);
   const perno = {
-    color: gris,
+    color: PLATA,
     en: [s * patron.perno, -1.32, 1.66],
     bola: [0.084, 0.084, 0.038],
     sinFilo: true,

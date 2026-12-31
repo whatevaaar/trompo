@@ -2,23 +2,21 @@
 import { clavo } from "./clavo.js";
 import { chicharo, paloma, cuete } from "./chamacos.js";
 import { aguja, chispa, seno } from "./mayores.js";
-/** @import {Ficha} from "./busto.js" */
-/** @import {Escenario} from "../../piezas/escenarios.js" */
-export { clavo };
-/** @type {Record<Escenario,Ficha[]>} */
+/** @import { Ficha } from "./busto.js" */
+/** @import { Escenario } from "../../piezas/escenarios.js" */
+/** @type {Record<Escenario, Ficha[]>} */
 export const elenco = {
   patio: [chicharo, aguja],
   carpinteria: [clavo],
   cancha: [chispa, cuete, seno],
   azotea: [paloma],
 };
-/** @type {(lugar:Escenario,turno?:number)=>Ficha} */
-export function vecino(lugar, turno = 0) {
-  const lista = elenco[lugar];
-  return lista[turno % lista.length];
-}
+/** Se turnan: cada partida en un lugar, el que sigue. */
 export function reparto() {
   const turnos = { patio: 0, carpinteria: 0, cancha: 0, azotea: 0 };
-  /** @type {(lugar:Escenario)=>Ficha} */
-  return (lugar) => vecino(lugar, turnos[lugar]++);
+  /** @type {(lugar: Escenario) => Ficha} */
+  return (lugar) => {
+    const suyos = elenco[lugar];
+    return suyos[turnos[lugar]++ % suyos.length];
+  };
 }
