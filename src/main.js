@@ -33,13 +33,13 @@ const MS = 1000;
 const SEMILLAS = 1e9;
 /** @type {(id: string) => HTMLElement} */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+const marco = $("retrato");
 const lienzo = /** @type {HTMLCanvasElement} */ ($("mesa"));
 await cargaLetras();
 const rand = azar(Date.now());
 const semilla = () => Math.floor(rand() * SEMILLAS);
 
 const ficha = recuerda();
-const marco = $("retrato");
 const vista = creaEscena(lienzo, dondeQuedo(ficha));
 const oido = sonido(recuerdaMudo());
 bocina(recuerdaMudo(), oido.calla);
@@ -190,9 +190,9 @@ function cuadro(t) {
   $("picada").classList.toggle("gastada", r.lados[0].pico);
   marcaMeta();
   vista.pinta(dt, t / MS);
+  requestAnimationFrame(cuadro);
   if (!marco.hidden)
     vista.retrato.pinta(dt, r.gana, marco.getBoundingClientRect());
-  requestAnimationFrame(cuadro);
 }
 
 // --- Entrada ----------------------------------------------------------------
@@ -279,7 +279,7 @@ function otraPinta() {
 function reta() {
   const todos = armados();
   equipo[1] = todos[Math.floor(rand() * todos.length)];
-  const quien = vecino(dondeJuegas());
+  const quien = vecino(vista.lugar.cual());
   vista.retrato.elige(quien);
   marco.hidden = !quien;
   const otra = contraria(pintas[0].pinta, semilla);

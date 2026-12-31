@@ -1,5 +1,4 @@
 // La escena en Three.js: junta el patio, la tarde, la cámara y los efectos.
-import { retrato } from "./rivales/retrato.js";
 import * as THREE from "three";
 import { alturaPiso, PISO } from "../fisica/mundo.js";
 import { calidad } from "./calidad.js";
@@ -9,6 +8,7 @@ import { efectos } from "./efectos.js";
 import { encuadra, puntas } from "./encuadre.js";
 import { ACABADOS } from "./escenarios.js";
 import { marcas } from "./marcas.js";
+import { retrato } from "./rivales/retrato.js";
 import { remate } from "./remate.js";
 import { sitio } from "./sitio.js";
 import { tarde } from "./tarde.js";
