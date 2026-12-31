@@ -31,12 +31,13 @@ async function lanza(page, dx = 0) {
   await page.mouse.up();
 }
 
-/** Lo pone de pie y girando: aquí se prueba el dedo, no el aguante. */
+/** Los pone de pie y girando: aquí se prueba el dedo, no el aguante. */
 const firme = (page) =>
   page.evaluate(() => {
-    const { trompo: t } = window.__trompo.r.lados[0];
-    t.eje = { x: 0, y: 1, z: 0 };
-    t.L = { x: 0, y: 380 * t.forma.giro, z: 0 };
+    for (const { trompo: t } of window.__trompo.r.lados) {
+      t.eje = { x: 0, y: 1, z: 0 };
+      t.L = { x: 0, y: 380 * t.forma.giro, z: 0 };
+    }
   });
 const mio = (page) =>
   page.evaluate(() => {
@@ -49,8 +50,9 @@ const mio = (page) =>
     };
   });
 /** Un latigazo desde el centro. Cada evento lleva su hora (ms), así que dura lo
- * mismo en un CI lento. Con `pregunta`, a medio camino pica «atrás». */
-async function latiga(page, dx, dy, pregunta) {
+ * mismo en un CI lento. `antes` y
+ * `enMedio` son lo que pasa mientras el dedo está abajo. */
+async function latiga(page, dx, dy, { antes, enMedio } = {}) {
   const cdp = await page.context().newCDPSession(page);
   const empieza = Date.now();
   const manda = (type, k, ms) =>
@@ -64,9 +66,10 @@ async function latiga(page, dx, dy, pregunta) {
       timestamp: (empieza + ms) / 1000,
     });
   await manda("mousePressed", 0, 0);
+  await antes?.();
   await manda("mouseMoved", 0.5, 30);
   await manda("mouseMoved", 1, 60);
-  await pregunta?.();
+  await enMedio?.();
   await manda("mouseReleased", 1, 65);
   await cdp.detach();
 }
@@ -88,7 +91,7 @@ const sigue = async (page) => {
 
 /** Lo que se quedó a medias al preguntar si sales no pasa al regresar. */
 async function seOlvida(page) {
-  await latiga(page, 150, 0, () => atras(page));
+  await latiga(page, 150, 0, { enMedio: () => atras(page) });
   await sigue(page);
   assert.equal((await mio(page)).embiste, null, "el latigazo se olvida");
   const { x, y } = await page.locator("#h-mano").boundingBox();
@@ -103,9 +106,13 @@ async function seOlvida(page) {
   assert.ok((await mio(page)).mano, "a la mano sigue sin gastarse");
 }
 async function embiste(page) {
-  await latiga(page, 150, 0);
-  const { embiste } = await mio(page);
+  // Atorado: el reloj de «mantener» suena antes de que llegue el movimiento.
+  const antes = () =>
+    page.waitForFunction(() => window.__trompo.r.lados[0].aprieta);
+  await latiga(page, 150, 0, { antes });
+  const { embiste, aprieta } = await mio(page);
   assert.ok(embiste?.x > 0.9, "va hacia donde fue el dedo");
+  assert.ok(!aprieta, "y ya no endereza");
   await page.screenshot({ path: "artifacts/embestida.png" });
 }
 /** De su recuadro a la mesa. */
@@ -116,6 +123,7 @@ async function aLaMano(page) {
   await page.mouse.move(W / 2, H * 0.55, { steps: 3 });
   await page.mouse.up();
   await page.waitForSelector("#h-mano.gastada");
+  await page.waitForFunction(() => window.__trompo.r.lados[0].trompo.dentro);
 }
 
 export default async function patio({ browser, url }) {
@@ -163,9 +171,10 @@ export default async function patio({ browser, url }) {
       await firme(page);
       await seOlvida(page);
       await firme(page);
-      await embiste(page);
-      await firme(page);
       await aLaMano(page);
+      await firme(page);
+      // Al final: puede acabar la ronda.
+      await embiste(page);
     }
     await fase(page, "acabo", "fin");
   }
