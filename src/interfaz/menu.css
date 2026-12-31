@@ -104,7 +104,9 @@ button:focus-visible {
 #a-reta {
   grid-column: 1 / -1;
   min-height: 68px;
-  font-size: 32px;
+  /* «A la carpintería» cabe en un renglón. */
+  font-size: min(32px, 8.8vw);
+  white-space: nowrap;
 }
 
 /* --- Las hojas: Tu trompo y La reta ---------------------------------------- */
@@ -253,6 +255,9 @@ body:not([data-fase="fin"]) #fin {
     padding: 16px;
     border-width: 0 0 0 3px;
     text-align: center;
+  }
+  #a-reta {
+    font-size: clamp(24px, 4vw, 29px);
   }
   .hoja {
     inset: 0 0 0 auto;

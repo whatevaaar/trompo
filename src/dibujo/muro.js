@@ -1,8 +1,7 @@
-// El fondo de la cancha: la barda rotulada, sus murales y la malla.
+// El fondo de la cancha: la barda pintada, sus murales y la malla.
 import { lista } from "../base/num.js";
 import { rango } from "../base/rng.js";
 import { TINTA, TINTAS } from "../piezas/tintas.js";
-import { rotula } from "./letras.js";
 import { VUELTA } from "./lienzo.js";
 import { mancha } from "./plumilla.js";
 import { en, puntos, sello, TELON, TINTERO } from "./telon.js";
@@ -16,16 +15,6 @@ const MURO = {
   puntos: { alto: 13, paso: 1.7 },
   // Las rayas blancas de arriba y de abajo.
   raya: 1.4,
-};
-const LETRERO = {
-  texto: "Aquí nadie se raja",
-  y: -11.4,
-  px: 9,
-  ancho: 60,
-  grueso: 0.75,
-  fondo: 1.3,
-  letra: /** @type {const} */ ("bloque"),
-  cara: TINTAS.oro,
 };
 const MURAL = {
   y: -16,
@@ -141,7 +130,6 @@ export function* muro(g, r) {
   puntos(g, [-lado, -zoclo, ancho, hasta], punto, colores.sombra);
   for (const { x, balon } of MURAL.lugares) mural(g, x, balon);
   yield;
-  rotula(g, LETRERO.texto, 0, LETRERO.y, LETRERO);
   g.fillStyle = colores.zoclo;
   g.fillRect(-lado, -zoclo, ancho, zoclo);
   for (const y of [zoclo, MURO.alto]) {

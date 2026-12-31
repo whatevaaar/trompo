@@ -35,7 +35,24 @@ async function escoge(page) {
     await page.evaluate(() => history.back());
     await boton(page, vamos).waitFor();
     await foto(page, `${id}-portada`);
+    if (id === "carpinteria") await cabe(page);
     await boton(page, vamos).click();
+  }
+}
+/** El nombre más largo cabe en el botón de Inicio. */
+async function cabe(page) {
+  for (const [width, height] of [
+    [320, 568],
+    [360, 640],
+    [640, 360],
+    [844, 390],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const sobra = await page
+      .locator("#a-reta")
+      .evaluate((e) => e.clientWidth - e.scrollWidth);
+    assert.ok(sobra >= 0, `se corta en ${width}x${height}`);
   }
 }
 /** Dar otra vuelta por todos deja lo mismo en la tarjeta de video. */
