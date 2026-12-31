@@ -54,9 +54,9 @@ async function saca(page) {
   await page.waitForSelector("#picada.sacando");
 }
 /** Un latigazo desde el centro. Cada evento lleva su hora (ms), así que dura lo
- * mismo en un CI lento. `antes` y
- * `enMedio` son lo que pasa mientras el dedo está abajo. */
-async function latiga(page, dx, dy, { antes, enMedio } = {}) {
+ * mismo en un CI lento. `antes` y `enMedio` son lo que pasa mientras el dedo
+ * está abajo; `tras`, cuánto llevaba puesto (ms). */
+async function latiga(page, dx, dy, { antes, enMedio, tras = 0 } = {}) {
   const cdp = await page.context().newCDPSession(page);
   const empieza = Date.now();
   const manda = (type, k, ms) =>
@@ -71,10 +71,10 @@ async function latiga(page, dx, dy, { antes, enMedio } = {}) {
     });
   await manda("mousePressed", 0, 0);
   await antes?.();
-  await manda("mouseMoved", 0.5, 30);
-  await manda("mouseMoved", 1, 60);
+  await manda("mouseMoved", 0.5, tras + 30);
+  await manda("mouseMoved", 1, tras + 60);
   await enMedio?.();
-  await manda("mouseReleased", 1, 65);
+  await manda("mouseReleased", 1, tras + 65);
   await cdp.detach();
 }
 /** Abre «¿Te rajas?» como el botón del teléfono, y espera a que se pinte. */
@@ -134,6 +134,45 @@ async function picada(page) {
   });
   await page.waitForFunction(() => !window.__trompo.r.lados[0].pica);
 }
+/** Los deja quietos y cerca, el tuyo a la izquierda. */
+const acerca = (page) =>
+  page.evaluate(() => {
+    const [a, b] = window.__trompo.r.lados;
+    const y = a.trompo.pos.y;
+    a.trompo.pos = { x: 0, y, z: 0 };
+    b.trompo.pos = { x: 9, y, z: 0 };
+    a.trompo.vel = { x: 0, y: 0, z: 0 };
+    b.trompo.vel = { x: 0, y: 0, z: 0 };
+  });
+/** Plantado, el otro rebota y se le contesta con el mismo dedo. */
+async function contraataca(page) {
+  await acerca(page);
+  const antes = async () => {
+    await page.waitForFunction(() => window.__trompo.r.lados[0].planta === 1);
+    await page.evaluate(() => {
+      const { lados, mundo } = window.__trompo.r;
+      lados[1].embiste = {
+        rumbo: { x: -1, z: 0 },
+        potencia: 1,
+        sale: mundo.t + 0.18,
+        hasta: mundo.t + 0.58,
+        desde: null,
+        otro: null,
+        ang: 0.33,
+        devuelve: 0.26,
+      };
+    });
+    // Rebotó: el que se ladea es él.
+    await page.waitForFunction(() => {
+      const [a, b] = window.__trompo.r.lados;
+      return !b.embiste && a.trompo.eje.y > 0.98 && b.trompo.eje.y < 0.95;
+    });
+    assert.ok((await mio(page)).aprieta, "el dedo sigue abajo");
+  };
+  await latiga(page, 150, 0, { antes, tras: 600 });
+  const { embiste, aprieta } = await mio(page);
+  assert.ok(embiste?.x > 0.9 && !aprieta, "contesta sin volver a tocar");
+}
 /** Las pistas: salen cuando sirven y se quitan cuando ya te sale. */
 async function pistas(page) {
   const dice = (que) =>
@@ -142,15 +181,6 @@ async function pistas(page) {
       que,
     );
   await dice("latigazo");
-  const acerco = () =>
-    page.evaluate(() => {
-      const [a, b] = window.__trompo.r.lados;
-      const y = a.trompo.pos.y;
-      a.trompo.pos = { x: 0, y, z: 0 };
-      b.trompo.pos = { x: 9, y, z: 0 };
-      a.trompo.vel = { x: 0, y: 0, z: 0 };
-      b.trompo.vel = { x: 0, y: 0, z: 0 };
-    });
   const van = () =>
     page.evaluate(
       () =>
@@ -159,7 +189,7 @@ async function pistas(page) {
   // Dos que atinan y se la da por sabida. En una máquina lenta alguna se va.
   for (let i = 0; i < INTENTOS && (await van()) < 2; i++) {
     await firme(page);
-    await acerco();
+    await acerca(page);
     await latiga(page, 150, 0);
     await page.waitForFunction(() => !window.__trompo.r.lados[0].embiste);
   }
@@ -215,6 +245,8 @@ export default async function patio({ browser, url }) {
       await seOlvida(page);
       await firme(page);
       await planta(page);
+      await firme(page);
+      await contraataca(page);
       await firme(page);
       await picada(page);
       await firme(page);

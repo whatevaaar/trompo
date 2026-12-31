@@ -27,6 +27,12 @@ export const LATIGO = {
   minimo: 0.025,
   rapidez: [0.35, 1.8],
 };
+// Con el dedo ya puesto, un latigazo es lo de estos últimos ms.
+const TRAMO = 90;
+// Un dedo quieto no avisa: empezó a moverse a lo más un cuadro (ms) antes.
+const CUADRO = 16;
+// Temblar o rodar el dedo así de poco (px) todavía es estar quieto.
+const TIEMBLA = 6;
 /** Si se acaba el tiempo, el juego lanza por ti: cae suave y con menos giro. */
 export const SIN_JALAR = { fuerza: 0, jalon: 0 };
 const MS = 1000;
@@ -70,4 +76,20 @@ export function latigazo(m, H) {
   const [lento, veloz] = LATIGO.rapidez;
   if (largo < LATIGO.minimo || rapidez < lento) return null;
   return { dx, dy, potencia: rampa(rapidez, lento, veloz) };
+}
+/** El último tramo de un dedo que ya estaba puesto, desde que arrancó: lo que
+ * hizo antes no le cambia el rumbo ni la potencia.
+ * @type {(m: Muestra[]) => Muestra[]} */
+export function ultimo(m) {
+  const b = m.at(-1);
+  if (!b) return [];
+  const i = m.findIndex((q) => b.t - q.t <= TRAMO);
+  const tramo = m.slice(i);
+  if (i > 0)
+    tramo.unshift({ ...m[i - 1], t: Math.max(m[i - 1].t, m[i].t - CUADRO) });
+  const [a] = tramo;
+  const sale = tramo.findLastIndex(
+    (q) => Math.hypot(q.x - a.x, q.y - a.y) < TIEMBLA,
+  );
+  return tramo.slice(sale);
 }

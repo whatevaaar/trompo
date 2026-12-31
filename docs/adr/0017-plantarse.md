@@ -25,6 +25,7 @@ Son tres acciones y cada una tiene su respuesta:
 **Que dé tiempo de contestar.** El aviso de la embestida dura 0.18 s y no se mueve: al dueño le gusta su riesgo. El golpe llega entre 0.2 y 0.3 s después de soltar el dedo. Una persona tarda cerca de 0.25 s en reaccionar, y «mantener» tardaba otros 0.17 en leerse: no alcanzaba nunca. Se resolvió del lado de plantarse:
 
 - **Vale desde que baja el dedo.** Si resulta latigazo, se cancela.
+- **Del plantado se sale con un latigazo,** sin levantar antes el dedo. Lo decide la rapidez de los últimos 90 ms, y de ahí salen rumbo y potencia: temblar o deslizarse despacio no suelta. Embiste al soltar, como cualquier latigazo; si el dedo se detiene sin soltar, vuelve a plantarse.
 - **Vale 0.12 s después del golpe.** El trompo queda como venía y el que pegó sale rebotado. La pausa de un golpe fuerte (hasta 0.07 s) no corre ese reloj.
 
 Los números viven en `PLANTARSE` (`src/partida/plantarse.js`).
@@ -45,4 +46,4 @@ Reemplaza al ADR 0008 junto con el 0018.
 
 ## Verificación
 
-`test/partida.test.js`, el recorrido `test/e2e/patio.js` y los controles `acciones/*` y `contras/*` de `npm run balance`.
+`test/dedo.test.js`, `test/partida.test.js`, el recorrido `test/e2e/patio.js` y los controles `acciones/*` y `contras/*` de `npm run balance`.
