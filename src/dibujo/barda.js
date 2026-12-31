@@ -17,6 +17,11 @@ import { achura, grieta, trazo } from "./plumilla.js";
 import { entinta, UMBRAL } from "./tinta.js";
 /** @import { Azar } from "../base/rng.js" */
 /** @import { G, P } from "./lienzo.js" */
+/** @import { Pausado } from "./terreno.js" */
+
+/** Cómo es la barda de un lugar: los dos colores de sus rayos, los de abajo de
+ * la pintura, si ahí se ven ladrillos, y lo que se pinta antes del letrero.
+ * @typedef {{ claro: string, oscuro: string, pelado: string[], ladrillo: boolean, encima?: (g: G, w: number, h: number) => void }} Barda */
 
 const TITULO = "Trompo";
 const RAYOS = { n: 28, claro: TINTAS.oro, oscuro: "#d62a2c" };
@@ -41,7 +46,6 @@ const PELADO = {
   puntas: 13,
   radio: [0.6, 1.3],
   ancho: 1.4,
-  colores: ["#d9a468", "#c58a50"],
   // Desde este tamaño se le ven los ladrillos; desde este otro, su sombra.
   ladrillo: 11,
   sombra: 21,
@@ -58,8 +62,8 @@ const MUGRE = {
 };
 
 /** El sol de la etiqueta, con sus puntos de imprenta.
- * @type {(g: G, k: number) => void} */
-function sol(g, k) {
+ * @type {(g: G, k: number, color: string) => void} */
+function sol(g, k, color) {
   disco(g, 0, 0, SOL.radio * k, TINTA);
   disco(g, 2, 2, SOL.papel * k, TINTAS.papel);
   for (let y = -SOL.puntos; y <= SOL.puntos; y++)
@@ -67,7 +71,7 @@ function sol(g, k) {
       const lejos = (Math.hypot(x, y) * SOL.paso) / SOL.papel;
       if (lejos < SOL.borde || lejos > 1) continue;
       const q = (lejos - SOL.borde) * SOL.paso * k;
-      disco(g, x * SOL.paso * k, y * SOL.paso * k, q, RAYOS.oscuro);
+      disco(g, x * SOL.paso * k, y * SOL.paso * k, q, color);
     }
 }
 /** Los ladrillos que asoman, dentro del recorte ya puesto.
@@ -83,21 +87,21 @@ function ladrillos(g, x, y) {
   }
 }
 /** Un pedazo descarapelado.
- * @type {(g: G, r: Azar, x: number, y: number, q: number) => void} */
-function pelado(g, r, x, y, q) {
+ * @type {(g: G, r: Azar, x: number, y: number, q: number, b: Barda) => void} */
+function pelado(g, r, x, y, q, b) {
   const n = PELADO.puntas;
   /** @type {P[]} */
   const pts = lista(n, (i) => {
     const [dx, dy] = polar(q * rango(r, PELADO.radio), (i * VUELTA) / n);
     return [x + dx * PELADO.ancho, y + dy];
   });
-  g.fillStyle = una(r, PELADO.colores);
+  g.fillStyle = una(r, b.pelado);
   traza(g, pts);
   g.fill();
   if (q < PELADO.ladrillo) return;
   g.save();
   g.clip();
-  ladrillos(g, x, y);
+  if (b.ladrillo) ladrillos(g, x, y);
   g.restore();
   pts.forEach((a, i) => {
     const b = pts[(i + 1) % n];
@@ -109,23 +113,25 @@ function pelado(g, r, x, y, q) {
   if (q > PELADO.sombra)
     achura(g, r, { x: x + q * corre, y: y + q * corre, ...rayas }, TINTA);
 }
-/** @type {() => G} */
-function pintada() {
+/** @type {(b: Barda) => Pausado<G>} */
+function* pintada(b) {
   const [w, h] = BARDA.px;
   const g = lienzo(w, h);
   const r = azar(w);
   g.save();
   g.translate(w / 2, h * BARDA.centro);
-  rayos(g, w, RAYOS.claro, RAYOS.oscuro, RAYOS.n);
-  sol(g, 1);
+  rayos(g, w, b.claro, b.oscuro, RAYOS.n);
+  sol(g, 1, b.oscuro);
   g.restore();
+  yield;
   const { cuantos, tam, curva } = PELADO;
   for (let i = 0; i < cuantos; i++) {
     const y = h * (PELADO.y + (1 - PELADO.y) * Math.sqrt(r()));
     const x = r();
     if (Math.abs(x - 1 / 2) < PELADO.libre) continue;
-    pelado(g, r, x * w, y, tam[0] + (tam[1] - tam[0]) * r() ** curva);
+    pelado(g, r, x * w, y, tam[0] + (tam[1] - tam[0]) * r() ** curva, b);
   }
+  yield;
   for (let i = 0; i < GRIETAS.n; i++) {
     const raja = { x: r() * w, y: h * rango(r, GRIETAS.y), a: r() * VUELTA };
     const largo = rango(r, GRIETAS.largo);
@@ -136,20 +142,20 @@ function pintada() {
     const [a, b] = [rango(r, MUGRE.ancho), rango(r, MUGRE.alto)];
     g.fillRect(r() * w, r() * h, a, b);
   }
+  b.encima?.(g, w, h);
+  yield;
   // El letrero al final: nada lo tapa.
   const letra = /** @type {const} */ ("bloque");
   const cara = TINTAS.papel;
   rotula(g, TITULO, w / 2, h * BARDA.letrero, { ...LETRERO, letra, cara });
   return g;
 }
-/** @type {() => THREE.Mesh} */
-export function barda() {
+/** @type {(b: Barda) => Pausado<THREE.Mesh>} */
+export function* barda(b) {
+  const g = yield* pintada(b);
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(BARDA.cm[0], BARDA.cm[1]),
-    entinta(
-      new THREE.MeshLambertMaterial({ map: textura(pintada()) }),
-      UMBRAL.mate,
-    ),
+    entinta(new THREE.MeshLambertMaterial({ map: textura(g) }), UMBRAL.mate),
   );
   m.position.set(BARDA.en[0], BARDA.en[1], BARDA.en[2]);
   m.receiveShadow = true;
@@ -172,7 +178,7 @@ export function etiqueta() {
   g.save();
   g.translate(w / 2, h * ETIQUETA.centro);
   rayos(g, h, RAYOS.claro, RAYOS.oscuro, RAYOS.n);
-  sol(g, ETIQUETA.sol);
+  sol(g, ETIQUETA.sol, RAYOS.oscuro);
   g.restore();
   const letra = /** @type {const} */ ("bloque");
   const cara = TINTAS.papel;

@@ -15,7 +15,12 @@ const PUNTO = 6.4;
 // Cuadros por segundo del temblor.
 const TIEMBLA = 8;
 /** Grueso del contorno, en partes de la pantalla. */
-export const GRUESO = { trompo: 0.0134, cosa: 0.0095, piedra: 0.0048 };
+export const GRUESO = {
+  trompo: 0.0134,
+  cosa: 0.0095,
+  fina: 0.0066,
+  piedra: 0.0048,
+};
 /** Desde cuánta luz empieza la sombra. Los trompos reflejan el cielo; lo mate
  * no, y recibe menos. */
 export const UMBRAL = { trompo: 0.72, mate: 0.46, piso: 0.36 };

@@ -13,6 +13,7 @@ import { llena } from "./opciones.js";
  * @property {() => void} cambia     cambió tu trompo
  * @property {() => void} guarda     cambió otra cosa que se recuerda
  * @property {() => void} otraPinta
+ * @property {(haz: () => void) => void} listo  en cuanto el lugar esté puesto
  * @property {() => void} juega      partida nueva, contra lo que diga La reta
  * @property {() => void} otraVez    los mismos trompos y el mismo rival
  * @property {() => void} sale
@@ -106,8 +107,13 @@ export function menu(ficha, on) {
   $("reta").addEventListener("change", on.guarda);
   $("reta").addEventListener("submit", (e) => {
     e.preventDefault();
-    va.juega();
-    on.juega();
+    // Recién cambiado, el lugar puede tardar un instante. Si mientras tanto te
+    // regresas, ya no se juega.
+    on.listo(() => {
+      if ($("reta").hidden) return;
+      va.juega();
+      on.juega();
+    });
   });
   $("otra-vez").addEventListener("click", () => {
     on.otraVez();

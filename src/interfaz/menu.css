@@ -104,7 +104,9 @@ button:focus-visible {
 #a-reta {
   grid-column: 1 / -1;
   min-height: 68px;
-  font-size: 32px;
+  /* «A la carpintería» cabe en un renglón. */
+  font-size: min(32px, 8.8vw);
+  white-space: nowrap;
 }
 
 /* --- Las hojas: Tu trompo y La reta ---------------------------------------- */
@@ -254,6 +256,9 @@ body:not([data-fase="fin"]) #fin {
     border-width: 0 0 0 3px;
     text-align: center;
   }
+  #a-reta {
+    font-size: clamp(24px, 4vw, 29px);
+  }
   .hoja {
     inset: 0 0 0 auto;
     justify-content: center;
@@ -273,4 +278,33 @@ body:not([data-fase="fin"]) #fin {
   .grupos {
     gap: 5px;
   }
+}
+
+/* --- Dónde: se escoge por la estampa, no por el nombre ---------------------- */
+.estampas {
+  flex-wrap: wrap;
+}
+.estampas legend {
+  width: 100%;
+}
+.estampas label {
+  min-width: 0;
+}
+.estampas span {
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 22px;
+}
+.estampas svg {
+  display: block;
+  width: 100%;
+  height: 58px;
+  border-bottom: 3px solid var(--tinta);
+}
+.estampas input:checked + span {
+  outline: 3px solid var(--tinta);
+}
+.estampas input:focus-visible + span {
+  outline-color: var(--oro);
 }

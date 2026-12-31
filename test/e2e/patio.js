@@ -123,8 +123,21 @@ async function planta(page) {
   await page.mouse.up();
   await page.waitForFunction(() => window.__trompo.r.lados[0].planta === 0);
 }
+/** Los deja quietos, el tuyo en el centro y el otro a `lejos` cm. */
+const acerca = (page, lejos = 9) =>
+  page.evaluate((lejos) => {
+    const [a, b] = window.__trompo.r.lados;
+    const y = a.trompo.forma.cm;
+    a.trompo.pos = { x: 0, y, z: 0 };
+    // El piso es una hondonada de 100 cm de radio.
+    b.trompo.pos = { x: lejos, y: b.trompo.forma.cm + lejos ** 2 / 200, z: 0 };
+    a.trompo.vel = { x: 0, y: 0, z: 0 };
+    b.trompo.vel = { x: 0, y: 0, z: 0 };
+  }, lejos);
 /** Del botón a la mesa: salta, cae donde se soltó y el botón queda gastado. */
 async function picada(page) {
+  // Lejos: si topa al saltar, ahí se acaba la picada.
+  await acerca(page, 20);
   await saca(page);
   await page.mouse.up();
   await page.waitForSelector("#picada.gastada");
@@ -134,16 +147,6 @@ async function picada(page) {
   });
   await page.waitForFunction(() => !window.__trompo.r.lados[0].pica);
 }
-/** Los deja quietos y cerca, el tuyo a la izquierda. */
-const acerca = (page) =>
-  page.evaluate(() => {
-    const [a, b] = window.__trompo.r.lados;
-    const y = a.trompo.pos.y;
-    a.trompo.pos = { x: 0, y, z: 0 };
-    b.trompo.pos = { x: 9, y, z: 0 };
-    a.trompo.vel = { x: 0, y: 0, z: 0 };
-    b.trompo.vel = { x: 0, y: 0, z: 0 };
-  });
 /** Plantado, el otro rebota y se le contesta con el mismo dedo. */
 async function contraataca(page) {
   await acerca(page);
