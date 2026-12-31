@@ -20,7 +20,7 @@ Hacían falta más lugares además del patio. La primera versión cambiaba el co
 
 - La clave de un lugar queda guardada en los teléfonos: no se renombra.
 - Volver a un lugar lo arma otra vez. Guardar los cuatro costaría unos 45 MB de texturas por cada uno.
-- En computadora, cambiar tarda unos 0.25 s, y de 0.5 a 0.9 s con el procesador cuatro veces más lento, con cuadros de hasta 83 ms. La carga inicial tarda lo mismo que cuando solo había patio. Falta medirlo en un teléfono.
+- En computadora, cambiar tarda de 0.2 a 0.3 s, y de 0.6 a 1 s con el procesador cuatro veces más lento, con cuadros de hasta 83 ms. La carga inicial tarda lo mismo que cuando solo había patio. Falta medirlo en un teléfono.
 
 ## Verificación
 
