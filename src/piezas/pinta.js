@@ -89,3 +89,11 @@ export function pinta(semilla) {
     raspones: Math.round(rango(r, RASPONES)),
   };
 }
+/** La de un rival: ni tu color ni tu nombre, para que no se confundan.
+ * @type {(mia: Pinta, semilla: () => number) => Pinta} */
+export function contraria(mia, semilla) {
+  let suya = pinta(semilla());
+  while (suya.colores.base === mia.colores.base || suya.nombre === mia.nombre)
+    suya = pinta(semilla());
+  return suya;
+}
