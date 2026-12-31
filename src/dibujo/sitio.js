@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { ACABADOS } from "./escenarios.js";
 import { lugar, ponMesa } from "./patio.js";
+import { deCorrido } from "./pintura.js";
 /** @import { Escenario } from "../piezas/escenarios.js" */
 /** @import { Armado } from "./patio.js" */
 
@@ -25,8 +26,8 @@ function texturas(cosas) {
   for (const o of cosas)
     cada(o, (m) => {
       for (const mat of materiales(m))
-        if (mat instanceof THREE.MeshLambertMaterial)
-          for (const t of [mat.map, mat.bumpMap]) if (t) todas.add(t);
+        if (mat instanceof THREE.MeshLambertMaterial && mat.map)
+          todas.add(mat.map);
     });
   return [...todas];
 }
@@ -121,10 +122,7 @@ export function sitio(inicial, { sube, prepara }, puso) {
   {
     // Del primero se arma de un jalón lo que se ve en la portada. Su mesa se
     // pone después, con la portada ya a la vista.
-    const pasos = lugar(ACABADOS[inicial]);
-    let paso = pasos.next();
-    while (!paso.done) paso = pasos.next();
-    const armado = paso.value;
+    const armado = deCorrido(lugar(ACABADOS[inicial]));
     pon(inicial, armado);
     obra = { id: inicial, armado, pasos: acaba(armado) };
   }

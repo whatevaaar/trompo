@@ -103,8 +103,8 @@ export const GERANIO = [
   ...FLORES.map((en) => ({ bola: [1.3, 1.1, 1.3], en, color: TONO.rojo })),
 ];
 
-/** @type {Pieza[]} */
-export const CUBETA = [
+/** @type {(color: string) => Pieza[]} */
+export const cubeta = (color) => [
   {
     torno: [
       [0, 0],
@@ -116,7 +116,7 @@ export const CUBETA = [
       [4.1, 7],
       [0, 7],
     ],
-    color: TONO.oro,
+    color,
   },
   { palo: [4, 4, 0.2, 22], en: [0, 7.1, 0], color: "#8fc3d8", sinFilo: true },
   {

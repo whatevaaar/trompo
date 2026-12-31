@@ -6,14 +6,17 @@ import { entre, lista } from "../base/num.js";
 import { alturaPiso } from "../fisica/mundo.js";
 import { armados, armar, nombre } from "../piezas/catalogo.js";
 import { pinta as pintaDe } from "../piezas/pinta.js";
+import { bultos } from "./bulto.js";
+import { CAJITA, cerillo, etiquetas } from "./cerillos.js";
 import { centro, estuche, lugarDe, MEDIO } from "./estuche.js";
 import { mirador } from "./mirador.js";
 import { brinca, descansa, nace, pasa, persigue, quieto } from "./ejemplar.js";
-import { utileria } from "./patio.js";
 import { tapa as tapaDe } from "./tapa.js";
 import { velo } from "./velo.js";
+import { deCorrido } from "./pintura.js";
 import { pinturero } from "./pinturero.js";
 /** @import { Armado } from "../piezas/catalogo.js" */
+/** @import { Puesta } from "./bulto.js" */
 /** @import { Pinta } from "../piezas/pinta.js" */
 /** @import { Pieza } from "./ejemplar.js" */
 /** @import { Mirada } from "./mirador.js" */
@@ -25,24 +28,29 @@ const MUESTRAS = [12, 35, 43, 73, 81, 94, 127];
 /** Dónde está la caja en el patio (cm): atrás de quien mira la portada, en la
  * tierra lisa. */
 export const EN = { x: 0, z: 66 };
-/** @type {import("./patio.js").Lugar} */
-const COSAS = {
-  cajas: [
-    { en: [-8.6, 1, 22.6], gira: [-Math.PI / 2, 0, 0.42], escala: 1.05 },
-    // De aquí en adelante solo se ve de acostado.
-    { en: [-24, 1.5, 1], gira: [-Math.PI / 2, 0, 0.3], escala: 1.6 },
-  ],
-  cerillos: [
-    [15.6, 12, 0.35],
-    [16.2, -8, -0.3],
-    [-15.6, -4, 0.2],
-    [7, 20.6, 1.75],
-    [9.5, 24, 1.2],
-    [23, 9, 1.1],
-    [25, 1, 0.75],
-    [-23, 14, 2],
-  ],
-};
+const ACOSTADA = -Math.PI / 2;
+const CERILLOS = [
+  [15.6, 12, 0.35],
+  [16.2, -8, -0.3],
+  [-15.6, -4, 0.2],
+  [7, 20.6, 1.75],
+  [9.5, 24, 1.2],
+  [23, 9, 1.1],
+  [25, 1, 0.75],
+  [-23, 14, 2],
+];
+/** Lo que hay alrededor de la caja, desde su centro. @type {Puesta[]} */
+const COSAS = [
+  {
+    que: CAJITA,
+    en: [-8.6, 22.6, 1],
+    gira: [ACOSTADA, 0, 0.42],
+    escala: 1.05,
+  },
+  // De aquí en adelante solo se ve de acostado.
+  { que: CAJITA, en: [-24, 1, 1.5], gira: [ACOSTADA, 0, 0.3], escala: 1.6 },
+  ...CERILLOS.map(cerillo),
+];
 // De dónde llegan la primera vez (cm), de este lado de la pantalla, y cada
 // cuánto (s).
 const LLEGA = { x: 0.3, y: 34, z: 36, cada: 0.05 };
@@ -79,7 +87,7 @@ export function tesoros(escena, cam, calma, sube) {
   const grupo = new THREE.Group();
   grupo.position.copy(base);
   grupo.add(caja.grupo);
-  utileria(grupo, COSAS);
+  grupo.add(...deCorrido(bultos(COSAS)), ...etiquetas(COSAS));
   const oscurece = velo(cam, calma);
   escena.add(grupo, oscurece.malla);
   caja.abre(0);
