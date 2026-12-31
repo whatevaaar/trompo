@@ -27,6 +27,7 @@ import { zonaDe } from "./partida/lanzar.js";
 import { MANOS, PIENSA, piensa, tiroDe } from "./partida/manos.js";
 import { anota, partida } from "./partida/partida.js";
 import { pica } from "./partida/picada.js";
+import { apunta } from "./partida/punteria.js";
 import { avanza, ronda, tira } from "./partida/ronda.js";
 import { armados, armar, LUGARES } from "./piezas/catalogo.js";
 import { contraria, pinta } from "./piezas/pinta.js";
@@ -260,13 +261,14 @@ function ponModelos(dt, seg) {
     if (lanzado) vista.rastro(i, pisa(trompo));
   });
 }
+/** Dónde cae la picada con la marca ahí. @type {(p: Punto) => { x: number, z: number }} */
+const caeEn = ({ x, y }) => apunta(r, 0, vista.enPiso(x, y), vista.linea(x, y));
 /** La marca sigue al dedo; al lanzar, se queda donde la dejaste. */
 function marcaMeta() {
   const lanza = fase() === "lanza";
-  const en = dedo && vista.enPiso(dedo.x, dedo.y);
-  if (lanza && en) meta = en;
+  if (lanza && dedo) meta = vista.enPiso(dedo.x, dedo.y);
   const pica = fase() === "juega" && !r.lados[0].pico;
-  vista.meta(lanza ? meta : pica ? en : null);
+  vista.meta(lanza ? meta : pica && dedo ? caeEn(dedo) : null);
 }
 let antes = performance.now();
 /** @type {(t: number) => void} */
@@ -325,7 +327,7 @@ const mesa = escucha(lienzo, {
 const picada = saca($("picada"), {
   arrastra,
   suelta(p) {
-    const { x, z } = vista.enPiso(p.x, p.y);
+    const { x, z } = caeEn(p);
     if (fase() === "juega" && pica(r, 0, x, z)) siente("embiste");
   },
 });
@@ -336,7 +338,8 @@ const argolla = cuerda($("cuerda"), (jalon) => {
 const suelten = () => [mesa, picada, argolla].forEach((olvida) => olvida());
 addEventListener("resize", mide);
 // Solo para mirar desde la consola y los recorridos.
-const asoma = { caja: vista.caja, lugar: vista.lugar };
+const { caja, lugar, linea } = vista;
+const asoma = { caja, lugar, linea };
 Object.defineProperty(window, "__trompo", {
   get: () => ({ ...asoma, r, p, meta, pinta: pintas[0].pinta }),
 });

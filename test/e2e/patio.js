@@ -162,6 +162,44 @@ async function picada(page) {
   });
   await page.waitForFunction(() => !window.__trompo.r.lados[0].pica);
 }
+/** Con la marca en el cuerpo del rival, cae en su eje y no en el piso de atrás. */
+async function atina(page) {
+  await acerca(page, 20);
+  await page.evaluate(() => (window.__trompo.r.lados[0].pico = false));
+  await saca(page);
+  await page.mouse.move(W * 0.8, H * 0.5, { steps: 3 });
+  // Al soltar, el rival queda justo bajo la marca, 56 px arriba del dedo: así
+  // da igual cuánto se movió mientras tanto.
+  await page.evaluate(() => {
+    const alSoltar = (e) => {
+      const { r, linea } = window.__trompo;
+      const { de, hacia } = linea(e.clientX, e.clientY - 56);
+      const { pos, forma } = r.lados[1].trompo;
+      for (let i = 0; i < 8; i++) {
+        const k = (pos.y - forma.cm + forma.esferas[1].z - de.y) / hacia.y;
+        pos.x = de.x + hacia.x * k;
+        pos.z = de.z + hacia.z * k;
+        pos.y = forma.cm + (pos.x ** 2 + pos.z ** 2) / 200;
+      }
+      window.__eje = { x: pos.x, z: pos.z };
+    };
+    addEventListener("pointerup", alSoltar, { once: true, capture: true });
+  });
+  await page.mouse.up();
+  await page.waitForFunction(() => window.__trompo.r.lados[0].pica);
+  const { eje, pica } = await page.evaluate(() => ({
+    eje: window.__eje,
+    pica: window.__trompo.r.lados[0].pica,
+  }));
+  assert.ok(Math.hypot(pica.x - eje.x, pica.z - eje.z) < 0.01, "a su eje");
+  // Y hasta allá llega, aunque el rival ya se haya movido.
+  await page.waitForFunction(() => {
+    const { pos } = window.__trompo.r.lados[0].trompo;
+    const { x, z } = window.__eje;
+    return Math.hypot(pos.x - x, pos.z - z) < 2.5;
+  });
+  await page.waitForFunction(() => !window.__trompo.r.lados[0].pica);
+}
 /** Plantado, el otro rebota y se le contesta con el mismo dedo. */
 async function contraataca(page) {
   await acerca(page);
@@ -267,6 +305,8 @@ export default async function patio({ browser, url }) {
       await contraataca(page);
       await firme(page);
       await picada(page);
+      await firme(page);
+      await atina(page);
       await firme(page);
       // Al final: puede acabar la ronda.
       await embiste(page);
