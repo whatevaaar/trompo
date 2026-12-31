@@ -1,4 +1,4 @@
-# ADR 0026 · Un busto articulado por rival
+# ADR 0027 · Un busto articulado por rival
 
 Estado: propuesta
 
