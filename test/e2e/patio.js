@@ -32,10 +32,12 @@ async function lanza(page, dx = 0) {
   await page.mouse.up();
 }
 
-/** Los pone de pie y girando: aquí se prueba el dedo, no el aguante. */
+/** Los pone de pie, girando y sanos: aquí se prueba el dedo, no el aguante, y
+ * si uno se rompe se acaba la ronda. */
 const firme = (page) =>
   page.evaluate(() => {
-    for (const { trompo: t } of window.__trompo.r.lados) {
+    for (const { trompo: t, piezas } of window.__trompo.r.lados) {
+      for (const k in piezas) piezas[k] = 0;
       t.eje = { x: 0, y: 1, z: 0 };
       t.L = { x: 0, y: 380 * t.forma.giro, z: 0 };
     }
@@ -55,7 +57,8 @@ async function saca(page) {
 }
 /** Un latigazo desde el centro. Cada evento lleva su hora (ms), así que dura lo
  * mismo en un CI lento. `antes` y `enMedio` son lo que pasa mientras el dedo
- * está abajo; `tras`, cuánto llevaba puesto (ms). */
+ * está abajo; `tras`, cuánto llevaba puesto (ms).
+ * → cómo quedó el tuyo justo al soltar: preguntarlo después llega tarde. */
 async function latiga(page, dx, dy, { antes, enMedio, tras = 0 } = {}) {
   const cdp = await page.context().newCDPSession(page);
   const empieza = Date.now();
@@ -74,8 +77,21 @@ async function latiga(page, dx, dy, { antes, enMedio, tras = 0 } = {}) {
   await manda("mouseMoved", 0.5, tras + 30);
   await manda("mouseMoved", 1, tras + 60);
   await enMedio?.();
+  await page.evaluate(() => {
+    const mira = () => {
+      const { embiste, aprieta } = window.__trompo.r.lados[0];
+      window.__solto = { embiste: embiste?.rumbo ?? null, aprieta };
+    };
+    addEventListener("pointerup", mira, { once: true });
+  });
   await manda("mouseReleased", 1, tras + 65);
   await cdp.detach();
+  await page.waitForFunction(() => window.__solto);
+  return page.evaluate(() => {
+    const como = window.__solto;
+    delete window.__solto;
+    return como;
+  });
 }
 /** Abre «¿Te rajas?» como el botón del teléfono, y espera a que se pinte. */
 async function atras(page) {
@@ -109,8 +125,7 @@ async function embiste(page) {
   // Desde que baja el dedo ya se está plantando.
   const antes = () =>
     page.waitForFunction(() => window.__trompo.r.lados[0].aprieta);
-  await latiga(page, 150, 0, { antes });
-  const { embiste, aprieta } = await mio(page);
+  const { embiste, aprieta } = await latiga(page, 150, 0, { antes });
   assert.ok(embiste?.x > 0.9, "va hacia donde fue el dedo");
   assert.ok(!aprieta, "y ya no se planta");
   await page.screenshot({ path: "artifacts/embestida.png" });
@@ -172,19 +187,24 @@ async function contraataca(page) {
     });
     assert.ok((await mio(page)).aprieta, "el dedo sigue abajo");
   };
-  await latiga(page, 150, 0, { antes, tras: 600 });
-  const { embiste, aprieta } = await mio(page);
+  const { embiste, aprieta } = await latiga(page, 150, 0, { antes, tras: 600 });
   assert.ok(embiste?.x > 0.9 && !aprieta, "contesta sin volver a tocar");
   await page.waitForFunction(() => !window.__trompo.r.lados[0].embiste);
 }
 /** Las pistas: salen cuando sirven y se quitan cuando ya te sale. */
 async function pistas(page) {
-  const dice = (que) =>
-    page.waitForFunction(
-      (q) => document.getElementById("consejo").textContent.includes(q),
-      que,
+  // Sale si el rival anda cerca, y a ratos: se le acerca hasta que salga.
+  const dice = () =>
+    page.evaluate(() =>
+      document.getElementById("consejo").textContent.includes("latigazo"),
     );
-  await dice("latigazo");
+  const tope = Date.now() + LENTO;
+  while (!(await dice())) {
+    assert.ok(Date.now() < tope, "no salió la pista del latigazo");
+    await firme(page);
+    await acerca(page);
+    await page.waitForTimeout(100);
+  }
   const van = () =>
     page.evaluate(
       () =>
