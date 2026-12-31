@@ -172,6 +172,7 @@ async function contraataca(page) {
   await latiga(page, 150, 0, { antes, tras: 600 });
   const { embiste, aprieta } = await mio(page);
   assert.ok(embiste?.x > 0.9 && !aprieta, "contesta sin volver a tocar");
+  await page.waitForFunction(() => !window.__trompo.r.lados[0].embiste);
 }
 /** Las pistas: salen cuando sirven y se quitan cuando ya te sale. */
 async function pistas(page) {
