@@ -2,15 +2,16 @@
 // lugar, en la mano o de cerca. Cada uno persigue su sitio con un resorte, y
 // así todo se puede interrumpir.
 import * as THREE from "three";
-import { entre, lista, mezcla } from "../base/num.js";
+import { entre, lista } from "../base/num.js";
 import { alturaPiso } from "../fisica/mundo.js";
 import { armados, armar, nombre } from "../piezas/catalogo.js";
 import { pinta as pintaDe } from "../piezas/pinta.js";
-import { TINTA } from "../piezas/tintas.js";
 import { centro, estuche, lugarDe, MEDIO } from "./estuche.js";
 import { mirador } from "./mirador.js";
 import { brinca, descansa, nace, pasa, persigue, quieto } from "./ejemplar.js";
 import { utileria } from "./patio.js";
+import { tapa as tapaDe } from "./tapa.js";
+import { velo } from "./velo.js";
 import { pinturero } from "./pinturero.js";
 /** @import { Armado } from "../piezas/catalogo.js" */
 /** @import { Pinta } from "../piezas/pinta.js" */
@@ -26,13 +27,20 @@ const MUESTRAS = [12, 35, 43, 73, 81, 94, 127];
 export const EN = { x: 0, z: 66 };
 /** @type {import("./patio.js").Lugar} */
 const COSAS = {
-  cajas: [{ en: [-8.6, 1, 22.6], gira: [-Math.PI / 2, 0, 0.42], escala: 1.05 }],
+  cajas: [
+    { en: [-8.6, 1, 22.6], gira: [-Math.PI / 2, 0, 0.42], escala: 1.05 },
+    // De aquí en adelante solo se ve de acostado.
+    { en: [-24, 1.5, 1], gira: [-Math.PI / 2, 0, 0.3], escala: 1.6 },
+  ],
   cerillos: [
     [15.6, 12, 0.35],
     [16.2, -8, -0.3],
     [-15.6, -4, 0.2],
     [7, 20.6, 1.75],
     [9.5, 24, 1.2],
+    [23, 9, 1.1],
+    [25, 1, 0.75],
+    [-23, 14, 2],
   ],
 };
 // De dónde llegan la primera vez (cm), de este lado de la pantalla, y cada
@@ -50,9 +58,9 @@ const CERCA = {
   frena: 2.1,
   gira: 9,
 };
-const VELO = { opaco: 0.62, detras: 8, lado: 400, rapido: 9 };
 // La tapa espera a que la cámara libre su vuelta: `libra` es qué tanto llegó.
-const TAPA = { abre: 0.3, cierra: 0.2, libra: 0.47, llegan: 0.25, pasa: 1.9 };
+// Los trompos llegan cuando ya va así de abierta.
+const TAPA = { libra: 0.47, llegan: 0.25 };
 // La caja se asienta en la tierra (cm).
 const HUNDE = 0.1;
 const NUNCA = -1;
@@ -72,18 +80,8 @@ export function tesoros(escena, cam, calma, sube) {
   grupo.position.copy(base);
   grupo.add(caja.grupo);
   utileria(grupo, COSAS);
-  const velo = new THREE.Mesh(
-    new THREE.PlaneGeometry(VELO.lado, VELO.lado),
-    new THREE.MeshBasicMaterial({
-      color: TINTA,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      toneMapped: false,
-    }),
-  );
-  velo.visible = false;
-  escena.add(grupo, velo);
+  const oscurece = velo(cam, calma);
+  escena.add(grupo, oscurece.malla);
   caja.abre(0);
 
   const todos = armados();
@@ -101,7 +99,9 @@ export function tesoros(escena, cam, calma, sube) {
   /** @type {number[]} */
   let orden = [];
   let abierta = false;
-  let tapa = 0;
+  const tapa = tapaDe(caja, cam, calma);
+  /** @type {(paso: "golpe" | "cerrada") => void} */
+  let avisa = () => {};
   let cerca = NUNCA;
   let mano = NUNCA;
   const giro = { y: 0, x: 0, vy: 0, vx: 0, suelto: true };
@@ -109,7 +109,7 @@ export function tesoros(escena, cam, calma, sube) {
   const agarre = new THREE.Vector3();
   const pinta = pinturero(
     fichas.map(({ p }) => p),
-    [...caja.texturas, grupo, velo],
+    [...caja.texturas, grupo, oscurece.malla],
     sube,
   );
   /** Lo que falta para que llegue otro (s). */
@@ -129,6 +129,8 @@ export function tesoros(escena, cam, calma, sube) {
     );
     return rayo.ray;
   }
+  /** De pixeles a la altura de la cámara, de -1 a 1. @type {(y: number) => number} */
+  const enAlto = (y) => 1 - (2 * y) / innerHeight;
   /** Qué punto de la caja está bajo un pixel, a esa altura.
    * @type {(x: number, y: number, alto: number) => THREE.Vector3} */
   function enCaja(x, y, alto) {
@@ -198,23 +200,6 @@ export function tesoros(escena, cam, calma, sube) {
     giro.vy *= k;
     giro.vx *= k * k;
   }
-  /** @type {(dt: number) => void} */
-  function corre(dt) {
-    const p = piezas[cerca];
-    const m = /** @type {THREE.MeshBasicMaterial} */ (velo.material);
-    const k = calma ? 1 : 1 - Math.exp(-VELO.rapido * dt);
-    m.opacity = mezcla(m.opacity, p ? VELO.opaco : 0, k);
-    velo.visible = m.opacity > 1 / 100;
-    const lejos = p
-      ? p.raiz.position.clone().add(base).distanceTo(cam.position)
-      : velo.userData.lejos;
-    velo.userData.lejos = lejos;
-    velo.quaternion.copy(cam.quaternion);
-    velo.position
-      .set(0, 0, -(lejos + VELO.detras))
-      .applyMatrix4(cam.matrixWorld);
-  }
-
   return {
     grupo,
     /** @type {(aspecto: number) => Mirada} */
@@ -225,31 +210,30 @@ export function tesoros(escena, cam, calma, sube) {
     /** `llego`: qué tanto se acercó la cámara, de 0 a 1. → si sigue pintando.
      * @type {(dt: number, llego: number) => boolean} */
     avanza(dt, llego) {
-      const abre = abierta && llego > TAPA.libra;
-      const paso = abre ? dt / TAPA.abre : -dt / TAPA.cierra;
-      tapa = calma ? Number(abre) : entre(tapa + paso, 0, 1);
       grupo.visible = abierta || llego > 0;
       const carga = pinta.pinta(abierta);
       if (!grupo.visible) return carga;
-      // Se pasa tantito y regresa, como una tapa con peso.
-      const f = 1 - tapa;
-      caja.abre(1 - f * f * (1 - TAPA.pasa * tapa));
+      const paso = tapa.avanza(dt, abierta && llego > TAPA.libra);
+      if (paso) avisa(paso);
       turno -= dt;
       const falta = piezas.indexOf(null);
-      if (falta >= 0 && turno <= 0 && tapa > TAPA.llegan) llega(falta);
+      if (falta >= 0 && turno <= 0 && tapa.cuanto() > TAPA.llegan) llega(falta);
       giraSolo(dt);
       for (const p of piezas) {
         if (!p) continue;
         apunta(p);
         persigue(p, quiere, rota, dt, calma);
       }
-      corre(dt);
+      const p = piezas[cerca];
+      if (p) local.copy(p.raiz.position).add(base);
+      oscurece.avanza(dt, p ? local : null);
       return carga;
     },
     /** Abre la caja con este acomodo.
      * @type {(suyo: { piel: Pintura, armado: Armado }, acomodo: number[]) => Ejemplar[]} */
     abre({ piel, armado }, acomodo) {
       abierta = true;
+      tapa.abre();
       orden = acomodo;
       const todas = [{ p: piel.pinta, armado }, ...fichas];
       ejemplares = todas.map(({ p, armado: a }, id) => ({
@@ -284,6 +268,7 @@ export function tesoros(escena, cam, calma, sube) {
       pinta.olvida();
       cerca = id;
       if (id < 0) return;
+      tapa.abre();
       Object.assign(giro, { x: 0, y: 0, vx: 0, vy: 0, suelto: true });
       pasa(piezas[id], "cerca");
       // El tuyo ya trae la completa.
@@ -335,13 +320,43 @@ export function tesoros(escena, cam, calma, sube) {
     },
     /** Marca un lugar sin arrastrar; -1, ninguno. */
     senala: caja.senala,
-    /** Mientras la caja se abre no hay lugares: todavía se mueven.
+    /** Mientras la caja se abre o se cierra no hay lugares.
      * @type {(x: number, y: number) => number} */
     lugarEn(x, y) {
-      if (tapa < 1) return NUNCA;
+      if (!tapa.abierta()) return NUNCA;
       const { x: a, z } = enCaja(x, y, MEDIO.y - 1);
-      return lugarDe(a, z);
+      const i = lugarDe(a, z);
+      if (i >= 0) return i;
+      // Los de la primera fila se asoman sobre la tapa: también son ellos.
+      const asoma = piezas.find((p) => {
+        if (p?.como !== "reposo") return false;
+        local.copy(p.raiz.position).add(base);
+        return mira(x, y).distanceToPoint(local) < p.forma.radio;
+      });
+      return asoma ? asoma.lugar : NUNCA;
     },
+    /** Qué hacer cuando la tapa pega y cuando ya se quedó cerrada.
+     * @type {(f: (paso: "golpe" | "cerrada") => void) => void} */
+    alCerrar(f) {
+      avisa = f;
+    },
+    /** → si ahí estaba la tapa para agarrarla. @type {(x: number, y: number) => boolean} */
+    tomaTapa: (x, y) => tapa.toma(mira(x, y), enAlto(y)),
+    /** @type {(y: number) => void} */
+    llevaTapa: (y) => tapa.lleva(enAlto(y)),
+    /** → si se va a cerrar. @type {(cuenta: boolean) => boolean} */
+    sueltaTapa: (cuenta) => tapa.suelta(cuenta),
+    /** La cierra con su peso. */
+    bajaTapa: () => tapa.cierra(),
+    /** La delata con un cabeceo. */
+    cabecea: () => tapa.cabecea(),
+    /** Si ahí no hay ni caja ni tapa, solo tierra. @type {(x: number, y: number) => boolean} */
+    afuera(x, y) {
+      const r = mira(x, y);
+      return !caja.toca(r) && !caja.tocaTapa(r);
+    },
+    /** Qué tan abierta va, de 0 a 1. */
+    abertura: () => tapa.cuanto(),
     /** Dónde se ve un lugar (px). @type {(i: number) => { x: number, y: number, w: number, h: number }} */
     marco(i) {
       const c = centro(i);
@@ -362,7 +377,7 @@ export function tesoros(escena, cam, calma, sube) {
     /** Si el que se mira ya trae su pintura completa. */
     fina: () => pinta.hayFina(),
     /** Si ya están todos en su sitio y quietos. */
-    quieta: () => tapa === 1 && piezas.every((p) => p && quieto(p)),
+    quieta: () => tapa.abierta() && piezas.every((p) => p && quieto(p)),
   };
 }
 /** @typedef {ReturnType<typeof tesoros>} Tesoros */

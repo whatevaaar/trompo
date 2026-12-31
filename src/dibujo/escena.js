@@ -69,8 +69,27 @@ export function creaEscena(canvas, donde) {
   escena.add(lugar.suelo, portada, mesa);
   const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const mira = camara(calma);
+  /** Dibuja algo donde nadie lo ve, para que sus programas ya estén listos: si
+   * se compilan al abrir la caja, la congelan. Va sin la portada, porque el de
+   * la sombra depende de quién se dibuja primero.
+   * @type {(que: THREE.Object3D) => void} */
+  function ensaya(que) {
+    /** @type {THREE.Object3D[]} */
+    const ocultas = [];
+    que.traverse((o) => {
+      o.frustumCulled = false;
+      if (!o.visible) ocultas.push(o);
+      o.visible = true;
+    });
+    const estaba = portada.visible;
+    portada.visible = false;
+    render.render(escena, mira.cam);
+    portada.visible = estaba;
+    for (const o of ocultas) o.visible = false;
+    que.traverse((o) => (o.frustumCulled = true));
+  }
   const caja = tesoros(escena, mira.cam, calma, (que) => {
-    if (que instanceof THREE.Object3D) render.compile(que, mira.cam, escena);
+    if (que instanceof THREE.Object3D) ensaya(que);
     else render.initTexture(que);
   });
   /** Qué alumbra la tarde ahora. */
