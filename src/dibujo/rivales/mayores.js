@@ -11,13 +11,15 @@ import {
 import { AGUJA, CHISPA, SENO } from "./caras-mayores.js";
 import { negro, lados, juguete, lentes } from "./detalles.js";
 /** @import { Ficha } from "./busto.js" */
-const lectura = { alto: 0.323, ancho: 0.151 },
+const lectura = { alto: 0.401, ancho: 0.115 },
   cuadrados = { alto: 0.692, ancho: 0.287 },
   inicio = Math.PI / 4;
 const blanco = papel.base;
 /** @type {Ficha} */
 export const chispa = {
   nombre: "Chispa",
+  entrada: "corre",
+  agarres: ["puño", "suelta"],
   rasgos: CHISPA,
   camisa: azul.base,
   fondo: [oro.luz, rosa.luz],
@@ -70,6 +72,8 @@ export const chispa = {
 /** @type {Ficha} */
 export const aguja = {
   nombre: "Doña Aguja",
+  entrada: "mide",
+  agarres: ["pinza", "pinza"],
   rasgos: AGUJA,
   camisa: rosa.base,
   fondo: [papel.luz, azul.luz],
@@ -77,8 +81,8 @@ export const aguja = {
   cabeza: [1.03, 1.047, 1.04],
   actitud: [0.063, -0.23, -0.107],
   gesto: {
-    dentro: [0.78, 0.73],
-    arriba: [0.26, 0.09],
+    dentro: [0.63, 0.57],
+    arriba: [0.125, 0.067],
     abre: [0.19, 0.28],
     pulso: 1.7,
     orgullo: 0.096,
@@ -97,9 +101,9 @@ export const aguja = {
   izquierda: [
     {
       color: PLATA,
-      palo: [0.019, 0.029, 0.85],
-      en: [0, 0.39, 0.72],
-      gira: [0, 0, -0.26],
+      palo: [0.019, 0.029, 0.66],
+      en: [0, 0.34, 0.72],
+      gira: [0, 0, 0.21],
     },
   ],
   ropa: [],
@@ -108,6 +112,8 @@ export const aguja = {
 /** @type {Ficha} */
 export const seno = {
   nombre: "La Seño",
+  entrada: "domina",
+  agarres: ["suelta", "palma"],
   rasgos: SENO,
   camisa: azul.sombra,
   fondo: [papel.luz, nopal.luz],
@@ -115,8 +121,8 @@ export const seno = {
   cabeza: [1.09, 1.061, 1.09],
   actitud: [-0.18, 0.19, -0.15],
   gesto: {
-    dentro: [1.27, 0.082],
-    arriba: [0.095, 0.014],
+    dentro: [1.18, 0.13],
+    arriba: [0.048, 0.054],
     abre: [0.24, 0.054],
     pulso: 1.25,
     orgullo: 0.3,
@@ -183,4 +189,42 @@ for (const s of lados) {
     sinFilo: true,
   };
   chispa.ropa.push(raya);
+}
+
+// Marcas de la cinta, amarre de estraza y pespuntes del mandil.
+const costura = { paso: 0.164, desde: 0.234, cuantas: 10, ancho: 0.376 };
+for (let i = 0; i < costura.cuantas; i++) {
+  const marca = {
+    color: negro,
+    caja: [0.102, 0.027, 0.014],
+    en: [corte.cinta, costura.desde - i * costura.paso, 0.85],
+    sinFilo: true,
+  };
+  aguja.ropa.push(marca);
+}
+chispa.frente.push(
+  {
+    color: blanco,
+    caja: [1.13, 0.052, 0.924],
+    en: [1.23, -0.91, 1.66],
+    gira: [0, 0, -0.24],
+    sinFilo: true,
+  },
+  {
+    color: blanco,
+    caja: [0.048, 1.39, 0.926],
+    en: [1.21, -0.98, 1.66],
+    gira: [0, 0, -0.24],
+    sinFilo: true,
+  },
+);
+for (const s of lados) {
+  const trazo = {
+    color: azul.base,
+    caja: [1.78, 0.168, 0.02],
+    en: [0, s * costura.ancho - corte.cinta, 0.863],
+    sinFilo: true,
+  };
+
+  chispa.ropa.push(trazo);
 }

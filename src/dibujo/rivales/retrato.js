@@ -128,7 +128,7 @@ export function retrato(render) {
     pinta(g, { t, dt, cual, k, nitidez }) {
       if (!quien) return;
       const { ficha, actor } = quien;
-      actor.anima(t, cual, dt);
+      actor.anima(t, cual, dt, k === 0);
       const { x, y, w, h, faja } = marco(g, k);
       const { domElement: mesa } = render;
       const [ancho, alto] = [

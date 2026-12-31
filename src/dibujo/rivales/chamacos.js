@@ -36,6 +36,8 @@ const nino = {
 export const chicharo = {
   ...nino,
   nombre: "Chícharo",
+  entrada: "enredo",
+  agarres: ["puño", "pinza"],
   piola: true,
   rasgos: CHICHARO,
   camisa: nopal.base,
@@ -91,23 +93,46 @@ export const chicharo = {
 export const paloma = {
   ...nino,
   nombre: "Paloma",
+  entrada: "asoma",
+  agarres: ["suelta", "suelta"],
   rasgos: PALOMA,
   camisa: blanco,
   fondo: [turquesa.luz, turquesa.base],
   actitud: [0.18, -0.24, 0.19],
   gesto: {
-    dentro: [0.88, 0.84],
-    arriba: [-0.18, -0.16],
-    abre: [0.42, 0.39],
+    dentro: [0.345, 0.392],
+    apoyo: [1.38, -1.38],
+    arriba: [-0.085, -0.094],
+    abre: [0.19, 0.16],
     pulso: 3,
     orgullo: 0.26,
   },
   pelo: [fleco],
   ropa: [
     cuello,
+    {
+      color: oro,
+      bola: [0.094, 0.094, 0.042],
+      en: [0.73, -0.36, 0.9],
+      sinFilo: true,
+    },
+    {
+      color: oro,
+      bola: [0.094, 0.094, 0.042],
+      en: [-0.73, -0.36, 0.9],
+      sinFilo: true,
+    },
     { color: azul.base, en: [0, -0.98, 0.76], caja: [2.38, 1.49, 0.16] },
   ],
   frente: [
+    { color: rojo.luz, caja: [4.32, 0.137, 0.65], en: [0, -1.023, 1.99] },
+    {
+      color: azul.sombra,
+      bola: [0.22, 0.285, 0.087],
+      en: [1.677, -0.56, 2.328],
+      gira: [0, 0, 0.46],
+      sinFilo: true,
+    },
     { color: rojo.sombra, caja: [4.36, 0.98, 0.61], en: [0, -1.49, 1.99] },
     {
       color: PLATA,
@@ -150,6 +175,8 @@ for (const s of lados) {
 /** @type {Ficha} */
 export const cuete = {
   nombre: "El Cuete",
+  entrada: "presume",
+  agarres: ["suelta", "puño"],
   rasgos: CUETE,
   camisa: nopal.base,
   fondo: [papel.luz, rojo.luz],
@@ -157,7 +184,7 @@ export const cuete = {
   cabeza: [0.99, 1.05, 1],
   actitud: [-0.18, 0.27, 0.082],
   gesto: {
-    dentro: [1.25, 0.14],
+    dentro: [1.18, 0.049],
     arriba: [-0.01, 0.78],
     abre: [0.38, 0.26],
     pulso: 5,
@@ -167,7 +194,7 @@ export const cuete = {
     { color: negro, en: [0, 1.36, 0], bola: [1.1, 0.37, 0.87] },
     {
       color: negro,
-      en: [0, 1.43, 0.41],
+      en: [0, 1.37, 0.41],
       recorte: [
         [-1, -0.32],
         [-1, 0.21],
@@ -187,7 +214,7 @@ export const cuete = {
         [0.19, 0.48],
       ],
       grueso: 0.03,
-      en: [0, 1.43, 0.9],
+      en: [0, 1.37, 0.9],
       sinFilo: true,
     },
   ],
@@ -210,3 +237,25 @@ export const cuete = {
   ],
   frente: [],
 };
+
+// Doble vivo del suéter y rombos de la playera llanera.
+const uniforme = { costado: 0.79, ancho: 0.29 };
+for (const s of lados) {
+  const vivo = {
+    color: blanco,
+    caja: [0.064, 0.89, 0.056],
+    en: [s * uniforme.ancho, -uniforme.ancho, 0.79],
+    gira: [0, 0, -s * uniforme.costado],
+    sinFilo: true,
+  };
+
+  chicharo.ropa.push(vivo);
+  const rombo = {
+    color: nopal.luz,
+    caja: [0.444, 0.444, 0.053],
+    en: [s * uniforme.costado, -0.84, 0.765],
+    gira: [0, 0, uniforme.costado],
+    sinFilo: true,
+  };
+  cuete.ropa.push(rombo);
+}
