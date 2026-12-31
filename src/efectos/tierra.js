@@ -161,7 +161,7 @@ export function raspador({ punta, cuerpo }, rand) {
   const P = PUNTAS[punta];
   const tono = MADERA[cuerpo] ?? 1;
   /** A qué hora tocó la tierra, y a cuál van el grano y el toque que siguen. */
-  let cayo = NaN;
+  let cayo = -1;
   let grano = 0;
   let toque = 0;
   let racha = 0;
@@ -205,19 +205,22 @@ export function raspador({ punta, cuerpo }, rand) {
       dura: rango(rand, P.dura),
     };
   }
-  /** @type {(a: Anda, mal: number) => Sonidito} */
+  /** Un toque, y cuánto falta para el otro.
+   * @type {(a: Anda, mal: number) => { toc: Sonidito, falta: number }} */
   function roza(a, mal) {
     const { fuerza, aclara, seco, doble: d } = TOQUES;
-    const en = toque;
     doble = !doble && rand() < d.parte;
-    toque += doble ? rango(rand, d.en) : rango(rand, VARIA.pausa) / toques(mal);
-    return {
-      en,
+    const falta = doble
+      ? rango(rand, d.en)
+      : rango(rand, VARIA.pausa) / toques(mal);
+    const toc = {
+      en: toque,
       nivel:
         mezcla(fuerza[0], fuerza[1], mal) * rango(rand, VARIA.toque) * a.fuerza,
       tono: tono * (1 + aclara * mal),
       seco: mezcla(seco[0], seco[1], mal),
     };
+    return { toc, falta };
   }
 
   /** @type {(cae: number, desde: number, hasta: number) => Sonidito[]} */
@@ -233,7 +236,7 @@ export function raspador({ punta, cuerpo }, rand) {
 
   return (a, desde, hasta) => {
     if (a.cae !== undefined) return acaba(a.cae, desde, hasta);
-    if (Number.isNaN(cayo)) {
+    if (cayo < 0) {
       if (!a.piso) return [];
       cayo = grano = desde;
       toque = desde + TOQUES.espera;
@@ -247,8 +250,12 @@ export function raspador({ punta, cuerpo }, rand) {
       if (s) out.push(s);
     }
     toque = Math.max(toque, desde);
-    const roce = a.piso && !a.acabo && toques(mal) > 0;
-    while (roce && toque < hasta) out.push(roza(a, mal));
+    if (!a.piso || a.acabo || !toques(mal)) return out;
+    while (toque < hasta) {
+      const { toc, falta } = roza(a, mal);
+      out.push(toc);
+      toque += falta;
+    }
     return out;
   };
 }
