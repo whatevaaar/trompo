@@ -2,6 +2,7 @@
 // (ADR 0020). Agregar uno es agregar un renglón aquí.
 import { CABEZAS, CUERPOS, PUNTAS } from "../piezas/catalogo.js";
 import { limpia } from "../piezas/ficha.js";
+/** @import { Armado } from "../piezas/catalogo.js" */
 /** @import { Ficha } from "../piezas/ficha.js" */
 
 /**
@@ -115,6 +116,15 @@ export const elegido = (grupo) =>
   /** @type {HTMLInputElement} */ (
     document.querySelector(`input[name="${grupo}"]:checked`)
   ).value;
+/** Las piezas de un trompo, como se leen en el taller.
+ * @type {(a: Armado) => string} */
+export const comoSeLeen = (a) =>
+  GRUPOS.taller
+    .flatMap(({ id, opciones }) =>
+      opciones.filter(([o]) => o === /** @type {any} */ (a)[id]),
+    )
+    .map(([, texto]) => texto)
+    .join(" · ");
 /** Todo lo escogido, sin el nombre. @type {() => Record<string, string>} */
 export const escogido = () =>
   Object.fromEntries(TODOS.map(({ id }) => [id, elegido(id)]));

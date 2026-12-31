@@ -1,8 +1,10 @@
 // El menú: Inicio, Tu trompo, La reta y la salida de la partida (ADR 0020).
 // Dice qué se pidió; hacerlo le toca a quien lo usa.
+import { caja } from "./caja.js";
 import { camino } from "./camino.js";
 import { llena } from "./opciones.js";
 /** @import { Ficha } from "../piezas/ficha.js" */
+/** @import { Retratos } from "./caja.js" */
 /** @import { Pantalla } from "./camino.js" */
 
 /**
@@ -14,17 +16,27 @@ import { llena } from "./opciones.js";
  * @property {() => void} juega      partida nueva, contra lo que diga La reta
  * @property {() => void} otraVez    los mismos trompos y el mismo rival
  * @property {() => void} sale
+ * @property {() => Retratos} retrata  quién dibuja los trompos de la caja
  *
  * @typedef {object} Menu
  * @property {() => void} arranca
  * @property {(f: string) => void} fase   la partida cambió de fase
  * @property {() => boolean} pausa  si se está preguntando
+ * @property {() => boolean} enCaja  si la caja de Tesoros tapa todo
  * @property {(ancho: number, alto: number) => { abajo: number, lado: number }} tapa
  *   lo que cubre la pantalla de ahora (px)
  */
 
 /** @type {(id: string) => HTMLElement} */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+// Al volver a Inicio, el foco va al botón de donde saliste.
+/** @type {Partial<Record<Pantalla, string>>} */
+const DE = {
+  taller: "a-taller",
+  tesoros: "a-tesoros",
+  pieza: "a-tesoros",
+  acomoda: "a-tesoros",
+};
 
 /** @type {(ficha: Ficha | null, on: Pedidos) => Menu} */
 export function menu(ficha, on) {
@@ -47,9 +59,11 @@ export function menu(ficha, on) {
         enPartida = false;
         on.sale();
       }
+      // La caja va encima de Inicio, que se queda como estaba.
+      if (tesoros.pon(p)) return;
       muestra(p);
       // El foco sigue a la pantalla: a su título, o al botón de donde saliste.
-      if (p === "inicio") $(antes === "taller" ? "a-taller" : "a-reta").focus();
+      if (p === "inicio") $(DE[antes] ?? "a-reta").focus();
       else if (p === "juego") $("salir").focus();
       else $(p).querySelector("h2")?.focus();
     },
@@ -61,6 +75,7 @@ export function menu(ficha, on) {
       va.sigue();
     },
   });
+  const tesoros = caja(on.retrata, va);
   function pregunta() {
     salida.returnValue = "";
     salida.showModal();
@@ -69,6 +84,7 @@ export function menu(ficha, on) {
   addEventListener("popstate", va.regresa);
   $("a-taller").addEventListener("click", () => va.abre("taller"));
   $("a-reta").addEventListener("click", () => va.abre("reta"));
+  $("a-tesoros").addEventListener("click", () => va.abre("tesoros"));
   $("atras").addEventListener("click", va.inicio);
   $("salir").addEventListener("click", pregunta);
   salida.addEventListener("close", () => {
@@ -110,6 +126,7 @@ export function menu(ficha, on) {
       if (f === "fin") $("otra-vez").focus();
     },
     pausa: () => salida.open,
+    enCaja: tesoros.abierta,
     tapa(ancho, alto) {
       const s = pantallas.find((s) => !s.hidden);
       const { left, top } =

@@ -1,143 +1,172 @@
-import { acomodo } from "./acomodo.js";
-const CLAVE = "trompo.tesoros.1",
-  UMBRAL = 8,
-  VUELTA = 2 * Math.PI;
-/** @typedef {{pinta:(l:HTMLCanvasElement,g:number,a:number)=>void,libera:()=>void}} Vista */
-/** @param {()=>{grande:number,prepara:(id:number)=>Vista,datos:{nombre:string,piezas:string,foto:()=>HTMLCanvasElement}[]}} crea */
-export function caja(crea) {
-  const d = document.createElement("dialog");
-  d.id = "joyero";
-  d.setAttribute("aria-label", "Tesoros");
-  d.innerHTML = `<div class="coleccion"><div class="cab"><h2>Tesoros</h2><button>Volver</button></div>
-<div class="madera"><div class="paño"></div><div class="pie" aria-hidden="true"><i>★</i><b>ϟ</b><span></span><em>Ⅲ╱</em></div></div>
-<div role="status">Toca para ver · Arrastra para acomodar</div></div>`;
-  document.body.append(d);
-  const salir = d.querySelector("button");
-  const panel = /** @type {HTMLElement} */ (d.querySelector(".paño"));
-  const aviso = /** @type {HTMLElement} */ (d.querySelector("[role=status]"));
-  const pista = aviso.textContent;
-  const detalle = document.createElement("dialog");
-  detalle.id = "pieza";
-  detalle.innerHTML = `<h2></h2><p></p><canvas></canvas><div>Desliza para girar</div><button>Acomodar</button> <button>Guardar</button>`;
-  d.append(detalle);
-  const l = /** @type {HTMLCanvasElement} */ (detalle.querySelector("canvas"));
-  const [mover, volver] = detalle.querySelectorAll("button");
-  volver.onclick = () => detalle.close();
-  if (salir) salir.onclick = () => d.close();
-  let elegido = -1;
-  /** @type {ReturnType<typeof crea>} */
-  let serie;
+// La caja de Tesoros: doce lugares para mirar, girar y acomodar (ADR 0021).
+// En qué paso va lo dice el camino, para que «atrás» deshaga uno a la vez.
+import { cambia, HUECO } from "./acomodo.js";
+import { arrastre } from "./arrastre.js";
+import { guardaCaja, recuerdaCaja } from "./guardado.js";
+import { comoSeLeen } from "./opciones.js";
+import { pieza } from "./pieza.js";
+/** @import { Armado } from "../piezas/catalogo.js" */
+/** @import { Camino, Pantalla } from "./camino.js" */
+
+/**
+ * @typedef {object} Ejemplar
+ * @property {string} clave   cambia si se ve distinto
+ * @property {string} nombre
+ * @property {Armado} armado
+ * @property {boolean} propio
+ *
+ * @typedef {object} Retratos  quién dibuja los trompos. Cada `pinta` responde
+ *   si pudo: sin contexto WebGL hay que volver a intentar
+ * @property {Ejemplar[]} ejemplares  por número: el 0 es el tuyo
+ * @property {(id: number, lienzo: HTMLCanvasElement) => boolean} foto
+ * @property {(id: number, lienzo: HTMLCanvasElement, giro: number) => boolean} deCerca
+ * @property {() => void} libera
+ */
+
+// Lado de cada foto (px): tres veces lo que mide en un teléfono.
+const FOTO = 256;
+const MIA = ["tesoros", "pieza", "acomoda"];
+const TEMPORAL = "Acomodo temporal";
+
+/** @type {(id: string) => HTMLElement} */
+const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+
+/** @type {(retrata: () => Retratos, va: Camino) => { pon: (p: Pantalla) => boolean, abierta: () => boolean }} */
+export function caja(retrata, va) {
+  const joyero = /** @type {HTMLDialogElement} */ ($("joyero"));
+  const panel = $("lugares");
+  const aviso = $("pista");
+  let pista = aviso.textContent;
+  /** @type {Pantalla} */
+  let pantalla = "inicio";
+  /** @type {Retratos | null} */
+  let retratos = null;
   /** @type {number[]} */
-  let orden;
-  /** @type {HTMLCanvasElement[]} */
-  let fotos = [];
-  /** @type {Vista|undefined} */
-  let vista;
-  detalle.onclose = () => {
-    vista?.libera();
-    vista = undefined;
-  };
-  let angulo = 0,
-    ultimo = 0;
-  l.onpointerdown = (e) => {
-    l.setPointerCapture(e.pointerId);
-    ultimo = e.clientX;
-  };
-  l.onpointermove = (e) => {
-    if (l.hasPointerCapture(e.pointerId)) {
-      angulo += ((e.clientX - ultimo) * VUELTA) / l.clientWidth;
-      ultimo = e.clientX;
-      vista?.pinta(l, angulo, 0);
-    }
-  };
-  function dibuja() {
-    panel.replaceChildren();
-    orden.forEach((id, i) => {
-      const boton = document.createElement("button");
-      boton.setAttribute(
-        "aria-label",
-        id < 0 ? "Hueco " + (i + 1) : serie.datos[id].nombre,
-      );
-      boton.setAttribute("aria-pressed", String(elegido === i));
-      panel.append(boton);
-      boton.onclick = () => {
-        if (elegido >= 0) {
-          cambia(elegido, i);
-          return;
-        }
-        if (id < 0) return;
-        const dato = serie.datos[id];
-        detalle.querySelector("h2")?.replaceChildren(dato.nombre);
-        detalle
-          .querySelector("p")
-          ?.replaceChildren(
-            (id ? "Muestra" : "Tu trompo") + " · " + dato.piezas,
-          );
-        mover.onclick = () => {
-          detalle.close();
-          elegido = i;
-          aviso.textContent = "Elige dónde colocar " + dato.nombre;
-          dibuja();
-        };
-        l.width = l.height = serie.grande;
-        angulo = 0;
-        vista = serie.prepara(id);
-        vista.pinta(l, 0, 0);
-        detalle.showModal();
-      };
-      if (id < 0) return;
-      const foto = (fotos[id] ??= serie.datos[id].foto());
-      boton.append(foto);
-      boton.onpointerdown = (e) => {
-        if (!e.isPrimary || e.button !== 0 || elegido >= 0) return;
-        boton.setPointerCapture(e.pointerId);
-        let arrastra = false;
-        boton.onpointermove = (t) => {
-          const x = t.clientX - e.clientX,
-            y = t.clientY - e.clientY;
-          if (!arrastra && Math.hypot(x, y) < UMBRAL) return;
-          arrastra = true;
-          foto.style.transform =
-            "translate(" + x + "px," + y + "px) scale(1.12)";
-          foto.style.zIndex = "2";
-        };
-        boton.onlostpointercapture = (t) => {
-          boton.onpointermove = null;
-          foto.removeAttribute("style");
-          if (!arrastra) return;
-          const destino = document
-            .elementFromPoint(t.clientX, t.clientY)
-            ?.closest("button");
-          const j = Array.from(panel.children).findIndex((b) => b === destino);
-          cambia(i, j < 0 ? i : j);
-        };
-      };
-    });
-  }
-  /** @param {number} i @param {number} j */
-  function cambia(i, j) {
-    [orden[i], orden[j]] = [orden[j], orden[i]];
-    elegido = -1;
-    aviso.textContent = pista;
-    try {
-      localStorage.setItem(CLAVE, JSON.stringify(orden));
-    } catch {
-      aviso.textContent = "Acomodo temporal";
-    }
-    dibuja();
-  }
-  document.getElementById("tesoros")?.addEventListener("click", () => {
-    d.showModal();
-    elegido = -1;
-    aviso.textContent = pista;
-    let valor = null;
-    try {
-      valor = localStorage.getItem(CLAVE);
-    } catch {}
-    orden = acomodo(valor);
-    serie = crea();
-    delete fotos[0];
-    dibuja();
+  let orden = [];
+  /** El lugar que se abrió o se está moviendo. */
+  let tomado = 0;
+  /** Una por ejemplar. @type {HTMLCanvasElement[]} */
+  const fotos = [];
+  /** Las que faltan de pintar. @type {number[]} */
+  let faltan = [];
+
+  const lugares = recuerdaCaja().map((_, i) => {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.addEventListener("click", () => toca(i));
+    return boton;
   });
-  return () => d.open;
+  panel.append(...lugares);
+  const deCerca = pieza(() => {
+    if (pantalla === "pieza") va.cierra();
+  });
+
+  function acomoda() {
+    const eligiendo = pantalla === "acomoda";
+    lugares.forEach((boton, i) => {
+      const id = orden[i];
+      const nombre = retratos?.ejemplares[id]?.nombre ?? "Hueco";
+      boton.ariaLabel = `${nombre}, lugar ${i + 1}`;
+      boton.ariaPressed = eligiendo && i === tomado ? "true" : null;
+      // Un hueco solo sirve de destino.
+      boton.disabled = id === HUECO && !eligiendo;
+      if (id === HUECO) boton.replaceChildren();
+      else if (boton.firstChild !== fotos[id]) boton.replaceChildren(fotos[id]);
+    });
+    const quien = retratos?.ejemplares[orden[tomado]]?.nombre;
+    aviso.textContent = eligiendo
+      ? `Elige dónde colocar ${quien} · Volver cancela`
+      : pista;
+  }
+  /** @type {(i: number, j: number) => void} */
+  function mueve(i, j) {
+    if (i === j) return;
+    orden = cambia(orden, i, j);
+    tomado = j;
+    if (!guardaCaja(orden)) pista = TEMPORAL;
+    acomoda();
+    lugares[j].focus();
+  }
+  /** @type {(i: number) => void} */
+  function toca(i) {
+    if (pantalla === "acomoda") {
+      mueve(tomado, i);
+      va.cierra();
+    } else if (orden[i] !== HUECO) {
+      tomado = i;
+      va.abre("pieza");
+    }
+  }
+  /** Una foto por cuadro: abrir no espera a que estén las ocho. */
+  function cuadro() {
+    const r = retratos;
+    if (!r) return;
+    requestAnimationFrame(cuadro);
+    if (pantalla === "pieza")
+      deCerca.pinta((lienzo, giro) => r.deCerca(orden[tomado], lienzo, giro));
+    else if (faltan.length && r.foto(faltan[0], fotos[faltan[0]]))
+      faltan.shift();
+    joyero.ariaBusy = String(faltan.length > 0);
+  }
+  function abre() {
+    const r = (retratos = retrata());
+    orden = recuerdaCaja();
+    r.ejemplares.forEach(({ clave }, id) => {
+      fotos[id] ??= document.createElement("canvas");
+      if (fotos[id].dataset.clave === clave) return;
+      // Cambiarle el tamaño también la borra.
+      fotos[id].width = fotos[id].height = FOTO;
+      fotos[id].dataset.clave = clave;
+      if (!faltan.includes(id)) faltan.push(id);
+    });
+    joyero.ariaBusy = String(faltan.length > 0);
+    joyero.showModal();
+    // Primero se ve la caja; en el cuadro que sigue empiezan las fotos.
+    requestAnimationFrame(() => requestAnimationFrame(cuadro));
+  }
+
+  $("volver").addEventListener("click", va.cierra);
+  $("guardar").addEventListener("click", va.cierra);
+  $("acomodar").addEventListener("click", () => va.cambia("acomoda"));
+  // Escape, o el «atrás» de Android, que cierra el diálogo antes de llegar al
+  // historial: el camino se empareja.
+  joyero.addEventListener("cancel", (e) => {
+    if (pantalla !== "acomoda") return;
+    e.preventDefault();
+    va.cierra();
+  });
+  joyero.addEventListener("close", () => {
+    // Si ya se volvió a abrir, este aviso llegó tarde.
+    if (!joyero.open && MIA.includes(pantalla)) va.inicio();
+  });
+  arrastre(panel, {
+    puede: (b) => pantalla === "tesoros" && b.firstChild !== null,
+    suelta(boton, destino) {
+      const j = lugares.findIndex((b) => b.contains(destino));
+      if (j >= 0) mueve(lugares.indexOf(/** @type {any} */ (boton)), j);
+    },
+  });
+
+  return {
+    abierta: () => joyero.open,
+    /** → si esa pantalla es de la caja. */
+    pon(p) {
+      const antes = pantalla;
+      pantalla = p;
+      if (p !== "pieza") deCerca.cierra();
+      if (!MIA.includes(p)) {
+        joyero.close();
+        retratos?.libera();
+        retratos = null;
+        return false;
+      }
+      if (!retratos) abre();
+      acomoda();
+      // Al escoger o cancelar, el foco se queda con el trompo que se movía.
+      if (antes === "acomoda" || p === "acomoda") lugares[tomado].focus();
+      const quien = retratos?.ejemplares[orden[tomado]];
+      if (p === "pieza" && quien) deCerca.abre(quien, comoSeLeen(quien.armado));
+      return true;
+    },
+  };
 }

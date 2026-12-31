@@ -1,11 +1,10 @@
-import { retratos } from "./dibujo/retratos.js";
-import { caja } from "./interfaz/caja.js";
 // El patio de pruebas: une la partida, el gesto y el dibujo. No decide reglas.
 import { azar } from "./base/rng.js";
 import { mas } from "./base/vec.js";
 import { creaEscena } from "./dibujo/escena.js";
 import { cargaLetras } from "./dibujo/letras.js";
 import { despinta, modelo, pintura } from "./dibujo/modelo.js";
+import { retratos } from "./dibujo/retratos.js";
 import { vitrina } from "./dibujo/vitrina.js";
 import { golpea, siente } from "./efectos/haptica.js";
 import { SIN_JALAR } from "./entrada/gesto.js";
@@ -64,6 +63,7 @@ const elMenu = menu(ficha, {
   juega: reta,
   otraVez,
   sale,
+  retrata: () => retratos(vista.retrata, pintas[0], mio()),
 });
 /** Tu pinta, con el nombre que le pusiste. @type {(semilla: number) => ReturnType<typeof pinta>} */
 function miPinta(semilla) {
@@ -253,7 +253,8 @@ function marcaMeta() {
 let antes = performance.now();
 /** @type {(t: number) => void} */
 function cuadro(t) {
-  if (enCaja()) {
+  // La caja tapa la mesa y usa su render.
+  if (elMenu.enCaja()) {
     antes = t;
     requestAnimationFrame(cuadro);
     return;
@@ -355,7 +356,6 @@ function sale() {
   ponFase("arma");
   escaparate.echa();
 }
-const enCaja = caja(() => retratos(pintas[0].pinta, mio()));
 viste();
 ponFase("arma");
 elMenu.arranca();
