@@ -1,66 +1,7 @@
 // De lo que pasa en la mesa a cómo suena (ADR 0023). Puras cuentas: nada de
 // aquí toca el navegador, y lo de aquí nunca regresa a la física.
-import { mezcla, rampa } from "../base/num.js";
+import { entre, mezcla, rampa } from "../base/num.js";
 /** @import { Sonido } from "./recetas.js" */
-
-export const ZUMBIDO = {
-  // A este giro (rad/s) zumba en esta nota (Hz): la tuya y, más aguda, la suya.
-  giro: 400,
-  hz: [150, 224],
-  // Qué tanto baja con el giro: 1 sería una octava por cada mitad.
-  baja: 0.55,
-  // Entre estos giros se apaga, y desde cuál ya va con todo.
-  muere: [12, 48],
-  lleno: 420,
-  // Lo que conserva de fuerza y de brillo (Hz) cuando ya va muy lento.
-  fuerza: [0.6, 1],
-  brillo: [700, 1500],
-  // Entre estas inclinaciones (rad) se va volviendo disparejo.
-  bambolea: [0.08, 0.65],
-  // Lo que sube y baja la nota con cada cabeceo (centésimas de semitono).
-  vaiven: 260,
-  // Cuánto tiembla, y cuántas veces por segundo: lento y a toda.
-  tiembla: 0.6,
-  ritmo: [4.5, 11],
-  // Plantado roza más: baja la nota y raspa.
-  planta: { hz: 0.88, fuerza: 1.3 },
-};
-
-/**
- * @typedef {object} Gira  cómo anda un trompo
- * @property {number} giro    rad/s, sin signo
- * @property {number} ladeo   su inclinación (rad)
- * @property {number} cabeceo  -1 a 1: hacia dónde cae ahora
- * @property {number} planta   0 a 1
- *
- * @typedef {object} Nota
- * @property {number} hz
- * @property {number} fuerza  0 a 1, o un poco más plantado
- * @property {number} brillo  hasta dónde se oyen sus armónicos (Hz)
- * @property {number} desvia  centésimas de semitono
- * @property {number} tiembla  0 a 1
- * @property {number} ritmo    Hz
- */
-/** @type {(g: Gira, lado: number) => Nota} */
-export function nota({ giro, ladeo, cabeceo, planta }, lado) {
-  const z = ZUMBIDO;
-  const va = rampa(giro, 0, z.lleno);
-  const k = rampa(ladeo, z.bambolea[0], z.bambolea[1]);
-  return {
-    hz:
-      z.hz[lado] *
-      (Math.max(1, giro) / z.giro) ** z.baja *
-      mezcla(1, z.planta.hz, planta),
-    fuerza:
-      mezcla(z.fuerza[0], z.fuerza[1], va) *
-      rampa(giro, z.muere[0], z.muere[1]) *
-      mezcla(1, z.planta.fuerza, planta),
-    brillo: mezcla(z.brillo[0], z.brillo[1], va),
-    desvia: z.vaiven * k * cabeceo,
-    tiembla: z.tiembla * k,
-    ritmo: mezcla(z.ritmo[0], z.ritmo[1], va),
-  };
-}
 
 export const GOLPE = {
   // Impulso (g·cm/s) del más leve que se oye y del más fuerte.
@@ -72,8 +13,8 @@ export const GOLPE = {
   brillo: [1400, 7500],
   // De aquí para arriba (0 a 1) además retumba.
   retumba: 0.45,
-  // Lo que el golpe más leve agacha al zumbido.
-  tapa: 0.35,
+  // Cuánto agacha al raspado uno de esta fuerza, o más.
+  tapa: { tope: 7000, hondo: 0.7 },
   // La guarnición es seca: con lo mismo se oiría menos.
   bordo: 1.3,
 };
@@ -92,7 +33,7 @@ export const cuanto = (fuerza) =>
  * @property {number} nivel
  * @property {number} [tono]    1, como se hizo; menos, más grave y largo
  * @property {number} [brillo]  Hz
- * @property {number} [tapa]    0 a 1: cuánto se agacha el zumbido
+ * @property {number} [tapa]    0 a 1: cuánto se agacha el raspado
  */
 /** Lo que suena con un golpe así. Nada, si fue un roce.
  * @type {(fuerza: number, contra: "trompo" | "punta" | "bordo") => Toque[]} */
@@ -107,39 +48,34 @@ export function golpe(fuerza, contra) {
     nivel: mezcla(nivel[0], nivel[1], k) * veces,
     tono: mezcla(tono[0], tono[1], k),
     brillo: mezcla(brillo[0], brillo[1], k),
-    tapa: mezcla(GOLPE.tapa, 1, k),
+    tapa: GOLPE.tapa.hondo * entre(fuerza / GOLPE.tapa.tope, 0, 1),
   };
   const suma = [seco];
   if (contra === "punta") suma.push({ ...seco, cual: "clavo", tapa: 0 });
   if (contra !== "bordo" && k > retumba)
-    suma.push({ cual: "retumbo", nivel: rampa(k, retumba, 1), tapa: k });
+    suma.push({ cual: "retumbo", nivel: rampa(k, retumba, 1) });
   return suma;
 }
 
 /** @typedef {{ que: string, como?: string, lado?: number }} Paso */
+// Lo que un toque agacha al raspado, si no dice otra cosa.
+const TAPA = 0.55;
 // Lo tuyo ya lo sabes: suena más bajito. Lo del rival es un aviso.
 /** @type {Record<string, Toque>} */
 const VOCES = {
-  marca: { cual: "raja", nivel: 0.8, tapa: 0.7 },
-  rompe: { cual: "rompe", nivel: 1, tapa: 1 },
-  "embestida avisa": { cual: "matraca", nivel: 1, tapa: 0.7 },
-  "embestida sale": { cual: "sale", nivel: 0.5, tapa: 0.3 },
+  marca: { cual: "raja", nivel: 0.8 },
+  rompe: { cual: "rompe", nivel: 1 },
+  "embestida avisa": { cual: "matraca", nivel: 1 },
+  "embestida sale": { cual: "sale", nivel: 0.5 },
   "embestida falla": { cual: "derrape", nivel: 0.4 },
-  "embestida rebota": { cual: "nones", nivel: 0.95, tapa: 1 },
-  "picada avisa": { cual: "chifla", nivel: 0.62, tapa: 0.6 },
-  "picada sale": { cual: "vuela", nivel: 0.55, tapa: 0.6 },
-  "picada acierta": { cual: "picado", nivel: 1, tapa: 1 },
-  "picada falla": { cual: "entierra", nivel: 0.8, tapa: 0.5 },
+  "embestida rebota": { cual: "nones", nivel: 0.95 },
+  "picada avisa": { cual: "chifla", nivel: 0.62 },
+  "picada sale": { cual: "vuela", nivel: 0.55 },
+  "picada acierta": { cual: "picado", nivel: 1 },
+  "picada falla": { cual: "entierra", nivel: 0.8 },
   "jalon corto": { cual: "jalonCorto", nivel: 0.55 },
   "jalon bueno": { cual: "jalonBueno", nivel: 0.75 },
   "jalon madre": { cual: "jalonMadre", nivel: 0.95 },
-  planta: { cual: "planta", nivel: 1, tapa: 0.5 },
-  cae: { cual: "entierra", nivel: 0.45 },
-  tumba: { cual: "tumba", nivel: 0.75 },
-  "remate ronda": { cual: "gana", nivel: 0.8, tapa: 0.5 },
-  "remate partida": { cual: "ganaTodo", nivel: 1, tapa: 0.8 },
-  "remate perdida": { cual: "pierde", nivel: 0.5, tapa: 0.5 },
-  "remate adios": { cual: "pierdeTodo", nivel: 0.55, tapa: 0.5 },
   // El menú: la funda, una pieza que cae en su lugar, la brocha y el cerillo.
   "menu corre": { cual: "sale", nivel: 0.28, tono: 1.25 },
   "menu pieza": { cual: "choque", nivel: 0.4, tono: 1.2 },
@@ -147,6 +83,13 @@ const VOCES = {
   "menu pinta": { cual: "derrape", nivel: 0.35, tono: 1.5 },
   "menu gira": { cual: "jalonBueno", nivel: 0.35 },
   "menu prende": { cual: "prende", nivel: 0.7 },
+  planta: { cual: "planta", nivel: 1, tapa: 0 },
+  cae: { cual: "entierra", nivel: 0.45, tapa: 0 },
+  tumba: { cual: "tumba", nivel: 0.75, tapa: 0.2 },
+  "remate ronda": { cual: "gana", nivel: 0.8 },
+  "remate partida": { cual: "ganaTodo", nivel: 1 },
+  "remate perdida": { cual: "pierde", nivel: 0.5 },
+  "remate adios": { cual: "pierdeTodo", nivel: 0.55 },
   prueba: { cual: "choque", nivel: 0.6 },
 };
 const LADO = {
@@ -159,8 +102,8 @@ const LADO = {
  * fuerza. @type {(s: Paso) => Toque | null} */
 export function vozDe({ que, como, lado = 1 }) {
   const cual = como ? `${que} ${como}` : que;
-  const v = VOCES[cual];
-  if (!v) return null;
+  if (!VOCES[cual]) return null;
+  const v = { tapa: TAPA, ...VOCES[cual] };
   if (lado || !LADO.cuales.test(cual)) return v;
   return { ...v, nivel: v.nivel * LADO.nivel, tono: LADO.tono };
 }

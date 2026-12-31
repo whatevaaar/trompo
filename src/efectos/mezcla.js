@@ -1,19 +1,22 @@
-// La consola: los dos zumbidos, los toques y el limitador, sobre cualquier
+// La consola: el raspado de los dos trompos, los toques y el limitador, sobre cualquier
 // contexto de audio (ADR 0023). Recibe la hora de cada cosa, así que también
 // sirve sin bocinas, para medir.
 import { entre } from "../base/num.js";
 import { rango } from "../base/rng.js";
+import { junta } from "./grano.js";
 import { porTandas } from "./horno.js";
 import { RECETAS, SONIDOS } from "./recetas.js";
+import { raspador } from "./tierra.js";
 import { golpe } from "./tonos.js";
+/** @import { Armado } from "../piezas/catalogo.js" */
 /** @import { Azar } from "../base/rng.js" */
 /** @import { Sonido } from "./recetas.js" */
-/** @import { Nota, Toque } from "./tonos.js" */
+/** @import { Anda } from "./tierra.js" */
+/** @import { Toque } from "./tonos.js" */
 
 const CONSOLA = {
-  // El volumen de los toques y el del zumbido de un trompo.
+  // El volumen de los toques.
   toques: 1.35,
-  zumbido: 0.042,
   // Lo que tarda en callarse o en regresar (s).
   rampa: 0.02,
   // A cuántos toques a la vez se deja de aceptar los leves, y cuáles lo son.
@@ -31,40 +34,25 @@ const LIMITE = {
   techo: 0.94,
   puntos: 2049,
 };
-const ZUMBA = {
-  // Cuánto pesa cada armónico. El tuyo, lleno; el del otro, hueco.
-  armonicos: [
-    [0.45, 1, 0.8, 0.62, 0.45, 0.34, 0.24, 0.18, 0.12, 0.08],
-    [0.7, 0.35, 1, 0.22, 0.6, 0.14, 0.3, 0.08, 0.14],
-  ],
-  // Lo que resuena la madera: por eso se oye en una bocina chica.
-  cuerpo: [
-    { frequency: 340, Q: 1.1, gain: 9 },
-    { frequency: 690, Q: 1.6, gain: 6 },
-  ],
-  // Por debajo de esto (Hz) solo se cansaría la bocina.
-  piso: 170,
-  // Qué tan rápido sigue al trompo (s), y cada cuánto se le pregunta.
-  sigue: 0.035,
-  cada: 0.03,
-  // Un poco a su lado aunque los dos anden en el centro.
-  aparta: [-0.16, 0.16],
+const RASPA = {
+  // De qué lado va cada quien: el tuyo, a la izquierda.
+  lado: [-0.35, 0.35],
+  // Se arma de a pedazos (s), con esto de anticipación; el primero entra luego.
+  pedazo: 0.05,
+  antes: 0.03,
+  entra: 0.005,
 };
 const AGACHA = {
-  // Cuánto se agacha el zumbido con un toque, y cómo regresa (s).
-  hondo: 0.85,
-  baja: 0.006,
-  espera: 0.12,
-  sube: 0.14,
+  // Cómo se agacha el raspado con un toque, y cómo regresa (s).
+  baja: 0.002,
+  espera: 0.17,
+  sube: 0.09,
 };
 // Un golpe rebota muchas veces: dentro de este rato (s) cuenta como uno, salvo
 // que el que siga sea así de más fuerte.
 const RACHA = { dura: 0.07, crece: 1.7 };
 // Lo que cambia la nota de un golpe a otro.
 const VARIA = [0.94, 1.06];
-// Al soltarse baja así de rápido y, cuando ya no se oye, se corta (s).
-const SALE = { baja: 0.02, corta: 0.2 };
-
 /** La curva que redondea lo que se pasa. @type {() => Float32Array<ArrayBuffer>} */
 function curva() {
   const { dobla, techo, puntos } = LIMITE;
@@ -80,12 +68,14 @@ function curva() {
 }
 
 /**
+ * @typedef {{ de: Armado, anda: Anda }} Va  quién es y cómo va
+ *
  * @typedef {object} Consola
  * @property {(t: Toque, pan?: number, cuando?: number) => void} toca  `pan`, de
  *   -1 a 1
  * @property {(fuerza: number, contra: "trompo" | "punta" | "bordo", pan?: number, cuando?: number) => void} golpea
- * @property {(lado: number, n: Nota | null, pan?: number, cuando?: number) => void} zumba
- *   sin nota, se calla y se suelta
+ * @property {(van: (Va | null)[], cuando?: number) => void} zumba  se le dice
+ *   seguido cómo va cada quien; el que no va, se acaba
  * @property {(v: number, cuando?: number) => void} volumen
  * @property {() => number} cuanto  a cuánto va ahora
  * @property {(ms: number) => boolean} prepara  hornea un rato → si falta
@@ -102,11 +92,12 @@ export function consola(ctx, rand) {
   const techo = ctx.createWaveShaper();
   techo.curve = curva();
   techo.connect(ctx.destination);
-  const salida = perilla(LIMITE.salida, techo);
+  const todo = perilla(0, techo);
+  const salida = perilla(LIMITE.salida, todo);
   const freno = new DynamicsCompressorNode(ctx, LIMITE.freno);
   freno.connect(salida);
-  const todo = perilla(0, freno);
-  const toques = perilla(CONSOLA.toques, todo);
+  const toques = perilla(CONSOLA.toques, freno);
+  // El raspado no pasa por el freno: un golpe ya lo agacha.
   const zumbidos = perilla(1, todo);
 
   /** @type {Map<Sonido, AudioBuffer[]>} */
@@ -172,100 +163,46 @@ export function consola(ctx, rand) {
     s.start(cuando);
     vivos.push(cuando + s.buffer.duration / s.playbackRate.value);
     if (!q.tapa) return;
-    const { hondo, baja, espera, sube } = AGACHA;
+    const { baja, espera, sube } = AGACHA;
     zumbidos.gain.cancelScheduledValues(cuando);
-    zumbidos.gain.setTargetAtTime(1 - hondo * q.tapa, cuando, baja);
+    zumbidos.gain.setTargetAtTime(1 - q.tapa, cuando, baja);
     zumbidos.gain.setTargetAtTime(1, cuando + espera, sube);
   }
 
-  /** @param {number} lado */
-  function voz(lado) {
-    const o = ctx.createOscillator();
-    const peso = ZUMBA.armonicos[lado];
-    const seno = new Float32Array([0, ...peso]);
-    o.setPeriodicWave(
-      ctx.createPeriodicWave(new Float32Array(seno.length), seno),
-    );
-    const donde = ctx.createStereoPanner();
-    donde.connect(zumbidos);
-    const fuerza = perilla(0, donde);
-    // El temblor multiplica: se monta sobre 1.
-    const tiembla = perilla(1, fuerza);
-    const brillo = ctx.createBiquadFilter();
-    brillo.connect(tiembla);
-    const piso = new BiquadFilterNode(ctx, {
-      type: "highpass",
-      frequency: ZUMBA.piso,
-    });
-    /** @type {AudioNode} */
-    let sigue = brillo;
-    const cuerpo = ZUMBA.cuerpo.map((c) => {
-      const f = new BiquadFilterNode(ctx, { type: "peaking", ...c });
-      f.connect(sigue);
-      sigue = f;
-      return f;
-    });
-    piso.connect(sigue);
-    o.connect(piso);
-    const lento = ctx.createOscillator();
-    const hondo = perilla(0, tiembla);
-    hondo.disconnect();
-    hondo.connect(tiembla.gain);
-    lento.connect(hondo);
-    const nodos = [o, piso, ...cuerpo, brillo, tiembla, fuerza, donde];
-    return {
-      o,
-      lento,
-      hondo,
-      brillo,
-      fuerza,
-      donde,
-      nodos: [...nodos, lento, hondo],
-      antes: -1,
-      nuevo: true,
-    };
-  }
-  /** @type {(ReturnType<typeof voz> | null)[]} */
+  /** @type {(ReturnType<typeof raspador> | null)[]} */
   const voces = [null, null];
+  let hasta = 0;
 
-  /** @type {Consola["zumba"]} */
-  function zumba(lado, n, pan = 0, cuando = ctx.currentTime) {
-    let v = voces[lado];
-    if (!n) {
-      if (!v) return;
-      voces[lado] = null;
-      const { o, lento, fuerza, nodos } = v;
-      fuerza.gain.setTargetAtTime(0, cuando, SALE.baja);
-
-      const fin = cuando + SALE.corta;
-      o.stop(fin);
-      lento.stop(fin);
-      o.onended = () => nodos.forEach((x) => x.disconnect());
-      return;
-    }
-    if (!v) {
-      v = voces[lado] = voz(lado);
-      v.o.start(cuando);
-      v.lento.start(cuando);
-    }
-    if (cuando - v.antes < ZUMBA.cada) return;
-    v.antes = cuando;
-    const en = entre(pan * CONSOLA.abre + ZUMBA.aparta[lado], -1, 1);
-    /** @type {[AudioParam, number][]} */
-    const pide = [
-      [v.o.frequency, n.hz],
-      [v.o.detune, n.desvia],
-      [v.brillo.frequency, n.brillo],
-      [v.hondo.gain, n.tiembla],
-      [v.lento.frequency, n.ritmo],
-      [v.donde.pan, en],
-    ];
-    for (const [p, x] of pide)
-      if (v.nuevo) p.setValueAtTime(x, cuando);
-      else p.setTargetAtTime(x, cuando, ZUMBA.sigue);
-    v.nuevo = false;
-    const g = n.fuerza * CONSOLA.zumbido;
-    v.fuerza.gain.setTargetAtTime(g, cuando, ZUMBA.sigue);
+  /** Los dos van en un solo pedazo: así cuestan un nodo cada tanto.
+   * @type {Consola["zumba"]} */
+  function zumba(van, cuando = ctx.currentTime) {
+    van.forEach((v, i) => {
+      if (!v) voces[i] = null;
+      else voces[i] ??= raspador(v.de, rand);
+    });
+    if (hasta > cuando + RASPA.antes) return;
+    const desde = Math.max(hasta, cuando + RASPA.entra);
+    hasta = desde + RASPA.pedazo;
+    const suenan = van.map((v, i) => {
+      const que = v && voces[i]?.(v.anda, desde, hasta);
+      return junta(que ?? [], desde, ctx.sampleRate, rand);
+    });
+    const n = Math.max(...suenan.map((m) => m.length));
+    // Con una muestra, nadie dijo nada.
+    if (n < 2) return;
+    const b = ctx.createBuffer(2, n, ctx.sampleRate);
+    suenan.forEach((m, i) => {
+      const pan = ((RASPA.lado[i] + 1) * Math.PI) / 4;
+      [Math.cos(pan), Math.sin(pan)].forEach((g, k) => {
+        const c = b.getChannelData(k);
+        for (let j = 0; j < m.length; j++) c[j] += m[j] * g;
+      });
+    });
+    const s = ctx.createBufferSource();
+    s.buffer = b;
+    s.connect(zumbidos);
+    s.onended = () => s.disconnect();
+    s.start(desde);
   }
 
   return {

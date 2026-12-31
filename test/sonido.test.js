@@ -3,46 +3,9 @@ import test from "node:test";
 import { azar } from "../src/base/rng.js";
 import { hornea } from "../src/efectos/horno.js";
 import { RECETAS, SONIDOS } from "../src/efectos/recetas.js";
-import { GOLPE, cuanto, golpe, nota, vozDe } from "../src/efectos/tonos.js";
+import { GOLPE, cuanto, golpe, vozDe } from "../src/efectos/tonos.js";
 
 const HZ = 44100;
-const anda = (giro, mas) => ({
-  giro,
-  ladeo: 0.03,
-  cabeceo: 0,
-  planta: 0,
-  ...mas,
-});
-
-test("el zumbido baja de tono y de fuerza conforme se acaba el giro", () => {
-  for (const lado of [0, 1]) {
-    const notas = [600, 400, 250, 120, 60, 30].map((g) => nota(anda(g), lado));
-    for (let i = 1; i < notas.length; i++) {
-      assert.ok(notas[i].hz < notas[i - 1].hz);
-      assert.ok(notas[i].fuerza <= notas[i - 1].fuerza);
-    }
-    // De recién lanzado a casi parado, más de una octava.
-    assert.ok(notas[0].hz > 2 * notas.at(-1).hz);
-  }
-  assert.equal(nota(anda(5), 0).fuerza, 0, "detenido no zumba");
-});
-test("los dos se distinguen: el del rival va más agudo", () => {
-  for (const g of [500, 200, 60])
-    assert.ok(nota(anda(g), 1).hz > 1.3 * nota(anda(g), 0).hz);
-});
-test("dormido va parejo; bamboleando, no", () => {
-  const firme = nota(anda(200, { cabeceo: 1 }), 0);
-  assert.equal(firme.desvia, 0);
-  assert.equal(firme.tiembla, 0);
-  const chueco = nota(anda(200, { ladeo: 0.5, cabeceo: 1 }), 0);
-  assert.ok(chueco.tiembla > 0.3 && chueco.desvia > 100);
-  const vuelta = nota(anda(200, { ladeo: 0.5, cabeceo: -1 }), 0);
-  assert.equal(vuelta.desvia, -chueco.desvia);
-});
-test("plantado, la nota baja", () => {
-  assert.ok(nota(anda(300, { planta: 1 }), 0).hz < nota(anda(300), 0).hz);
-});
-
 test("más fuerte: más volumen, más grave y largo", () => {
   assert.deepEqual(golpe(GOLPE.desde - 1, "trompo"), [], "un roce no suena");
   const [leve] = golpe(600, "trompo");

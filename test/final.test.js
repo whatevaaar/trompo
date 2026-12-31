@@ -8,7 +8,7 @@ import {
   adelanta,
   final,
   sigueFinal,
-  zumbaEnFinal,
+  suenaEnFinal,
 } from "../src/partida/final.js";
 import { partida, anota } from "../src/partida/partida.js";
 import { comoAcabo } from "../src/sucesos.js";
@@ -68,14 +68,16 @@ test("un toque lo adelanta, pero no el último de la pelea", () => {
   adelanta(f);
   assert.equal(sigueFinal(r, f, CUADRO, false), "sigue");
 });
-test("hay un silencio y luego el que ganó zumba solo", () => {
+test("el que perdió se acaba como moneda; el que ganó calla y luego raspa solo", () => {
   const r = acabada(1);
-  const zumba = (t) =>
-    [r.gana, 1 - r.gana].map((i) => zumbaEnFinal(r, { t, sobra: 0 }, i));
-  assert.deepEqual(zumba(0), [1, 1]);
-  assert.deepEqual(zumba(FINAL.lento), [0, 0]);
-  assert.deepEqual(zumba(FINAL.lento + FINAL.calla), [1, 0]);
-  assert.deepEqual(zumba(20), [0, 0]);
+  const suena = (t, i) => suenaEnFinal(r, { t, sobra: 0 }, i);
+  const [gana, pierde] = [r.gana, 1 - r.gana];
+  assert.equal(suena(0, gana).fuerza, 1);
+  assert.equal(suena(FINAL.lento, gana).fuerza, 0);
+  assert.equal(suena(FINAL.lento + FINAL.calla, gana).fuerza, FINAL.vuelve);
+  assert.equal(suena(20, gana).fuerza, 0);
+  assert.equal(suena(0, gana).cae, undefined);
+  assert.deepEqual(suena(0.4, pierde), { fuerza: 0, cae: 0.4, acabo: true });
 });
 
 test("la caja no cae sobre tu trompo ni se sale del bordo", () => {

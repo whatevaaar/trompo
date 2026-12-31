@@ -298,6 +298,7 @@ function guardaMio() {
   const { semilla } = pintas[0].pinta;
   vista.menu.pinta(puesto());
   elMenu.dice(pinta(semilla).nombre);
+  $("nombre-0").textContent = pintas[0].pinta.nombre;
   guarda({ semilla, nombre: elige.nombre(), elige: elige.todo() });
 }
 const PIEZAS = ["punta", "cuerpo", "cabeza"];

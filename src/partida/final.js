@@ -1,7 +1,7 @@
 // El final de la ronda (ADR 0023): ya se decidió quién ganó y aquí nada cambia
 // eso. Solo mueve a los trompos despacio mientras el que perdió se cae, y dice
 // a qué hora va cada cosa.
-import { entre, rampa } from "../base/num.js";
+import { rampa } from "../base/num.js";
 import {
   giro,
   haciaAfuera,
@@ -22,7 +22,9 @@ export const FINAL = {
   queda: 1.85,
   // Antes de esto (s) un toque todavía es de la pelea.
   atiende: 0.35,
-  // Acabada la partida, el ganador zumba este rato (s) y se va apagando.
+  // El ganador regresa raspando así de fuerte. Acabada la partida se queda este
+  // rato (s) y se va apagando.
+  vuelve: 0.8,
   solo: 3.2,
   apaga: 1.6,
 };
@@ -93,14 +95,15 @@ export function adelanta(f) {
   if (f.t < FINAL.atiende) return;
   f.t = Math.max(f.t, f.t < REMATE ? REMATE : REMATE + FINAL.queda) - DT;
 }
-/** Con cuánta fuerza zumba un lado, de 0 a 1: primero se oye caer al que
- * perdió; luego, nadie; y el que ganó se queda solo.
- * @type {(r: Ronda, f: Final, lado: number) => number} */
-export function zumbaEnFinal(r, f, lado) {
-  if (lado !== r.gana) return entre(1 - f.t / FINAL.lento, 0, 1);
+/** Cómo se oye un lado: el que perdió, acabándose como moneda; el que ganó calla
+ * un momento y luego se queda raspando solo.
+ * @type {(r: Ronda, f: Final, lado: number) => { fuerza: number, cae?: number, acabo: boolean }} */
+export function suenaEnFinal(r, f, lado) {
+  if (lado !== r.gana) return { fuerza: 0, cae: f.t, acabo: true };
   const { lento, solo, apaga } = FINAL;
   const calla = 1 - rampa(f.t, lento / 2, lento);
   const vuelve = rampa(f.t, lento + FINAL.calla / 2, REMATE);
   const queda = 1 - rampa(f.t, REMATE + solo, REMATE + solo + apaga);
-  return Math.max(calla, vuelve) * queda;
+  const fuerza = Math.max(calla, FINAL.vuelve * vuelve) * queda;
+  return { fuerza, acabo: true };
 }

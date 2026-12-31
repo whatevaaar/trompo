@@ -12,7 +12,7 @@ export function encuadra(puntos, cam, w, h) {
   const xs = en.map((p) => p.x);
   const ys = en.map((p) => p.y);
   /** @type {(v: number[], cual: (a: number, b: number) => number) => number} */
-  const orilla = (v, cual) => v.reduce((a, b) => cual(a, b));
+  const orilla = (v, cual) => v.reduce((a, b) => cual(a, b), v[0]);
   return {
     left: orilla(xs, Math.min),
     right: orilla(xs, Math.max),
