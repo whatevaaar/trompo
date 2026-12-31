@@ -2,6 +2,7 @@
  * que buscan el teclado y el lector de pantalla. */
 /* Parado va sobre la faja: arriba taparía el letrero o la muesca. */
 #a-tesoros {
+  grid-area: 1 / 1;
   justify-self: end;
   margin: 0 10px 13px;
   pointer-events: auto;

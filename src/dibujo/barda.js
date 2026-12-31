@@ -35,6 +35,19 @@ const BARDA = {
   letrero: 0.475,
 };
 const LETRERO = { px: 118, ancho: 430, grueso: 11, fondo: 14 };
+/** Lo que ocupa el letrero ya pintado, con su sombra (cm): dos esquinas. */
+export const TITULAR = titular();
+function titular() {
+  const { px, ancho, grueso, fondo } = LETRERO;
+  const cm = BARDA.cm[0] / BARDA.px[0];
+  const y = BARDA.en[1] + (1 / 2 - BARDA.letrero) * BARDA.cm[1];
+  const [dx, dy] = [(ancho / 2 + grueso) * cm, (px / 2 + grueso) * cm];
+  const z = BARDA.en[2];
+  return [
+    { x: -dx, y: y + dy, z },
+    { x: dx + fondo * cm, y: y - dy - fondo * cm, z },
+  ];
+}
 const SOL = { radio: 270, papel: 252, puntos: 20, paso: 22, borde: 0.45 };
 const PELADO = {
   cuantos: 110,

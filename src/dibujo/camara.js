@@ -2,6 +2,7 @@
 // desde arriba y siguiendo la pelea.
 import * as THREE from "three";
 import { entre } from "../base/num.js";
+import { TITULAR } from "./barda.js";
 import { FOV } from "./mirador.js";
 /** @import { Mirada } from "./mirador.js" */
 /** @import { Vec } from "../base/vec.js" */
@@ -43,6 +44,8 @@ const MESA = {
 const VIAJE = { va: 0.46, vuelve: 0.4, asoma: [5, 4], sigue: 5 };
 /** Más angosto que esto (ancho/alto) es vertical. */
 const VERTICAL = 0.8;
+// El centro del letrero, visto desde arriba (cm).
+const LETRERO = { x: (TITULAR[0].x + TITULAR[1].x) / 2, z: TITULAR[0].z };
 /** @type {(fov: number) => number} */
 const mitad = (fov) => Math.tan((fov * Math.PI) / 360);
 
@@ -60,6 +63,8 @@ export function camara(calma) {
   let tapado = { abajo: 0, lado: 0 };
   let taparan = tapado;
   let salta = true;
+  /** Por dónde va el vaivén de la portada, de -1 a 1. */
+  let vaiven = 0;
   /** La caja: su mirada y qué tanto se llegó. @type {Mirada | null} */
   let caja = null;
   let enCaja = false;
@@ -83,9 +88,14 @@ export function camara(calma) {
       Math.max(ancho / (w - tapado.lado), alto / (h - tapado.abajo)) * h;
     const largo = cabe / 2 / mitad(PORTADA.fov);
     const [cuanto, ritmo] = PORTADA.mece;
-    const a = cuanto * Math.sin(seg * ritmo);
+    vaiven = Math.sin(seg * ritmo);
+    const a = cuanto * vaiven;
     cam.position.set(Math.sin(a) * largo, PORTADA.ojo, Math.cos(a) * largo);
-    mira.set(0, PORTADA.mira[cual()], 0);
+    // El letrero apenas cabe de ancho: se queda centrado, y lo que se mueve es
+    // el trompo, que tiene de sobra a los lados.
+    const { x, z } = cam.position;
+    const corre = x + ((LETRERO.x - x) * z) / (z - LETRERO.z);
+    mira.set(corre, PORTADA.mira[cual()], 0);
     if (caja) enLaCaja(caja, dt);
     cam.lookAt(mira);
   }
@@ -139,6 +149,7 @@ export function camara(calma) {
     ponCaja(m) {
       caja = m;
     },
+    vaiven: () => vaiven,
     /** Qué tanto se llegó a la caja, de 0 a 1. */
     llego: () => va,
     /** Se asoma un poco hacia ahí (de -1 a 1). @type {(x: number, y: number) => void} */

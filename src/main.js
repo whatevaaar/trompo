@@ -232,7 +232,9 @@ const suelten = () => [mesa, picada, argolla].forEach((olvida) => olvida());
 addEventListener("resize", mide);
 // Solo para mirar desde la consola y los recorridos.
 const { caja, lugar, linea } = vista;
-const asoma = { caja, lugar, linea, oido };
+/** @param {number} [desde] */
+const portada = (desde) => vista.encuadre(modelos[0].grupo, desde);
+const asoma = { caja, lugar, linea, oido, portada };
 Object.defineProperty(window, "__trompo", {
   get: () => ({
     ...asoma,

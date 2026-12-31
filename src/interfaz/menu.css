@@ -337,9 +337,11 @@ body:not([data-fase="fin"]) #fin {
 
 /* --- El sonido, en su esquina ---------------------------------------------- */
 #inicio .bocina {
-  position: absolute;
-  top: 10px;
-  left: 10px;
+  /* Abajo: arriba taparía el letrero, y en medio, el trompo. */
+  grid-area: 1 / 1;
+  justify-self: start;
+  align-self: end;
+  margin: 0 0 13px 10px;
   pointer-events: auto;
 }
 #salida .bocina {
