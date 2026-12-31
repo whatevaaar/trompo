@@ -28,7 +28,7 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 
 - Protección de `main` en GitHub.
 - El estilo corre a 60 cuadros en computadora; falta medirlo en un teléfono de gama media, también al cambiar de lugar.
-- El gesto solo se ha probado con mouse simulado: sus umbrales (`GESTO` y `LATIGO`, en `src/entrada/gesto.js`) piden dedos reales. Sobre todo, dónde empieza «con madre» y si un latigazo que arranca lento se queda en plantarse: pasados 170 ms ya no cambia.
+- El gesto solo se ha probado con mouse simulado: sus umbrales (`GESTO` y `LATIGO`, en `src/entrada/gesto.js`) piden dedos reales. Sobre todo, dónde empieza «con madre» y qué tan rápido hay que ir para despegarse estando plantado (`ultimo`).
 - Pruebas propias para `tools/check-*.js`. En Volteazo las tienen; aquí se portó el código sin ellas.
 - Los nombres de piezas y acciones son provisionales.
 
