@@ -3,7 +3,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { estado } from "../src/partida/dano.js";
 import { armados, armar } from "../src/piezas/catalogo.js";
-import { COLORES, LARGO, NOMBRES, pinta } from "../src/piezas/pinta.js";
+import {
+  COLORES,
+  contraria,
+  LARGO,
+  NOMBRES,
+  pinta,
+} from "../src/piezas/pinta.js";
 import { TINTA, TINTAS } from "../src/piezas/tintas.js";
 
 // Contraste de WCAG entre dos colores «#rrggbb».
@@ -52,4 +58,14 @@ test("los nombres no se repiten y caben en la panza", () => {
 test("el estado concuerda con su pieza", () => {
   assert.equal(estado("cuerpo", 2), "cuerpo rajado");
   assert.equal(estado("punta", 3), "punta rota");
+});
+
+test("el rival no sale de tu color ni con tu nombre", () => {
+  const mia = { ...pinta(3), nombre: NOMBRES[0] };
+  for (let i = 0; i < 200; i++) {
+    let n = i;
+    const suya = contraria(mia, () => n++);
+    assert.notEqual(suya.colores.base, mia.colores.base);
+    assert.notEqual(suya.nombre, mia.nombre);
+  }
 });

@@ -2,7 +2,8 @@
 import { lee } from "../entrada/gesto.js";
 /** @import { Jalon, Muestra } from "../entrada/gesto.js" */
 
-/** @type {(argolla: HTMLElement, jala: (j: Jalon) => void) => void} */
+/** → cómo olvidar el jalón a medias.
+ * @type {(argolla: HTMLElement, jala: (j: Jalon) => void) => () => void} */
 export function cuerda(argolla, jala) {
   /** @type {Muestra[]} */
   let trazo = [];
@@ -44,4 +45,5 @@ export function cuerda(argolla, jala) {
   argolla.addEventListener("pointercancel", (e) => {
     if (e.pointerId === dedo) deja();
   });
+  return deja;
 }

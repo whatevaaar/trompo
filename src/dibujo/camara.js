@@ -7,10 +7,16 @@ import { entre } from "../base/num.js";
 const LENTE = { cerca: 0.5, lejos: 400 };
 const PORTADA = {
   fov: 34,
-  // Lo que debe caber a lo ancho y a lo alto (cm).
-  cabe: [15, 17],
+  // Lo que debe caber a lo ancho y a lo alto (cm), parado y acostado: el
+  // trompo y, arriba, el letrero completo.
+  cabe: [
+    [13.2, 18.8],
+    [15, 19.6],
+  ],
   ojo: 13,
-  mira: 8,
+  mira: [8.6, 8.9],
+  // Qué tan rápido se acomoda (1/s) al cambiar de pantalla.
+  acomoda: 9,
   mece: [0.1, 0.45],
 };
 // Pares: en vertical y en horizontal.
@@ -35,7 +41,9 @@ const VERTICAL = 0.8;
 /** @type {(fov: number) => number} */
 const mitad = (fov) => Math.tan((fov * Math.PI) / 360);
 
-export function camara() {
+/** Con `calma`, al cambiar de pantalla salta a su lugar.
+ * @param {boolean} calma */
+export function camara(calma) {
   const { cerca, lejos } = LENTE;
   const cam = new THREE.PerspectiveCamera(MESA.fov, 1, cerca, lejos);
   const ve = { x: 0, z: 0, ancho: MESA.tope[0] };
@@ -43,19 +51,28 @@ export function camara() {
   let portada = true;
   let [w, h] = [1, 1];
   let tapado = { abajo: 0, lado: 0 };
+  let taparan = tapado;
+  let salta = true;
   const cual = () => (cam.aspect < VERTICAL ? 0 : 1);
 
-  /** @type {(seg: number) => void} */
-  function enPortada(seg) {
-    // La distancia sale del hueco que deja el taller.
-    const [ancho, alto] = PORTADA.cabe;
+  /** @type {(dt: number, seg: number) => void} */
+  function enPortada(dt, seg) {
+    const k = salta ? 1 : 1 - Math.exp(-PORTADA.acomoda * dt);
+    tapado = {
+      abajo: tapado.abajo + (taparan.abajo - tapado.abajo) * k,
+      lado: tapado.lado + (taparan.lado - tapado.lado) * k,
+    };
+    salta = calma;
+    ajusta();
+    // La distancia sale del hueco que deja el menú.
+    const [ancho, alto] = PORTADA.cabe[cual()];
     const cabe =
       Math.max(ancho / (w - tapado.lado), alto / (h - tapado.abajo)) * h;
     const largo = cabe / 2 / mitad(PORTADA.fov);
     const [cuanto, ritmo] = PORTADA.mece;
     const a = cuanto * Math.sin(seg * ritmo);
     cam.position.set(Math.sin(a) * largo, PORTADA.ojo, Math.cos(a) * largo);
-    cam.lookAt(0, PORTADA.mira, 0);
+    cam.lookAt(0, PORTADA.mira[cual()], 0);
   }
   /** @type {(dt: number) => void} */
   function enMesa(dt) {
@@ -73,7 +90,7 @@ export function camara() {
   function ajusta() {
     cam.aspect = w / h;
     cam.fov = portada ? PORTADA.fov : MESA.fov;
-    // Lo que tapa el taller no cuenta: el trompo se centra en lo que queda.
+    // Lo que tapa el menú no cuenta: el trompo se centra en lo que queda.
     const { abajo, lado } = tapado;
     if (portada) cam.setViewOffset(w, h, lado / 2, abajo / 2, w, h);
     else cam.clearViewOffset();
@@ -83,12 +100,13 @@ export function camara() {
     cam,
     /** @type {(ancho: number, alto: number, tapa: { abajo: number, lado: number }) => void} */
     mide(ancho, alto, tapa) {
-      [w, h, tapado] = [ancho, alto, tapa];
+      [w, h, taparan] = [ancho, alto, tapa];
       ajusta();
     },
     /** @type {(si: boolean) => void} */
     modo(si) {
       portada = si;
+      salta = true;
       ajusta();
       Object.assign(ve, { x: 0, z: 0, ancho: MESA.tope[cual()] });
       quiere = { ...ve };
@@ -109,7 +127,7 @@ export function camara() {
     },
     /** @type {(dt: number, seg: number) => void} */
     avanza(dt, seg) {
-      if (portada) enPortada(seg);
+      if (portada) enPortada(dt, seg);
       else enMesa(dt);
     },
   };

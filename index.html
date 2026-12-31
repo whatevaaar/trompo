@@ -19,6 +19,18 @@
       <div class="lado">
         <b id="nombre-1">Rival</b><span id="piezas-1"></span>
       </div>
+      <button
+        type="button"
+        id="salir"
+        class="icono"
+        aria-label="Salir de la partida"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M3 5 5 3 12 10 20 3 21 4 14 12 21 19 19 21 12 14 4 21 3 20 10 12Z"
+          />
+        </svg>
+      </button>
     </header>
     <p id="aviso" role="status">Torneando los trompos…</p>
     <footer id="habilidades">
@@ -27,29 +39,68 @@
       <span id="h-mano"><b>Arrástrame</b> a la mano</span>
     </footer>
     <div id="cuerda"><i></i><b>Jala</b></div>
-    <form id="taller">
-      <h1>
-        <label for="nombre">Tu trompo</label>
-        <input
-          id="nombre"
-          name="nombre"
-          maxlength="12"
-          autocomplete="off"
-          autocapitalize="words"
-          spellcheck="false"
-          enterkeyhint="done"
-        />
-      </h1>
-      <fieldset id="f-punta"><legend>Punta</legend></fieldset>
-      <fieldset id="f-cuerpo"><legend>Cuerpo</legend></fieldset>
-      <fieldset id="f-cabeza"><legend>Cabeza</legend></fieldset>
-      <fieldset id="f-mano"><legend>Cuerda</legend></fieldset>
-      <fieldset id="f-rival"><legend>Rival</legend></fieldset>
-      <div class="botones">
-        <button type="button" id="otra-pinta">Otra pinta</button>
-        <button type="submit" id="jugar">Al patio</button>
-      </div>
-    </form>
+    <div id="fin" class="botones">
+      <button type="button" id="a-inicio">Salir</button>
+      <button
+        type="button"
+        id="otra-vez"
+        class="principal"
+        aria-describedby="aviso"
+      >
+        Otra vez
+      </button>
+    </div>
+    <main>
+      <section id="inicio" aria-labelledby="titulo" hidden>
+        <h1 id="titulo" class="oculto">Trompo</h1>
+        <div class="faja">
+          <p id="mio"></p>
+          <button type="button" id="a-taller">Tu trompo</button>
+          <button type="button" id="a-reta" class="principal">Al patio</button>
+        </div>
+      </section>
+      <form id="taller" class="hoja" hidden>
+        <h2 tabindex="-1">
+          <label for="nombre">Tu trompo</label>
+          <input
+            id="nombre"
+            name="nombre"
+            maxlength="12"
+            autocomplete="off"
+            autocapitalize="words"
+            spellcheck="false"
+            enterkeyhint="done"
+          />
+        </h2>
+        <div class="grupos"></div>
+        <div class="botones">
+          <button type="button" id="otra-pinta">Otra pinta</button>
+          <button type="submit" class="principal">Listo</button>
+        </div>
+      </form>
+      <form id="reta" class="hoja" hidden>
+        <h2 tabindex="-1">La reta</h2>
+        <div class="grupos"></div>
+        <div class="botones">
+          <button type="button" id="atras">Atrás</button>
+          <button type="submit" class="principal">Éntrale</button>
+        </div>
+      </form>
+    </main>
+    <dialog
+      id="salida"
+      aria-labelledby="salida-titulo"
+      aria-describedby="salida-texto"
+    >
+      <form method="dialog">
+        <h2 id="salida-titulo">¿Te rajas?</h2>
+        <p id="salida-texto">Si sales, esta partida se pierde.</p>
+        <div class="botones">
+          <button value="salir">Salir</button>
+          <button value="" class="principal" autofocus>Seguir</button>
+        </div>
+      </form>
+    </dialog>
     <script type="module" src="patio.js"></script>
   </body>
 </html>

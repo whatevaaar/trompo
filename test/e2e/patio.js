@@ -31,14 +31,83 @@ async function lanza(page, dx = 0) {
   await page.mouse.up();
 }
 
-// Muy lento, un toque puede llegar como «mantener»: se repite, como cualquiera.
-async function respinga(page) {
-  const gastada = page.locator("#h-respingo.gastada");
-  for (let i = 0; i < 8 && !(await gastada.count()); i++) {
-    await page.mouse.click(W / 2, H * 0.8);
-    await gastada.waitFor({ timeout: 3000 }).catch(() => {});
+/** Lo pone de pie y girando: aquí se prueba el dedo, no el aguante. */
+const firme = (page) =>
+  page.evaluate(() => {
+    const { trompo: t } = window.__trompo.r.lados[0];
+    t.eje = { x: 0, y: 1, z: 0 };
+    t.L = { x: 0, y: 380 * t.forma.giro, z: 0 };
+  });
+const mio = (page) =>
+  page.evaluate(() => {
+    const { embiste, puede, enMano, aprieta } = window.__trompo.r.lados[0];
+    return {
+      embiste: embiste?.rumbo ?? null,
+      mano: puede.mano,
+      enMano,
+      aprieta,
+    };
+  });
+/** Un latigazo desde el centro. Con `pregunta`, a medio camino pica «atrás». */
+async function latiga(page, dx, dy, pregunta) {
+  await page.mouse.move(W / 2, H * 0.6);
+  await page.mouse.down();
+  await page.mouse.move(W / 2 + dx, H * 0.6 + dy, { steps: 2 });
+  await pregunta?.();
+  await page.mouse.up();
+}
+/** Abre «¿Te rajas?» como el botón del teléfono, y espera a que se pinte. */
+async function atras(page) {
+  await page.evaluate(() => history.back());
+  await page.waitForFunction(() => document.getElementById("salida").open);
+  await page.evaluate(
+    () =>
+      new Promise((ok) =>
+        requestAnimationFrame(() => requestAnimationFrame(ok)),
+      ),
+  );
+}
+const sigue = async (page) => {
+  await page.getByRole("button", { name: "Seguir" }).click();
+  await page.waitForFunction(() => !document.getElementById("salida").open);
+};
+
+/** Lo que se quedó a medias al preguntar si sales no pasa al regresar. */
+async function seOlvida(page) {
+  await latiga(page, 150, 0, () => atras(page));
+  await sigue(page);
+  assert.equal((await mio(page)).embiste, null, "el latigazo se olvida");
+  const { x, y } = await page.locator("#h-mano").boundingBox();
+  await page.mouse.move(x + 20, y + 20);
+  await page.mouse.down();
+  await page.mouse.move(W / 2, H * 0.55, { steps: 3 });
+  await page.waitForSelector("#h-mano.sacando");
+  await atras(page);
+  assert.equal(await page.locator("#h-mano.sacando").count(), 0);
+  await page.mouse.up();
+  await sigue(page);
+  assert.ok((await mio(page)).mano, "a la mano sigue sin gastarse");
+}
+// Muy lento, el dedo puede llegar como «mantener»: se repite, como cualquiera.
+async function embiste(page) {
+  for (let i = 0; i < 8; i++) {
+    await latiga(page, 150, 0);
+    const { embiste } = await mio(page);
+    if (!embiste) continue;
+    assert.ok(embiste.x > 0.9, "va hacia donde fue el dedo");
+    await page.screenshot({ path: "artifacts/embestida.png" });
+    return;
   }
-  assert.equal(await gastada.count(), 1, "el respingo se gasta");
+  assert.fail("ningún latigazo embistió");
+}
+/** De su recuadro a la mesa. */
+async function aLaMano(page) {
+  const { x, y } = await page.locator("#h-mano").boundingBox();
+  await page.mouse.move(x + 20, y + 20);
+  await page.mouse.down();
+  await page.mouse.move(W / 2, H * 0.55, { steps: 3 });
+  await page.mouse.up();
+  await page.waitForSelector("#h-mano.gastada");
 }
 
 export default async function patio({ browser, url }) {
@@ -48,6 +117,7 @@ export default async function patio({ browser, url }) {
   page.on("pageerror", (e) => errores.push(e.message));
   page.on("console", (m) => m.type() === "error" && errores.push(m.text()));
   await page.goto(url);
+  await page.getByRole("button", { name: "Tu trompo" }).click();
   // El trompo se queda: con su nombre y sus piezas.
   await page.getByLabel("Tu trompo").fill("La Ñera 🌀");
   await page.keyboard.press("Enter");
@@ -59,9 +129,11 @@ export default async function patio({ browser, url }) {
   assert.equal(await page.inputValue("#nombre"), "La Ñera");
   assert.ok(await page.isChecked("input[value=clavo]"));
   assert.equal(await semilla(), antes);
-  await page.getByText("novato", { exact: true }).click();
-  await page.screenshot({ path: "artifacts/taller.png" });
+  // Recargar te deja en la misma pantalla.
+  await page.getByRole("button", { name: "Listo" }).click();
   await page.getByRole("button", { name: "Al patio" }).click();
+  await page.getByText("novato", { exact: true }).click();
+  await page.getByRole("button", { name: "Éntrale" }).click();
 
   for (let ronda = 0; ronda < 3; ronda++) {
     await fase(page, "lanza", "fin");
@@ -75,20 +147,24 @@ export default async function patio({ browser, url }) {
       );
       await page.waitForFunction(() =>
         window.__trompo.r.lados.every(
-          // Ya cayó: la punta anda cerca del hoyito, que en la orilla sube 2 cm.
-          (l) => l.lanzado && l.trompo.pos.y - l.trompo.forma.cm < 2.5,
+          // Ya cayó: la punta anda cerca del piso, que en la orilla sube 4 cm.
+          (l) => l.lanzado && l.trompo.pos.y - l.trompo.forma.cm < 4.5,
         ),
       );
       await page.screenshot({ path: "artifacts/ronda.png" });
-      // Un toque es el respingo: queda gastado.
-      await respinga(page);
+      await firme(page);
+      await seOlvida(page);
+      await firme(page);
+      await embiste(page);
+      await firme(page);
+      await aLaMano(page);
     }
     await fase(page, "acabo", "fin");
   }
   await fase(page, "fin");
   await page.screenshot({ path: "artifacts/fin.png" });
   assert.match(await page.textContent("#marcador"), /^(2 – [01]|[01] – 2)$/);
-  await page.mouse.click(W / 2, H / 3);
+  await page.getByRole("button", { name: "Salir", exact: true }).click();
   await fase(page, "arma");
   assert.deepEqual(errores, []);
   await page.close();

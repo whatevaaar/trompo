@@ -30,7 +30,8 @@ const DEDO = {
 /** @type {(e: PointerEvent) => Punto} */
 const marca = (e) => ({ x: e.clientX, y: e.clientY - DEDO.alza });
 
-/** @type {(lienzo: HTMLElement, on: Arrastre & Mesa) => void} */
+/** → cómo olvidar el gesto a medias.
+ * @type {(lienzo: HTMLElement, on: Arrastre & Mesa) => () => void} */
 export function escucha(lienzo, on) {
   /** @type {Muestra[]} */
   let trazo = [];
@@ -43,6 +44,7 @@ export function escucha(lienzo, on) {
     trazo.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
   };
   const acaba = () => {
+    if (dedo < 0) return;
     clearTimeout(reloj);
     if (hace === "mantiene") on.mantiene(false);
     on.arrastra(null);
@@ -91,10 +93,12 @@ export function escucha(lienzo, on) {
   lienzo.addEventListener("pointercancel", (e) => {
     if (e.pointerId === dedo) acaba();
   });
+  return acaba;
 }
 
 /** Arrastrar algo desde su recuadro hasta la mesa; regresarlo es arrepentirse.
- * @type {(recuadro: HTMLElement, on: Arrastre) => void} */
+ * → cómo olvidar el gesto a medias.
+ * @type {(recuadro: HTMLElement, on: Arrastre) => () => void} */
 export function saca(recuadro, on) {
   /** @type {Punto | null} */
   let baja = null;
@@ -103,6 +107,7 @@ export function saca(recuadro, on) {
   const lejos = (e) =>
     !!baja && Math.hypot(e.clientX - baja.x, e.clientY - baja.y) > DEDO.vuelve;
   const acaba = () => {
+    if (dedo < 0) return;
     dedo = -1;
     recuadro.classList.remove("sacando");
     on.arrastra(null);
@@ -125,4 +130,5 @@ export function saca(recuadro, on) {
   recuadro.addEventListener("pointercancel", (e) => {
     if (e.pointerId === dedo) acaba();
   });
+  return acaba;
 }

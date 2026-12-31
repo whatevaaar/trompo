@@ -15,12 +15,14 @@ Patio de pruebas jugable contra una mano simulada: física 3D, gesto, tres habil
 
 ## Qué sigue
 
-1. **Seguir jugándolo en un teléfono** y decidir si el jalón se siente bien (ADR 0012), si las tres habilidades son demasiadas y si montarse se logra a propósito.
-2. **Sonido:** el zumbido que baja de tono es la barra de vida del trompo.
-3. **Una estrategia por punta** en las manos simuladas, y con ella el triángulo de estilos (ADR 0009).
-4. **Desgaste a la vista:** las piezas marcadas y rajadas se ven con grietas de tinta (ADR 0010).
-5. **De a devis:** colección, apuesta y taller (ADR 0007).
-6. Campañas.
+1. **Que la ronda se pelee:** embestida, bordo y jalón pasado (en curso). Después, Plantarse, que contesta la embestida, y Picada, que reemplaza a «a la mano».
+2. **Que se sienta:** el zumbido que baja de tono, golpes con sonido y háptico, grietas de tinta (ADR 0010).
+3. **Escenarios:** montículos, y zona mediana rodeada de barranco. Caerse al barranco pierde la ronda; el patio normal conserva el bordo y ahí salirse sigue sin eliminar (ADR 0007).
+4. **Rivales con nombre y maña:** una estrategia por punta y, con ella, el triángulo de estilos (ADR 0009).
+5. **Prueba con cinco personas ajenas**, en su teléfono. Si no piden otra partida, se vuelve al 1.
+6. **Tres o más trompos.** La física ya acepta varios; la ronda y las manos suponen dos.
+7. **Personalización a fondo y de a devis:** colección, apuesta y taller (ADR 0007).
+8. **Campaña y app.**
 
 ## Pendientes
 
