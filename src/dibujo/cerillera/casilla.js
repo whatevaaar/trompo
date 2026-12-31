@@ -35,7 +35,7 @@ const RECORTE = 0.12;
 /** Con esto se inclina lo que se lee, hacia quien mira (rad). */
 export const VE = -0.92;
 /** El piso y las paredes del cajón, más oscuras (cm). */
-export const DIVISION = { alto: 0.7, contorno: 0.0045 };
+const DIVISION = { alto: 0.7, contorno: 0.0045 };
 /** Las divisiones: ancho, hondo, x, z.
  * @type {(cuales: number[][], color: string, piso: number) => THREE.Group} */
 export const divisiones = (cuales, color, piso) =>

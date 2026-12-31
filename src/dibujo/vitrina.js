@@ -2,7 +2,7 @@
 import { rango } from "../base/rng.js";
 /** @import { Modelo, Pose } from "./modelo.js" */
 
-export const ESCALA = 1.5;
+const ESCALA = 1.5;
 const VITRINA = {
   // Empuje (rad/s) al echarlo a andar, lo que se le va por segundo y el giro
   // en el que ya busca su lugar.

@@ -15,7 +15,7 @@ import { laReta } from "./reta.js";
 const { fondo, texto, mio } = OFICIOS;
 const { smoothstep } = THREE.MathUtils;
 
-export const CAJON = { w: 13.8, h: 2.8, d: 10.2, g: 0.3, piso: 1.25 };
+const CAJON = { w: 13.8, h: 2.8, d: 10.2, g: 0.3, piso: 1.25 };
 const { w: W, h: H, d: D, g: R } = CAJON;
 const SOLAPA = {
   h: 3.5,

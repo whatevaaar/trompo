@@ -180,8 +180,9 @@ async function arma(page) {
   await page.click("#nombrar");
   await page.getByLabel("¿Cómo se llama tu trompo?").fill("");
   await boton(page, "Rotularlo").click();
-  await page.getByRole("dialog").waitFor({ state: "hidden" });
-  assert.equal((await guardado(page)).nombre, "");
+  await page.waitForFunction(
+    () => !JSON.parse(localStorage.getItem("trompo.mio")).nombre,
+  );
   assert.doesNotMatch(await suNombre(page), /^(El Ñoño)?:/);
   assert.deepEqual(
     await page.evaluate(() => window.__trompo.r.lados[0].armado),

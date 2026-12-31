@@ -29,7 +29,7 @@ El centro va claro y limpio, porque ahí se pelea. El detalle fuerte, rojo y azu
 
 ## Lugares
 
-Patio, Carpintería, Cancha y Azotea (ADR 0022). Cada uno se reconoce en tres cosas: el dibujo alrededor del bordo, lo que hay detrás y el color de los rayos de la portada.
+Patio, Carpintería, Cancha y Azotea (ADR 0022). Cada uno se reconoce en tres cosas: el dibujo alrededor del bordo, lo que hay detrás y su estampa en la caja de cerillos.
 
 - El centro sigue claro y limpio. La orilla del círculo siempre lleva su raya: de cal, de gis o de lápiz rojo.
 - La utilería es sólida, con contorno y sombra de verdad, y va fuera del bordo. Pintado en el piso, solo lo que en la vida va pintado: rayas de cancha, azulejo, un gato con gis.
@@ -37,6 +37,16 @@ Patio, Carpintería, Cancha y Azotea (ADR 0022). Cada uno se reconoce en tres co
 - Aparte de las cuatro tintas, cada lugar trae un color propio y no más: bugambilia, madera, verde cancha, rosa y tabique.
 - El Patio es el de una casa: barda oro y almagre descarapelada, puerta azul, lavadero y silla de lámina. El ruedo va cercado con ladrillo enterrado en diagonal. Los cerillos y su cajita salen siempre: son la firma.
 - Un objeto es de un solo lugar. La ropa tendida y el nopal son de la Azotea.
+
+## El menú
+
+Una caja de cerillos en el suelo del lugar (ADR 0025).
+
+- El cielo es azul y papel, en todos los lugares. Rojo solo la lija, que es lo que se aprieta; así «Jugar» manda.
+- Los colores salen de las escalas de Lotería (`src/piezas/tintas.js`): sombra, base y luz de cada uno. Nada de hexadecimales sueltos.
+- Lo escogido va en oro y con paloma: nunca solo el color.
+- El letrero y el nombre van siempre completos. Si el trompo crece, el letrero sube.
+- Cada cosa que se toca se mueve al tocarla. Lo que se arrastra se asoma o tiembla solo.
 
 ## Letras
 
