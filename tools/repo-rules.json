@@ -52,7 +52,7 @@
     "adr": "0005",
     "files": "^src/.*\\.js$",
     "mapa": [
-      { "id": "juego", "match": "^src/main\\.js$", "usa": ["interfaz", "dibujo", "efectos", "entrada", "partida", "fisica", "piezas", "base"] },
+      { "id": "juego", "match": "^src/(main|sucesos)\\.js$", "usa": ["interfaz", "dibujo", "efectos", "entrada", "partida", "fisica", "piezas", "base"] },
       { "id": "interfaz", "match": "^src/interfaz/", "usa": ["entrada", "piezas", "base"] },
       { "id": "dibujo", "match": "^src/dibujo/", "usa": ["fisica", "piezas", "base"] },
       { "id": "efectos", "match": "^src/efectos/", "usa": ["base"] },

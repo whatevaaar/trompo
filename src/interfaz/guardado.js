@@ -2,10 +2,13 @@
 // juega igual, solo que no se recuerda.
 import { escribe, lee } from "../piezas/ficha.js";
 import { acomodo } from "./acomodo.js";
+import { sabidas } from "./pistas.js";
 /** @import { Ficha } from "../piezas/ficha.js" */
+/** @import { Sabidas } from "./pistas.js" */
 
 const LLAVE = "trompo.mio";
 const CAJA = "trompo.tesoros.1";
+const PISTAS = "trompo.pistas";
 const VECES = "trompo.tesoros.veces";
 
 /** @type {() => Ficha | null} */
@@ -48,4 +51,18 @@ export function guardaCaja(orden) {
   } catch {
     return false;
   }
+}
+/** Los gestos que ya le salen. @type {() => Sabidas} */
+export function recuerdaPistas() {
+  try {
+    return sabidas(localStorage.getItem(PISTAS));
+  } catch {
+    return sabidas(null);
+  }
+}
+/** @type {(s: Sabidas) => void} */
+export function guardaPistas(s) {
+  try {
+    localStorage.setItem(PISTAS, JSON.stringify(s));
+  } catch {}
 }

@@ -4,12 +4,13 @@ import { alturaPiso, PISO } from "../fisica/mundo.js";
 import { calidad } from "./calidad.js";
 import { camara } from "./camara.js";
 import { efectos } from "./efectos.js";
+import { marcas } from "./marcas.js";
 import { patio } from "./patio.js";
 import { tarde } from "./tarde.js";
 import { EN, tesoros } from "./tesoros.js";
 import { late, ponPunto } from "./tinta.js";
-import { diana } from "./vinetas.js";
 /** @import { Vec } from "../base/vec.js" */
+/** @import { Marcas } from "./marcas.js" */
 /** @import { Tesoros } from "./tesoros.js" */
 
 /**
@@ -19,7 +20,6 @@ import { diana } from "./vinetas.js";
  *   ventana; `tapa`, lo que cubre el menú (px)
  * @property {(portada: boolean) => void} modo
  * @property {(dt: number, seg: number) => void} pinta
- * @property {(m: { x: number, z: number } | null) => void} meta
  * @property {(x: number, y: number) => { x: number, z: number }} enPiso  qué
  *   punto del círculo está en ese pixel
  * @property {(desde: Vec, dx: number, dy: number) => { x: number, z: number }} rumbo
@@ -27,6 +27,10 @@ import { diana } from "./vinetas.js";
  * @property {(donde: Vec, fuerza: number) => void} golpe
  * @property {(donde: Vec) => void} arranca  la tierra que levanta quien se avienta
  * @property {(lado: number, p: Vec | null) => void} rastro  la punta en el piso
+ * @property {(cual: "rebota" | "pica", donde: Vec) => void} jugada
+ * @property {Marcas["meta"]} meta
+ * @property {Marcas["cae"]} cae
+ * @property {Marcas["planta"]} planta
  * @property {Tesoros & { asoma: (x: number, y: number) => void }} caja  abrirla
  *   lleva la cámara a ella, y cerrarla la regresa a la portada
  * @property {() => void} limpia
@@ -41,22 +45,6 @@ const PASO = 20;
 const ARRIBA = new THREE.Vector3(0, 1, 0);
 // De qué parte del viaje a la caja en adelante la alumbra a ella.
 const MUDA = 0.3;
-const META = { tam: 7, alza: 0.2, gira: 0.8 };
-
-/** @type {() => THREE.Mesh} */
-function apuntador() {
-  const m = new THREE.Mesh(
-    new THREE.PlaneGeometry(META.tam, META.tam).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({
-      map: diana(),
-      transparent: true,
-      depthTest: false,
-      toneMapped: false,
-    }),
-  );
-  m.visible = false;
-  return m;
-}
 
 /** @type {(canvas: HTMLCanvasElement) => Escena} */
 export function creaEscena(canvas) {
@@ -64,9 +52,9 @@ export function creaEscena(canvas) {
   const escena = new THREE.Scene();
   const luz = tarde(render, escena);
   const { suelo, portada, mesa } = patio();
-  const marca = apuntador();
-  escena.add(...suelo, portada, mesa, marca);
-  const { avanza, golpe, arranca, rastro, limpia } = efectos(escena);
+  const marca = marcas(escena);
+  escena.add(...suelo, portada, mesa);
+  const deja = efectos(escena);
   const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const mira = camara(calma);
   const caja = tesoros(escena, mira.cam, calma, (que) => {
@@ -102,10 +90,17 @@ export function creaEscena(canvas) {
 
   return {
     escena,
-    golpe,
-    arranca,
-    rastro,
-    limpia,
+    golpe: deja.golpe,
+    arranca: deja.arranca,
+    rastro: deja.rastro,
+    jugada: deja.jugada,
+    meta: marca.meta,
+    cae: marca.cae,
+    planta: marca.planta,
+    limpia() {
+      deja.limpia();
+      marca.limpia();
+    },
     sigue: mira.sigue,
     mide(tapa) {
       resuelve();
@@ -138,13 +133,13 @@ export function creaEscena(canvas) {
       const t = calma ? 0 : seg;
       late(t);
       luz.mece(t);
-      avanza(dt);
+      deja.avanza(dt);
       mira.avanza(dt, t);
       if (portada.visible) ilumina(true);
       mira.cam.updateMatrixWorld();
       // Pintar la caja es una carga, no lentitud del aparato.
       if (caja.avanza(dt, mira.llego())) reloj.olvida();
-      marca.rotation.y = t * META.gira;
+      marca.avanza(dt, t);
       render.render(escena, mira.cam);
     },
     enPiso(x, y) {
@@ -175,10 +170,6 @@ export function creaEscena(canvas) {
       rayo.setFromCamera(en, mira.cam);
       rayo.ray.intersectPlane(plano, toca);
       return { x: toca.x - desde.x, z: toca.z - desde.z };
-    },
-    meta(m) {
-      marca.visible = !!m;
-      if (m) marca.position.set(m.x, alturaPiso(m.x, m.z) + META.alza, m.z);
     },
   };
 }
