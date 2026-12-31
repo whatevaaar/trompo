@@ -26,6 +26,8 @@ import { late, ponPunto } from "./tinta.js";
  * @property {(dt: number, seg: number) => void} pinta
  * @property {(x: number, y: number) => { x: number, z: number }} enPiso  qué
  *   punto del círculo está en ese pixel
+ * @property {(x: number, y: number) => { de: Vec, hacia: Vec }} linea  del ojo
+ *   a ese pixel
  * @property {(desde: Vec, dx: number, dy: number) => { x: number, z: number }} rumbo
  *   hacia dónde del piso va un trazo del dedo (px), visto desde ese punto
  * @property {(donde: Vec, fuerza: number) => void} golpe
@@ -108,6 +110,13 @@ export function creaEscena(canvas, donde) {
   const rayo = new THREE.Raycaster();
   const plano = new THREE.Plane();
   const toca = new THREE.Vector3();
+  /** @type {Escena["linea"]} */
+  function linea(x, y) {
+    const { clientWidth: w, clientHeight: h } = canvas;
+    const en = new THREE.Vector2((2 * x) / w - 1, 1 - (2 * y) / h);
+    rayo.setFromCamera(en, mira.cam);
+    return { de: rayo.ray.origin, hacia: rayo.ray.direction };
+  }
   let parte = 1;
   function resuelve() {
     const dpr = parte * Math.min(DPR, devicePixelRatio);
@@ -177,10 +186,9 @@ export function creaEscena(canvas, donde) {
       marca.avanza(dt, t);
       render.render(escena, mira.cam);
     },
+    linea,
     enPiso(x, y) {
-      const { clientWidth: w, clientHeight: h } = canvas;
-      const en = new THREE.Vector2((2 * x) / w - 1, 1 - (2 * y) / h);
-      rayo.setFromCamera(en, mira.cam);
+      linea(x, y);
       toca.set(0, 0, 0);
       for (let i = 0; i < BUSCA; i++) {
         // Fuera del círculo el piso sube mucho: se busca a la altura del borde.
