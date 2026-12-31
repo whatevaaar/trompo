@@ -1,66 +1,71 @@
-// Arrastrar un trompo dentro de la caja: un solo dedo a la vez, y si el gesto
-// se corta, el trompo regresa a su lugar.
+// Un dedo sobre la caja: dice si tocó o si arrastró, y con qué vuelo soltó. Uno
+// a la vez; si el gesto se corta, se olvida.
 
 // Moverse esto (px) ya es arrastrar; menos es un toque.
 const UMBRAL = 8;
+// El vuelo sale de lo último que se movió (ms); más viejo, ya se había parado.
+const VUELO = 90;
+const MS = 1000;
 
 /**
- * @typedef {object} Avisos
- * @property {(boton: HTMLElement) => boolean} puede  si ese se puede mover ahora
- * @property {(boton: HTMLElement, destino: Element | null) => void} suelta  lo
- *   dejó encima de `destino`
+ * @typedef {object} Avisos  todo en px
+ * @property {(x: number, y: number) => void} empieza
+ * @property {(x: number, y: number) => void} arranca  ya es arrastre; desde
+ *   dónde empezó
+ * @property {(x: number, y: number, dx: number, dy: number) => void} mueve
+ * @property {(x: number, y: number, vx: number, vy: number) => void} suelta
+ * @property {(x: number, y: number) => void} toca
+ * @property {() => void} corta
  */
 
-/** @type {(panel: HTMLElement, on: Avisos) => void} */
-export function arrastre(panel, on) {
-  /** @type {{ boton: HTMLElement, dedo: number, x: number, y: number, mueve: boolean } | null} */
-  let lleva = null;
-  // El navegador manda un clic al soltar: ese no abre la pieza.
-  let sobra = false;
-  const deja = () => {
-    lleva?.boton.classList.remove("en-mano");
-    lleva?.boton.removeAttribute("style");
-    lleva = null;
+/** Los botones de adentro no cuentan: tienen su propio clic.
+ * @type {(sobre: HTMLElement, on: Avisos) => void} */
+export function gesto(sobre, on) {
+  let dedo = -1;
+  let arrastra = false;
+  /** @type {{ x: number, y: number, t: number }[]} */
+  let trazo = [];
+  /** @type {(e: PointerEvent) => void} */
+  const junta = (e) => {
+    trazo.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
   };
-  panel.addEventListener("pointerdown", (e) => {
-    if (lleva || !e.isPrimary || e.button) return;
-    sobra = false;
-    const boton = /** @type {HTMLElement} */ (e.target).closest("button");
-    if (!boton || !on.puede(boton)) return;
-    boton.setPointerCapture(e.pointerId);
-    const { pointerId: dedo, clientX: x, clientY: y } = e;
-    lleva = { boton, dedo, x, y, mueve: false };
+  sobre.addEventListener("pointerdown", (e) => {
+    if (dedo >= 0 || e.button) return;
+    if (/** @type {Element} */ (e.target).closest("button")) return;
+    sobre.setPointerCapture(e.pointerId);
+    dedo = e.pointerId;
+    arrastra = false;
+    trazo = [];
+    junta(e);
+    on.empieza(e.clientX, e.clientY);
   });
-  panel.addEventListener("pointermove", (e) => {
-    if (e.pointerId !== lleva?.dedo) return;
-    const [x, y] = [e.clientX - lleva.x, e.clientY - lleva.y];
-    if (!lleva.mueve && Math.hypot(x, y) < UMBRAL) return;
-    lleva.mueve = true;
-    lleva.boton.classList.add("en-mano");
-    lleva.boton.style.setProperty("--x", `${x}px`);
-    lleva.boton.style.setProperty("--y", `${y}px`);
+  sobre.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== dedo) return;
+    const [a] = trazo;
+    const antes = trazo[trazo.length - 1];
+    if (!arrastra) {
+      if (Math.hypot(e.clientX - a.x, e.clientY - a.y) < UMBRAL) return;
+      arrastra = true;
+      on.arranca(a.x, a.y);
+    }
+    junta(e);
+    on.mueve(e.clientX, e.clientY, e.clientX - antes.x, e.clientY - antes.y);
   });
-  panel.addEventListener("pointerup", (e) => {
-    if (e.pointerId !== lleva?.dedo) return;
-    const { boton, mueve } = lleva;
-    deja();
-    if (!mueve) return;
-    sobra = true;
-    on.suelta(boton, document.elementFromPoint(e.clientX, e.clientY));
+  sobre.addEventListener("pointerup", (e) => {
+    if (e.pointerId !== dedo) return;
+    dedo = -1;
+    if (!arrastra) return on.toca(e.clientX, e.clientY);
+    const a = trazo.find((p) => e.timeStamp - p.t < VUELO);
+    const s = a ? Math.max(1, e.timeStamp - a.t) / MS : Infinity;
+    const [x, y] = [e.clientX, e.clientY];
+    on.suelta(x, y, (x - (a?.x ?? x)) / s, (y - (a?.y ?? y)) / s);
   });
   /** @type {(e: PointerEvent) => void} */
   const corta = (e) => {
-    if (e.pointerId === lleva?.dedo) deja();
+    if (e.pointerId !== dedo) return;
+    dedo = -1;
+    on.corta();
   };
-  panel.addEventListener("pointercancel", corta);
-  panel.addEventListener("lostpointercapture", corta);
-  panel.addEventListener(
-    "click",
-    (e) => {
-      // Con teclado, `detail` es 0: ese clic siempre vale.
-      if (sobra && e.detail) e.stopPropagation();
-      sobra = false;
-    },
-    true,
-  );
+  sobre.addEventListener("pointercancel", corta);
+  sobre.addEventListener("lostpointercapture", corta);
 }

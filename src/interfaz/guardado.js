@@ -6,6 +6,7 @@ import { acomodo } from "./acomodo.js";
 
 const LLAVE = "trompo.mio";
 const CAJA = "trompo.tesoros.1";
+const VECES = "trompo.tesoros.veces";
 
 /** @type {() => Ficha | null} */
 export function recuerda() {
@@ -27,6 +28,16 @@ export function recuerdaCaja() {
     return acomodo(localStorage.getItem(CAJA));
   } catch {
     return acomodo(null);
+  }
+}
+/** Cuántas veces se ha abierto la caja, contando esta. @type {() => number} */
+export function vecesEnCaja() {
+  try {
+    const n = Number(localStorage.getItem(VECES)) + 1;
+    localStorage.setItem(VECES, String(n));
+    return n;
+  } catch {
+    return 1;
   }
 }
 /** → si se pudo guardar. @type {(orden: number[]) => boolean} */

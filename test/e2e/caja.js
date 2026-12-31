@@ -1,4 +1,4 @@
-// La caja de Tesoros (ADR 0021): abrir, girar, acomodar con y sin arrastrar,
+// La caja de Tesoros (ADR 0021): abrir, mirar, acomodar con y sin arrastrar,
 // que se quede así al recargar, «atrás», y aguantar sin contexto WebGL.
 import assert from "node:assert/strict";
 
@@ -24,7 +24,7 @@ const INICIAL = [0, 1, -1, -1, 2, 3, 4, -1, 5, 6, 7, -1];
 
 const boton = (page, name) => page.getByRole("button", { name, exact: true });
 const lugar = (page, n) => page.locator("#lugares button").nth(n - 1);
-const caja = (page) => page.getByRole("dialog", { name: "Tesoros" });
+const caja = (page) => page.getByRole("region", { name: "Tesoros" });
 const atras = (page) => page.evaluate(() => history.back());
 const hondo = (page, n) =>
   page.waitForFunction((n) => history.state.hondo === n, n);
@@ -37,7 +37,9 @@ const enLugar = (page, n) =>
       document.querySelectorAll("#lugares button")[n - 1],
     n,
   );
-const lista = (page) => page.waitForSelector("#joyero[aria-busy=false]");
+/** Todos en su lugar y quietos. */
+const lista = (page) =>
+  page.waitForFunction(() => window.__trompo.caja.quieta());
 const nombres = (page) =>
   page
     .locator("#lugares button")
@@ -46,40 +48,28 @@ const guardado = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem("trompo.tesoros.1")));
 const foto = (page, que) =>
   page.screenshot({ path: `artifacts/caja-${que}.png` });
-/** Lo que se ve en un lienzo: cuánta tinta tiene y un resumen del dibujo. */
-const dibujo = (lienzo) =>
-  lienzo.evaluate((c) => {
-    const { data } = c.getContext("2d").getImageData(0, 0, c.width, c.height);
-    let lleno = 0;
-    let suma = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i + 3]) lleno++;
-      suma = (suma * 31 + data[i] + data[i + 1] + data[i + 2]) % 1e9;
-    }
-    return { lleno: lleno / (c.width * c.height), suma };
-  });
-/** Espera a que el trompo de cerca esté pintado, y distinto de `antes`. */
-async function deCerca(page, antes = 0) {
-  const lienzo = page.locator("#pieza canvas");
-  await page.waitForFunction(() => {
-    const c = document.querySelector("#pieza canvas");
-    const m = c.width / 2;
-    return c.getContext("2d").getImageData(m, m, 1, 1).data[3];
-  });
-  let d = await dibujo(lienzo);
-  while (d.suma === antes) {
-    await page.evaluate(() => new Promise(requestAnimationFrame));
-    d = await dibujo(lienzo);
-  }
-  return d.suma;
-}
+/** Un trompo de cerca, con su nombre. */
+const deCerca = (page, nombre) =>
+  page.waitForFunction((nombre) => {
+    const e = document.getElementById("rotulo");
+    return !e.hidden && (!nombre || e.children[0].textContent === nombre);
+  }, nombre);
+/** Hacia dónde está girado el que se mira. */
+const girado = (page) =>
+  page.evaluate(() => window.__trompo.caja.girado().map((v) => v.toFixed(3)));
+const cuadros = (page, n) =>
+  page.evaluate(async (n) => {
+    while (n--) await new Promise(requestAnimationFrame);
+  }, n);
 
 /** Lo que se toca cabe, tiene buen tamaño y nadie lo tapa. */
 async function cabe(page, donde) {
   const mal = await page.evaluate((min) => {
-    const abre = [...document.querySelectorAll("dialog[open]")].at(-1);
+    const abre = document.querySelector("#tesoros:not([hidden])");
     const mal = [];
-    for (const e of (abre ?? document).querySelectorAll("button, h2, #pista")) {
+    for (const e of (abre ?? document).querySelectorAll(
+      "button, #rotulo, #pista",
+    )) {
       const r = e.getBoundingClientRect();
       if (!r.width) continue;
       const quien = e.ariaLabel || e.textContent;
@@ -92,16 +82,20 @@ async function cabe(page, donde) {
         r.bottom > innerHeight
       )
         mal.push(`${quien}: se sale`);
+      // Los lugares los toca la caja, no el botón; lo demás no debe taparse.
+      if (e.matches("#lugares button, #mudar, p")) continue;
       const en = document.elementFromPoint(
         (r.left + r.right) / 2,
         (r.top + r.bottom) / 2,
       );
       if (!e.contains(en)) mal.push(`${quien}: tapado`);
     }
-    if (abre && abre.scrollHeight > abre.clientHeight) mal.push("no cabe");
     return mal;
   }, DEDO);
   assert.deepEqual(mal, [], donde);
+}
+async function toca(page, n) {
+  await page.mouse.click(...(await centro(page, n)));
 }
 async function tamanos(page) {
   for (const [nombre, width, height] of TAMANOS) {
@@ -111,48 +105,49 @@ async function tamanos(page) {
     await foto(page, `inicio-${nombre}`);
     await boton(page, "Tesoros").click();
     await lista(page);
+    await cuadros(page, 2);
     await cabe(page, `caja ${nombre}`);
     await foto(page, nombre);
-    await lugar(page, 7).click();
+    await toca(page, 7);
     await deCerca(page);
+    await cuadros(page, 2);
     await cabe(page, `pieza ${nombre}`);
     await foto(page, `pieza-${nombre}`);
-    await boton(page, "Guardar").click();
-    await boton(page, "Volver").click();
+    // Tocar fuera del trompo lo regresa.
+    await page.mouse.click(width - 8, height - 8);
+    await enLugar(page, 7);
+    await boton(page, "Cerrar la caja").click();
     await caja(page).waitFor({ state: "hidden" });
   }
   await page.setViewportSize({ width: 390, height: 844 });
 }
 
-/** Las ocho fotos salen, y de cerca se gira con el dedo y con las flechas. */
+/** De cerca se gira con el dedo y con las flechas, y tocarlo no lo suelta. */
 async function gira(page) {
   await boton(page, "Tesoros").click();
   await lista(page);
-  const fotos = page.locator("#lugares canvas");
-  assert.equal(await fotos.count(), 8);
-  const vistas = await Promise.all(
-    [...Array(8).keys()].map((i) => dibujo(fotos.nth(i))),
-  );
-  for (const v of vistas) assert.ok(v.lleno > 0.2, "la foto salió vacía");
-  assert.equal(new Set(vistas.map((v) => v.suma)).size, 8);
+  await cuadros(page, 2);
   assert.equal((await nombres(page))[0], MIA.nombre);
-
-  await lugar(page, 1).click();
-  const pieza = page.getByRole("dialog", { name: MIA.nombre });
-  await pieza.waitFor();
-  assert.match(await pieza.textContent(), /Tu trompo · clavo · alto · domo/);
-  const frente = await deCerca(page);
-  const r = await page.locator("#pieza canvas").boundingBox();
-  const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
-  await page.mouse.move(x, y);
+  await toca(page, 1);
+  await deCerca(page, MIA.nombre);
+  await cuadros(page, 2);
+  assert.match(
+    await page.locator("#rotulo").textContent(),
+    /Tu trompo · clavo · alto · domo/,
+  );
+  const frente = await girado(page);
+  await page.mouse.move(195, 340);
   await page.mouse.down();
-  await page.mouse.move(x + 60, y, { steps: 3 });
+  await page.mouse.move(255, 370, { steps: 3 });
   await page.mouse.up();
-  const lado = await deCerca(page, frente);
+  const lado = await girado(page);
+  assert.notEqual(lado[0], frente[0], "gira de lado");
+  assert.notEqual(lado[1], frente[1], "y de arriba a abajo");
   await page.keyboard.press("ArrowRight");
-  await deCerca(page, lado);
-  await boton(page, "Guardar").click();
-  await pieza.waitFor({ state: "hidden" });
+  assert.notEqual((await girado(page))[0], lado[0]);
+  await page.mouse.click(195, 340);
+  await hondo(page, 2);
+  await boton(page, "Regresar a la caja").click();
   await enLugar(page, 1);
 }
 
@@ -167,21 +162,14 @@ async function centro(page, n) {
   const r = await lugar(page, n).boundingBox();
   return [r.x + r.width / 2, r.y + r.height / 2];
 }
-const pieza = (page) => page.locator("#pieza[open]").count();
+const pieza = (page) => page.locator("#rotulo:visible").count();
+const enMano = (page) => page.evaluate(() => window.__trompo.caja.enMano());
 
 async function arrastra(page) {
   const antes = await nombres(page);
-  // En la mano se ve encima de todos, aunque pase sobre los que siguen.
   await lleva(page, 1, ...(await centro(page, 5)));
-  assert.ok(
-    await page.evaluate(() => {
-      const lleva = document.querySelector(".en-mano");
-      const { scrollWidth, clientWidth } = document.getElementById("joyero");
-      return (
-        getComputedStyle(lleva).zIndex === "1" && scrollWidth <= clientWidth
-      );
-    }),
-  );
+  assert.equal(await enMano(page), 0);
+  await cuadros(page, 20);
   await foto(page, "arrastrando");
   // Soltarlo fuera, o donde estaba, no lo mueve ni lo abre.
   await page.mouse.move(385, 840);
@@ -209,7 +197,7 @@ async function arrastra(page) {
 async function dedos(page) {
   const antes = await nombres(page);
   const cdp = await page.context().newCDPSession(page);
-  const toca = (type, ...puntos) =>
+  const dedo = (type, ...puntos) =>
     cdp.send("Input.dispatchTouchEvent", {
       type,
       touchPoints: puntos.map(([x, y], id) => ({ x, y, id })),
@@ -217,15 +205,14 @@ async function dedos(page) {
   const [a, hueco, otro] = await Promise.all(
     [2, 4, 5].map((n) => centro(page, n)),
   );
-  const enMano = page.locator(".en-mano");
-  await toca("touchStart", a);
-  await toca("touchMove", hueco);
-  await enMano.waitFor();
-  await toca("touchStart", hueco, otro);
-  await toca("touchMove", hueco, [otro[0] + 40, otro[1]]);
-  assert.equal(await enMano.count(), 1);
-  await toca("touchCancel");
-  await enMano.waitFor({ state: "detached" });
+  await dedo("touchStart", a);
+  await dedo("touchMove", hueco);
+  assert.equal(await enMano(page), 0);
+  await dedo("touchStart", hueco, otro);
+  await dedo("touchMove", hueco, [otro[0] + 40, otro[1]]);
+  assert.equal(await enMano(page), 0);
+  await dedo("touchCancel");
+  await page.waitForFunction(() => window.__trompo.caja.enMano() < 0);
   assert.deepEqual(await nombres(page), antes);
   assert.equal(await pieza(page), 0);
 }
@@ -236,20 +223,21 @@ async function acomoda(page) {
   const empieza = async () => {
     await lugar(page, 2).focus();
     await page.keyboard.press("Enter");
-    await enfocado(page, "pieza-nombre");
-    await boton(page, "Acomodar").focus();
+    await enfocado(page, "rotulo");
+    await page.keyboard.press("Tab");
+    await enfocado(page, "mudar");
     await page.keyboard.press("Enter");
     await enLugar(page, 2);
     assert.match(
-      await page.getByRole("status").last().textContent(),
-      /Elige dónde colocar Doña Mari/,
+      await page.locator("#pista").textContent(),
+      /A qué lugar va Doña Mari/,
     );
     assert.equal(await lugar(page, 2).getAttribute("aria-pressed"), "true");
   };
-  // Se arrepiente: con Escape, con «Volver» y con atrás.
+  // Se arrepiente: con Escape, con la ✕ y con atrás.
   for (const cancela of [
     () => page.keyboard.press("Escape"),
-    () => boton(page, "Volver").click(),
+    () => boton(page, "Regresar a la caja").click(),
     () => atras(page),
   ]) {
     await empieza();
@@ -273,18 +261,20 @@ async function regresa(page) {
   const antes = await nombres(page);
   await page.reload();
   await lista(page);
+  await cuadros(page, 2);
   assert.deepEqual(await nombres(page), antes);
   // Una pieza abierta no sobrevive a recargar: se queda la caja.
-  await lugar(page, 1).click();
-  await page.waitForSelector("#pieza[open]");
+  await toca(page, 1);
+  await deCerca(page);
   await page.reload();
   await lista(page);
   await hondo(page, 1);
   assert.equal(await pieza(page), 0);
 
   for (const cierra of [atras, () => page.keyboard.press("Escape")]) {
-    await lugar(page, 1).click();
-    await page.waitForSelector("#pieza[open]");
+    await cuadros(page, 2);
+    await toca(page, 1);
+    await deCerca(page);
     await cierra(page);
     await enLugar(page, 1);
     await hondo(page, 1);
@@ -296,7 +286,7 @@ async function regresa(page) {
     await boton(page, "Tesoros").click();
     await lista(page);
   }
-  await boton(page, "Volver").click();
+  await boton(page, "Cerrar la caja").click();
   await enfocado(page, "a-tesoros");
   await hondo(page, 0);
 }
@@ -309,17 +299,16 @@ async function sinContexto(page) {
   });
   await boton(page, "Tesoros").click();
   await lista(page);
-  const fotos = page.locator("#lugares canvas");
-  const antes = await dibujo(fotos.nth(1));
   await page.evaluate(() => window.__gl.loseContext());
-  assert.deepEqual(await dibujo(fotos.nth(1)), antes);
-  // Una pieza que se abre sin contexto espera, y sale cuando regresa.
-  await lugar(page, 7).click();
-  await page.waitForSelector("#pieza[open]");
-  await page.evaluate(() => window.__gl.restoreContext());
+  await cuadros(page, 2);
+  await toca(page, 7);
   await deCerca(page);
-  await boton(page, "Guardar").click();
-  await boton(page, "Volver").click();
+  await page.evaluate(() => window.__gl.restoreContext());
+  await cuadros(page, 4);
+  await foto(page, "tras-perder-contexto");
+  await page.keyboard.press("Escape");
+  await hondo(page, 1);
+  await page.keyboard.press("Escape");
   await caja(page).waitFor({ state: "hidden" });
 }
 /** Abrir y cerrar no junta nada: un solo contexto y las mismas texturas. */
@@ -327,10 +316,13 @@ async function noJunta(page) {
   const abre = async () => {
     await boton(page, "Tesoros").click();
     await lista(page);
-    await lugar(page, 7).click();
+    await cuadros(page, 2);
+    await toca(page, 7);
     await deCerca(page);
-    await boton(page, "Guardar").click();
-    await boton(page, "Volver").click();
+    await page.waitForFunction(() => window.__trompo.caja.fina());
+    await page.keyboard.press("Escape");
+    await hondo(page, 1);
+    await page.keyboard.press("Escape");
     await caja(page).waitFor({ state: "hidden" });
     return page.evaluate(() => ({ ...window.__gasta }));
   };

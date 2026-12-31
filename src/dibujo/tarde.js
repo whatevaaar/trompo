@@ -6,6 +6,8 @@ import { azar, rango } from "../base/rng.js";
 
 const FONDO = "#9c5426";
 const SOL = {
+  // Sobre la caja va más alto: si no, sus paredes tapan todo el paño.
+  alto: { portada: 34, mesa: 34, caja: 66 },
   color: "#ffd09a",
   fuerza: 4.3,
   de: [-50, 34, 36],
@@ -14,11 +16,13 @@ const SOL = {
   sesgo: [-0.0005, 0.05],
   lejos: 260,
   // Medio lado (cm) de lo que alcanza a tener sombra.
-  alcance: { portada: 22, mesa: 46 },
+  alcance: { portada: 22, mesa: 46, caja: 29 },
 };
 const CIELO = { arriba: "#a4b8ff", abajo: "#a0603c", fuerza: 0.8 };
 const REFLEJO = { fuerza: 0.2, borroso: 0.03 };
 const EXPONE = 1.05;
+// El centro del patio.
+const PATIO = { x: 0, z: 0 };
 const HOJAS = {
   cuantas: 44,
   caja: [24, 18, 30],
@@ -26,7 +30,7 @@ const HOJAS = {
   giro: 6,
   punta: 3.4,
   panza: 1.3,
-  en: { portada: [-22, 15, 22], mesa: [-36, 27, 16] },
+  en: { portada: [-22, 15, 22], mesa: [-36, 27, 16], caja: [-26, 21, 4] },
   // Viento: cuánto (rad) y qué tan rápido, en dos ejes.
   mece: [
     [0.05, 0.7],
@@ -75,7 +79,8 @@ function sol() {
 }
 /**
  * @typedef {object} Tarde
- * @property {(portada: boolean) => void} modo
+ * @property {(cual: "portada" | "mesa" | "caja", en?: { x: number, z: number }) => void} modo
+ *   qué alumbra, y alrededor de dónde
  * @property {(seg: number) => void} mece
  * @property {(lado: number) => void} sombra  lado del mapa (px); 0, sin sombra
  */
@@ -94,16 +99,22 @@ export function tarde(render, escena) {
   const luz = sol();
   const arbol = hojas();
   const { arriba, abajo, fuerza } = CIELO;
-  escena.add(luz, arbol, new THREE.HemisphereLight(arriba, abajo, fuerza));
+  escena.add(
+    luz,
+    luz.target,
+    arbol,
+    new THREE.HemisphereLight(arriba, abajo, fuerza),
+  );
   return {
-    modo(portada) {
-      const cual = portada ? "portada" : "mesa";
+    modo(cual, en = PATIO) {
       const a = SOL.alcance[cual];
       const c = luz.shadow.camera;
       [c.left, c.right, c.top, c.bottom] = [-a, a, a, -a];
       c.updateProjectionMatrix();
       const [x, y, z] = HOJAS.en[cual];
-      arbol.position.set(x, y, z);
+      arbol.position.set(x + en.x, y, z + en.z);
+      luz.position.set(SOL.de[0] + en.x, SOL.alto[cual], SOL.de[2] + en.z);
+      luz.target.position.set(en.x, 0, en.z);
     },
     sombra(lado) {
       luz.castShadow = lado > 0;

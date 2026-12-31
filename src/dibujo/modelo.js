@@ -4,8 +4,14 @@ import * as THREE from "three";
 import { rampa } from "../base/num.js";
 import { giro } from "../fisica/cuerpo.js";
 import { TINTA, TINTAS } from "../piezas/tintas.js";
-import { relieve, textura } from "./lienzo.js";
-import { enRelieve, girando, quieta } from "./pintura.js";
+import { lienzo, relieve, textura } from "./lienzo.js";
+import {
+  enRelieve,
+  girando,
+  quieta,
+  quietaPorPasos,
+  relievePorPasos,
+} from "./pintura.js";
 import { aire, coma, delinea, entinta, GRUESO } from "./tinta.js";
 import { silueta, tornea } from "./torno.js";
 /** @import { Vec } from "../base/vec.js" */
@@ -19,12 +25,17 @@ import { silueta, tornea } from "./torno.js";
  * @property {THREE.Group} grupo
  * @property {(q: Pose, seg: number) => void} posa
  * @property {(t: Trompo, seg: number) => void} pon
+ * @property {(grueso: number) => void} contorno
+ * @property {(quieto: THREE.Texture, bulto: THREE.Texture) => void} viste
+ *   cambia lo pintado, sin soltar lo anterior
  * @property {() => void} libera
  */
 
 const MADERA = { roughness: 0.4, metalness: 0, envMapIntensity: 1.6 };
 const METAL = { color: "#d9c9ae", metalness: 1, roughness: 0.25 };
 const BULTO = 5;
+// Lado de la pintura chica, en partes de la completa.
+const CHICA = 1 / 2;
 // Entre estos giros (rad/s) el dibujo pasa de quieto a barrido.
 const FUNDE = [16, 60];
 // El giro dibujado: cuadros por segundo y cuánto avanza el nombre en cada uno.
@@ -57,16 +68,33 @@ const vientos = (f, grupo) =>
  * Lo pintado de un trompo. Va aparte del modelo: cambiar de pieza no repinta.
  * @typedef {{ pinta: Pinta, quieto: THREE.Texture, bulto: THREE.Texture, barrido: THREE.Texture | null }} Pintura
  */
-/** Si no va a girar, se ahorra el barrido, que es lo más tardado.
- * @type {(p: Pinta, gira?: boolean) => Pintura} */
-export function pintura(p, gira = true) {
+/** @type {(p: Pinta) => Pintura} */
+export function pintura(p) {
   const g = quieta(p);
   return {
     pinta: p,
     quieto: textura(g),
     bulto: relieve(enRelieve(p)),
-    barrido: gira ? textura(girando(g, p.semilla)) : null,
+    barrido: textura(girando(g, p.semilla)),
   };
+}
+/** Un relieve liso: el que lo usa comparte programa con los demás.
+ * @type {THREE.Texture | undefined} */
+let liso;
+/** La de los trompos de la caja, por pasos: chica, sin relieve y sin barrido,
+ * porque están lejos y no giran.
+ * @type {(p: Pinta) => Generator<void, Pintura>} */
+export function* pinturaChica(p) {
+  const g = yield* quietaPorPasos(p, CHICA);
+  liso ??= relieve(lienzo(1));
+  return { pinta: p, quieto: textura(g), bulto: liso, barrido: null };
+}
+/** La completa de uno que se mira de cerca, por pasos.
+ * @type {(p: Pinta) => Generator<void, [THREE.Texture, THREE.Texture]>} */
+export function* pinturaFina(p) {
+  const quieto = textura(yield* quietaPorPasos(p));
+  yield;
+  return [quieto, relieve(yield* relievePorPasos(p))];
 }
 /** @type {(p: Pintura) => void} */
 export function despinta(p) {
@@ -102,10 +130,12 @@ export function modelo(f, p) {
     gira.add(malla);
     return malla;
   };
-  delinea(pieza(cuerpo, pintado), GRUESO.trompo);
   const tapa = material({ color: TINTAS[p.pinta.colores.tapa] });
-  delinea(pieza(tornea(forma.cabeza), tapa), GRUESO.trompo);
-  delinea(pieza(tornea(forma.clavo), material(METAL)), GRUESO.trompo);
+  const filos = [
+    pieza(cuerpo, pintado),
+    pieza(tornea(forma.cabeza), tapa),
+    pieza(tornea(forma.clavo), material(METAL)),
+  ].map((m) => delinea(m, GRUESO.trompo));
   const capa = pieza(cuerpo, barrido);
   capa.castShadow = false;
   const lineas = vientos(f, grupo);
@@ -133,6 +163,14 @@ export function modelo(f, p) {
     posa,
     pon: (t, seg) =>
       posa({ pos: t.pos, eje: t.eje, fase: t.fase, giro: giro(t) }, seg),
+    contorno(grueso) {
+      for (const { material: m } of filos)
+        if (m instanceof THREE.ShaderMaterial) m.uniforms.grueso.value = grueso;
+    },
+    viste(quieto, bulto) {
+      pintado.map = quieto;
+      pintado.bumpMap = bulto;
+    },
     libera() {
       grupo.traverse((o) => {
         if (!(o instanceof THREE.Mesh)) return;
