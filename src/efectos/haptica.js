@@ -11,9 +11,11 @@ const PATRON = {
   bueno: [26],
   madre: [30, 25, 30, 25, 45],
   embiste: [10],
-  // En la caja: al levantar un trompo y al caer en su lugar.
+  // En la caja: al levantar un trompo, al caer en su lugar y al
+  // pegar la tapa.
   toma: [6],
   cae: [16],
+  tapa: [34],
 };
 
 /** @type {(p: number | number[]) => void} */

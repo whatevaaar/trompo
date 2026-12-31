@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { lista } from "../base/num.js";
 import { TINTAS } from "../piezas/tintas.js";
-import { fieltro, estampa, tabla } from "./madera.js";
+import { fieltro, estampa, sello, tabla } from "./madera.js";
 import { textura } from "./lienzo.js";
 import { contorno, entinta, GRUESO, redonda, UMBRAL } from "./tinta.js";
 /** @import { P } from "./lienzo.js" */
@@ -23,6 +23,10 @@ const CAJA = {
 const TAPA = { alto: 2.3, pared: 0.8, tabla: 0.7, abre: 1.93, sobra: 0.15 };
 // Lo que la estampa se despega de la tabla (cm).
 const ESTAMPA = 0.02;
+// La orilla de madera que se queda sin pintar, por fuera (cm).
+const PINTADO = 0.75;
+// Lo que se perdona al tocar junto a la caja (cm).
+const PERDONA = 1.2;
 export const COLUMNAS = 3;
 export const RENGLONES = 4;
 const LADO = {
@@ -232,9 +236,36 @@ function herrajes(grupo) {
   ]);
   p.acaba(grupo);
 }
+/** El latón de la tapa: sus cuatro esquinas y lo que cae sobre el broche.
+ * @type {(grupo: THREE.Group) => void} */
+function cantoneras(grupo) {
+  const { ancho, hondo } = CAJA;
+  const t = taller(mate({ color: COLOR.laton }), GRUESO.piedra);
+  const { lado, grueso } = ESQUINA;
+  const y = TAPA.alto + TAPA.sobra + TAPA.tabla;
+  for (const sx of [-1, 1])
+    for (const sz of [0, 1])
+      t.pieza(
+        new THREE.BoxGeometry(lado, lado + grueso, lado),
+        [
+          (sx * (ancho - lado)) / 2 + sx * grueso,
+          y - lado / 2 + grueso / 2,
+          sz * hondo + (1 - 2 * sz) * (lado / 2 - grueso),
+        ],
+        true,
+      );
+  const { grueso: hoja, ancho: w, alto } = BROCHE;
+  t.pieza(
+    new THREE.BoxGeometry(w, alto, hoja),
+    [0, TAPA.sobra + alto / 2, hondo + hoja / 2],
+    true,
+  );
+  t.acaba(grupo);
+}
 /** La tapa cuelga de sus bisagras: su origen es el eje, y cerrada se extiende
- * hacia el frente. @type {(madera: THREE.Material, rotulo: THREE.Texture) => THREE.Group} */
-function cubierta(madera, rotulo) {
+ * hacia el frente. Va pintada por dentro (`rotulo`) y por fuera (`afuera`).
+ * @type {(madera: THREE.Material, rotulo: THREE.Texture, afuera: THREE.Texture) => THREE.Group} */
+function cubierta(madera, rotulo, afuera) {
   const grupo = new THREE.Group();
   const { ancho, hondo } = CAJA;
   const { alto, pared, tabla: gruesa, sobra } = TAPA;
@@ -256,8 +287,15 @@ function cubierta(madera, rotulo) {
   // Por dentro, con la cabeza hacia el borde de la tapa.
   cara.rotation.set(Math.PI / 2, 0, 0);
   cara.position.set(0, alto + sobra - ESTAMPA, hondo / 2);
-  cara.receiveShadow = true;
-  grupo.add(cara);
+  const lomo = new THREE.Mesh(
+    new THREE.PlaneGeometry(ancho - 2 * PINTADO, hondo - 2 * PINTADO),
+    mate({ map: afuera }),
+  );
+  lomo.rotation.set(-Math.PI / 2, 0, 0);
+  lomo.position.set(0, alto + sobra + gruesa + ESTAMPA, hondo / 2);
+  cara.receiveShadow = lomo.receiveShadow = true;
+  grupo.add(cara, lomo);
+  cantoneras(grupo);
   grupo.position.set(0, CAJA.alto, -hondo / 2);
   return grupo;
 }
@@ -287,28 +325,62 @@ function marco() {
   return grupo;
 }
 
-/** @typedef {{ grupo: THREE.Group, texturas: THREE.Texture[], abre: (k: number) => void, senala: (i: number) => void }} Estuche */
-/** `abre`: 0, cerrada; 1, abierta. `senala`: marca un lugar; -1, ninguno.
- * @type {() => Estuche} */
+/**
+ * @typedef {object} Estuche
+ * @property {THREE.Group} grupo
+ * @property {THREE.Texture[]} texturas
+ * @property {(k: number) => void} abre  0, cerrada; 1, abierta
+ * @property {(i: number) => void} senala  marca un lugar; -1, ninguno
+ * @property {(rayo: THREE.Ray) => THREE.Vector3 | null} tocaTapa  dónde la toca,
+ *   desde su bisagra
+ * @property {(v: THREE.Vector3, k: number) => THREE.Vector3} enTapa  a dónde va
+ *   ese punto con la tapa así de abierta; cambia `v`
+ * @property {(rayo: THREE.Ray) => boolean} toca  si toca la caja o casi
+ */
+/** @type {() => Estuche} */
 export function estuche() {
   const grupo = new THREE.Group();
-  const texturas = [tabla(), fieltro(COLOR.pano), estampa()].map((g) =>
+  const texturas = [tabla(), fieltro(COLOR.pano), estampa(), sello()].map((g) =>
     textura(g),
   );
-  const [palo, pano, rotulo] = texturas;
+  const [palo, pano, rotulo, afuera] = texturas;
   const madera = mate({ map: palo });
   cuerpo(grupo, madera);
   panos(grupo, pano);
   herrajes(grupo);
-  const tapa = cubierta(madera, rotulo);
+  const tapa = cubierta(madera, rotulo, afuera);
   const senal = marco();
   grupo.add(tapa, senal);
+  const { ancho, hondo, alto } = CAJA;
+  const cuerpoEntero = new THREE.Box3(
+    new THREE.Vector3(-ancho / 2, 0, -hondo / 2),
+    new THREE.Vector3(ancho / 2, alto, hondo / 2),
+  ).expandByScalar(PERDONA);
+  const tapaEntera = new THREE.Box3(
+    new THREE.Vector3(-ancho / 2, 0, 0),
+    new THREE.Vector3(ancho / 2, TAPA.alto + TAPA.sobra + TAPA.tabla, hondo),
+  );
+  const suyo = new THREE.Ray();
+  const alReves = new THREE.Matrix4();
+  /** @type {(rayo: THREE.Ray, o: THREE.Object3D) => THREE.Ray} */
+  function desde(rayo, o) {
+    o.updateWorldMatrix(true, false);
+    return suyo.copy(rayo).applyMatrix4(alReves.copy(o.matrixWorld).invert());
+  }
+  const eje = new THREE.Vector3(1, 0, 0);
   return {
     grupo,
     texturas,
     abre(k) {
       tapa.rotation.x = -TAPA.abre * k;
     },
+    tocaTapa: (rayo) =>
+      desde(rayo, tapa).intersectBox(tapaEntera, new THREE.Vector3()),
+    enTapa(v, k) {
+      v.applyAxisAngle(eje, -TAPA.abre * k).add(tapa.position);
+      return grupo.localToWorld(v);
+    },
+    toca: (rayo) => desde(rayo, grupo).intersectsBox(cuerpoEntero),
     senala(i) {
       senal.visible = i >= 0;
       if (i < 0) return;

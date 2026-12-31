@@ -2,7 +2,13 @@
 // (ADR 0021). En qué paso va lo dice el camino; dibujarla le toca a otro.
 import { cambia, HUECO } from "./acomodo.js";
 import { gesto } from "./arrastre.js";
-import { guardaCaja, recuerdaCaja, vecesEnCaja } from "./guardado.js";
+import {
+  aprendeACerrar,
+  guardaCaja,
+  recuerdaCaja,
+  sabeCerrar,
+  vecesEnCaja,
+} from "./guardado.js";
 import { comoSeLeen } from "./opciones.js";
 /** @import { Armado } from "../piezas/catalogo.js" */
 /** @import { Camino, Pantalla } from "./camino.js" */
@@ -26,14 +32,28 @@ import { comoSeLeen } from "./opciones.js";
  * @property {(x: number, y: number) => number} lugarEn
  * @property {(i: number) => { x: number, y: number, w: number, h: number }} marco
  * @property {(x: number, y: number) => void} asoma  de -1 a 1
- * @property {(cual: "toma" | "cae") => void} siente
+ * @property {(x: number, y: number) => boolean} tomaTapa  → si estaba ahí
+ * @property {(y: number) => void} llevaTapa
+ * @property {(cuenta: boolean) => boolean} sueltaTapa  → si se va a cerrar; si
+ *   no `cuenta`, se abre
+ * @property {() => void} bajaTapa  se cierra con su peso
+ * @property {() => void} cabecea
+ * @property {(x: number, y: number) => boolean} enTierra  ni caja ni tapa
+ * @property {(f: (paso: "golpe" | "cerrada") => void) => void} alCerrar
+ * @property {(cual: "toma" | "cae" | "tapa") => void} siente
  */
 
 const MIA = ["tesoros", "pieza", "acomoda"];
 const NADIE = -1;
 // Las primeras veces se dice qué hacer; después estorba.
-const VECES = 3;
+const VECES = { usar: 3, cerrar: 8 };
 const PISTA = "Toca para mirar · Arrastra para acomodar";
+const CIERRA = "Baja la tapa para cerrar";
+// Cuándo se dice cómo cerrar (ms): si nadie hace nada, en cuanto usó la caja, o
+// si ya solo falta eso.
+const LUEGO = { quieto: 5000, uso: 900, falta: 1600 };
+// Tan cerca de la orilla de la pantalla (px), el gesto es del teléfono.
+const ORILLA = 20;
 const TEMPORAL = "Este acomodo no se va a guardar";
 // Lo que gira por cada pantalla de ancho (rad), y por cada flecha.
 const VUELTA = 5;
@@ -58,6 +78,9 @@ export function caja(dibujo, va) {
   /** El lugar del que se mira o se mueve. */
   let tomado = 0;
   let dice = "";
+  /** Si ya sabe cerrarla con la mano, y cuándo se le va a decir. */
+  let sabe = false;
+  let reloj = 0;
 
   const lugares = orden.map((_, i) => {
     const boton = document.createElement("button");
@@ -115,6 +138,24 @@ export function caja(dibujo, va) {
         ? dice
         : "";
   }
+  /** Con la tapa en movimiento, la pista estorba. */
+  function calla() {
+    if (!dice) return;
+    dice = "";
+    rotula();
+  }
+  /** Dentro de un rato, dice cómo se cierra. @type {(ms: number) => void} */
+  function delata(ms) {
+    clearTimeout(reloj);
+    if (sabe || dice === CIERRA) return;
+    reloj = window.setTimeout(() => {
+      if (pantalla !== "tesoros" || lleva >= 0 || jala || dice === TEMPORAL)
+        return;
+      dice = CIERRA;
+      rotula();
+      dibujo.cabecea();
+    }, ms);
+  }
   /** @type {(i: number, j: number) => void} */
   function mueve(i, j) {
     if (i === j) return;
@@ -123,6 +164,7 @@ export function caja(dibujo, va) {
     if (!guardaCaja(orden)) dice = TEMPORAL;
     dibujo.acomoda(orden);
     dibujo.siente("cae");
+    delata(LUEGO.uso);
     rotula();
     lugares[j].focus();
   }
@@ -138,11 +180,28 @@ export function caja(dibujo, va) {
   }
 
   let lleva = NADIE;
+  /** Si el dedo trae la tapa. */
+  let jala = false;
+  /** @type {(x: number, y: number) => boolean} */
+  const enOrilla = (x, y) =>
+    Math.min(x, y, innerWidth - x, innerHeight - y) < ORILLA;
+  function sueltaTapa(cuenta = true) {
+    if (jala && !dibujo.sueltaTapa(cuenta)) delata(LUEGO.falta);
+    jala = false;
+  }
+  dibujo.alCerrar((paso) => {
+    if (paso === "golpe") {
+      dibujo.siente("tapa");
+      aprendeACerrar();
+    } else if (pantalla === "tesoros") va.cierra();
+  });
   gesto(seccion, {
+    // Manda dónde empieza: en un trompo, se lleva el trompo; en la tapa, la tapa.
     empieza(x, y) {
       if (pantalla !== "tesoros") return;
       const i = dibujo.lugarEn(x, y);
       lleva = i >= 0 && orden[i] !== HUECO ? i : NADIE;
+      jala = i < 0 && !enOrilla(x, y) && dibujo.tomaTapa(x, y);
     },
     arranca(x, y) {
       if (pantalla !== "tesoros" || lleva < 0) return;
@@ -150,6 +209,11 @@ export function caja(dibujo, va) {
       else lleva = NADIE;
     },
     mueve(x, y, dx, dy) {
+      if (jala) {
+        calla();
+        dibujo.llevaTapa(y);
+        return;
+      }
       if (pantalla === "pieza") {
         const k = VUELTA / Math.min(innerWidth, innerHeight);
         dibujo.gira(dx * k, dy * k);
@@ -157,6 +221,7 @@ export function caja(dibujo, va) {
       dibujo.asoma((2 * x) / innerWidth - 1, (2 * y) / innerHeight - 1);
     },
     suelta(x, y, vx, vy) {
+      sueltaTapa();
       if (pantalla === "pieza") {
         const k = VUELTA / Math.min(innerWidth, innerHeight);
         dibujo.suelta(vx * k, vy * k);
@@ -170,11 +235,16 @@ export function caja(dibujo, va) {
     },
     toca(x, y) {
       lleva = NADIE;
+      sueltaTapa();
       if (pantalla === "pieza") {
         if (!dibujo.sobre(x, y)) va.cierra();
+      } else if (pantalla === "tesoros" && dibujo.enTierra(x, y)) {
+        calla();
+        dibujo.bajaTapa();
       } else toca(dibujo.lugarEn(x, y));
     },
     corta() {
+      sueltaTapa(false);
       if (pantalla === "pieza") dibujo.suelta(0, 0);
       else if (lleva >= 0) dibujo.deja();
       lleva = NADIE;
@@ -196,7 +266,11 @@ export function caja(dibujo, va) {
   });
 
   function abre() {
-    dice = vecesEnCaja() <= VECES ? PISTA : "";
+    const veces = vecesEnCaja();
+    const falta = veces > VECES.usar;
+    sabe = sabeCerrar() || veces > VECES.cerrar;
+    dice = falta ? "" : PISTA;
+    delata(falta ? LUEGO.falta : LUEGO.quieto);
     orden = recuerdaCaja();
     ejemplares = dibujo.abre(orden);
     seccion.hidden = false;
@@ -211,6 +285,8 @@ export function caja(dibujo, va) {
       const era = MIA.includes(antes);
       if (!MIA.includes(p)) {
         if (era) dibujo.cierra();
+        clearTimeout(reloj);
+        jala = false;
         seccion.hidden = true;
         return false;
       }
@@ -220,7 +296,10 @@ export function caja(dibujo, va) {
       rotula();
       if (p === "pieza") rotulo.focus();
       // El foco se queda con el trompo que se miraba o se movía.
-      else if (era) lugares[tomado].focus();
+      else if (era) {
+        lugares[tomado].focus();
+        delata(LUEGO.uso);
+      }
       return true;
     },
   };

@@ -37,6 +37,9 @@
   bottom: calc(env(safe-area-inset-bottom) + 10px);
   min-height: 44px;
 }
+/* Con la mano se cierra bajando la tapa y se regresa tocando afuera: estos dos
+ * son para el teclado y el lector, y solo se ven con el foco. */
+#volver:not(:focus-visible),
 #mudar:not(:focus-visible) {
   opacity: 0;
   pointer-events: none;

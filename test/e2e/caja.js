@@ -10,6 +10,8 @@ const TAMANOS = [
 ];
 // Lo mínimo que se toca con el dedo (px).
 const DEDO = 44;
+// El que nadie ocupa cuando se prueba la tapa.
+const HUECO_VACIO = 8;
 // El CI dibuja sin GPU: todo tarda más (ms).
 const LENTO = 180000;
 const MIA = {
@@ -54,6 +56,26 @@ const deCerca = (page, nombre) =>
     const e = document.getElementById("rotulo");
     return !e.hidden && (!nombre || e.children[0].textContent === nombre);
   }, nombre);
+const abertura = (page) => page.evaluate(() => window.__trompo.caja.abertura());
+/** Pone el dedo en la tapa y lo baja: `cuanto`, en partes de la pantalla. */
+async function jala(page, cuanto) {
+  const { width, height } = page.viewportSize();
+  const y = Math.max(30, height * 0.08);
+  await page.mouse.move(width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(width / 2, y + height * cuanto, { steps: 6 });
+  await cuadros(page, 12);
+}
+async function bajaLaTapa(page) {
+  await lista(page);
+  await jala(page, 0.6);
+  await page.mouse.up();
+}
+/** Un botón de los que solo se ven con el foco. */
+async function pulsa(page, nombre) {
+  await boton(page, nombre).focus();
+  await page.keyboard.press("Enter");
+}
 /** Hacia dónde está girado el que se mira. */
 const girado = (page) =>
   page.evaluate(() => window.__trompo.caja.girado().map((v) => v.toFixed(3)));
@@ -83,7 +105,7 @@ async function cabe(page, donde) {
       )
         mal.push(`${quien}: se sale`);
       // Los lugares los toca la caja, no el botón; lo demás no debe taparse.
-      if (e.matches("#lugares button, #mudar, p")) continue;
+      if (e.matches("#lugares button, #volver, #mudar, p")) continue;
       const en = document.elementFromPoint(
         (r.left + r.right) / 2,
         (r.top + r.bottom) / 2,
@@ -116,7 +138,7 @@ async function tamanos(page) {
     // Tocar fuera del trompo lo regresa.
     await page.mouse.click(width - 8, height - 8);
     await enLugar(page, 7);
-    await boton(page, "Cerrar la caja").click();
+    await bajaLaTapa(page);
     await caja(page).waitFor({ state: "hidden" });
   }
   await page.setViewportSize({ width: 390, height: 844 });
@@ -147,7 +169,7 @@ async function gira(page) {
   assert.notEqual((await girado(page))[0], lado[0]);
   await page.mouse.click(195, 340);
   await hondo(page, 2);
-  await boton(page, "Regresar a la caja").click();
+  await page.mouse.click(382, 830);
   await enLugar(page, 1);
 }
 
@@ -234,10 +256,10 @@ async function acomoda(page) {
     );
     assert.equal(await lugar(page, 2).getAttribute("aria-pressed"), "true");
   };
-  // Se arrepiente: con Escape, con la ✕ y con atrás.
+  // Se arrepiente: con Escape, con su botón y con atrás.
   for (const cancela of [
     () => page.keyboard.press("Escape"),
-    () => boton(page, "Regresar a la caja").click(),
+    () => pulsa(page, "Regresar a la caja"),
     () => atras(page),
   ]) {
     await empieza();
@@ -286,7 +308,7 @@ async function regresa(page) {
     await boton(page, "Tesoros").click();
     await lista(page);
   }
-  await boton(page, "Cerrar la caja").click();
+  await bajaLaTapa(page);
   await enfocado(page, "a-tesoros");
   await hondo(page, 0);
 }
@@ -360,6 +382,82 @@ function cuenta() {
   }
 }
 
+/** La tapa sigue al dedo, y se cierra bajándola o tocando la tierra. */
+async function cierra(page) {
+  await page.evaluate(() => localStorage.removeItem("trompo.tesoros.cierra"));
+  const abre = async () => {
+    await boton(page, "Tesoros").click();
+    await lista(page);
+    await cuadros(page, 2);
+  };
+  const cerrada = async () => {
+    await caja(page).waitFor({ state: "hidden" });
+    await enfocado(page, "a-tesoros");
+    await hondo(page, 0);
+  };
+  await page.keyboard.press("Escape");
+  await cerrada();
+  await abre();
+  // Lo que cierra no se ve hasta que le llega el foco.
+  const volver = boton(page, "Cerrar la caja");
+  const seVe = () => volver.evaluate((b) => getComputedStyle(b).opacity);
+  assert.equal(await seVe(), "0");
+  // Antes de la mitad, se vuelve a abrir.
+  await jala(page, 0.15);
+  const poco = await abertura(page);
+  assert.ok(poco < 0.95 && poco > 0.5, `va en ${poco}`);
+  await page.mouse.up();
+  await lista(page);
+  // Como no la cerró, se lo dice.
+  await page.getByText("Baja la tapa para cerrar").waitFor();
+  await foto(page, "pista-cerrar");
+  // Un tirón de vuelta también la salva, y el gesto cortado no la cierra.
+  await jala(page, 0.5);
+  assert.ok((await abertura(page)) < 0.5);
+  assert.equal(await page.locator("#pista").textContent(), "");
+  await foto(page, "tapa-a-medias");
+  await page.mouse.move(195, 80, { steps: 4 });
+  await cuadros(page, 12);
+  await page.mouse.up();
+  await lista(page);
+  // Un hueco vacío, el marco y la tapa no la cierran.
+  const [x3, y3] = await centro(page, HUECO_VACIO);
+  const r = await lugar(page, 12).boundingBox();
+  for (const [x, y] of [
+    [x3, y3],
+    [195, r.y + r.height + 14],
+    [195, 60],
+  ]) {
+    await page.mouse.click(x, y);
+    await cuadros(page, 6);
+    await lista(page);
+    assert.ok(await caja(page).isVisible());
+    assert.equal(await pieza(page), 0);
+  }
+  // De la orilla no se agarra: ahí manda el teléfono.
+  await page.mouse.move(195, 6);
+  await page.mouse.down();
+  await page.mouse.move(195, 500, { steps: 4 });
+  await cuadros(page, 4);
+  assert.ok((await abertura(page)) > 0.9);
+  await page.mouse.up();
+  await jala(page, 0.6);
+  await page.mouse.up();
+  await cerrada();
+  // La tierra.
+  await abre();
+  await page.mouse.click(195, 830);
+  await cerrada();
+  // El teclado.
+  await abre();
+  await page.keyboard.press("Tab");
+  assert.equal(await seVe(), "1");
+  await foto(page, "cerrar-con-teclado");
+  await page.keyboard.press("Enter");
+  await cerrada();
+  await abre();
+}
+
 export default async function tesoros({ browser, url }) {
   const contexto = await browser.newContext({
     reducedMotion: "reduce",
@@ -382,6 +480,7 @@ export default async function tesoros({ browser, url }) {
   await noJunta(page);
   await gira(page);
   await arrastra(page);
+  await cierra(page);
   await dedos(page);
   await acomoda(page);
   assert.deepEqual(
