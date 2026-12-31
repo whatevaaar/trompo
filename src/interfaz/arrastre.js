@@ -1,4 +1,4 @@
-// Un dedo sobre la caja: dice si tocó o si arrastró, y con qué vuelo soltó. Uno
+// Un dedo sobre las cosas: dice si tocó o si arrastró, y con qué vuelo soltó. Uno
 // a la vez; si el gesto se corta, se olvida.
 
 // Moverse esto (px) ya es arrastrar; menos es un toque.
@@ -9,7 +9,8 @@ const MS = 1000;
 
 /**
  * @typedef {object} Avisos  todo en px
- * @property {(x: number, y: number) => void} empieza
+ * @property {(x: number, y: number, boton: string) => void} empieza  `boton`: el
+ *   id del que está ahí, si hay
  * @property {(x: number, y: number) => void} arranca  ya es arrastre; desde
  *   dónde empezó
  * @property {(x: number, y: number, dx: number, dy: number) => void} mueve
@@ -18,11 +19,14 @@ const MS = 1000;
  * @property {() => void} corta
  */
 
-/** Los botones de adentro no cuentan: tienen su propio clic.
- * @type {(sobre: HTMLElement, on: Avisos) => void} */
-export function gesto(sobre, on) {
+/** Los botones de adentro tienen su propio clic: el toque es suyo. Si además no
+ * `arrastran`, el gesto ni empieza ahí.
+ * @type {(sobre: HTMLElement, on: Avisos, arrastran?: boolean) => void} */
+export function gesto(sobre, on, arrastran = false) {
   let dedo = -1;
   let arrastra = false;
+  /** @type {Element | null} */
+  let boton = null;
   /** @type {{ x: number, y: number, t: number }[]} */
   let trazo = [];
   /** @type {(e: PointerEvent) => void} */
@@ -31,13 +35,15 @@ export function gesto(sobre, on) {
   };
   sobre.addEventListener("pointerdown", (e) => {
     if (dedo >= 0 || e.button) return;
-    if (/** @type {Element} */ (e.target).closest("button")) return;
-    sobre.setPointerCapture(e.pointerId);
+    boton = /** @type {Element} */ (e.target).closest("button, input");
+    if (boton && !arrastran) return;
+    // Atrapar el dedo le quitaría el clic al botón: hasta que arrastre.
+    if (!boton) sobre.setPointerCapture(e.pointerId);
     dedo = e.pointerId;
     arrastra = false;
     trazo = [];
     junta(e);
-    on.empieza(e.clientX, e.clientY);
+    on.empieza(e.clientX, e.clientY, boton?.id ?? "");
   });
   sobre.addEventListener("pointermove", (e) => {
     if (e.pointerId !== dedo) return;
@@ -46,6 +52,7 @@ export function gesto(sobre, on) {
     if (!arrastra) {
       if (Math.hypot(e.clientX - a.x, e.clientY - a.y) < UMBRAL) return;
       arrastra = true;
+      sobre.setPointerCapture(e.pointerId);
       on.arranca(a.x, a.y);
     }
     junta(e);
@@ -54,7 +61,10 @@ export function gesto(sobre, on) {
   sobre.addEventListener("pointerup", (e) => {
     if (e.pointerId !== dedo) return;
     dedo = -1;
-    if (!arrastra) return on.toca(e.clientX, e.clientY);
+    if (!arrastra) {
+      if (!boton) on.toca(e.clientX, e.clientY);
+      return;
+    }
     const a = trazo.find((p) => e.timeStamp - p.t < VUELO);
     const s = a ? Math.max(1, e.timeStamp - a.t) / MS : Infinity;
     const [x, y] = [e.clientX, e.clientY];
@@ -67,5 +77,18 @@ export function gesto(sobre, on) {
     on.corta();
   };
   sobre.addEventListener("pointercancel", corta);
-  sobre.addEventListener("lostpointercapture", corta);
+  sobre.addEventListener("lostpointercapture", (e) => {
+    // El botón también lo suelta, cuando se lo quitamos.
+    if (e.target === sobre) corta(e);
+  });
+  // Lo que acabó en arrastre no es un clic.
+  sobre.addEventListener(
+    "click",
+    (e) => {
+      if (!arrastra || !e.detail) return;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    true,
+  );
 }

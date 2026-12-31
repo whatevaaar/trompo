@@ -4,7 +4,7 @@ import { ACABADOS } from "../src/dibujo/escenarios.js";
 import { dondeQuedo } from "../src/interfaz/donde.js";
 import { GRUPOS } from "../src/interfaz/opciones.js";
 import { BORDO } from "../src/fisica/mundo.js";
-import { ESCENARIOS, esEscenario } from "../src/piezas/escenarios.js";
+import { ESCENARIOS } from "../src/piezas/escenarios.js";
 import { lee, escribe } from "../src/piezas/ficha.js";
 
 const IDS = Object.keys(ESCENARIOS);
@@ -23,6 +23,23 @@ test("se queda lo último que escogiste; el enlace manda si existe", () => {
   assert.equal(dondeQuedo(ficha, "?escenario=cancha"), "cancha");
   assert.equal(dondeQuedo(ficha, "?escenario=luna"), "azotea");
 });
+test("del enlace solo sale un lugar de la lista, nunca lo que traía escrito", () => {
+  for (const id of IDS) assert.equal(dondeQuedo(null, `?escenario=${id}`), id);
+  for (const pide of [
+    "__proto__",
+    "constructor",
+    "Cancha",
+    "cancha ",
+    "cancha,azotea",
+    '{"lugar":"cancha"}',
+    "<script>",
+  ])
+    assert.equal(
+      dondeQuedo(null, `?escenario=${encodeURIComponent(pide)}`),
+      "patio",
+      pide,
+    );
+});
 test("todos los lugares se pueden escoger, y todos tienen dibujo", () => {
   assert.deepEqual(Object.keys(ACABADOS), IDS);
   const { opciones } = GRUPOS.reta.find((g) => g.id === "lugar");
@@ -30,17 +47,14 @@ test("todos los lugares se pueden escoger, y todos tienen dibujo", () => {
     opciones.map(([id]) => id),
     IDS,
   );
-  for (const id of IDS) assert.ok(esEscenario(id));
-  for (const id of ["", null, "constructor"]) assert.ok(!esEscenario(id));
 });
-test("cada lugar trae su propio suelo, bordo, barda y fondo", () => {
+test("cada lugar trae su propio suelo, bordo y fondo", () => {
   /** @type {Record<string, (a: typeof ACABADOS.patio) => unknown>} */
   const que = {
     loseta: (a) => a.suelo.loseta,
     circulo: (a) => a.suelo.circulo,
     borde: (a) => a.borde.join(),
     surco: (a) => a.surco,
-    barda: (a) => a.barda.rayos.oscuro,
     telon: (a) => a.telon,
   };
   for (const [cual, de] of Object.entries(que))

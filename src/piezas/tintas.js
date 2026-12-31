@@ -110,23 +110,27 @@ export const BARRO = {
 };
 /** El fondo de todo, detrás de la mesa y de la página. */
 export const LEJOS = oro.sombra;
-/** Lo de arriba de cada lugar: los rayos de la pared de la portada y el cielo de
- * la mesa. Para probar otro cielo se cambia solo aquí. */
+/** Lo de arriba: el cielo del menú, que es el mismo en todos los lugares
+ * (ADR 0025), y el de la mesa de cada uno. */
 export const CIELO = {
-  patio: {
-    rayos: { claro: oro.base, oscuro: rojo.base },
-    mesa: medio(papel.base, oro.base),
+  menu: {
+    rayos: { claro: papel.luz, oscuro: cuarto(azul.base, azul.luz) },
+    // El sol: su papel y sus puntos. Si tu trompo es de papel va celeste, para
+    // que no se pierda contra él.
+    sol: [papel.luz, azul.base],
+    solDePapel: [azul.luz, azul.base],
+    // Lo que asoma donde se descarapeló, y lo de más allá de la barda.
+    pelado: [cuarto(azul.luz, papel.base), azul.luz],
+    lejos: azul.sombra,
   },
-  carpinteria: { rayos: { claro: oro.base, oscuro: BARRO.vivo } },
+  patio: { mesa: medio(papel.base, oro.base) },
   cancha: {
-    rayos: { claro: oro.base, oscuro: nopal.base },
     mesa: {
       lejos: cuarto(papel.sombra, oro.luz),
       cerca: medio(papel.base, oro.base),
     },
   },
   azotea: {
-    rayos: { claro: oro.base, oscuro: azul.base },
     // Las franjas, de arriba al horizonte, y la bruma de la ciudad.
     mesa: {
       franjas: [

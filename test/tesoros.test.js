@@ -138,6 +138,7 @@ function deMentiras() {
   };
   abre(0);
   const caja = {
+    grupo: new THREE.Group(),
     abre,
     tocaTapa: (r) =>
       r
@@ -158,7 +159,7 @@ function deMentiras() {
     raiz: { position: new THREE.Vector3(en.x, 4, en.z) },
   });
   const piezas = [pon(0), pon(11), null];
-  const ve = tino(cam, new THREE.Vector3(), caja, t, piezas);
+  const ve = tino(cam, caja, t, piezas);
   /** En qué pixel se ve un lugar. */
   const pixel = (i) => {
     const { x, y, w, h } = ve.marco(i);

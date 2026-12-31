@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { camino } from "../src/interfaz/camino.js";
-import { completa, GRUPOS } from "../src/interfaz/opciones.js";
+import { aDedo } from "../src/interfaz/blancos.js";
+import { completa, eleccion, GRUPOS } from "../src/interfaz/opciones.js";
+import { resorte } from "../src/dibujo/cerillera/resorte.js";
 import { escribe, lee } from "../src/piezas/ficha.js";
 
 /** Un historial de navegador, sin navegador: `sal` cuenta las veces que «atrás»
@@ -99,6 +101,19 @@ test("salir de la partida da a Inicio, venga de donde venga", () => {
     assert.equal(h.state.hondo, 0);
   }
 });
+test("de Inicio también se juega, sin pasar por La reta: salir da a Inicio", () => {
+  const { h, v, va, atras } = arma();
+  va.juega();
+  v.partida = true;
+  assert.deepEqual([v.pantalla, h.state.hondo], ["juego", 2]);
+  atras();
+  assert.ok(v.abierta);
+  va.inicio();
+  assert.deepEqual([v.pantalla, h.state.hondo], ["inicio", 0]);
+  h.go(1);
+  assert.equal(v.pantalla, "inicio");
+  assert.equal(h.sal, 0);
+});
 test("acabada la partida, atrás da a Inicio sin preguntar", () => {
   const { h, v, juega, atras } = arma();
   juega();
@@ -182,12 +197,57 @@ test("la ficha de la versión anterior carga completa", () => {
   const { lugar, ...resto } = completa(ficha.elige);
   assert.equal(lugar, "patio");
   assert.deepEqual(resto, elige);
-  assert.equal(escribe({ ...ficha, elige: resto }), vieja);
+  assert.deepEqual(lee(escribe({ ...ficha, elige: resto })), ficha);
 });
 test("lo que falta o ya no existe queda en su inicial", () => {
   const { rival, mano } = completa({ rival: "campeón", mano: "zurda" });
   assert.deepEqual([rival, mano], ["aprendiz", "zurda"]);
   assert.deepEqual(completa(), completa({}));
+});
+test("se escoge lo que existe, y avisa si cambió", () => {
+  const e = eleccion({ semilla: 7, nombre: "Doña Mari", elige: {} }, "");
+  assert.ok(e.pon("rival", "experto"));
+  assert.ok(!e.pon("rival", "experto"));
+  assert.ok(!e.pon("rival", "campeón"));
+  assert.ok(!e.pon("nada", "experto"));
+  assert.equal(e.de("rival"), "experto");
+  e.otraMano();
+  assert.equal(e.de("mano"), "zurda");
+  e.otraMano();
+  assert.equal(e.de("mano"), "derecha");
+  assert.ok(!e.nombra("  Doña Mari "));
+  assert.ok(e.nombra(""));
+  assert.equal(e.nombre(), "");
+  assert.deepEqual(e.todo(), { ...completa(), rival: "experto" });
+});
+test("lo que se toca mide como un dedo y no se sale de la pantalla", () => {
+  for (const [m, quiere] of [
+    [
+      { x: 100, y: 100, w: 80, h: 60 },
+      { x: 100, y: 100, w: 80, h: 60 },
+    ],
+    [
+      { x: 100, y: 100, w: 20, h: 60 },
+      { x: 87, y: 100, w: 46, h: 60 },
+    ],
+    [
+      { x: -30, y: 620, w: 60, h: 60 },
+      { x: 0, y: 594, w: 46, h: 46 },
+    ],
+  ])
+    assert.deepEqual(aDedo(m, 360, 640), quiere);
+});
+test("el resorte llega, aunque un cuadro tarde; con calma, de una vez", () => {
+  for (const [dt, calma] of [
+    [1 / 60, false],
+    [1 / 4, false],
+    [1 / 60, true],
+  ]) {
+    const r = resorte(0, 150, 19, calma);
+    r.meta = 1;
+    for (let i = 0; i < (calma ? 1 : 240); i++) r.avanza(dt);
+    assert.ok(Math.abs(r.x - 1) < 0.01, `${dt} ${r.x}`);
+  }
 });
 test("cada grupo tiene su nombre y su inicial es una de sus opciones", () => {
   const todos = Object.values(GRUPOS).flat();

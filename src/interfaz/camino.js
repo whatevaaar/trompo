@@ -1,5 +1,5 @@
 // El camino entre pantallas, sobre el historial del navegador: así «atrás»
-// regresa una pantalla y no saca del juego (ADR 0020).
+// regresa una pantalla y no saca del juego (ADR 0025).
 
 /** @typedef {"inicio" | "taller" | "reta" | "juego" | "tesoros" | "pieza" | "acomoda"} Pantalla */
 /** @typedef {Pick<History, "state" | "pushState" | "replaceState" | "go">} Historia */
@@ -93,9 +93,11 @@ export function camino(historia, on) {
       pon(p);
     },
     cierra: () => cae(BAJO[actual] ?? "inicio"),
-    /** De La reta: su lugar lo toma la partida, y salir da a Inicio. */
+    /** De La reta, su lugar lo toma la partida; de Inicio, va encima. De las dos,
+     * salir da a Inicio. */
     juega() {
-      historia.replaceState({ pantalla: "juego", hondo: MENU }, "");
+      if (hondo() >= MENU)
+        historia.replaceState({ pantalla: "juego", hondo: MENU }, "");
       sigue();
       pon("juego");
     },

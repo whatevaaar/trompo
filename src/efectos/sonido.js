@@ -20,7 +20,7 @@ const GESTOS = ["pointerup", "keydown", "click"];
  * @property {Consola["golpea"]} golpea
  * @property {Consola["zumba"]} zumba
  * @property {(si: boolean) => void} espera  la partida está en pausa
- * @property {(si: boolean) => Promise<void>} calla   lo silenciaron
+ * @property {(si: boolean) => void} calla   lo silenciaron
  * @property {() => void} cuadro
  * @property {() => string} estado  para los recorridos, como los que siguen
  * @property {() => number} volumen
@@ -70,6 +70,14 @@ export function sonido(mudo) {
     const v = vozDe(s);
     if (v) oye()?.toca(v, pan);
   };
+  /** Que se oiga que ya volvió. Si no se puede, se juega en silencio y el
+   * siguiente toque lo vuelve a pedir. */
+  async function vuelve() {
+    await despierta();
+    try {
+      if (!mudo) suena({ que: "prueba" });
+    } catch {}
+  }
   for (const g of GESTOS) addEventListener(g, despierta, { passive: true });
   document.addEventListener("visibilitychange", () => {
     // Antes de cualquier gesto no hay nada que despertar.
@@ -86,11 +94,10 @@ export function sonido(mudo) {
       espera = si;
       ajusta();
     },
-    async calla(si) {
+    calla(si) {
       mudo = si;
-      await cambia();
-      // Que se oiga que ya volvió.
-      if (!mudo) suena({ que: "prueba" });
+      if (mudo) duerme();
+      else void vuelve();
     },
     // De a poco, para que hornear no trabe el menú.
     cuadro() {

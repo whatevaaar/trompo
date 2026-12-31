@@ -25,7 +25,7 @@ Había 187 colores escritos a mano en 33 archivos. Los mismos cuatro básicos es
 | Tesoros | Turquesa |
 
 - **El arte usa las mismas tintas, pero ahí no hablan de oficios:** una puerta azul es una puerta.
-- **El cielo va junto** (`CIELO`): los rayos de la portada y el fondo de cada mesa. Para probar otro se cambia solo ahí.
+- **El cielo va junto** (`CIELO`): el del menú, igual en todos los lugares (ADR 0025), y el fondo de cada mesa. Para probar otro se cambia solo ahí.
 - **Lo que no es pintura va aparte, en el mismo archivo:** `LUZ` tiñe lo demás y `ALTURA` son grises que dan relieve.
 - **El CSS no copia colores.** `tools/build.js` escribe las variables al compilar, antes que cualquier regla, así que la página nunca se ve sin ellas.
 - **Un estilo puesto a mano solo mueve o mide.** El color cambia con una clase o un atributo `data-`.
@@ -35,7 +35,6 @@ Había 187 colores escritos a mano en 33 archivos. Los mismos cuatro básicos es
 - Agregar un color es cambiar la paleta, a la vista en el PR.
 - Un color que no sale de una sola mezcla se aproxima. No se mezclan mezclas.
 - El azul de los trompos quedó más claro y su contorno se distingue mejor. La diana de la picada del rival pasó de bermellón a rosa.
-- El menú todavía no usa todos los oficios: Tesoros sigue en oro y lo escogido, en tinta. Cambia cuando se rehaga.
 
 ## Verificación
 

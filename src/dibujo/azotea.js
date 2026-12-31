@@ -1,14 +1,13 @@
 // La azotea: tabique, un círculo de azulejo, la ropa tendida, el tinaco y la
 // ciudad con sus volcanes al fondo.
-import { lista } from "../base/num.js";
-import { azar, rango, una } from "../base/rng.js";
-import { BARRO, CIELO, MADERA, TINTA, TINTAS, rojo } from "../piezas/tintas.js";
+import { rango, una } from "../base/rng.js";
+import { BARRO, MADERA, TINTA, TINTAS, rojo } from "../piezas/tintas.js";
 import { TONO } from "./bulto.js";
 import { disco, polar, VUELTA } from "./lienzo.js";
 import { ciudad } from "./ciudad.js";
 import { arco, aro, filo, orillas } from "./orillas.js";
 import { grieta, mancha, trazo } from "./plumilla.js";
-import { en, sello, TINTERO } from "./telon.js";
+import { sello, TINTERO } from "./telon.js";
 import {
   cubeta,
   GERANIO,
@@ -237,50 +236,11 @@ const PARAPETO = [
   },
 ];
 
-const CENEFA = { alto: 0.115, w: 9, pasos: 9, tiembla: [-2, 2] };
-/** Abajo, la barda de la portada lleva su zoclo de azulejo.
- * @type {NonNullable<Acabado["barda"]["encima"]>} */
-function zoclo(g, w, h) {
-  const alto = h * CENEFA.alto;
-  const r = azar(CENEFA.w);
-  g.fillStyle = TINTAS.papel;
-  g.fillRect(0, h - alto, w, alto);
-  const n = Math.round(w / alto);
-  const paso = w / n;
-  for (let i = 0; i < n; i++) {
-    if (i % 2) {
-      g.fillStyle = TINTAS.azul;
-      g.fillRect(i * paso, h - alto, paso, alto);
-    }
-    en(g, (i + 1 / 2) * paso, h - alto / 2, paso / AZULEJO.lado, () =>
-      talavera(g, !(i % 2)),
-    );
-    g.fillStyle = TINTA;
-    g.fillRect(i * paso, h - alto, CENEFA.w / 2, alto);
-  }
-  trazo(
-    g,
-    lista(CENEFA.pasos, (i) => [
-      (i * w) / (CENEFA.pasos - 1),
-      h - alto + rango(r, CENEFA.tiembla),
-    ]),
-    CENEFA.w,
-    TINTA,
-    1,
-  );
-}
-
 /** @type {Acabado} */
 export const AZOTEA = {
   suelo: { repite: 7, loseta: tabiques, circulo: patiecito },
   borde: [TONO.barro, TINTAS.papel],
   surco: BARRO.base,
-  barda: {
-    rayos: CIELO.azotea.rayos,
-    pelado: [BARRO.claro, BARRO.vivo],
-    ladrillo: true,
-    encima: zoclo,
-  },
   telon: ciudad,
   alcance: 60,
   mesa: [
@@ -306,10 +266,5 @@ export const AZOTEA = {
     { que: pinza(TINTAS.rojo), en: [-22, 38], gira: [0, 0.1, 0] },
     { que: pinza(TONO.palo), en: [43, 10], gira: [0, 1.3, 0] },
   ],
-  portada: [
-    { que: NOPAL, en: [-5.8, -5.6], gira: [0, 0.2, 0], escala: 0.52 },
-    { que: GERANIO, en: [9.2, -6], escala: 0.62 },
-    { que: pinza(TINTAS.rojo), en: [6, 2.8], gira: [0, 0.6, 0], escala: 0.6 },
-    { que: pinza(TONO.palo), en: [-5, 3.8], gira: [0, -0.5, 0], escala: 0.6 },
-  ],
+  portada: [{ que: GERANIO, en: [9.2, -6], escala: 0.62 }],
 };

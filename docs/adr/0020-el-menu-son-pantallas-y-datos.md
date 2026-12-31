@@ -1,6 +1,6 @@
 # ADR 0020 · El menú son tres pantallas, y lo que se escoge son datos
 
-Estado: aceptada (2026-12-30)
+Estado: aceptada (2026-12-30). El ADR 0025 reemplaza cómo se ven las pantallas y los dos toques para jugar; el camino, los datos y la salida siguen vigentes.
 
 ## Contexto
 

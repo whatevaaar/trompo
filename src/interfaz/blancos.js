@@ -1,0 +1,85 @@
+// Lo que se toca del menú: botones y opciones de verdad, sin dibujo, encima de
+// las cosas que se ven. Así los encuentran el dedo, el teclado y el lector de
+// pantalla (ADR 0025).
+import { entre } from "../base/num.js";
+import { GRUPOS } from "./opciones.js";
+/** @import { Eleccion, Grupo } from "./opciones.js" */
+
+// Lo mínimo que se toca con el dedo (px).
+const DEDO = 46;
+
+/** @typedef {{ x: number, y: number, w: number, h: number }} Marco */
+/** Del tamaño de un dedo por lo menos, y dentro de la pantalla.
+ * @type {(m: Marco, ancho: number, alto: number) => Marco} */
+export function aDedo({ x, y, w, h }, ancho, alto) {
+  /** @type {(de: number, largo: number, tope: number) => [number, number]} */
+  const eje = (de, largo, tope) => {
+    const falta = Math.max(0, DEDO - largo) / 2;
+    const a = entre(de - falta, 0, tope - DEDO);
+    return [a, entre(de + largo + falta, a + DEDO, tope)];
+  };
+  const [[a, c], [b, d]] = [eje(x, w, ancho), eje(y, h, alto)];
+  return { x: a, y: b, w: c - a, h: d - b };
+}
+
+/** Un grupo de opciones, del que solo se oye el nombre.
+ * @type {(g: Grupo, elige: Eleccion) => HTMLFieldSetElement} */
+function grupo({ id, rotulo, opciones }, elige) {
+  const caja = document.createElement("fieldset");
+  const nombre = document.createElement("legend");
+  nombre.className = "oculto";
+  nombre.textContent = rotulo;
+  caja.append(nombre);
+  for (const [value, texto] of opciones) {
+    const o = document.createElement("input");
+    Object.assign(o, { type: "radio", name: id, value, ariaLabel: texto });
+    o.id = `${id}-${value}`;
+    o.className = "blanco";
+    o.dataset.de = `${id}:${value}`;
+    o.checked = value === elige.de(id);
+    caja.append(o);
+  }
+  return caja;
+}
+
+/** Pone las opciones en su pantalla. La cuerda no: es una sola cosa, y tocarla la
+ * cambia de mano. @type {(elige: Eleccion) => void} */
+export function llena(elige) {
+  for (const [pantalla, grupos] of Object.entries(GRUPOS))
+    document
+      .querySelector(`#${pantalla} .grupos`)
+      ?.replaceWith(
+        ...grupos.filter((g) => g.id !== "mano").map((g) => grupo(g, elige)),
+      );
+}
+
+/** Los tiene encima de lo suyo. → lo que hay que llamar en cada cuadro.
+ * @type {(marco: (clave: string) => Marco | null) => () => void} */
+export function blancos(marco) {
+  const todos = [
+    .../** @type {NodeListOf<HTMLElement>} */ (
+      document.querySelectorAll(".blanco")
+    ),
+  ];
+  /** @type {Map<HTMLElement, string>} */
+  const puestos = new Map();
+  return () => {
+    for (const b of todos) {
+      // Los de otra pantalla no están: ni se miden.
+      if (b.parentElement?.closest("[hidden]")) continue;
+      const m = marco(b.dataset.de ?? b.id);
+      const r = m && aDedo(m, innerWidth, innerHeight);
+      b.hidden = !r;
+      if (!r) continue;
+      const [x, y, w, h] = [r.x, r.y, r.w, r.h].map(
+        (v) => `${Math.round(v)}px`,
+      );
+      const donde = `${x} ${y} ${w} ${h}`;
+      if (puestos.get(b) === donde) continue;
+      puestos.set(b, donde);
+      b.style.translate = `${x} ${y}`;
+      b.style.width = w;
+      b.style.height = h;
+    }
+  };
+}

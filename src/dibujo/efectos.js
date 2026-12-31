@@ -18,6 +18,7 @@ import { oro } from "../piezas/tintas.js";
  * @property {(cual: Jugada, p: Vec) => void} jugada
  * @property {(p: Vec, k: number) => void} aterriza  algo pesado que cae: tierra
  *   y, según k, chispas
+ * @property {() => void} prepara  lo que no hace falta al arrancar
  * @property {() => void} limpia
  * @property {(color: string) => void} raya  de qué color queda el surco
  * @property {Avanza} avanza
@@ -245,7 +246,10 @@ function astillas(escena) {
 export function efectos(escena) {
   const polvo = polvareda(escena);
   const surco = surcos(escena);
-  const voz = gritos(escena);
+  /** Los gritos se dibujan cuando ya se ve el menú: antes, estorban al arranque.
+   * @type {ReturnType<typeof gritos> | null} */
+  let gritan = null;
+  const voz = () => (gritan ??= gritos(escena));
   const astilla = astillas(escena);
   /** @type {(Vec | null)[]} */
   const antes = [null, null];
@@ -265,7 +269,7 @@ export function efectos(escena) {
     jugada(cual, p) {
       levanta(p, POLVO.jugada);
       astilla.salta(p, 1);
-      voz.grita(p, 1, cual);
+      voz().grita(p, 1, cual);
     },
     golpe(p, fuerza) {
       const k = rampa(fuerza, 0, GOLPE.tope);
@@ -273,7 +277,7 @@ export function efectos(escena) {
       for (let i = 0; i < segun(golpe.n, k); i++)
         polvo.sale(piso, segun(golpe.tam, k), segun(golpe.rapidez, k));
       astilla.salta(p, k);
-      if (k > GOLPE.grita) voz.grita(p, k);
+      if (k > GOLPE.grita) voz().grita(p, k);
     },
     rastro(lado, p) {
       const a = antes[lado];
@@ -290,6 +294,7 @@ export function efectos(escena) {
       if (Math.random() < Math.min(1, d) * punta.veces)
         polvo.sale(p, rango(Math.random, punta.tam), punta.rapidez);
     },
+    prepara: () => void voz(),
     limpia() {
       antes.fill(null);
       surco.limpia();
@@ -297,7 +302,7 @@ export function efectos(escena) {
     },
     avanza(dt) {
       polvo.avanza(dt);
-      voz.avanza(dt);
+      gritan?.avanza(dt);
       astilla.avanza(dt);
     },
   };

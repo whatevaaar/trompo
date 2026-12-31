@@ -9,5 +9,3 @@ export const ESCENARIOS = {
   cancha: { nombre: "Cancha", vamos: "A la cancha" },
   azotea: { nombre: "Azotea", vamos: "A la azotea" },
 };
-/** @type {(id: string | null | undefined) => id is Escenario} */
-export const esEscenario = (id) => Object.hasOwn(ESCENARIOS, id ?? "");
