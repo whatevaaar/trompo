@@ -22,7 +22,8 @@ const lejos = () => {
   const r = ronda(A, A);
   tira(r, 0, TIRO);
   tira(r, 1, { ...TIRO, z: -20 });
-  corre(r, 0.6);
+  // Que ya hayan caído los dos.
+  corre(r, 0.9);
   return r;
 };
 

@@ -30,7 +30,8 @@ Si se abre la pregunta de salida (ADR 0020), cualquier gesto a medias se olvida.
 - Falta la respuesta del otro lado del aviso. Es el siguiente paso.
 
 - El control de habilidades se partió en dos: uno mide cuidar al trompo y otro embestir. Juntas, contra no hacer nada, valen cerca de 70 %, más que el 55–65 % que tenían antes sin ataque.
-- Encadenar embestidas dura 3 s y pierde 86 % de las veces.
+- Encadenar embestidas dura 3 s y pierde 85 % de las veces.
+
 
 ## Alternativas descartadas
 

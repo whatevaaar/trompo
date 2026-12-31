@@ -14,7 +14,7 @@
       "que": "rondas que el experto le gana al novato",
       "min": 0.75,
       "max": 0.9,
-      "hoy": 0.816,
+      "hoy": 0.814,
       "error": 0.0071,
       "muestra": 3000
     },
@@ -22,15 +22,15 @@
       "que": "rondas que el aprendiz le gana al novato",
       "min": 0.55,
       "max": 0.75,
-      "hoy": 0.674,
-      "error": 0.0086,
+      "hoy": 0.682,
+      "error": 0.0085,
       "muestra": 3000
     },
     "habilidades": {
       "que": "experto que cuida a su trompo contra uno que solo embiste",
       "min": 0.55,
       "max": 0.65,
-      "hoy": 0.6,
+      "hoy": 0.608,
       "error": 0.0089,
       "muestra": 3000
     },
@@ -38,16 +38,16 @@
       "que": "apretar todo al azar contra no hacer nada",
       "min": 0,
       "max": 0.45,
-      "hoy": 0.029,
-      "error": 0.0031,
+      "hoy": 0.02,
+      "error": 0.0026,
       "muestra": 3000
     },
     "veterania": {
       "que": "rondas que el experto le gana al aprendiz",
       "min": 0.6,
       "max": 0.8,
-      "hoy": 0.647,
-      "error": 0.0087,
+      "hoy": 0.664,
+      "error": 0.0086,
       "muestra": 3000
     }
   },
@@ -56,7 +56,7 @@
       "que": "experto que embiste contra uno que no",
       "min": 0.55,
       "max": 0.65,
-      "hoy": 0.613,
+      "hoy": 0.599,
       "error": 0.0089,
       "muestra": 3000
     },
@@ -64,15 +64,15 @@
       "que": "embestir sin parar contra usarla bien",
       "min": 0,
       "max": 0.35,
-      "hoy": 0.144,
-      "error": 0.0064,
+      "hoy": 0.151,
+      "error": 0.0065,
       "muestra": 3000
     },
     "madre": {
       "que": "jalar con madre contra un buen jalón",
       "min": 0.45,
       "max": 0.55,
-      "hoy": 0.52,
+      "hoy": 0.527,
       "error": 0.0091,
       "muestra": 3000
     },
@@ -81,7 +81,7 @@
       "unidad": "encuentros",
       "min": 3.5,
       "max": 6,
-      "hoy": 4.51,
+      "hoy": 4.47,
       "error": 0.06,
       "muestra": 1500
     },
@@ -90,7 +90,7 @@
       "unidad": "s",
       "min": 0,
       "max": 3,
-      "hoy": 0.59,
+      "hoy": 0.57,
       "error": 0.04,
       "muestra": 1500
     }
@@ -100,7 +100,7 @@
       "que": "rondas que gana quien abre",
       "min": 0.45,
       "max": 0.55,
-      "hoy": 0.486,
+      "hoy": 0.498,
       "error": 0.0091,
       "muestra": 3000
     },
@@ -116,8 +116,8 @@
       "que": "rondas que acaban en rotura si llegas con una pieza rajada",
       "min": 0.15,
       "max": 0.35,
-      "hoy": 0.211,
-      "error": 0.0076,
+      "hoy": 0.217,
+      "error": 0.0077,
       "muestra": 2900
     }
   },
@@ -126,7 +126,7 @@
       "que": "el mejor armado contra el resto",
       "min": 0.5,
       "max": 0.6,
-      "hoy": 0.542,
+      "hoy": 0.553,
       "error": 0.0098,
       "muestra": 2600
     },
@@ -134,7 +134,7 @@
       "que": "el peor armado contra el resto",
       "min": 0.4,
       "max": 0.5,
-      "hoy": 0.43,
+      "hoy": 0.429,
       "error": 0.0097,
       "muestra": 2600
     }

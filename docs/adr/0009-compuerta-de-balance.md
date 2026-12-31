@@ -12,19 +12,19 @@ Queremos piso (cualquiera echa a andar un trompo), techo (quien sabe, gana) y va
 
 | Control | Rango | Hoy |
 |---|---|---|
-| Tiros de novato que bailan 8 s o más | ≥ 98 % | 100 % |
-| Experto contra novato, por ronda | 75–90 % | 81.6 % |
-| Aprendiz contra novato | 55–75 % | 67.4 % |
-| Experto contra aprendiz | 60–80 % | 64.7 % |
-| Experto que cuida a su trompo contra uno que solo embiste | 55–65 % | 60.0 % |
-| Experto que embiste contra uno que no | 55–65 % | 61.3 % |
-| Embestir sin parar contra usarla bien | ≤ 35 % | 14.4 % |
-| Jalar con madre contra un buen jalón | 45–55 % | 52.0 % |
+| Tiros de novato que bailan 8 s o más | ≥ 98 % | 100.0 % |
+| Experto contra novato, por ronda | 75–90 % | 81.4 % |
+| Aprendiz contra novato | 55–75 % | 68.2 % |
+| Experto contra aprendiz | 60–80 % | 66.4 % |
+| Experto que cuida a su trompo contra uno que solo embiste | 55–65 % | 60.8 % |
+| Experto que embiste contra uno que no | 55–65 % | 59.9 % |
+| Embestir sin parar contra usarla bien | ≤ 35 % | 15.1 % |
+| Jalar con madre contra un buen jalón | 45–55 % | 52.7 % |
 | Encuentros por ronda entre expertos | 3.5–6 | 4.5 |
 | Final sin contacto entre expertos, mediana | ≤ 3 s | 0.6 s |
-| Habilidades al azar contra ninguna | ≤ 45 % | 2.9 % |
-| Gana quien abre | 45–55 % | 48.6 % |
-| Mejor y peor de los 27 armados contra el resto | 40–60 % | 43.0–54.2 % |
+| Habilidades al azar contra ninguna | ≤ 45 % | 2.0 % |
+| Gana quien abre | 45–55 % | 49.8 % |
+| Mejor y peor de los 27 armados contra el resto | 40–60 % | 42.9–55.3 % |
 
 Las cifras vigentes, con muestra y error, están en `tools/balance-controles.json`.
 
