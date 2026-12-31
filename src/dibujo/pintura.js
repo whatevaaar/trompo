@@ -64,6 +64,8 @@ const tonos = ({ colores: c, madera }) => ({
   madera,
   tinta: TINTA,
 });
+// Cuántas vetas se pintan de una vez.
+const TANDA = 40;
 const EN_GRIS = { ...GRIS, base: GRIS.fondo, madera: GRIS.fondo };
 
 /** @type {(g: G, p: Pinta, c: Tonos) => void} */
@@ -93,8 +95,8 @@ function decora(g, p, c) {
     g.fill();
   }
 }
-/** @type {(g: G, p: Pinta, c: Tonos) => void} */
-function rotulado(g, p, c) {
+/** @type {(g: G, p: Pinta, c: Tonos) => Generator<void>} */
+function* rotulado(g, p, c) {
   const { ancho } = TEX;
   for (const lado of [-1, 1]) {
     rotula(g, p.nombre, (ancho * (2 + lado)) / NOMBRES, ALTO.nombre, {
@@ -103,6 +105,7 @@ function rotulado(g, p, c) {
       cara: c.cara,
       tinta: c.tinta,
     });
+    yield;
   }
   // El de la orilla se dibuja en las dos, para que no se note la costura.
   for (const x of [0, ancho / 2, ancho]) adorna(g, p.adorno, x, ALTO.nombre, c);
@@ -115,9 +118,10 @@ function semitono(/** @type {G} */ g) {
       x += SEMITONO.paso;
     }
 }
-/** @type {(g: G, r: Azar) => void} */
-function veta(g, r) {
-  for (let i = 0; i < VETA.cuantas; i++)
+/** @type {(g: G, r: Azar) => Generator<void>} */
+function* veta(g, r) {
+  for (let i = 0; i < VETA.cuantas; i++) {
+    if (i % TANDA === 0) yield;
     raya(
       g,
       r() * TEX.ancho,
@@ -127,6 +131,7 @@ function veta(g, r) {
       rango(r, VETA.w),
       VETA.color,
     );
+  }
 }
 /** Raspones que dejan ver el palo; los largos llevan su raya de tinta.
  * @type {(g: G, r: Azar, n: number, color: string, tinta: boolean) => void} */
@@ -143,25 +148,48 @@ function raspa(g, r, n, color, tinta) {
     raya(g, x, y, a, largo, w, color);
   }
 }
-/** @type {(p: Pinta, c: Tonos, gris: boolean) => G} */
-function pinta(p, c, gris) {
-  const g = lienzo(TEX.ancho, TEX.alto);
+/** Se detiene entre capa y capa: pintarlo de corrido traba la pantalla.
+ * @type {(p: Pinta, c: Tonos, gris: boolean, parte: number) => Generator<void, G>} */
+function* pinta(p, c, gris, parte) {
+  const g = lienzo(TEX.ancho * parte, TEX.alto * parte);
+  g.scale(parte, parte);
   const r = azar(p.semilla);
   decora(g, p, c);
+  yield seca(g);
   if (!gris) semitono(g);
-  rotulado(g, p, c);
+  yield seca(g);
+  for (const _ of rotulado(g, p, c)) yield seca(g);
   // Los raspones van antes que la veta: así caen igual en color y en relieve.
   raspa(g, r, p.raspones, gris ? GRIS.hondo : p.madera, !gris);
-  if (!gris) veta(g, r);
+  yield seca(g);
+  if (!gris) for (const _ of veta(g, r)) yield seca(g);
   g.fillStyle = TORNO.color;
   for (let y = 0; y < TEX.alto; y += TORNO.paso)
     g.fillRect(0, y, TEX.ancho, TORNO.w);
+  seca(g);
   return g;
 }
+/** El lienzo apunta los trazos y los pinta todos cuando alguien lee: así los
+ * pinta ya. */
+function seca(/** @type {G} */ g) {
+  g.getImageData(0, 0, 1, 1);
+}
+/** `parte`: de qué tamaño, contra el completo.
+ * @type {(p: Pinta, parte?: number) => Generator<void, G>} */
+export const quietaPorPasos = (p, parte = 1) =>
+  pinta(p, tonos(p), false, parte);
+/** @type {(p: Pinta) => Generator<void, G>} */
+export const relievePorPasos = (p) => pinta(p, EN_GRIS, true, 1);
+/** @template T @param {Generator<void, T>} pasos @returns {T} */
+function deCorrido(pasos) {
+  let r = pasos.next();
+  while (!r.done) r = pasos.next();
+  return r.value;
+}
 /** @type {(p: Pinta) => G} */
-export const quieta = (p) => pinta(p, tonos(p), false);
+export const quieta = (p) => deCorrido(quietaPorPasos(p));
 /** @type {(p: Pinta) => G} */
-export const enRelieve = (p) => pinta(p, EN_GRIS, true);
+export const enRelieve = (p) => deCorrido(relievePorPasos(p));
 
 /** El color de un renglón que gira: manda el que más ocupa.
  * @type {(datos: Uint8ClampedArray, y: number) => string} */

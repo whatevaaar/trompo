@@ -2,11 +2,13 @@
 // desde arriba y siguiendo la pelea.
 import * as THREE from "three";
 import { entre } from "../base/num.js";
+import { FOV } from "./mirador.js";
+/** @import { Mirada } from "./mirador.js" */
 /** @import { Vec } from "../base/vec.js" */
 
 const LENTE = { cerca: 0.5, lejos: 400 };
 const PORTADA = {
-  fov: 34,
+  fov: FOV,
   // Lo que debe caber a lo ancho y a lo alto (cm), parado y acostado: el
   // trompo y, arriba, el letrero completo.
   cabe: [
@@ -36,6 +38,9 @@ const MESA = {
   abre: 9,
   cierra: 2,
 };
+// Lo que tarda en ir de la portada a la caja y en regresar (s), y cuánto se
+// asoma (cm) cuando el dedo va a la orilla.
+const VIAJE = { va: 0.46, vuelve: 0.4, asoma: [5, 4], sigue: 5 };
 /** Más angosto que esto (ancho/alto) es vertical. */
 const VERTICAL = 0.8;
 /** @type {(fov: number) => number} */
@@ -53,6 +58,12 @@ export function camara(calma) {
   let tapado = { abajo: 0, lado: 0 };
   let taparan = tapado;
   let salta = true;
+  /** La caja: su mirada y qué tanto se llegó. @type {Mirada | null} */
+  let caja = null;
+  let enCaja = false;
+  let va = 0;
+  const asoma = { x: 0, y: 0, quiereX: 0, quiereY: 0 };
+  const mira = new THREE.Vector3();
   const cual = () => (cam.aspect < VERTICAL ? 0 : 1);
 
   /** @type {(dt: number, seg: number) => void} */
@@ -72,7 +83,22 @@ export function camara(calma) {
     const [cuanto, ritmo] = PORTADA.mece;
     const a = cuanto * Math.sin(seg * ritmo);
     cam.position.set(Math.sin(a) * largo, PORTADA.ojo, Math.cos(a) * largo);
-    cam.lookAt(0, PORTADA.mira[cual()], 0);
+    mira.set(0, PORTADA.mira[cual()], 0);
+    if (caja) enLaCaja(caja, dt);
+    cam.lookAt(mira);
+  }
+  /** @type {(m: Mirada, dt: number) => void} */
+  function enLaCaja(m, dt) {
+    const paso = enCaja ? dt / VIAJE.va : -dt / VIAJE.vuelve;
+    va = calma ? Number(enCaja) : entre(va + paso, 0, 1);
+    const k = THREE.MathUtils.smoothstep(va, 0, 1);
+    const s = 1 - Math.exp(-VIAJE.sigue * dt);
+    asoma.x += (asoma.quiereX - asoma.x) * s;
+    asoma.y += (asoma.quiereY - asoma.y) * s;
+    cam.position.lerp(m.ojo, k);
+    cam.position.x += asoma.x * VIAJE.asoma[0] * k;
+    cam.position.z += asoma.y * VIAJE.asoma[1] * k;
+    mira.lerp(m.mira, k);
   }
   /** @type {(dt: number) => void} */
   function enMesa(dt) {
@@ -98,6 +124,23 @@ export function camara(calma) {
   }
   return {
     cam,
+    /** Va a la caja o regresa a la portada. @type {(si: boolean) => void} */
+    haciaCaja(si) {
+      enCaja = si;
+      asoma.quiereX = asoma.quiereY = 0;
+    },
+    /** Desde dónde se mira la caja. @type {(m: Mirada) => void} */
+    ponCaja(m) {
+      caja = m;
+    },
+    /** Qué tanto se llegó a la caja, de 0 a 1. */
+    llego: () => va,
+    /** Se asoma un poco hacia ahí (de -1 a 1). @type {(x: number, y: number) => void} */
+    asoma(x, y) {
+      if (calma) return;
+      asoma.quiereX = x;
+      asoma.quiereY = y;
+    },
     /** @type {(ancho: number, alto: number, tapa: { abajo: number, lado: number }) => void} */
     mide(ancho, alto, tapa) {
       [w, h, taparan] = [ancho, alto, tapa];
@@ -107,6 +150,7 @@ export function camara(calma) {
     modo(si) {
       portada = si;
       salta = true;
+      va = 0;
       ajusta();
       Object.assign(ve, { x: 0, z: 0, ancho: MESA.tope[cual()] });
       quiere = { ...ve };
