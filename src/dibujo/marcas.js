@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { lista, mezcla, rampa } from "../base/num.js";
 import { alturaPiso, PISO } from "../fisica/mundo.js";
 import { TINTAS } from "../piezas/tintas.js";
+import { trasluce } from "./tinta.js";
 import { diana, estacas } from "./vinetas.js";
 /** @import { Trompo } from "../fisica/cuerpo.js" */
 
@@ -19,7 +20,10 @@ import { diana, estacas } from "./vinetas.js";
  * @property {(dt: number, seg: number) => void} avanza
  */
 
-const META = { tam: 7, alza: 0.2, gira: 0.8 };
+const META = { tam: 9, alza: 0.2, gira: 0.8 };
+// La diana se amolda a la hondonada: en cuántos cuadros se parte por lado, y su
+// orden, encima de lo demás que hay en el piso.
+const DIANA = { cuadros: 10, orden: 1 };
 // La de una picada llega grande y se cierra sobre el punto (cm).
 const CAE = { tam: [20, 9], color: [TINTAS.papel, "#ff5a4a"] };
 const PLANTA = {
@@ -31,48 +35,78 @@ const PLANTA = {
   entra: 22,
 };
 
-/** @type {(mapa: THREE.Texture, encima: boolean) => THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>} */
-function calca(mapa, encima) {
-  const m = new THREE.Mesh(
-    new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({
-      map: mapa,
-      transparent: true,
-      depthTest: !encima,
-      depthWrite: false,
-      toneMapped: false,
-    }),
-  );
-  m.visible = false;
-  return m;
-}
-/** @type {(m: THREE.Mesh, x: number, z: number, tam: number) => void} */
-function pon(m, x, z, tam) {
-  m.position.set(x, alturaPiso(x, z) + META.alza, z);
-  m.scale.setScalar(tam);
+/** @type {(mapa: THREE.Texture, color?: string) => THREE.MeshBasicMaterial} */
+const calca = (mapa, color = "#fff") =>
+  new THREE.MeshBasicMaterial({
+    map: mapa,
+    color,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+  });
+/** @type {(cuadros?: number) => THREE.PlaneGeometry} */
+const hoja = (cuadros = 1) =>
+  new THREE.PlaneGeometry(1, 1, cuadros, cuadros).rotateX(-Math.PI / 2);
+
+/**
+ * Una diana pintada en el piso. Lo que le tape un trompo se trasluce sobre él:
+ * ahí es donde más importa leerla.
+ * @typedef {object} Pintada
+ * @property {THREE.Group} grupo
+ * @property {(p: Lugar | null, tam: number) => void} pon
+ * @property {(seg: number) => void} gira
+ */
+/** @type {(mapa: THREE.Texture, color?: string) => Pintada} */
+function pintada(mapa, color) {
+  const plana = hoja(DIANA.cuadros).attributes.position;
+  const g = hoja(DIANA.cuadros);
+  const { position } = g.attributes;
+  const grupo = new THREE.Group();
+  for (const m of [calca(mapa, color), trasluce(calca(mapa, color))]) {
+    const malla = new THREE.Mesh(g, m);
+    malla.frustumCulled = false;
+    malla.renderOrder = DIANA.orden;
+    grupo.add(malla);
+  }
+  grupo.visible = false;
+  let [x, z, tam] = [0, 0, 1];
+  return {
+    grupo,
+    pon(p, cuanto) {
+      grupo.visible = !!p;
+      if (p) [x, z, tam] = [p.x, p.z, cuanto];
+    },
+    gira(seg) {
+      if (!grupo.visible) return;
+      const [c, s] = [Math.cos(seg * META.gira), Math.sin(seg * META.gira)];
+      for (let i = 0; i < position.count; i++) {
+        const [a, b] = [plana.getX(i) * tam, plana.getZ(i) * tam];
+        const [u, v] = [x + a * c + b * s, z + b * c - a * s];
+        position.setXYZ(i, u, alturaPiso(u, v) + META.alza, v);
+      }
+      position.needsUpdate = true;
+    },
+  };
 }
 
 /** @type {(escena: THREE.Object3D) => Marcas} */
 export function marcas(escena) {
   const mapa = diana();
-  const meta = calca(mapa, true);
-  const caen = CAE.color.map((color) => {
-    const m = calca(mapa, true);
-    m.material.color.set(color);
-    return m;
-  });
+  const meta = pintada(mapa);
+  const caen = CAE.color.map((color) => pintada(mapa, color));
   const mapaE = estacas();
-  const clavos = lista(2, () => ({ m: calca(mapaE, false), k: 0, quiere: 0 }));
-  escena.add(meta, ...caen, ...clavos.map((c) => c.m));
+  const clavos = lista(2, () => {
+    const m = new THREE.Mesh(hoja(), calca(mapaE));
+    m.visible = false;
+    return { m, k: 0, quiere: 0 };
+  });
+  escena.add(...[meta, ...caen].map((d) => d.grupo), ...clavos.map((c) => c.m));
   return {
     meta(p) {
-      meta.visible = !!p;
-      if (p) pon(meta, p.x, p.z, META.tam);
+      meta.pon(p, META.tam);
     },
     cae(lado, p, k) {
-      const m = caen[lado];
-      m.visible = !!p;
-      if (p) pon(m, p.x, p.z, mezcla(CAE.tam[0], CAE.tam[1], k));
+      caen[lado].pon(p, mezcla(CAE.tam[0], CAE.tam[1], k));
     },
     planta(lado, t, k) {
       const c = clavos[lado];
@@ -80,16 +114,17 @@ export function marcas(escena) {
       const tam = t.forma.radio * PLANTA.tam * mezcla(PLANTA.chico, 1, c.k);
       if (!c.m.visible) return;
       const { x, z } = t.pos;
-      pon(c.m, x, z, tam);
+      c.m.position.set(x, alturaPiso(x, z) + META.alza, z);
+      c.m.scale.setScalar(tam);
       // Acostadas sobre la hondonada: si no, la tierra se come la mitad.
       c.m.rotation.set(-z / PISO.hondonada, 0, x / PISO.hondonada);
     },
     limpia() {
-      for (const m of caen) m.visible = false;
+      for (const d of caen) d.pon(null, 0);
       for (const c of clavos) c.k = c.quiere = 0;
     },
     avanza(dt, seg) {
-      for (const m of [meta, ...caen]) m.rotation.y = seg * META.gira;
+      for (const d of [meta, ...caen]) d.gira(seg);
       for (const c of clavos) {
         c.k += (c.quiere - c.k) * (1 - Math.exp(-PLANTA.entra * dt));
         c.m.material.opacity = rampa(c.k, 0, 1);
