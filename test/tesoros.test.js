@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { acomodo, cambia, HUECO } from "../src/interfaz/acomodo.js";
 import { comoSeLeen } from "../src/interfaz/opciones.js";
+import { centro, lugarDe, MEDIO } from "../src/dibujo/estuche.js";
 import { armados } from "../src/piezas/catalogo.js";
 
 test("Tesoros conserva huecos y ejemplares al reabrir", () => {
@@ -41,4 +42,18 @@ test("las piezas de cada armado se leen como en el taller", () => {
     comoSeLeen({ punta: "chata", cuerpo: "panzon", cabeza: "plana" }),
     "chata · panzón · plana",
   );
+});
+test("cada lugar de la caja se encuentra por su centro y sus orillas", () => {
+  for (let i = 0; i < 12; i++) {
+    const { x, z } = centro(i);
+    for (const k of [-0.95, 0, 0.95])
+      assert.equal(lugarDe(x + k * MEDIO.x, z + k * MEDIO.z), i);
+  }
+  for (const [x, z] of [
+    [30, 0],
+    [-30, 0],
+    [0, 30],
+    [0, -30],
+  ])
+    assert.equal(lugarDe(x, z), -1, "fuera de la caja no hay lugar");
 });

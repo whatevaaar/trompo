@@ -13,6 +13,9 @@ const PATRON = {
   embiste: [10],
   rebota: [45, 30, 70],
   pica: [70, 25, 40],
+  // En la caja: al levantar un trompo y al caer en su lugar.
+  toma: [6],
+  cae: [16],
 };
 
 /** @type {(p: number | number[]) => void} */

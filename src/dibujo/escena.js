@@ -7,9 +7,11 @@ import { efectos } from "./efectos.js";
 import { marcas } from "./marcas.js";
 import { patio } from "./patio.js";
 import { tarde } from "./tarde.js";
+import { EN, tesoros } from "./tesoros.js";
 import { late, ponPunto } from "./tinta.js";
 /** @import { Vec } from "../base/vec.js" */
 /** @import { Marcas } from "./marcas.js" */
+/** @import { Tesoros } from "./tesoros.js" */
 
 /**
  * @typedef {object} Escena
@@ -25,13 +27,12 @@ import { late, ponPunto } from "./tinta.js";
  * @property {(donde: Vec, fuerza: number) => void} golpe
  * @property {(donde: Vec) => void} arranca  la tierra que levanta quien se avienta
  * @property {(lado: number, p: Vec | null) => void} rastro  la punta en el piso
- * @property {(otra: THREE.Scene, cam: THREE.Camera, lienzo: HTMLCanvasElement) => boolean} retrata
- *   pinta otra escena en `lienzo`, sin fondo, mientras algo tapa la mesa.
- *   Responde si pudo. Al destapar la mesa hay que llamar a `mide`
  * @property {(cual: "rebota" | "pica", donde: Vec) => void} jugada
  * @property {Marcas["meta"]} meta
  * @property {Marcas["cae"]} cae
  * @property {Marcas["planta"]} planta
+ * @property {Tesoros & { asoma: (x: number, y: number) => void }} caja  abrirla
+ *   lleva la cámara a ella, y cerrarla la regresa a la portada
  * @property {() => void} limpia
  * @property {(p: Vec[]) => void} sigue  acerca la cámara a estos puntos
  */
@@ -42,6 +43,8 @@ const BUSCA = 4;
 // Cuánto se avanza en la pantalla para saber el rumbo de un trazo (px).
 const PASO = 20;
 const ARRIBA = new THREE.Vector3(0, 1, 0);
+// De qué parte del viaje a la caja en adelante la alumbra a ella.
+const MUDA = 0.3;
 
 /** @type {(canvas: HTMLCanvasElement) => Escena} */
 export function creaEscena(canvas) {
@@ -54,6 +57,20 @@ export function creaEscena(canvas) {
   const deja = efectos(escena);
   const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const mira = camara(calma);
+  const caja = tesoros(escena, mira.cam, calma, (que) => {
+    if (que instanceof THREE.Object3D) render.compile(que, mira.cam, escena);
+    else render.initTexture(que);
+  });
+  /** Qué alumbra la tarde ahora. */
+  let alumbra = "";
+  /** La luz se muda a medio viaje.
+   * @type {(portada: boolean) => void} */
+  function ilumina(portada) {
+    const cual = !portada ? "mesa" : mira.llego() > MUDA ? "caja" : "portada";
+    if (cual === alumbra) return;
+    alumbra = cual;
+    luz.modo(cual, cual === "caja" ? EN : undefined);
+  }
 
   const rayo = new THREE.Raycaster();
   const plano = new THREE.Plane();
@@ -88,30 +105,25 @@ export function creaEscena(canvas) {
     mide(tapa) {
       resuelve();
       mira.mide(canvas.clientWidth, canvas.clientHeight, tapa);
+      mira.ponCaja(caja.mirada(canvas.clientWidth / canvas.clientHeight));
     },
-    retrata(otra, cam, lienzo) {
-      if (render.getContext().isContextLost()) return false;
-      const { width: lado } = lienzo;
-      if (canvas.width !== lado || canvas.height !== lado)
-        render.setDrawingBufferSize(lado, lado, 1);
-      // La mesa en pausa no es lentitud.
-      reloj.olvida();
-      ponPunto(DPR);
-      const { toneMapping } = render;
-      render.toneMapping = THREE.NoToneMapping;
-      render.setClearAlpha(0);
-      render.render(otra, cam);
-      render.setClearAlpha(1);
-      render.toneMapping = toneMapping;
-      const g = lienzo.getContext("2d");
-      g?.clearRect(0, 0, lado, lado);
-      g?.drawImage(canvas, 0, 0);
-      return true;
+    caja: {
+      ...caja,
+      asoma: mira.asoma,
+      abre(suyo, orden) {
+        mira.haciaCaja(true);
+        reloj.olvida();
+        return caja.abre(suyo, orden);
+      },
+      cierra() {
+        mira.haciaCaja(false);
+        caja.cierra();
+      },
     },
     modo(si) {
       portada.visible = si;
       mesa.visible = !si;
-      luz.modo(si);
+      ilumina(si);
       reloj.olvida();
       mira.modo(si);
     },
@@ -123,6 +135,10 @@ export function creaEscena(canvas) {
       luz.mece(t);
       deja.avanza(dt);
       mira.avanza(dt, t);
+      if (portada.visible) ilumina(true);
+      mira.cam.updateMatrixWorld();
+      // Pintar la caja es una carga, no lentitud del aparato.
+      if (caja.avanza(dt, mira.llego())) reloj.olvida();
       marca.avanza(dt, t);
       render.render(escena, mira.cam);
     },

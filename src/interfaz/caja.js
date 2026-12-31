@@ -1,171 +1,226 @@
-// La caja de Tesoros: doce lugares para mirar, girar y acomodar (ADR 0021).
-// En qué paso va lo dice el camino, para que «atrás» deshaga uno a la vez.
+// La caja de Tesoros: qué hace el dedo, el teclado y «atrás» con ella
+// (ADR 0021). En qué paso va lo dice el camino; dibujarla le toca a otro.
 import { cambia, HUECO } from "./acomodo.js";
-import { arrastre } from "./arrastre.js";
-import { guardaCaja, recuerdaCaja } from "./guardado.js";
+import { gesto } from "./arrastre.js";
+import { guardaCaja, recuerdaCaja, vecesEnCaja } from "./guardado.js";
 import { comoSeLeen } from "./opciones.js";
-import { pieza } from "./pieza.js";
 /** @import { Armado } from "../piezas/catalogo.js" */
 /** @import { Camino, Pantalla } from "./camino.js" */
 
 /**
- * @typedef {object} Ejemplar
- * @property {string} clave   cambia si se ve distinto
- * @property {string} nombre
- * @property {Armado} armado
- * @property {boolean} propio
+ * @typedef {{ nombre: string, armado: Armado, propio: boolean }} Ejemplar
  *
- * @typedef {object} Retratos  quién dibuja los trompos. Cada `pinta` responde
- *   si pudo: sin contexto WebGL hay que volver a intentar
- * @property {Ejemplar[]} ejemplares  por número: el 0 es el tuyo
- * @property {(id: number, lienzo: HTMLCanvasElement) => boolean} foto
- * @property {(id: number, lienzo: HTMLCanvasElement, giro: number) => boolean} deCerca
- * @property {() => void} libera
+ * @typedef {object} Dibujo  la caja de verdad. Los trompos van por número: el 0
+ *   es el tuyo. Los pixeles, desde la esquina de la pantalla
+ * @property {(orden: number[]) => Ejemplar[]} abre
+ * @property {() => void} cierra
+ * @property {(orden: number[]) => void} acomoda
+ * @property {(id: number) => void} mira  trae uno a la cámara; -1, lo regresa
+ * @property {(y: number, x: number) => void} gira  el que se mira (rad)
+ * @property {(vy: number, vx: number) => void} suelta  con ese vuelo (rad/s)
+ * @property {(x: number, y: number) => boolean} sobre  si cae en el que se mira
+ * @property {(id: number, x: number, y: number) => boolean} toma  → si pudo
+ * @property {(x: number, y: number) => number} lleva  → sobre qué lugar va
+ * @property {() => void} deja
+ * @property {(i: number) => void} senala
+ * @property {(x: number, y: number) => number} lugarEn
+ * @property {(i: number) => { x: number, y: number, w: number, h: number }} marco
+ * @property {(x: number, y: number) => void} asoma  de -1 a 1
+ * @property {(cual: "toma" | "cae") => void} siente
  */
 
-// Lado de cada foto (px): tres veces lo que mide en un teléfono.
-const FOTO = 256;
 const MIA = ["tesoros", "pieza", "acomoda"];
-const TEMPORAL = "Acomodo temporal";
+const NADIE = -1;
+// Las primeras veces se dice qué hacer; después estorba.
+const VECES = 3;
+const PISTA = "Toca para mirar · Arrastra para acomodar";
+const TEMPORAL = "Este acomodo no se va a guardar";
+// Lo que gira por cada pantalla de ancho (rad), y por cada flecha.
+const VUELTA = 5;
+const FLECHA = Math.PI / 12;
+// Lo que tarda la cámara en llegar (ms): mientras, los lugares se mueven.
+const LLEGA = 700;
 
 /** @type {(id: string) => HTMLElement} */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
-/** @type {(retrata: () => Retratos, va: Camino) => { pon: (p: Pantalla) => boolean, abierta: () => boolean }} */
-export function caja(retrata, va) {
-  const joyero = /** @type {HTMLDialogElement} */ ($("joyero"));
-  const panel = $("lugares");
-  const aviso = $("pista");
-  let pista = aviso.textContent;
+/** @type {(dibujo: Dibujo, va: Camino) => { pon: (p: Pantalla) => boolean }} */
+export function caja(dibujo, va) {
+  const seccion = $("tesoros");
+  const rotulo = $("rotulo");
+  const pista = $("pista");
   /** @type {Pantalla} */
   let pantalla = "inicio";
-  /** @type {Retratos | null} */
-  let retratos = null;
+  /** @type {Ejemplar[]} */
+  let ejemplares = [];
   /** @type {number[]} */
-  let orden = [];
-  /** El lugar que se abrió o se está moviendo. */
+  let orden = recuerdaCaja();
+  /** El lugar del que se mira o se mueve. */
   let tomado = 0;
-  /** Una por ejemplar. @type {HTMLCanvasElement[]} */
-  const fotos = [];
-  /** Las que faltan de pintar. @type {number[]} */
-  let faltan = [];
+  let dice = "";
 
-  const lugares = recuerdaCaja().map((_, i) => {
+  const lugares = orden.map((_, i) => {
     const boton = document.createElement("button");
     boton.type = "button";
     boton.addEventListener("click", () => toca(i));
+    boton.addEventListener("focus", () => {
+      coloca();
+      if (pantalla === "acomoda") dibujo.senala(i);
+    });
     return boton;
   });
-  panel.append(...lugares);
-  const deCerca = pieza(() => {
-    if (pantalla === "pieza") va.cierra();
-  });
+  $("lugares").append(...lugares);
 
-  function acomoda() {
+  /** Cada botón, encima de su lugar: ahí lo buscan el teclado y la voz. */
+  function coloca() {
+    lugares.forEach((b, i) => {
+      const { x, y, w, h } = dibujo.marco(i);
+      b.style.translate = `${x}px ${y}px`;
+      b.style.width = `${w}px`;
+      b.style.height = `${h}px`;
+    });
+  }
+  function sigue() {
+    const hasta = performance.now() + LLEGA;
+    const cuadro = () => {
+      if (!MIA.includes(pantalla)) return;
+      coloca();
+      if (performance.now() < hasta) requestAnimationFrame(cuadro);
+    };
+    cuadro();
+  }
+  function rotula() {
     const eligiendo = pantalla === "acomoda";
     lugares.forEach((boton, i) => {
       const id = orden[i];
-      const nombre = retratos?.ejemplares[id]?.nombre ?? "Hueco";
+      const nombre = ejemplares[id]?.nombre ?? "Hueco";
       boton.ariaLabel = `${nombre}, lugar ${i + 1}`;
       boton.ariaPressed = eligiendo && i === tomado ? "true" : null;
       // Un hueco solo sirve de destino.
       boton.disabled = id === HUECO && !eligiendo;
-      if (id === HUECO) boton.replaceChildren();
-      else if (boton.firstChild !== fotos[id]) boton.replaceChildren(fotos[id]);
     });
-    const quien = retratos?.ejemplares[orden[tomado]]?.nombre;
-    aviso.textContent = eligiendo
-      ? `Elige dónde colocar ${quien} · Volver cancela`
-      : pista;
+    $("lugares").hidden = pantalla === "pieza";
+    const e = ejemplares[orden[tomado]];
+    rotulo.hidden = pantalla !== "pieza";
+    if (pantalla === "pieza") {
+      const que = e.propio ? "Tu trompo" : "Muestra";
+      rotulo.children[0].textContent = e.nombre;
+      rotulo.children[1].textContent = `${que} · ${comoSeLeen(e.armado)}`;
+    }
+    $("volver").ariaLabel =
+      pantalla === "tesoros" ? "Cerrar la caja" : "Regresar a la caja";
+    pista.textContent = eligiendo
+      ? `¿A qué lugar va ${e.nombre}?`
+      : pantalla === "tesoros"
+        ? dice
+        : "";
   }
   /** @type {(i: number, j: number) => void} */
   function mueve(i, j) {
     if (i === j) return;
     orden = cambia(orden, i, j);
     tomado = j;
-    if (!guardaCaja(orden)) pista = TEMPORAL;
-    acomoda();
+    if (!guardaCaja(orden)) dice = TEMPORAL;
+    dibujo.acomoda(orden);
+    dibujo.siente("cae");
+    rotula();
     lugares[j].focus();
   }
   /** @type {(i: number) => void} */
   function toca(i) {
     if (pantalla === "acomoda") {
-      mueve(tomado, i);
+      if (i >= 0) mueve(tomado, i);
       va.cierra();
-    } else if (orden[i] !== HUECO) {
+    } else if (i >= 0 && orden[i] !== HUECO) {
       tomado = i;
       va.abre("pieza");
     }
   }
-  /** Una foto por cuadro: abrir no espera a que estén las ocho. */
-  function cuadro() {
-    const r = retratos;
-    if (!r) return;
-    requestAnimationFrame(cuadro);
-    if (pantalla === "pieza")
-      deCerca.pinta((lienzo, giro) => r.deCerca(orden[tomado], lienzo, giro));
-    else if (faltan.length && r.foto(faltan[0], fotos[faltan[0]]))
-      faltan.shift();
-    joyero.ariaBusy = String(faltan.length > 0);
-  }
-  function abre() {
-    const r = (retratos = retrata());
-    orden = recuerdaCaja();
-    r.ejemplares.forEach(({ clave }, id) => {
-      fotos[id] ??= document.createElement("canvas");
-      if (fotos[id].dataset.clave === clave) return;
-      // Cambiarle el tamaño también la borra.
-      fotos[id].width = fotos[id].height = FOTO;
-      fotos[id].dataset.clave = clave;
-      if (!faltan.includes(id)) faltan.push(id);
-    });
-    joyero.ariaBusy = String(faltan.length > 0);
-    joyero.showModal();
-    // Primero se ve la caja; en el cuadro que sigue empiezan las fotos.
-    requestAnimationFrame(() => requestAnimationFrame(cuadro));
-  }
 
-  $("volver").addEventListener("click", va.cierra);
-  $("guardar").addEventListener("click", va.cierra);
-  $("acomodar").addEventListener("click", () => va.cambia("acomoda"));
-  // Escape, o el «atrás» de Android, que cierra el diálogo antes de llegar al
-  // historial: el camino se empareja.
-  joyero.addEventListener("cancel", (e) => {
-    if (pantalla !== "acomoda") return;
-    e.preventDefault();
-    va.cierra();
-  });
-  joyero.addEventListener("close", () => {
-    // Si ya se volvió a abrir, este aviso llegó tarde.
-    if (!joyero.open && MIA.includes(pantalla)) va.inicio();
-  });
-  arrastre(panel, {
-    puede: (b) => pantalla === "tesoros" && b.firstChild !== null,
-    suelta(boton, destino) {
-      const j = lugares.findIndex((b) => b.contains(destino));
-      if (j >= 0) mueve(lugares.indexOf(/** @type {any} */ (boton)), j);
+  let lleva = NADIE;
+  gesto(seccion, {
+    empieza(x, y) {
+      if (pantalla !== "tesoros") return;
+      const i = dibujo.lugarEn(x, y);
+      lleva = i >= 0 && orden[i] !== HUECO ? i : NADIE;
+    },
+    arranca(x, y) {
+      if (pantalla !== "tesoros" || lleva < 0) return;
+      if (dibujo.toma(orden[lleva], x, y)) dibujo.siente("toma");
+      else lleva = NADIE;
+    },
+    mueve(x, y, dx, dy) {
+      if (pantalla === "pieza") {
+        const k = VUELTA / Math.min(innerWidth, innerHeight);
+        dibujo.gira(dx * k, dy * k);
+      } else if (pantalla === "tesoros" && lleva >= 0) dibujo.lleva(x, y);
+      dibujo.asoma((2 * x) / innerWidth - 1, (2 * y) / innerHeight - 1);
+    },
+    suelta(x, y, vx, vy) {
+      if (pantalla === "pieza") {
+        const k = VUELTA / Math.min(innerWidth, innerHeight);
+        dibujo.suelta(vx * k, vy * k);
+      } else if (lleva >= 0) {
+        const j = dibujo.lleva(x, y);
+        dibujo.deja();
+        if (j >= 0) mueve(lleva, j);
+      }
+      lleva = NADIE;
+      dibujo.asoma(0, 0);
+    },
+    toca(x, y) {
+      lleva = NADIE;
+      if (pantalla === "pieza") {
+        if (!dibujo.sobre(x, y)) va.cierra();
+      } else toca(dibujo.lugarEn(x, y));
+    },
+    corta() {
+      if (pantalla === "pieza") dibujo.suelta(0, 0);
+      else if (lleva >= 0) dibujo.deja();
+      lleva = NADIE;
+      dibujo.asoma(0, 0);
     },
   });
+  $("volver").addEventListener("click", va.cierra);
+  $("mudar").addEventListener("click", () => va.cambia("acomoda"));
+  addEventListener("keydown", (e) => {
+    if (!MIA.includes(pantalla)) return;
+    if (e.key === "Escape") va.cierra();
+    const lado = Number(e.key === "ArrowRight") - Number(e.key === "ArrowLeft");
+    if (pantalla !== "pieza" || !lado) return;
+    dibujo.gira(lado * FLECHA, 0);
+    dibujo.suelta(0, 0);
+  });
+  addEventListener("resize", () => {
+    if (MIA.includes(pantalla)) sigue();
+  });
 
+  function abre() {
+    dice = vecesEnCaja() <= VECES ? PISTA : "";
+    orden = recuerdaCaja();
+    ejemplares = dibujo.abre(orden);
+    seccion.hidden = false;
+    sigue();
+    seccion.querySelector("h2")?.focus();
+  }
   return {
-    abierta: () => joyero.open,
     /** → si esa pantalla es de la caja. */
     pon(p) {
       const antes = pantalla;
       pantalla = p;
-      if (p !== "pieza") deCerca.cierra();
+      const era = MIA.includes(antes);
       if (!MIA.includes(p)) {
-        joyero.close();
-        retratos?.libera();
-        retratos = null;
+        if (era) dibujo.cierra();
+        seccion.hidden = true;
         return false;
       }
-      if (!retratos) abre();
-      acomoda();
-      // Al escoger o cancelar, el foco se queda con el trompo que se movía.
-      if (antes === "acomoda" || p === "acomoda") lugares[tomado].focus();
-      const quien = retratos?.ejemplares[orden[tomado]];
-      if (p === "pieza" && quien) deCerca.abre(quien, comoSeLeen(quien.armado));
+      if (!era) abre();
+      dibujo.mira(p === "pieza" ? orden[tomado] : NADIE);
+      dibujo.senala(p === "acomoda" ? tomado : NADIE);
+      rotula();
+      if (p === "pieza") rotulo.focus();
+      // El foco se queda con el trompo que se miraba o se movía.
+      else if (era) lugares[tomado].focus();
       return true;
     },
   };
