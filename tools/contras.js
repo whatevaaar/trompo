@@ -32,7 +32,7 @@ const HACEN = {
 };
 const CONTESTAN = {
   nada: () => {},
-  // Se clava y suelta cuando pasó el golpe.
+  // Se clava al ver el aviso, lo que tarda una persona, y suelta al pasar.
   planta: (r) => {
     r.lados[1].aprieta = !!r.lados[0].embiste || r.lados[1].encajo !== null;
   },
@@ -55,7 +55,7 @@ function pon(l, x, rand) {
   t.L = vec(0, giroNominal(t) * rango(rand, QUEDA) * t.forma.giro, 0);
   t.dentro = l.lanzado = true;
 }
-/** Una situación. → si ganó el que contesta. */
+/** Una situación. → si ganó el que ataca. */
 export function contra(armado, hace, contesta, semilla) {
   const rand = azar(semilla);
   const r = ronda(armado, armado);
@@ -68,5 +68,5 @@ export function contra(armado, hace, contesta, semilla) {
     avanza(r);
     if (pasos-- <= 0) CONTESTAN[contesta](r, rand, pasos === -1);
   }
-  return r.gana === 1;
+  return r.gana === 0;
 }

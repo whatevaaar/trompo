@@ -7,6 +7,7 @@ import {
   inclina,
   ladea,
   ponGiro,
+  noEndereza,
 } from "../fisica/cuerpo.js";
 import { DT, G, alturaPiso, detenido, enElAire } from "../fisica/mundo.js";
 import { plantado } from "./plantarse.js";
@@ -21,13 +22,13 @@ export const PICADA = {
   // Más inclinado que esto (rad) ya no puede saltar.
   tope: 0.8,
   // Parte del giro que pierde si cae en el piso.
-  falla: 0.2,
+  falla: 0.12,
   // Si le cae encima: lo que ladea al otro (rad) por cada cm/s del golpe, y
   // cuántas veces más si está plantado.
   vuelca: 0.003,
   clavado: 2,
   // Parte del giro que pierde el otro con el golpe; también crece.
-  quita: 0.15,
+  quita: 0.2,
   // De aquí no pasa lo que se ladea (rad).
   cae: 1.2,
 };
@@ -39,7 +40,7 @@ export const PICADA = {
  * @property {number} empieza
  * @property {number} sale  cuándo salta
  * @property {number} cae   cuándo llega
- * @property {number} ang   la inclinación con que saltó (rad)
+ * @property {number} ang   la inclinación que traía (rad)
  */
 
 /** Empieza una picada hacia (x, z). → false si no puede.
@@ -53,7 +54,7 @@ export function pica(r, i, x, z) {
   const empieza = r.mundo.t;
   const sale = empieza + PICADA.aviso;
   l.pico = true;
-  l.pica = { x, z, empieza, sale, cae: sale + PICADA.vuela, ang: 0 };
+  l.pica = { x, z, empieza, sale, cae: sale + PICADA.vuela, ang: inclina(t) };
   return true;
 }
 
@@ -66,16 +67,16 @@ export function siguePicada(r, i) {
   if (!p) return null;
   const { trompo: t } = l;
   const ahora = r.mundo.t;
+  noEndereza(t, p.ang);
   if (ahora < p.sale) {
     const queda = 1 - PICADA.frena * DT;
     t.vel.x *= queda;
     t.vel.z *= queda;
-    return ahora - p.empieza < (DT * 3) / 2 ? "avisa" : null;
+    return Math.round((ahora - p.empieza) / DT) === 1 ? "avisa" : null;
   }
   if (ahora - p.sale < DT) {
     const s = PICADA.vuela;
     const y = alturaPiso(p.x, p.z) + t.forma.cm;
-    p.ang = inclina(t);
     t.vel = vec(
       (p.x - t.pos.x) / s,
       (y - t.pos.y) / s + (G * s) / 2,
@@ -87,8 +88,6 @@ export function siguePicada(r, i) {
   if (golpe) encaja(r, 1 - i, golpe);
   else if (ahora < p.cae - PICADA.vuela / 2 || enElAire(t)) return null;
   else ponGiro(t, giro(t) * (1 - PICADA.falla));
-  // Caer no endereza.
-  ladea(t, haciaAfuera(t), Math.max(0, p.ang - inclina(t)));
   l.pica = null;
   return golpe ? "acierta" : "falla";
 }
@@ -101,4 +100,6 @@ function encaja(r, i, golpe) {
   ponGiro(t, giro(t) * (1 - PICADA.quita * veces));
   const ang = (PICADA.vuelca * veces * golpe) / t.forma.masa;
   ladea(t, haciaAfuera(t), Math.min(ang, Math.max(0, PICADA.cae - inclina(t))));
+  // Aunque siga plantado, de esto no se repone.
+  l.ladeo = inclina(t);
 }

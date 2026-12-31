@@ -26,6 +26,7 @@ import { alcanza, siguePlantado } from "./plantarse.js";
  * @property {Zona} zona  cómo salió el jalón
  * @property {boolean} aprieta  quiere plantarse
  * @property {number} planta   0 a 1: qué tan clavado está
+ * @property {number} ladeo    la inclinación con que se plantó (rad)
  * @property {Encajo | null} encajo  la última embestida que recibió
  * @property {Embiste | null} embiste  la que está haciendo
  * @property {Pica | null} pica  la que está haciendo
@@ -62,6 +63,7 @@ function lado(armado, piezas = sanas()) {
     zona: "bueno",
     aprieta: false,
     planta: 0,
+    ladeo: 0,
     encajo: null,
     embiste: null,
     pica: null,

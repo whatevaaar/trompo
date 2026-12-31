@@ -6,6 +6,7 @@ import {
   haciaAfuera,
   inclina,
   ladea,
+  noEndereza,
   ponGiro,
 } from "../fisica/cuerpo.js";
 import { DT, enElAire } from "../fisica/mundo.js";
@@ -21,16 +22,17 @@ export const PLANTARSE = {
   // Lo que frena lo que traía (1/s).
   frena: 16,
   // Parte del giro que quema cada segundo.
-  cuesta: 0.35,
+  cuesta: 0.15,
   // Todavía vale si aprieta a esto del golpe (s): el aviso de la embestida es
   // más corto que la reacción de una persona.
-  tarde: 0.1,
+  tarde: 0.12,
   // Con qué parte de lo que pegó sale rebotado quien lo embistió a tiempo de
   // que el otro alcanzara a plantarse.
   regresa: 0.5,
-  // Quien topa con un plantado: lo que se ladea (rad) por cada cm/s que
-  // rebotó, y hasta dónde.
-  vuelca: 0.0022,
+  // Lo que se ladea quien topa con un plantado (rad), hasta dónde,
+  // y la parte del giro que pierde.
+  vuelca: 0.34,
+  quita: 0.1,
   cae: 1.2,
 };
 
@@ -39,7 +41,8 @@ export const PLANTARSE = {
  * @property {number} t
  * @property {{ x: number, z: number }} rumbo
  * @property {number} golpe  impulso (g·cm/s)
- * @property {number} ang    lo que lo ladeó (rad)
+ * @property {number} gira    cómo venía: su giro (rad/s)
+ * @property {number} ladeo   y su inclinación (rad)
  */
 
 /** Si ya está clavado. @type {(l: Lado) => boolean} */
@@ -51,39 +54,43 @@ export function siguePlantado(l) {
   const { trompo: t } = l;
   const puede = l.aprieta && !l.embiste && !l.pica && !enElAire(t);
   const { entra, sale, ancla, frena, cuesta } = PLANTARSE;
+  const empieza = !l.planta;
   l.planta = entre(l.planta + (puede ? DT / entra : -DT / sale), 0, 1);
   t.ancla = 1 + (ancla - 1) * l.planta;
   if (!puede) return;
+  if (empieza) l.ladeo = inclina(t);
+  noEndereza(t, l.ladeo);
   const queda = 1 - frena * l.planta * DT;
   t.vel.x *= queda;
   t.vel.z *= queda;
   ponGiro(t, giro(t) * (1 - cuesta * DT));
 }
 
-/** Topó con uno plantado: el golpe se le regresa.
- * @type {(t: Trompo, golpe: number) => void} */
-export function topa(t, golpe) {
-  const { vuelca, cae } = PLANTARSE;
-  const cabe = Math.max(0, cae - inclina(t));
-  ladea(t, haciaAfuera(t), Math.min(cabe, (vuelca * golpe) / t.forma.masa));
+/** Topó con uno plantado: el que se tambalea es él.
+ * @type {(t: Trompo) => void} */
+export function topa(t) {
+  const { vuelca, cae, quita } = PLANTARSE;
+  ponGiro(t, giro(t) * (1 - quita));
+  ladea(t, haciaAfuera(t), Math.min(vuelca, Math.max(0, cae - inclina(t))));
 }
 
-/** Se plantó apenas después del golpe: se detiene, recupera lo que lo ladearon
- * y el que pegó sale rebotado. → true si alcanzó.
+/** Se plantó apenas después del golpe: queda como venía y el que pegó sale
+ * rebotado. → true si alcanzó.
  * @type {(r: Ronda, i: number) => boolean} */
 export function alcanza(r, i) {
   const l = r.lados[i];
   const e = l.encajo;
-  if (!e || !l.aprieta) return false;
+  if (!e || !l.aprieta || l.embiste || l.pica) return false;
   l.encajo = null;
   if (r.mundo.t - e.t > PLANTARSE.tarde) return false;
   const [t, o] = [l.trompo, r.lados[1 - i].trompo];
   l.planta = 1;
   t.vel.x = t.vel.z = 0;
-  ladea(t, haciaAfuera(t), -Math.min(e.ang, inclina(t)));
+  ladea(t, haciaAfuera(t), Math.min(0, e.ladeo - inclina(t)));
+  ponGiro(t, e.gira);
   const v = (PLANTARSE.regresa * e.golpe) / o.forma.masa;
   o.vel.x = -e.rumbo.x * v;
   o.vel.z = -e.rumbo.z * v;
-  topa(o, e.golpe);
+  topa(o);
   return true;
 }

@@ -5,31 +5,38 @@ import { creaEscena } from "./dibujo/escena.js";
 import { cargaLetras } from "./dibujo/letras.js";
 import { despinta, modelo, pintura } from "./dibujo/modelo.js";
 import { retratos } from "./dibujo/retratos.js";
+import { aplasta } from "./dibujo/marcas.js";
 import { vitrina } from "./dibujo/vitrina.js";
-import { golpea, siente } from "./efectos/haptica.js";
+import { siente } from "./efectos/haptica.js";
 import { SIN_JALAR } from "./entrada/gesto.js";
 import { alturaPiso, DT } from "./fisica/mundo.js";
 import { cuerda } from "./interfaz/cuerda.js";
 import { escucha, saca } from "./interfaz/dedo.js";
-import { guarda, recuerda } from "./interfaz/guardado.js";
+import {
+  guarda,
+  guardaPistas,
+  recuerda,
+  recuerdaPistas,
+} from "./interfaz/guardado.js";
 import { menu } from "./interfaz/menu.js";
 import { elegido, escogido, escrito, rotulo } from "./interfaz/opciones.js";
+import { pistas } from "./interfaz/pistas.js";
 import { estado } from "./partida/dano.js";
 import { embiste } from "./partida/embestida.js";
-import { recoge } from "./partida/habilidades.js";
 import { zonaDe } from "./partida/lanzar.js";
 import { MANOS, PIENSA, piensa, tiroDe } from "./partida/manos.js";
 import { anota, partida } from "./partida/partida.js";
+import { pica } from "./partida/picada.js";
 import { avanza, ronda, tira } from "./partida/ronda.js";
 import { armados, armar, LUGARES } from "./piezas/catalogo.js";
 import { contraria, pinta } from "./piezas/pinta.js";
+import { estaCerca, relata } from "./sucesos.js";
 /** @import { Vec } from "./base/vec.js" */
 /** @import { Modelo, Pintura } from "./dibujo/modelo.js" */
 /** @import { Trompo } from "./fisica/cuerpo.js" */
 /** @import { Jalon } from "./entrada/gesto.js" */
 /** @import { Punto } from "./interfaz/dedo.js" */
 /** @import { Armado } from "./piezas/catalogo.js" */
-/** @import { Suceso } from "./partida/ronda.js" */
 
 const ESPERA = {
   // Cuánto tarda el rival en lanzar (s) y cuánto tienes tú para responder.
@@ -43,10 +50,6 @@ const ESPERA = {
 const CUADRO = 0.05;
 const MS = 1000;
 const SEMILLAS = 1e9;
-// Un golpe así de fuerte detiene la acción un instante (s).
-const PAUSA = { desde: 2700, tope: 9000, dura: 0.07 };
-// Rodar hasta el bordo no se siente; estrellarse así de fuerte (g·cm/s), sí.
-const BORDAZO = 3000;
 const JALASTE = {
   corto: "Jalón corto: firme, con poco giro",
   bueno: "¡Buen jalón!",
@@ -183,34 +186,22 @@ function toca() {
   } else lanzoYo(SIN_JALAR);
 }
 
-const QUIEN = ["Tu", "Su"];
-/** @type {(s: Suceso) => void} */
-function sucede(s) {
-  if (s.que === "golpe") {
-    const { donde, fuerza } = s.golpe;
-    vista.golpe(donde, fuerza);
-    golpea(fuerza);
-    if (fuerza > PAUSA.desde)
-      pausa = PAUSA.dura * Math.min(1, fuerza / PAUSA.tope);
-  } else if (s.que === "marca" || s.que === "rompe") {
-    siente(s.que);
-    const como = estado(s.lugar, p.piezas[s.lado][s.lugar]);
-    avisa(`${QUIEN[s.lado]} ${como}`, ESPERA.aviso);
-    marcador();
-  } else if (s.que === "bordo") {
-    if (s.fuerza < BORDAZO) return;
-    vista.golpe(s.donde, s.fuerza);
-    golpea(s.fuerza);
-  } else if (s.que === "embestida") {
-    if (s.como === "avisa" || s.como === "sale")
-      vista.arranca(r.lados[s.lado].trompo.pos);
-    else if (s.como === "falla" && !s.lado)
-      avisa("Embestida al aire", ESPERA.aviso);
-  }
-}
+const maestro = pistas(recuerdaPistas(), {
+  dice: (texto) => ($("consejo").textContent = texto),
+  guarda: guardaPistas,
+});
+const sucede = relata({
+  vista,
+  avisa: (texto) => avisa(texto, ESPERA.aviso),
+  marcador,
+  pausa: (s) => (pausa = Math.max(pausa, s)),
+  toca: maestro.toca,
+  salio: maestro.salio,
+});
 function acaba() {
   const como = r.motivo === "rotura" ? "Se rompió" : "Se detuvo";
   const gane = r.gana === 0;
+  maestro.calla();
   anota(p, r);
   marcador();
   if (p.gana === null) avisa(`${como} ${gane ? "el suyo" : "el tuyo"}`);
@@ -222,10 +213,12 @@ function acaba() {
 function juega(dt) {
   falta -= dt;
   if (falta <= 0) toca();
+  maestro.avanza(dt);
+  if (estaCerca(r)) maestro.toca("latigazo");
   pausa -= dt;
   if (pausa > 0) return;
   for (sobra += dt; sobra >= DT && r.gana === null; sobra -= DT) {
-    avanza(r, sucede);
+    avanza(r, (s) => sucede(r, p.piezas, s));
     piensaEn -= DT;
     if (piensaEn > 0 || !r.lados[1].lanzado) continue;
     piensa(r, 1, suMano(), rand);
@@ -237,15 +230,15 @@ function juega(dt) {
 // --- El cuadro --------------------------------------------------------------
 
 /** Dónde raya la punta, si toca el piso. @type {(t: Trompo) => Vec | null} */
-function pisa({ pos, eje, forma, dentro }) {
+function pisa({ pos, eje, forma }) {
   const p = mas(pos, eje, -forma.cm);
-  return dentro && p.y - alturaPiso(p.x, p.z) < RAYA ? p : null;
+  return p.y - alturaPiso(p.x, p.z) < RAYA ? p : null;
 }
 /** @type {(dt: number, seg: number) => void} */
 function ponModelos(dt, seg) {
   const arma = fase() === "arma";
   modelos.forEach((m, i) => {
-    const { trompo, lanzado } = r.lados[i];
+    const { trompo, lanzado, planta, pica } = r.lados[i];
     m.grupo.visible = arma ? !i : trompo.dentro;
     if (arma) {
       if (!i) escaparate.pon(m, trompo.forma.cm, dt, seg);
@@ -253,6 +246,12 @@ function ponModelos(dt, seg) {
     }
     m.grupo.scale.setScalar(1);
     m.pon(trompo, seg);
+    aplasta(m.grupo, trompo, planta);
+    vista.planta(i, trompo, planta);
+    const lleva = pica
+      ? (r.mundo.t - pica.empieza) / (pica.cae - pica.empieza)
+      : 0;
+    vista.cae(i, pica, lleva);
     if (lanzado) vista.rastro(i, pisa(trompo));
   });
 }
@@ -261,8 +260,8 @@ function marcaMeta() {
   const lanza = fase() === "lanza";
   const en = dedo && vista.enPiso(dedo.x, dedo.y);
   if (lanza && en) meta = en;
-  const mano = fase() === "juega" && r.lados[0].puede.mano;
-  vista.meta(lanza ? meta : mano ? en : null);
+  const pica = fase() === "juega" && !r.lados[0].pico;
+  vista.meta(lanza ? meta : pica ? en : null);
 }
 let antes = performance.now();
 /** @type {(t: number) => void} */
@@ -287,12 +286,14 @@ function cuadro(t) {
   }
   ponModelos(dt, t / MS);
   const juntos = r.lados.every((l) => l.lanzado);
-  const enMesa = r.lados.filter((l) => l.trompo.dentro);
-  if (f !== "acabo" && f !== "fin")
-    vista.sigue(juntos ? enMesa.map((l) => l.trompo.pos) : []);
+  // También dónde va a caer una picada.
+  const mira = r.lados.flatMap((l) => {
+    const { x, z } = l.pica ?? l.trompo.pos;
+    return [l.trompo.pos, { x, y: 0, z }];
+  });
+  if (f !== "acabo" && f !== "fin") vista.sigue(juntos ? mira : []);
   if (t > avisoHasta) avisa("");
-  const { puede } = r.lados[0];
-  $("h-mano").classList.toggle("gastada", !puede.mano);
+  $("picada").classList.toggle("gastada", r.lados[0].pico);
   marcaMeta();
   vista.pinta(dt, t / MS);
   requestAnimationFrame(cuadro);
@@ -322,18 +323,18 @@ const mesa = escucha(lienzo, {
     if (fase() === "arma") escaparate.echa();
   },
 });
-const mano = saca($("h-mano"), {
+const picada = saca($("picada"), {
   arrastra,
   suelta(p) {
     const { x, z } = vista.enPiso(p.x, p.y);
-    if (fase() === "juega") recoge(r, 0, x, z);
+    if (fase() === "juega" && pica(r, 0, x, z)) siente("embiste");
   },
 });
 const argolla = cuerda($("cuerda"), (jalon) => {
   if (fase() === "lanza") lanzoYo(jalon);
 });
 /** Lo que cada dedo traía a medias, se olvida. */
-const suelten = () => [mesa, mano, argolla].forEach((olvida) => olvida());
+const suelten = () => [mesa, picada, argolla].forEach((olvida) => olvida());
 addEventListener("resize", mide);
 // Solo para mirar desde la consola y los recorridos.
 Object.defineProperty(window, "__trompo", {

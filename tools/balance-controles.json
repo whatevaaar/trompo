@@ -26,14 +26,6 @@
       "error": 0.0085,
       "muestra": 3000
     },
-    "habilidades": {
-      "que": "experto que cuida a su trompo contra uno que solo embiste",
-      "min": 0.55,
-      "max": 0.65,
-      "hoy": 0.608,
-      "error": 0.0089,
-      "muestra": 3000
-    },
     "aporrear": {
       "que": "apretar todo al azar contra no hacer nada",
       "min": 0,
@@ -93,6 +85,91 @@
       "hoy": 0.57,
       "error": 0.04,
       "muestra": 1500
+    },
+    "dura": {
+      "que": "mediana de lo que dura la ronda entre expertos, con los dos en la mesa",
+      "unidad": "s",
+      "min": 8,
+      "max": 15,
+      "hoy": 0,
+      "error": 0,
+      "muestra": 1500
+    }
+  },
+  "acciones": {
+    "plantarse": {
+      "que": "experto que se planta a tiempo contra uno que no se planta",
+      "min": 0.55,
+      "max": 0.65,
+      "hoy": 0,
+      "error": 0,
+      "muestra": 3000
+    },
+    "clavarse": {
+      "que": "mantener siempre contra usarlo bien",
+      "min": 0,
+      "max": 0.25,
+      "hoy": 0,
+      "error": 0,
+      "muestra": 3000
+    },
+    "picar": {
+      "que": "experto que pica bien contra uno que no pica",
+      "min": 0.55,
+      "max": 0.65,
+      "hoy": 0,
+      "error": 0,
+      "muestra": 3000
+    },
+    "huir": {
+      "que": "picar para huir contra no picar",
+      "min": 0,
+      "max": 0.45,
+      "hoy": 0,
+      "error": 0,
+      "muestra": 3000
+    }
+  },
+  "contras": {
+    "distraido": {
+      "que": "embestir a un distraído: gana quien embiste",
+      "min": 0.6,
+      "max": 0.8,
+      "hoy": 0,
+      "error": 0,
+      "muestra": 1000
+    },
+    "plantado": {
+      "que": "embestir a un plantado: gana quien embiste",
+      "min": 0,
+      "max": 0.35,
+      "hoy": 0,
+      "error": 0,
+      "muestra": 1000
+    },
+    "tarde": {
+      "que": "embestir a quien se planta con reflejos de persona: gana quien embiste",
+      "min": 0,
+      "max": 0.45,
+      "hoy": 0,
+      "error": 0,
+      "muestra": 1000
+    },
+    "picado": {
+      "que": "picar a un plantado: gana quien pica",
+      "min": 0.75,
+      "max": 1,
+      "hoy": 0,
+      "error": 0,
+      "muestra": 1000
+    },
+    "esquiva": {
+      "que": "picar a quien se quita a tiempo: gana quien pica",
+      "min": 0,
+      "max": 0.45,
+      "hoy": 0,
+      "error": 0,
+      "muestra": 1000
     }
   },
   "mesa": {

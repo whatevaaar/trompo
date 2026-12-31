@@ -11,6 +11,8 @@ const PATRON = {
   bueno: [26],
   madre: [30, 25, 30, 25, 45],
   embiste: [10],
+  rebota: [45, 30, 70],
+  pica: [70, 25, 40],
 };
 
 /** @type {(p: number | number[]) => void} */

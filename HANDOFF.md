@@ -4,7 +4,7 @@
 
 ## Estado (30 dic 2026)
 
-Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón en tres zonas, embestida, enderezar y «a la mano», desgaste dentro de la partida, 27 armados y pinta por semilla, con el estilo «Patio dibujado» (ADR 0011). Tu trompo tiene el nombre que le pongas y se guarda en el aparato (ADR 0013). Desde Inicio se abre la caja de Tesoros: tu trompo y siete muestras, para ver y acomodar (ADR 0021). Sin sonido, colección ni apuestas.
+Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón en tres zonas, embestida, plantarse y picada, que se contestan entre sí (ADR 0017 y 0018), desgaste dentro de la partida, 27 armados y pinta por semilla, con el estilo «Patio dibujado» (ADR 0011). Los gestos se enseñan con pistas mientras juegas (ADR 0019). Tu trompo tiene el nombre que le pongas y se guarda en el aparato (ADR 0013). Desde Inicio se abre la caja de Tesoros: tu trompo y siete muestras, para ver y acomodar (ADR 0021). Sin sonido, colección ni apuestas.
 
 ## Visión
 
@@ -15,7 +15,7 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 
 ## Qué sigue
 
-1. **Que la ronda se pelee:** embestida, bordo y jalón pasado (en curso). Después, Plantarse, que contesta la embestida, y Picada, que reemplaza a «a la mano».
+1. **Que la ronda se pelee:** ya están la embestida, plantarse y la picada. Falta probarlas con dedos reales y afinar cuánto tiempo da para contestar.
 2. **Que se sienta:** el zumbido que baja de tono, golpes con sonido y háptico, grietas de tinta (ADR 0010).
 3. **Escenarios:** montículos, y zona mediana rodeada de barranco. Caerse al barranco pierde la ronda; el patio normal conserva el bordo y ahí salirse sigue sin eliminar (ADR 0007).
 4. **Rivales con nombre y maña:** una estrategia por punta y, con ella, el triángulo de estilos (ADR 0009).
@@ -28,13 +28,13 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 
 - Protección de `main` en GitHub.
 - El estilo corre a 60 cuadros en computadora; falta medirlo en un teléfono de gama media.
-- El gesto solo se ha probado con mouse simulado: sus umbrales (`GESTO` y `LATIGO`, en `src/entrada/gesto.js`) piden dedos reales. Sobre todo, dónde empieza «con madre».
+- El gesto solo se ha probado con mouse simulado: sus umbrales (`GESTO` y `LATIGO`, en `src/entrada/gesto.js`) piden dedos reales. Sobre todo, dónde empieza «con madre» y si un latigazo que arranca lento se queda en plantarse: pasados 170 ms ya no cambia.
 - Pruebas propias para `tools/check-*.js`. En Volteazo las tienen; aquí se portó el código sin ellas.
 - Los nombres de piezas y acciones son provisionales.
 
 ## Cómo se trabaja
 
 - Una rama y un PR por fase, y se integra solo en verde (ADR 0003).
-- Cada función trae sus pruebas. Al tocar física, piezas, habilidades o manos, corre `npm run balance`.
-- El tuning vive en tablas con nombre: `PISO`, `BORDO` y `CHOQUE` (`src/fisica/mundo.js`), `CUERDA` y `JALON` (`src/partida/lanzar.js`), `EMBESTIDA` (`src/partida/embestida.js`), `AGUANTE` (`src/partida/dano.js`), `ESTABILIZA` y `MANO` (`src/partida/habilidades.js`) y el catálogo (`src/piezas/catalogo.js`).
+- Cada función trae sus pruebas. Al tocar física, piezas, acciones o manos, corre `npm run balance`.
+- El tuning vive en tablas con nombre: `PISO`, `BORDO` y `CHOQUE` (`src/fisica/mundo.js`), `CUERDA` y `JALON` (`src/partida/lanzar.js`), `EMBESTIDA` (`src/partida/embestida.js`), `PLANTARSE` (`src/partida/plantarse.js`), `PICADA` (`src/partida/picada.js`), `AGUANTE` (`src/partida/dano.js`) y el catálogo (`src/piezas/catalogo.js`).
 - Este archivo se actualiza reemplazando lo que dejó de ser cierto.

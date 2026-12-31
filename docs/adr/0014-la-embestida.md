@@ -20,15 +20,15 @@ Hay dos ayudas que no son física, las dos solo si hubo contacto: quien pega rec
 
 Los números viven en `EMBESTIDA` (`src/partida/embestida.js`) y `LATIGO` (`src/entrada/gesto.js`).
 
-**«A la mano»** era arrastrar sobre la mesa y chocaba con el latigazo. Ahora se arrastra desde su recuadro; regresarlo ahí es arrepentirse. Sus reglas y las de enderezar no cambian (ADR 0008).
+**Contra un plantado rebota** (ADR 0017): el que se ladea es quien embistió. No se puede embestir plantado ni a media picada.
 
 Si se abre la pregunta de salida (ADR 0020), cualquier gesto a medias se olvida.
 
 ## Consecuencias
 
 - Las piezas se volvieron a emparejar: aguantar inclinación vale más que antes y la punta de clavo y el cuerpo ancho se quedaban atrás.
-- Falta la respuesta del otro lado del aviso. Es el siguiente paso.
-- El control de habilidades se partió en dos: uno mide cuidar al trompo y otro embestir. Juntas, contra no hacer nada, valen cerca de 70 %, más que el 55–65 % que tenían antes sin ataque.
+- La respuesta al aviso es plantarse. Como el aviso es más corto que la reacción de una persona, plantarse también vale un instante después del golpe.
+- La inclinación que cuesta ya no se recupera: no hay nada que enderece.
 - Encadenar embestidas dura 3 s y pierde 85 % de las veces.
 
 ## Alternativas descartadas

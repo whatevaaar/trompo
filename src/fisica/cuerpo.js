@@ -74,6 +74,10 @@ export function ladea(t, k, ang) {
 }
 /** El eje de giro que lo inclina más. @type {(t: Trompo) => Vec} */
 export const haciaAfuera = (t) => unidad(cruz(ARRIBA, t.eje), vec(1, 0, 0));
+/** Que no quede más derecho que esto (rad): frenarlo lo endereza solo, porque
+ * le quita la vuelta que lo ladea. @type {(t: Trompo, ang: number) => void} */
+export const noEndereza = (t, ang) =>
+  ladea(t, haciaAfuera(t), Math.max(0, ang - inclina(t)));
 /** Impulso J en el punto a `r` del centro. @type {(t: Trompo, r: Vec, J: Vec) => void} */
 export function empuja(t, r, J) {
   t.vel = mas(t.vel, J, 1 / t.forma.masa);

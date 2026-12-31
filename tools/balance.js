@@ -15,20 +15,35 @@ import { lanza } from "../src/partida/lanzar.js";
 import { MANOS, tiroDe } from "../src/partida/manos.js";
 import { ronda } from "../src/partida/ronda.js";
 import { juegaCampo, resume } from "./campo.js";
+import { contra } from "./contras.js";
 import { juega } from "./juega.js";
 
 // Una pieza de cada una: el trompo de los duelos entre manos.
 const COMUN = { punta: "bola", cuerpo: "panzon", cabeza: "plana" };
 const EXPERTO = MANOS.experto;
 // Lo que no se mide lo hacen igual los dos.
-const DESCUIDADO = { ...EXPERTO, usa: "nunca" };
-const QUIETO = { ...DESCUIDADO, embiste: "nunca" };
-const AZAR = { ...QUIETO, usa: "azar" };
+const QUIETO = {
+  ...EXPERTO,
+  embiste: "nunca",
+  planta: "nunca",
+  pica: "nunca",
+};
+const AZAR = { ...QUIETO, embiste: "azar" };
 const MANSO = { ...EXPERTO, embiste: "nunca" };
 const TERCO = { ...EXPERTO, embiste: "siempre" };
 const BUENO = { ...EXPERTO, madre: 0 };
 const MADRE = { ...EXPERTO, madre: 1 };
-const SEMILLAS = { duelo: 1e6, solo: 2e6, partida: 3e6, ritmo: 4e6 };
+const DISTRAIDO = { ...EXPERTO, planta: "nunca" };
+const CLAVADO = { ...EXPERTO, planta: "siempre" };
+const SIN_PICAR = { ...EXPERTO, pica: "nunca" };
+const HUYE = { ...EXPERTO, pica: "huye" };
+const SEMILLAS = {
+  duelo: 1e6,
+  solo: 2e6,
+  partida: 3e6,
+  ritmo: 4e6,
+  contra: 6e6,
+};
 
 const media = (l) => l.reduce((s, x) => s + x, 0) / l.length;
 const mediana = (l) => l.toSorted((a, b) => a - b)[Math.floor(l.length / 2)];
@@ -41,6 +56,13 @@ const gana = (n, a, b) =>
       const j = juega(x, y, { semilla: SEMILLAS.duelo + k, abre: k % 2 });
       return Number(j.gana === 0);
     }),
+  );
+// Qué parte de las veces gana quien ataca, en esa situación.
+const ataca = (hace, contesta) =>
+  media(
+    serie(N.contra, (k) =>
+      Number(contra(COMUN, hace, contesta, SEMILLAS.contra + k)),
+    ),
   );
 // Rondas entre expertos, para medir el ritmo: cuánto se tocan y cuánto dura el
 // final en que ya no pasa nada.
@@ -83,6 +105,7 @@ export const N = {
   ritmo: 1500,
   solo: 40,
   partidas: 1200,
+  contra: 1000,
   campo: 100,
 };
 const MS = 1000;
@@ -103,7 +126,6 @@ export const BLOQUES = {
     maestria: gana(N.duelos, EXPERTO, MANOS.novato),
     escalon: gana(N.duelos, MANOS.aprendiz, MANOS.novato),
     veterania: gana(N.duelos, EXPERTO, MANOS.aprendiz),
-    habilidades: gana(N.duelos, EXPERTO, DESCUIDADO),
     aporrear: gana(N.duelos, AZAR, QUIETO),
   }),
   embestida: async () => {
@@ -114,8 +136,24 @@ export const BLOQUES = {
       madre: gana(N.duelos, MADRE, BUENO),
       encuentros: media(rondas.map((j) => j.encuentros)),
       cola: mediana(rondas.map((j) => j.cola)),
+      dura: mediana(rondas.map((j) => j.dura)),
     };
   },
+  // Lo que aportan las otras dos acciones, bien y mal usadas.
+  acciones: async () => ({
+    plantarse: gana(N.duelos, EXPERTO, DISTRAIDO),
+    clavarse: gana(N.duelos, CLAVADO, EXPERTO),
+    picar: gana(N.duelos, EXPERTO, SIN_PICAR),
+    huir: gana(N.duelos, HUYE, SIN_PICAR),
+  }),
+  // Quién le gana a quién.
+  contras: async () => ({
+    distraido: ataca("embiste", "nada"),
+    plantado: ataca("embiste", "clavado"),
+    tarde: ataca("embiste", "planta"),
+    picado: ataca("pica", "clavado"),
+    esquiva: ataca("pica", "quita"),
+  }),
   mesa: async () => ({
     abrir: media(
       serie(N.duelos, (k) => {

@@ -64,6 +64,11 @@ function nube(k, cuadro) {
 export const nubes = () => NUBE.cuadros.map((k, i) => nube(k, i));
 
 const VOCES = ["¡Zas!", "¡Toma!", "¡Cuas!"];
+// Las dos grandes jugadas tienen la suya, y otro color.
+const JUGADAS = {
+  rebota: { voz: "¡Nones!", color: TINTAS.azul },
+  pica: { voz: "¡Picado!", color: TINTAS.rojo },
+};
 const ESTALLIDO = {
   px: [640, 512],
   picos: 26,
@@ -76,8 +81,8 @@ const ESTALLIDO = {
   papel: "#fff6e0",
   voz: { px: 150, ancho: 385, grueso: 12, fondo: 9 },
 };
-/** @type {(texto: string, i: number) => CanvasTexture} */
-function estallido(texto, i) {
+/** @type {(texto: string, i: number, color?: string) => CanvasTexture} */
+function estallido(texto, i, color = TINTAS.oro) {
   const [w, h] = ESTALLIDO.px;
   const g = lienzo(w, h);
   const r = azar(i);
@@ -92,7 +97,7 @@ function estallido(texto, i) {
   g.lineWidth = ESTALLIDO.tinta;
   traza(g, pts);
   g.stroke();
-  g.fillStyle = TINTAS.oro;
+  g.fillStyle = color;
   g.fill();
   traza(
     g,
@@ -106,6 +111,11 @@ function estallido(texto, i) {
   return textura(g);
 }
 export const estallidos = () => VOCES.map((v, i) => estallido(v, i));
+/** @typedef {keyof typeof JUGADAS} Jugada */
+export const jugadas = () => ({
+  rebota: estallido(JUGADAS.rebota.voz, 0, JUGADAS.rebota.color),
+  pica: estallido(JUGADAS.pica.voz, 1, JUGADAS.pica.color),
+});
 
 const DIANA = {
   px: 256,
@@ -142,6 +152,32 @@ export function diana() {
         color,
         1 / 2,
       );
+  });
+  return textura(g);
+}
+
+const ESTACAS = {
+  px: 256,
+  cuantas: 10,
+  // De dónde a dónde va cada una y cuánto se tuerce.
+  desde: 58,
+  hasta: [98, 116],
+  tuerce: 0.1,
+  w: [40, 22],
+};
+/** Lo que clava a un trompo: rayas cortas hacia afuera, en tinta y oro.
+ * @type {() => CanvasTexture} */
+export function estacas() {
+  const g = lienzo(ESTACAS.px);
+  g.translate(ESTACAS.px / 2, ESTACAS.px / 2);
+  const { cuantas, desde, hasta, tuerce } = ESTACAS;
+  ESTACAS.w.forEach((w, i) => {
+    const r = azar(1);
+    for (let k = 0; k < cuantas; k++) {
+      const a = (k * VUELTA) / cuantas;
+      const pts = [polar(desde, a), polar(rango(r, hasta), a + tuerce)];
+      trazo(g, pts, w, i ? TINTAS.oro : TINTA, 1 / 2);
+    }
   });
   return textura(g);
 }

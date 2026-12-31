@@ -4,11 +4,12 @@ import { alturaPiso, PISO } from "../fisica/mundo.js";
 import { calidad } from "./calidad.js";
 import { camara } from "./camara.js";
 import { efectos } from "./efectos.js";
+import { marcas } from "./marcas.js";
 import { patio } from "./patio.js";
 import { tarde } from "./tarde.js";
 import { late, ponPunto } from "./tinta.js";
-import { diana } from "./vinetas.js";
 /** @import { Vec } from "../base/vec.js" */
+/** @import { Marcas } from "./marcas.js" */
 
 /**
  * @typedef {object} Escena
@@ -17,7 +18,6 @@ import { diana } from "./vinetas.js";
  *   ventana; `tapa`, lo que cubre el menú (px)
  * @property {(portada: boolean) => void} modo
  * @property {(dt: number, seg: number) => void} pinta
- * @property {(m: { x: number, z: number } | null) => void} meta
  * @property {(x: number, y: number) => { x: number, z: number }} enPiso  qué
  *   punto del círculo está en ese pixel
  * @property {(desde: Vec, dx: number, dy: number) => { x: number, z: number }} rumbo
@@ -28,6 +28,10 @@ import { diana } from "./vinetas.js";
  * @property {(otra: THREE.Scene, cam: THREE.Camera, lienzo: HTMLCanvasElement) => boolean} retrata
  *   pinta otra escena en `lienzo`, sin fondo, mientras algo tapa la mesa.
  *   Responde si pudo. Al destapar la mesa hay que llamar a `mide`
+ * @property {(cual: "rebota" | "pica", donde: Vec) => void} jugada
+ * @property {Marcas["meta"]} meta
+ * @property {Marcas["cae"]} cae
+ * @property {Marcas["planta"]} planta
  * @property {() => void} limpia
  * @property {(p: Vec[]) => void} sigue  acerca la cámara a estos puntos
  */
@@ -38,22 +42,6 @@ const BUSCA = 4;
 // Cuánto se avanza en la pantalla para saber el rumbo de un trazo (px).
 const PASO = 20;
 const ARRIBA = new THREE.Vector3(0, 1, 0);
-const META = { tam: 7, alza: 0.2, gira: 0.8 };
-
-/** @type {() => THREE.Mesh} */
-function apuntador() {
-  const m = new THREE.Mesh(
-    new THREE.PlaneGeometry(META.tam, META.tam).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({
-      map: diana(),
-      transparent: true,
-      depthTest: false,
-      toneMapped: false,
-    }),
-  );
-  m.visible = false;
-  return m;
-}
 
 /** @type {(canvas: HTMLCanvasElement) => Escena} */
 export function creaEscena(canvas) {
@@ -61,9 +49,9 @@ export function creaEscena(canvas) {
   const escena = new THREE.Scene();
   const luz = tarde(render, escena);
   const { suelo, portada, mesa } = patio();
-  const marca = apuntador();
-  escena.add(...suelo, portada, mesa, marca);
-  const { avanza, golpe, arranca, rastro, limpia } = efectos(escena);
+  const marca = marcas(escena);
+  escena.add(...suelo, portada, mesa);
+  const deja = efectos(escena);
   const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const mira = camara(calma);
 
@@ -85,10 +73,17 @@ export function creaEscena(canvas) {
 
   return {
     escena,
-    golpe,
-    arranca,
-    rastro,
-    limpia,
+    golpe: deja.golpe,
+    arranca: deja.arranca,
+    rastro: deja.rastro,
+    jugada: deja.jugada,
+    meta: marca.meta,
+    cae: marca.cae,
+    planta: marca.planta,
+    limpia() {
+      deja.limpia();
+      marca.limpia();
+    },
     sigue: mira.sigue,
     mide(tapa) {
       resuelve();
@@ -126,9 +121,9 @@ export function creaEscena(canvas) {
       const t = calma ? 0 : seg;
       late(t);
       luz.mece(t);
-      avanza(dt);
+      deja.avanza(dt);
       mira.avanza(dt, t);
-      marca.rotation.y = t * META.gira;
+      marca.avanza(dt, t);
       render.render(escena, mira.cam);
     },
     enPiso(x, y) {
@@ -159,10 +154,6 @@ export function creaEscena(canvas) {
       rayo.setFromCamera(en, mira.cam);
       rayo.ray.intersectPlane(plano, toca);
       return { x: toca.x - desde.x, z: toca.z - desde.z };
-    },
-    meta(m) {
-      marca.visible = !!m;
-      if (m) marca.position.set(m.x, alturaPiso(m.x, m.z) + META.alza, m.z);
     },
   };
 }

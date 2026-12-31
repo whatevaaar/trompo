@@ -46,6 +46,8 @@ export const EMBESTIDA = {
  * @property {number} hasta     cuándo se da por fallada
  * @property {Vec | null} desde  el eje al empezar; null hasta el primer paso
  * @property {number} ang       la inclinación del aviso (rad)
+ * @property {{ gira: number, ladeo: number } | null} otro  cómo venía el otro
+ *   antes de tocarlo
  * @property {number} devuelve  la parte de esa inclinación que era puro aviso
  */
 
@@ -67,6 +69,7 @@ export function embiste(r, i, rumbo, potencia) {
     sale,
     hasta: sale + EMBESTIDA.ventana,
     desde: null,
+    otro: null,
     ang,
     devuelve: ang - debe,
   };
@@ -108,12 +111,13 @@ function avienta(t, e, pega) {
  * @type {(r: Ronda, i: number, e: Embiste, golpe: number) => void} */
 function pega(r, i, e, golpe) {
   const [t, o] = [r.lados[i].trompo, r.lados[1 - i].trompo];
+  const antes = e.otro ?? { gira: giro(o), ladeo: inclina(o) };
   const sube = Math.min(inclina(t), EMBESTIDA.recupera + e.devuelve);
   ladea(t, haciaAfuera(t), -sube);
   const ang = (EMBESTIDA.vuelca * golpe) / o.forma.masa;
   ladea(o, vec(e.rumbo.z, 0, -e.rumbo.x), Math.min(EMBESTIDA.cae, ang));
   // Todavía puede alcanzar a plantarse.
-  r.lados[1 - i].encajo = { t: r.mundo.t, rumbo: e.rumbo, golpe, ang };
+  r.lados[1 - i].encajo = { t: r.mundo.t, rumbo: e.rumbo, golpe, ...antes };
 }
 
 /** Un paso de la embestida del lado i, después de la física.
@@ -140,11 +144,13 @@ export function sigueEmbestida(r, i) {
   ladea(t, haciaAfuera(t), -Math.min(inclina(t), baja));
   const golpe = r.mundo.golpes.reduce((s, g) => s + g.fuerza, 0);
   const clavado = golpe && plantado(r.lados[1 - i]);
-  if (clavado) topa(t, golpe);
+  if (clavado) topa(t);
   else if (golpe) pega(r, i, e, golpe);
   else {
     const sube = (EMBESTIDA.falla * DT) / EMBESTIDA.ventana;
     if (inclina(t) < EMBESTIDA.cae) ladea(t, haciaAfuera(t), sube);
+    const o = r.lados[1 - i].trompo;
+    e.otro = { gira: giro(o), ladeo: inclina(o) };
     if (ahora < e.hasta) return null;
   }
   l.embiste = null;
