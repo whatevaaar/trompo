@@ -10,6 +10,8 @@ export const FUENTES = {
   bloque: (px) => `400 ${px}px "Alfa Slab One", serif`,
   gorda: (px) => `400 ${px}px "Chango", sans-serif`,
 };
+/** La de los datos: angosta, para lo que se escoge. @type {(px: number) => string} */
+export const DATO = (px) => `700 ${px}px "Barlow Condensed", sans-serif`;
 const PRUEBA = 80;
 const LETRAS = "Trompo ÑÁÉÍÓÚ ñáéíóú ¡!";
 // Cada cuántas partes del fondo se repite la sombra maciza.
@@ -18,7 +20,9 @@ const CAPAS = 5;
 /** Sin red o sin fuente se dibuja con la de reserva. */
 export const cargaLetras = () =>
   Promise.allSettled(
-    Object.values(FUENTES).map((f) => document.fonts.load(f(PRUEBA), LETRAS)),
+    [...Object.values(FUENTES), DATO].map((f) =>
+      document.fonts.load(f(PRUEBA), LETRAS),
+    ),
   );
 
 /**

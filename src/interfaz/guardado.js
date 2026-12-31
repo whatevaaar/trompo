@@ -11,6 +11,7 @@ const CAJA = "trompo.tesoros.1";
 const PISTAS = "trompo.pistas";
 const VECES = "trompo.tesoros.veces";
 const MUDO = "trompo.mudo";
+const QUIETO = "trompo.quieto";
 const CIERRA = "trompo.tesoros.cierra";
 
 /** @type {() => Ficha | null} */
@@ -81,18 +82,22 @@ export function guardaPistas(s) {
     localStorage.setItem(PISTAS, JSON.stringify(s));
   } catch {}
 }
-/** Si lo dejó en silencio. @type {() => boolean} */
-export function recuerdaMudo() {
-  try {
-    return localStorage.getItem(MUDO) === "1";
-  } catch {
-    return false;
-  }
-}
-/** @type {(si: boolean) => void} */
-export function guardaMudo(si) {
-  try {
-    if (si) localStorage.setItem(MUDO, "1");
-    else localStorage.removeItem(MUDO);
-  } catch {}
-}
+/** Lo que se apaga y así se queda. @type {(llave: string) => { recuerda: () => boolean, guarda: (si: boolean) => void }} */
+const apagado = (llave) => ({
+  recuerda() {
+    try {
+      return localStorage.getItem(llave) === "1";
+    } catch {
+      return false;
+    }
+  },
+  guarda(si) {
+    try {
+      if (si) localStorage.setItem(llave, "1");
+      else localStorage.removeItem(llave);
+    } catch {}
+  },
+});
+/** El sonido y la vibración, si los apagó. */
+export const mudo = apagado(MUDO);
+export const quieto = apagado(QUIETO);

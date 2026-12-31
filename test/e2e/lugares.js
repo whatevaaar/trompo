@@ -6,12 +6,14 @@ import { cuenta } from "./caja.js";
 // El CI dibuja sin GPU: todo tarda más (ms).
 const LENTO = 180000;
 const LUGARES = [
-  ["carpinteria", "Carpintería", "A la carpintería"],
-  ["cancha", "Cancha", "A la cancha"],
-  ["azotea", "Azotea", "A la azotea"],
-  ["patio", "Patio", "Al patio"],
+  ["carpinteria", "Carpintería", "a la carpintería"],
+  ["cancha", "Cancha", "a la cancha"],
+  ["azotea", "Azotea", "a la azotea"],
+  ["patio", "Patio", "al patio"],
 ];
-const boton = (page, name) => page.getByRole("button", { name, exact: true });
+/** «Jugar» dice a dónde. */
+const jugar = (page, vamos) =>
+  page.getByRole("button", { name: `Jugar, ${vamos}, contra` });
 const opcion = (page, name) => page.getByRole("radio", { name, exact: true });
 const enFase = (page, f) => page.waitForSelector(`[data-fase=${f}]`);
 /** El lugar ya está puesto en la escena, no solo escogido. */
@@ -24,42 +26,25 @@ const foto = (page, que) =>
 
 /** Tocar la estampa cambia el lugar; en Inicio, el botón ya lo dice. */
 async function escoge(page) {
-  await boton(page, "Al patio").click();
+  await page.click("#a-reta");
   const grupo = page.getByRole("group", { name: "Dónde" });
   assert.equal(await grupo.getByRole("radio").count(), LUGARES.length);
   for (const [id, nombre, vamos] of LUGARES) {
-    await page.getByText(nombre, { exact: true }).click();
+    await opcion(page, nombre).click();
     assert.ok(await opcion(page, nombre).isChecked());
     await puesto(page, id);
     assert.equal((await guardado(page)).lugar, id);
     await page.evaluate(() => history.back());
-    await boton(page, vamos).waitFor();
-    await foto(page, `${id}-portada`);
-    if (id === "carpinteria") await cabe(page);
-    await boton(page, vamos).click();
-  }
-}
-/** El nombre más largo cabe en el botón de Inicio. */
-async function cabe(page) {
-  for (const [width, height] of [
-    [320, 568],
-    [360, 640],
-    [640, 360],
-    [844, 390],
-    [390, 844],
-  ]) {
-    await page.setViewportSize({ width, height });
-    const sobra = await page
-      .locator("#a-reta")
-      .evaluate((e) => e.clientWidth - e.scrollWidth);
-    assert.ok(sobra >= 0, `se corta en ${width}x${height}`);
+    await jugar(page, vamos).waitFor();
+    await foto(page, `${id}-menu`);
+    await page.click("#a-reta");
   }
 }
 /** Dar otra vuelta por todos deja lo mismo en la tarjeta de video. */
 async function noJunta(page) {
   const vuelta = async () => {
     for (const [id, nombre] of LUGARES) {
-      await page.getByText(nombre, { exact: true }).click();
+      await opcion(page, nombre).click();
       await puesto(page, id);
     }
     await page.evaluate(async () => {
@@ -67,6 +52,9 @@ async function noJunta(page) {
     });
     return page.evaluate(() => ({ ...window.__gasta }));
   };
+  // La caja de Tesoros se pinta al último: que no se cuente entre vuelta y vuelta.
+  await vuelta();
+  await page.waitForFunction(() => window.__trompo.caja.pintada());
   const antes = await vuelta();
   assert.equal(antes.contextos, 1);
   assert.deepEqual(await vuelta(), antes);
@@ -88,14 +76,12 @@ async function teclado(page) {
 /** Recargar lo recuerda; el enlace escoge por ti y uno inventado se ignora. */
 async function recuerda(page, url) {
   await page.goto(url);
-  await boton(page, "A la cancha").waitFor();
+  await jugar(page, "a la cancha").waitFor();
   await puesto(page, "cancha");
   await page.goto(`${url}?escenario=luna`);
-  await boton(page, "A la cancha").waitFor();
+  await jugar(page, "a la cancha").waitFor();
   await page.goto(`${url}?escenario=azotea`);
-  await boton(page, "A la azotea").click();
-  assert.ok(await opcion(page, "Azotea").isChecked());
-  await boton(page, "Éntrale").click();
+  await jugar(page, "a la azotea").click();
   await enFase(page, "lanza");
   await puesto(page, "azotea");
   await foto(page, "azotea-mesa");
@@ -113,7 +99,7 @@ export default async function lugares({ browser, url }) {
   page.on("pageerror", (e) => errores.push(e.message));
   page.on("console", (m) => m.type() === "error" && errores.push(m.text()));
   await page.goto(url);
-  await boton(page, "Al patio").waitFor();
+  await jugar(page, "al patio").waitFor();
   await escoge(page);
   await noJunta(page);
   await teclado(page);

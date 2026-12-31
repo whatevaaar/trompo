@@ -8,7 +8,7 @@ La colección todavía no existe (ADR 0007), pero hacía falta sentir cómo es t
 
 ## Decisión
 
-- **La caja está en el patio.** Es parte de la escena, en la tierra, atrás de donde se mira la portada, con la luz y las sombras de siempre. Al entrar, la cámara va hacia ella y la tapa se abre; al salir, al revés. Todo se puede interrumpir.
+- **La caja está en el patio.** Es parte de la escena, en la tierra, junto a la caja de cerillos del menú (ADR 0025), con la luz y las sombras de siempre. Al entrar, la cámara va hacia ella y la tapa se abre; al salir, al revés. Todo se puede interrumpir.
 - **Los trompos son los modelos de verdad**, recostados en el hueco de su paño. Cada uno persigue su sitio con un resorte: el lugar, la mano o la cámara. Cambiar de idea a medio camino no necesita nada especial.
 - **Lo que se hace con un gesto no lleva botón.** Es regla para todo el juego. Se toca para mirar, se arrastra para acomodar y se toca fuera para regresar. No se ve ningún botón. La pista sale las primeras tres veces.
 - **La caja se cierra con la mano.** Se baja la tapa y sigue al dedo; pasada la mitad, o con vuelo, cae, pega y la cámara regresa a Inicio. Si no, se vuelve a abrir. Tocar el piso, sea cual sea el lugar, también la cierra, igual que tocar fuera regresa un trompo. Un hueco vacío, el marco y la tapa no la cierran.
@@ -20,9 +20,9 @@ La colección todavía no existe (ADR 0007), pero hacía falta sentir cómo es t
 - **Tu trompo es el del taller:** se lee al abrir. La caja no lo copia ni lo cambia.
 - **Las muestras son siete semillas fijas** (`MUESTRAS`, en `src/dibujo/tesoros.js`), iguales para todos. No se ganan, no se pierden y no se juega con ellas. Su orden es el número que se guarda: no se cambia.
 - **Es parte del camino** (ADR 0020). La pieza y el acomodo van encima de la caja, y «atrás» o Escape deshacen un paso a la vez.
-- **Se pinta a ratos.** Pintar un trompo de corrido trababa la pantalla. Ahora la pintura se detiene entre capas y `pinturero.js` le da unos milisegundos por cuadro, desde la portada. En la caja va a media resolución; la completa se pinta solo para el que se mira y se suelta al regresarlo.
+- **Se pinta a ratos.** Pintar un trompo de corrido trababa la pantalla. Ahora la pintura se detiene entre capas y `pinturero.js` le da unos milisegundos por cuadro, desde el menú. En la caja va a media resolución; la completa se pinta solo para el que se mira y se suelta al regresarlo.
 
-- **Antes de abrirse, se ensaya.** Dibujarla compilaba un sombreador nuevo, el de la sombra, y con el procesador ocupado esa espera llegaba a segundos. Ahora se dibuja una vez desde la portada, donde nadie la ve.
+- **Antes de abrirse, se ensaya.** Dibujarla compilaba un sombreador nuevo, el de la sombra, y con el procesador ocupado esa espera llegaba a segundos. Ahora se dibuja una vez desde el menú, donde nadie la ve.
 
 ## Qué no es todavía
 

@@ -1,10 +1,9 @@
-// Lo que se escoge en el menú, como datos: cada pantalla pinta sus grupos
-// (ADR 0020). Agregar uno es agregar un renglón aquí.
+// Lo que se escoge en el menú, como datos (ADR 0025), y lo que está escogido.
+// Quien lo pinta y quien lo guarda lo leen de aquí.
 import { CABEZAS, CUERPOS, PUNTAS } from "../piezas/catalogo.js";
 import { ESCENARIOS } from "../piezas/escenarios.js";
 import { limpia } from "../piezas/ficha.js";
 import { dondeQuedo } from "./donde.js";
-import { estampa } from "./estampas.js";
 /** @import { Armado } from "../piezas/catalogo.js" */
 /** @import { Ficha } from "../piezas/ficha.js" */
 
@@ -14,19 +13,19 @@ import { estampa } from "./estampas.js";
  * @property {string} rotulo
  * @property {[string, string][]} opciones  lo que se guarda y lo que se lee
  * @property {string} inicial
- * @property {(id: any) => SVGElement} [estampa]  se escoge por su dibujo
  */
 
 /** @type {(ids: string[]) => [string, string][]} */
 const iguales = (ids) => ids.map((id) => [id, id]);
+const MANOS = ["derecha", "zurda"];
 /** @type {Record<"taller" | "reta", Grupo[]>} */
 export const GRUPOS = {
   taller: [
     {
-      id: "punta",
-      rotulo: "Punta",
-      opciones: iguales(Object.keys(PUNTAS)),
-      inicial: "bola",
+      id: "cabeza",
+      rotulo: "Cabeza",
+      opciones: iguales(Object.keys(CABEZAS)),
+      inicial: "plana",
     },
     {
       id: "cuerpo",
@@ -38,31 +37,30 @@ export const GRUPOS = {
       inicial: "panzon",
     },
     {
-      id: "cabeza",
-      rotulo: "Cabeza",
-      opciones: iguales(Object.keys(CABEZAS)),
-      inicial: "plana",
+      id: "punta",
+      rotulo: "Punta",
+      opciones: iguales(Object.keys(PUNTAS)),
+      inicial: "bola",
     },
     {
       id: "mano",
       rotulo: "Cuerda",
-      opciones: iguales(["derecha", "zurda"]),
+      opciones: iguales(MANOS),
       inicial: "derecha",
     },
   ],
   reta: [
     {
-      id: "rival",
-      rotulo: "Contra",
-      opciones: iguales(["novato", "aprendiz", "experto"]),
-      inicial: "aprendiz",
-    },
-    {
       id: "lugar",
       rotulo: "Dónde",
       opciones: Object.entries(ESCENARIOS).map(([k, e]) => [k, e.nombre]),
       inicial: "patio",
-      estampa,
+    },
+    {
+      id: "rival",
+      rotulo: "Contra",
+      opciones: iguales(["novato", "aprendiz", "experto"]),
+      inicial: "aprendiz",
     },
   ],
 };
@@ -78,67 +76,51 @@ export const completa = (elige = {}) =>
     ]),
   );
 
-const nombre = () =>
-  /** @type {HTMLInputElement} */ (document.getElementById("nombre"));
-
-/** @type {(g: Grupo, puesto: string) => HTMLFieldSetElement} */
-function renglon({ id, rotulo, opciones, estampa }, puesto) {
-  const grupo = document.createElement("fieldset");
-  if (estampa) grupo.className = "estampas";
-  const legend = document.createElement("legend");
-  legend.textContent = rotulo;
-  grupo.append(legend);
-  for (const [value, texto] of opciones) {
-    const label = document.createElement("label");
-    const input = document.createElement("input");
-    const span = document.createElement("span");
-    Object.assign(input, { type: "radio", name: id, value });
-    input.checked = value === puesto;
-    span.textContent = texto;
-    if (estampa) span.prepend(estampa(value));
-    label.append(input, span);
-    grupo.append(label);
-  }
-  return grupo;
-}
-/** Llena cada pantalla con lo que ya habías escogido.
- * @type {(ficha: Ficha | null) => void} */
-export function llena(ficha) {
-  nombre().value = ficha?.nombre ?? "";
+/**
+ * @typedef {object} Eleccion
+ * @property {(grupo: string) => string} de
+ * @property {(grupo: string, id: string) => boolean} pon  → si cambió
+ * @property {() => void} otraMano
+ * @property {() => string} nombre  el que le pusiste; vacío, el de su pinta
+ * @property {(n: string) => boolean} nombra  → si cambió
+ * @property {() => Record<string, string>} todo  sin el nombre
+ */
+/** Lo escogido, a partir de lo guardado. Lo que no existe no se puede poner.
+ * @type {(ficha: Ficha | null, busca?: string) => Eleccion} */
+export function eleccion(ficha, busca) {
+  const elige = { ...completa(ficha?.elige), lugar: dondeQuedo(ficha, busca) };
   /** @type {Record<string, string>} */
-  const puesto = { ...completa(ficha?.elige), lugar: dondeQuedo(ficha) };
-  for (const [pantalla, grupos] of Object.entries(GRUPOS))
-    document
-      .querySelector(`#${pantalla} .grupos`)
-      ?.append(...grupos.map((g) => renglon(g, puesto[g.id])));
+  const puesto = elige;
+  let nombre = ficha?.nombre ?? "";
+  return {
+    de: (grupo) => puesto[grupo],
+    pon(grupo, id) {
+      const g = TODOS.find((g) => g.id === grupo);
+      const existe = g?.opciones.some(([o]) => o === id);
+      if (!existe || puesto[grupo] === id) return false;
+      puesto[grupo] = id;
+      return true;
+    },
+    otraMano() {
+      this.pon("mano", MANOS[1 - MANOS.indexOf(puesto.mano)]);
+    },
+    nombre: () => nombre,
+    nombra(n) {
+      const nuevo = limpia(n);
+      const cambia = nuevo !== nombre;
+      nombre = nuevo;
+      return cambia;
+    },
+    todo: () => ({ ...puesto }),
+  };
 }
-/** El nombre que le pusiste, ya limpio. @type {() => string} */
-export const escrito = () => limpia(nombre().value);
-/** Pone tu nombre donde se lee; si lo dejas vacío, el de su pinta.
- * @type {(suyo: string) => string} */
-export function rotulo(suyo) {
-  const propio = escrito();
-  nombre().value = propio;
-  nombre().placeholder = suyo;
-  for (const id of ["mio", "nombre-0"])
-    /** @type {HTMLElement} */ (document.getElementById(id)).textContent =
-      propio || suyo;
-  return propio || suyo;
-}
-/** @type {(grupo: string) => string} */
-export const elegido = (grupo) =>
-  /** @type {HTMLInputElement} */ (
-    document.querySelector(`input[name="${grupo}"]:checked`)
-  ).value;
 /** Las piezas de un trompo, como se leen en el taller.
  * @type {(a: Armado) => string} */
 export const comoSeLeen = (a) =>
-  GRUPOS.taller
-    .flatMap(({ id, opciones }) =>
-      opciones.filter(([o]) => o === /** @type {any} */ (a)[id]),
-    )
+  /** @type {const} */ (["punta", "cuerpo", "cabeza"])
+    .flatMap((pieza) => {
+      const g = TODOS.find(({ id }) => id === pieza);
+      return g?.opciones.filter(([o]) => o === a[pieza]) ?? [];
+    })
     .map(([, texto]) => texto)
     .join(" · ");
-/** Todo lo escogido, sin el nombre. @type {() => Record<string, string>} */
-export const escogido = () =>
-  Object.fromEntries(TODOS.map(({ id }) => [id, elegido(id)]));

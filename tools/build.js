@@ -9,7 +9,7 @@ fs.mkdirSync("dist", { recursive: true });
 
 // Los colores de la página salen de la paleta (ADR 0024): `--rojo`,
 // `--rojo-sombra`, `--rojo-luz`… y uno por oficio, `--juega`, `--peligro`…
-const { OFICIOS, LEJOS } = tintas;
+const { CIELO, OFICIOS, LEJOS } = tintas;
 /** @type {[string, string][]} */
 const variables = [["lejos", LEJOS], ...Object.entries(OFICIOS)];
 for (const [nombre, t] of Object.entries(tintas))
@@ -21,7 +21,8 @@ for (const [nombre, t] of Object.entries(tintas))
     );
 const css = variables.map(([n, color]) => `--${n}:${color}`).join(";");
 const pagina = fs.readFileSync("index.html", "utf8");
-fs.writeFileSync("dist/index.html", pagina.replace("%lejos%", LEJOS));
+const cielo = CIELO.menu.lejos;
+fs.writeFileSync("dist/index.html", pagina.replace("%cielo%", cielo));
 
 const opciones = {
   bundle: true,

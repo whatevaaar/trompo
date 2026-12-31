@@ -123,6 +123,7 @@ async function tamanos(page) {
   for (const [nombre, width, height] of TAMANOS) {
     await page.setViewportSize({ width, height });
     await boton(page, "Tesoros").waitFor();
+    await cuadros(page, 2);
     await cabe(page, `inicio ${nombre}`);
     await foto(page, `inicio-${nombre}`);
     await boton(page, "Tesoros").click();
@@ -315,7 +316,7 @@ async function abriendo({ browser, url }) {
   });
   page.setDefaultTimeout(LENTO);
   await page.goto(url);
-  await boton(page, "Al patio").waitFor();
+  await page.waitForSelector("[data-fase=arma]");
   await boton(page, "Tesoros").click();
   await lista(page);
   const nombre = (await nombres(page))[4];
@@ -550,7 +551,7 @@ export default async function tesoros({ browser, url }) {
   page.on("pageerror", (e) => errores.push(e.message));
   page.on("console", (m) => m.type() === "error" && errores.push(m.text()));
   await page.goto(url);
-  await boton(page, "Al patio").waitFor();
+  await page.waitForSelector("[data-fase=arma]");
   await tamanos(page);
   await noJunta(page);
   await gira(page);

@@ -31,8 +31,7 @@ const oculta = (page, si) =>
     document.dispatchEvent(new Event("visibilitychange"));
   }, si);
 async function entra(page) {
-  await boton(page, "Al patio").click();
-  await boton(page, "Éntrale").click();
+  await page.click("#jugar");
   await enFase(page, "lanza");
 }
 /** Los dos ya giran y la ronda sigue. */
@@ -68,7 +67,7 @@ async function suena(page) {
     "sin abrir",
     "sin tocar nada no se pide audio",
   );
-  await boton(page, "Al patio").click();
+  await page.click("#a-reta");
   await estado(page, "running");
   await page.evaluate(() => history.back());
   // Silenciar se queda, aunque se recargue.
@@ -81,7 +80,7 @@ async function suena(page) {
     await boton(page, "Sonido").getAttribute("aria-pressed"),
     "false",
   );
-  await boton(page, "Al patio").click();
+  await page.click("#a-reta");
   await page.evaluate(() => history.back());
   await estado(page, "mudo");
   // Se vuelve a poner con el mismo toque, sin buscar otro.

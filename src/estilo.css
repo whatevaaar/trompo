@@ -47,6 +47,10 @@ body {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+/* Mientras carga, el azul del cielo del menú. */
+[data-fase="carga"] {
+  background: var(--azul-sombra);
+}
 #mesa {
   position: fixed;
   inset: 0;

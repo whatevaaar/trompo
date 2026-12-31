@@ -33,14 +33,13 @@ test("todos los lugares se pueden escoger, y todos tienen dibujo", () => {
   for (const id of IDS) assert.ok(esEscenario(id));
   for (const id of ["", null, "constructor"]) assert.ok(!esEscenario(id));
 });
-test("cada lugar trae su propio suelo, bordo, barda y fondo", () => {
+test("cada lugar trae su propio suelo, bordo y fondo", () => {
   /** @type {Record<string, (a: typeof ACABADOS.patio) => unknown>} */
   const que = {
     loseta: (a) => a.suelo.loseta,
     circulo: (a) => a.suelo.circulo,
     borde: (a) => a.borde.join(),
     surco: (a) => a.surco,
-    barda: (a) => a.barda.rayos.oscuro,
     telon: (a) => a.telon,
   };
   for (const [cual, de] of Object.entries(que))
