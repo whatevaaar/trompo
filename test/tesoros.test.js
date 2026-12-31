@@ -2,7 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { acomodo, cambia, HUECO } from "../src/interfaz/acomodo.js";
 import { comoSeLeen } from "../src/interfaz/opciones.js";
+import * as THREE from "three";
+import { FOV, mirador } from "../src/dibujo/mirador.js";
 import { tapa } from "../src/dibujo/tapa.js";
+import { tino } from "../src/dibujo/tino.js";
 import { centro, lugarDe, MEDIO } from "../src/dibujo/estuche.js";
 import { armados } from "../src/piezas/catalogo.js";
 
@@ -110,4 +113,93 @@ test("el cabeceo se nota, pero no deja de estar abierta", () => {
     assert.ok(t.abierta());
   }
   assert.ok(menos < 0.98);
+});
+
+/** La caja sin dibujarla: su tapa gira en la bisagra de atrás, y la cámara la ve
+ * como en un teléfono parado. */
+function deMentiras() {
+  globalThis.innerWidth = 390;
+  globalThis.innerHeight = 844;
+  const { ojo, mira } = mirador(innerWidth / innerHeight);
+  const cam = new THREE.PerspectiveCamera(FOV, innerWidth / innerHeight);
+  cam.position.copy(ojo);
+  cam.lookAt(mira);
+  cam.updateMatrixWorld();
+  const atras = centro(0).z - MEDIO.z;
+  const hoja = new THREE.Object3D();
+  hoja.position.set(0, MEDIO.y, atras);
+  const entera = new THREE.Box3(
+    new THREE.Vector3(-20, 0, 0),
+    new THREE.Vector3(20, 2, -2 * atras),
+  );
+  const abre = (k) => {
+    hoja.rotation.x = -2 * k;
+    hoja.updateMatrixWorld();
+  };
+  abre(0);
+  const caja = {
+    abre,
+    tocaTapa: (r) =>
+      r
+        .clone()
+        .applyMatrix4(hoja.matrixWorld.clone().invert())
+        .intersectBox(entera, new THREE.Vector3()),
+    enTapa(v, k) {
+      abre(k);
+      return hoja.localToWorld(v);
+    },
+    toca: () => false,
+  };
+  const t = tapa(caja, cam, false);
+  const pon = (lugar, en = centro(lugar)) => ({
+    como: "reposo",
+    lugar,
+    forma: { radio: 3, alto: 7 },
+    raiz: { position: new THREE.Vector3(en.x, 4, en.z) },
+  });
+  const piezas = [pon(0), pon(11), null];
+  const ve = tino(cam, new THREE.Vector3(), caja, t, piezas);
+  /** En qué pixel se ve un lugar. */
+  const pixel = (i) => {
+    const { x, y, w, h } = ve.marco(i);
+    return [x + w / 2, y + h / 2];
+  };
+  const rayo = (x, y) => ve.mira(x, y);
+  return { t, ve, pixel, piezas, pon, rayo };
+}
+test("un trompo que ya se ve se puede tocar aunque la tapa siga abriéndose", () => {
+  const { t, ve, pixel } = deMentiras();
+  assert.equal(ve.trompoEn(...pixel(11)), -1, "cerrada, lo cubre la tapa");
+  let vistos = 0;
+  while (!t.abierta()) {
+    t.avanza(1 / 120, true);
+    if (t.abierta()) break;
+    const i = ve.trompoEn(...pixel(11));
+    assert.equal(ve.lugarEn(...pixel(11)), -1, "todavía no hay dónde soltar");
+    if (vistos) assert.equal(i, 11, "destapado, ya no se pierde");
+    if (i === 11) vistos++;
+  }
+  assert.ok(vistos > 2, `se pudo tocar en ${vistos} cuadros`);
+  assert.equal(ve.trompoEn(...pixel(0)), 0);
+});
+test("en camino, un trompo se toca donde se ve y no donde va a quedar", () => {
+  const { t, ve, pixel, piezas, pon } = deMentiras();
+  while (!t.abierta()) t.avanza(1 / 60, true);
+  // Va al 1 y todavía pasa sobre el 7, que está vacío.
+  piezas[2] = pon(1, centro(7));
+  assert.equal(ve.trompoEn(...pixel(7)), 1);
+  assert.equal(ve.lugarEn(...pixel(7)), 7, "para soltar, manda el lugar");
+  assert.equal(ve.trompoEn(...pixel(4)), 4, "un hueco sigue siendo hueco");
+});
+test("tocar la tapa mientras se abre no la cierra; bajarla, sí", () => {
+  for (const baja of [false, true]) {
+    const { t, rayo, pixel } = deMentiras();
+    t.avanza(1 / 60, true);
+    assert.ok(t.cuanto() < 0.5);
+    assert.ok(t.toma(rayo(...pixel(4)), 0));
+    if (baja) t.lleva(-1);
+    assert.equal(t.suelta(true), baja);
+    for (let i = 0; i < 60; i++) t.avanza(1 / 60, true);
+    assert.equal(t.abierta(), !baja);
+  }
 });

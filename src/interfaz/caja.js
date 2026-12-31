@@ -30,6 +30,8 @@ import { comoSeLeen } from "./opciones.js";
  * @property {() => void} deja
  * @property {(i: number) => void} senala
  * @property {(x: number, y: number) => number} lugarEn
+ * @property {(x: number, y: number) => number} trompoEn  el lugar del trompo que
+ *   se ve ahí, aunque la caja siga abriéndose; si no hay, como `lugarEn`
  * @property {(i: number) => { x: number, y: number, w: number, h: number }} marco
  * @property {(x: number, y: number) => void} asoma  de -1 a 1
  * @property {(x: number, y: number) => boolean} tomaTapa  → si estaba ahí
@@ -58,8 +60,6 @@ const TEMPORAL = "Este acomodo no se va a guardar";
 // Lo que gira por cada pantalla de ancho (rad), y por cada flecha.
 const VUELTA = 5;
 const FLECHA = Math.PI / 12;
-// Lo que tarda la cámara en llegar (ms): mientras, los lugares se mueven.
-const LLEGA = 700;
 
 /** @type {(id: string) => HTMLElement} */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -81,6 +81,8 @@ export function caja(dibujo, va) {
   /** Si ya sabe cerrarla con la mano, y cuándo se le va a decir. */
   let sabe = false;
   let reloj = 0;
+  /** Si los botones ya van siguiendo a la caja. */
+  let sigo = false;
 
   const lugares = orden.map((_, i) => {
     const boton = document.createElement("button");
@@ -103,12 +105,16 @@ export function caja(dibujo, va) {
       b.style.height = `${h}px`;
     });
   }
+  /** Mientras la caja esté a la vista, los botones van con ella: la cámara se
+   * mueve, y un cuadro puede tardar más que su viaje. */
   function sigue() {
-    const hasta = performance.now() + LLEGA;
+    if (sigo) return;
+    sigo = true;
     const cuadro = () => {
-      if (!MIA.includes(pantalla)) return;
+      sigo = MIA.includes(pantalla);
+      if (!sigo) return;
       coloca();
-      if (performance.now() < hasta) requestAnimationFrame(cuadro);
+      requestAnimationFrame(cuadro);
     };
     cuadro();
   }
@@ -199,7 +205,7 @@ export function caja(dibujo, va) {
     // Manda dónde empieza: en un trompo, se lleva el trompo; en la tapa, la tapa.
     empieza(x, y) {
       if (pantalla !== "tesoros") return;
-      const i = dibujo.lugarEn(x, y);
+      const i = dibujo.trompoEn(x, y);
       lleva = i >= 0 && orden[i] !== HUECO ? i : NADIE;
       jala = i < 0 && !enOrilla(x, y) && dibujo.tomaTapa(x, y);
     },
@@ -238,10 +244,15 @@ export function caja(dibujo, va) {
       sueltaTapa();
       if (pantalla === "pieza") {
         if (!dibujo.sobre(x, y)) va.cierra();
-      } else if (pantalla === "tesoros" && dibujo.afuera(x, y)) {
+        return;
+      }
+      if (pantalla === "acomoda") return toca(dibujo.lugarEn(x, y));
+      // Primero los trompos: si ya se ve, se abre.
+      const i = dibujo.trompoEn(x, y);
+      if (i < 0 && dibujo.afuera(x, y)) {
         calla();
         dibujo.bajaTapa();
-      } else toca(dibujo.lugarEn(x, y));
+      } else toca(i);
     },
     corta() {
       sueltaTapa(false);
@@ -261,10 +272,6 @@ export function caja(dibujo, va) {
     dibujo.gira(lado * FLECHA, 0);
     dibujo.suelta(0, 0);
   });
-  addEventListener("resize", () => {
-    if (MIA.includes(pantalla)) sigue();
-  });
-
   function abre() {
     const veces = vecesEnCaja();
     const falta = veces > VECES.usar;
