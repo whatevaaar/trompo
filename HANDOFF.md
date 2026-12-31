@@ -4,7 +4,7 @@
 
 ## Estado (30 dic 2026)
 
-Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón en tres zonas, embestida, plantarse y picada, que se contestan entre sí (ADR 0017 y 0018), desgaste dentro de la partida, 27 armados y pinta por semilla, con el estilo «Patio dibujado» (ADR 0011). Los gestos se enseñan con pistas mientras juegas (ADR 0019). Tu trompo tiene el nombre que le pongas y se guarda en el aparato (ADR 0013). Desde Inicio se abre la caja de Tesoros, un objeto 3D puesto en el patio: tu trompo y siete muestras, que se tocan para mirarlos de cerca y se arrastran para acomodarlos (ADR 0021). Sin sonido, colección ni apuestas.
+Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón en tres zonas, embestida, plantarse y picada, que se contestan entre sí (ADR 0017 y 0018), desgaste dentro de la partida, 27 armados y pinta por semilla, con el estilo «Patio dibujado» (ADR 0011). Los gestos se enseñan con pistas mientras juegas (ADR 0019). Tu trompo tiene el nombre que le pongas y se guarda en el aparato (ADR 0013). Desde Inicio se abre la caja de Tesoros, un objeto 3D puesto en el patio: tu trompo y siete muestras, que se tocan para mirarlos de cerca y se arrastran para acomodarlos (ADR 0021). Se juega en el Patio, la Carpintería, la Cancha o la Azotea: se escoge por su estampa en La reta y solo cambia el aspecto (ADR 0022). Sin sonido, colección ni apuestas.
 
 ## Visión
 
@@ -17,7 +17,7 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 
 1. **Que la ronda se pelee:** ya están la embestida, plantarse y la picada. Falta probarlas con dedos reales y afinar cuánto tiempo da para contestar.
 2. **Que se sienta:** el zumbido que baja de tono, golpes con sonido y háptico, grietas de tinta (ADR 0010).
-3. **Escenarios:** montículos, y zona mediana rodeada de barranco. Caerse al barranco pierde la ronda; el patio normal conserva el bordo y ahí salirse sigue sin eliminar (ADR 0007).
+3. **Relieve de los escenarios:** los lugares ya se ven distintos, pero se juegan igual. Faltan montículos, y zona mediana rodeada de barranco. Caerse al barranco pierde la ronda; el patio normal conserva el bordo y ahí salirse sigue sin eliminar (ADR 0007).
 4. **Rivales con nombre y maña:** una estrategia por punta y, con ella, el triángulo de estilos (ADR 0009).
 5. **Prueba con cinco personas ajenas**, en su teléfono. Si no piden otra partida, se vuelve al 1.
 6. **Tres o más trompos.** La física ya acepta varios; la ronda y las manos suponen dos.
@@ -27,7 +27,7 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 ## Pendientes
 
 - Protección de `main` en GitHub.
-- El estilo corre a 60 cuadros en computadora; falta medirlo en un teléfono de gama media.
+- El estilo corre a 60 cuadros en computadora; falta medirlo en un teléfono de gama media, también al cambiar de lugar.
 - El gesto solo se ha probado con mouse simulado: sus umbrales (`GESTO` y `LATIGO`, en `src/entrada/gesto.js`) piden dedos reales. Sobre todo, dónde empieza «con madre» y si un latigazo que arranca lento se queda en plantarse: pasados 170 ms ya no cambia.
 - Pruebas propias para `tools/check-*.js`. En Volteazo las tienen; aquí se portó el código sin ellas.
 - Los nombres de piezas y acciones son provisionales.
@@ -37,4 +37,5 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 - Una rama y un PR por fase, y se integra solo en verde (ADR 0003).
 - Cada función trae sus pruebas. Al tocar física, piezas, acciones o manos, corre `npm run balance`.
 - El tuning vive en tablas con nombre: `PISO`, `BORDO` y `CHOQUE` (`src/fisica/mundo.js`), `CUERDA` y `JALON` (`src/partida/lanzar.js`), `EMBESTIDA` (`src/partida/embestida.js`), `PLANTARSE` (`src/partida/plantarse.js`), `PICADA` (`src/partida/picada.js`), `AGUANTE` (`src/partida/dano.js`) y el catálogo (`src/piezas/catalogo.js`).
+- Un lugar es un `Acabado` (`src/dibujo/escenarios.js`): su suelo, bordo, barda, fondo y utilería. Para verlo sin pasar por el menú, `/?escenario=carpinteria`, `cancha`, `azotea` o `patio`.
 - Este archivo se actualiza reemplazando lo que dejó de ser cierto.

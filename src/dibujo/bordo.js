@@ -3,7 +3,6 @@
 import * as THREE from "three";
 import { azar, rango } from "../base/rng.js";
 import { alturaPiso, BORDO } from "../fisica/mundo.js";
-import { TINTAS } from "../piezas/tintas.js";
 import { polar, VUELTA } from "./lienzo.js";
 import { delinea, entinta, GRUESO, UMBRAL } from "./tinta.js";
 
@@ -17,12 +16,11 @@ const PIEDRA = {
   // Puestas a mano: ninguna queda igual de alta ni de derecha.
   altura: [0.9, 1.08],
   chueca: [-0.025, 0.025],
-  colores: [TINTAS.oro, TINTAS.papel],
 };
 
-/** @type {(grupo: THREE.Group) => void} */
-export function bordo(grupo) {
-  const { cuantas, fondo, alto, hunde, llena, colores } = PIEDRA;
+/** @type {(grupo: THREE.Group, colores: string[]) => void} */
+export function bordo(grupo, colores) {
+  const { cuantas, fondo, alto, hunde, llena } = PIEDRA;
   const r = azar(cuantas);
   const ancho = ((BORDO.radio * VUELTA) / cuantas) * llena;
   const m = new THREE.InstancedMesh(

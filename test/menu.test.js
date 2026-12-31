@@ -178,8 +178,11 @@ test("la ficha de la versión anterior carga completa", () => {
     elige,
   });
   const ficha = lee(vieja);
-  assert.deepEqual(completa(ficha.elige), elige);
-  assert.equal(escribe({ ...ficha, elige: completa(ficha.elige) }), vieja);
+  // Los lugares llegaron después: empieza en el patio y lo demás no cambia.
+  const { lugar, ...resto } = completa(ficha.elige);
+  assert.equal(lugar, "patio");
+  assert.deepEqual(resto, elige);
+  assert.equal(escribe({ ...ficha, elige: resto }), vieja);
 });
 test("lo que falta o ya no existe queda en su inicial", () => {
   const { rival, mano } = completa({ rival: "campeón", mano: "zurda" });

@@ -332,7 +332,7 @@ async function noJunta(page) {
   assert.deepEqual(await abre(), antes);
 }
 /** Cuenta lo que se le pide a WebGL. */
-function cuenta() {
+export function cuenta() {
   const gasta = { contextos: 0, texturas: 0, buferes: 0 };
   window.__gasta = gasta;
   const vistos = new WeakSet();

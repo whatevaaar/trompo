@@ -1,32 +1,18 @@
 // El piso del patio: tierra entintada y, encima, el círculo con su aro de cal y
 // sus rayos de aserrín. El círculo se dibuja en centímetros, desde el centro.
-import * as THREE from "three";
 import { lista } from "../base/num.js";
-import { azar, rango, una } from "../base/rng.js";
-import { alturaPiso } from "../fisica/mundo.js";
+import { rango, una } from "../base/rng.js";
 import { TINTA, TINTAS } from "../piezas/tintas.js";
-import { lienzo, polar, relieve, textura, traza, VUELTA } from "./lienzo.js";
+import { polar, traza, VUELTA } from "./lienzo.js";
+import { arco, aro, FILO, filo, orillas } from "./orillas.js";
 import { achura, grieta, mancha, piedrita, trazo } from "./plumilla.js";
-import { entinta, UMBRAL } from "./tinta.js";
+import { LOSETA } from "./terreno.js";
 /** @import { Azar } from "../base/rng.js" */
 /** @import { G, P } from "./lienzo.js" */
+/** @import { Orilla } from "./orillas.js" */
+/** @import { Pausado, Suelo } from "./terreno.js" */
 
-/** @typedef {(a: number) => number} Orilla  el radio (cm) a cada ángulo */
-
-const SUELO = { color: "#ac6a3a", hondo: "#6d381c", bulto: 5 };
-// El disco con detalle: radio (cm), lado de sus lienzos (px) y malla.
-const DISCO = { radio: 49, px: 2048, relieve: 1024, lados: 128, anillos: 34 };
-// La tierra de afuera, que se repite. Empieza donde acaba el disco: debajo de él
-// nadie la vería y costaría dibujarla.
-const LEJOS = {
-  dentro: 48.5,
-  fuera: 137.5,
-  lados: 96,
-  anillos: 24,
-  baja: -0.12,
-  px: 1024,
-  repite: 5,
-};
+const SUELO = { color: "#ac6a3a", hondo: "#6d381c" };
 const VIRUTA = {
   rojo: ["#d7282e", "#a9161f", "#f0524c"],
   oro: ["#f6b02c", "#d98a17", "#ffd062"],
@@ -44,54 +30,9 @@ const ORILLA = {
   sombra: [22.7, 0.7],
 };
 /** @typedef {Record<keyof typeof ORILLA, Orilla>} Orillas */
-const PULSO = {
-  ondas: [7, 17, 41],
-  pesa: [0.5, 0.32, 0.22],
-  corre: [1, 3, 5],
-};
-const ARO = 720;
-const FILO = { largo: [0.25, 1], paso: 40, w: [0.75, 1.45], punta: 0.35 };
 const GRUESO = { filo: 0.42, linea: 0.3 };
 // Alturas del relieve: qué tan claro, tan levantado.
 const ALTURA = { tierra: "#606060", aserrin: "#c8c8c8", cal: "#e8e8e8" };
-
-/** @type {(orilla: number[], f: number) => Orilla} */
-const pulso =
-  ([q, tiembla], f) =>
-  (a) =>
-    PULSO.ondas.reduce(
-      (s, n, i) =>
-        s + tiembla * PULSO.pesa[i] * Math.sin(a * n + f * PULSO.corre[i]),
-      q,
-    );
-/** Relleno entre dos orillas, o hasta el centro.
- * @type {(g: G, fuera: Orilla, dentro: Orilla | null, color: string) => void} */
-function aro(g, fuera, dentro, color) {
-  const vuelta = lista(ARO + 1, (i) => (i * VUELTA) / ARO);
-  const pts = vuelta.map((a) => polar(fuera(a), a));
-  if (dentro) pts.push(...vuelta.reverse().map((a) => polar(dentro(a), a)));
-  traza(g, pts);
-  g.fillStyle = color;
-  g.fill();
-}
-/** Arco de plumilla.
- * @type {(g: G, q: number, a: number, d: number, w: number, color: string) => void} */
-const arco = (g, q, a, d, w, color) =>
-  trazo(g, [polar(q, a), polar(q, a + d / 2), polar(q, a + d)], w, color);
-/** Repasa una orilla con tinta, a tramos.
- * @type {(g: G, r: Azar, orilla: Orilla, w: number) => void} */
-function filo(g, r, orilla, w) {
-  for (let a = 0; a < VUELTA;) {
-    const largo = rango(r, FILO.largo);
-    const n = Math.ceil(largo * FILO.paso);
-    const pts = lista(n + 1, (k) => {
-      const t = a + (largo * k) / n;
-      return polar(orilla(t), t);
-    });
-    trazo(g, pts, w * rango(r, FILO.w), TINTA, FILO.punta);
-    a += largo;
-  }
-}
 
 const RAYOS = {
   cuantos: 32,
@@ -177,15 +118,18 @@ const HEBRAS = {
   corre: [0.7, 0.6],
 };
 /** El fondo azul, sus rayos y el aro de cal.
- * @type {(g: G, r: Azar, o: Orillas) => void} */
-function aserrin(g, r, o) {
+ * @type {(g: G, r: Azar, o: Orillas) => Pausado<void>} */
+function* aserrin(g, r, o) {
   const { azul, cal, corre } = HEBRAS;
   g.save();
   g.translate(corre[0], corre[1]);
   aro(g, o.aserrin, null, SUELO.hondo);
   g.restore();
   aro(g, o.aserrin, null, VIRUTA.azul[0]);
-  for (let i = 0; i < RAYOS.cuantos; i++) rayo(g, r, i, o.rayos, o.azul);
+  for (let i = 0; i < RAYOS.cuantos; i++) {
+    rayo(g, r, i, o.rayos, o.azul);
+    yield;
+  }
   aro(g, o.azul, o.cal, VIRUTA.azul[0]);
   for (let i = 0; i < azul.n; i++) {
     const q = rango(r, i % 2 ? azul.fuera : azul.dentro);
@@ -266,39 +210,31 @@ function regado(g, r) {
     achura(g, r, { x, y, a: s.a, ...REGADO.achura });
   }
 }
-/** Un lienzo de `px` que se dibuja en cm. @type {(px: number, color: string) => G} */
-function enCm(px, color) {
-  const g = lienzo(px);
-  g.fillStyle = color;
-  g.fillRect(0, 0, px, px);
-  g.translate(px / 2, px / 2);
-  g.scale(px / 2 / DISCO.radio, px / 2 / DISCO.radio);
-  return g;
+const o = orillas(ORILLA);
+/** @type {Suelo["circulo"]} */
+function* circulo(g, r) {
+  // Aquí la tierra va lisa: lo regado se pinta aparte.
+  g.fillStyle = SUELO.color;
+  g.fillRect(-LOSETA, -LOSETA, 2 * LOSETA, 2 * LOSETA);
+  yield* aserrin(g, r, o);
+  cancha(g, r, o);
+  yield;
+  for (const cual of [o.aserrin, o.dentro]) filo(g, r, cual, GRUESO.filo);
+  for (const cual of [o.rayos, o.azul, o.cal]) filo(g, r, cual, GRUESO.linea);
+  yield;
+  regado(g, r);
 }
-/** El círculo pintado y su relieve. @type {() => { color: G, bulto: G }} */
-function circulo() {
-  const r = azar(DISCO.px);
-  const o = /** @type {Orillas} */ (
-    Object.fromEntries(
-      Object.entries(ORILLA).map(([k, v], i) => [k, pulso(v, i + 1)]),
-    )
-  );
-  const color = enCm(DISCO.px, SUELO.color);
-  aserrin(color, r, o);
-  cancha(color, r, o);
-  for (const cual of [o.aserrin, o.dentro]) filo(color, r, cual, GRUESO.filo);
-  for (const cual of [o.rayos, o.azul, o.cal])
-    filo(color, r, cual, GRUESO.linea);
-  regado(color, r);
-  const bulto = enCm(DISCO.relieve, ALTURA.tierra);
-  aro(bulto, o.aserrin, null, ALTURA.aserrin);
-  aro(bulto, o.cal, null, ALTURA.cal);
-  aro(bulto, o.dentro, null, ALTURA.tierra);
-  return { color, bulto };
+/** @type {(g: G) => void} */
+function alturas(g) {
+  aro(g, o.aserrin, null, ALTURA.aserrin);
+  aro(g, o.cal, null, ALTURA.cal);
+  aro(g, o.dentro, null, ALTURA.tierra);
 }
 
-// La tierra que se repite: todo cae lejos de la orilla para que no se corte.
+// La tierra que se repite, en partes de `px` por lado: todo cae lejos de la
+// orilla para que no se corte.
 const TIERRA = {
+  px: 1024,
   libre: [0.14, 0.86],
   manchas: { n: 9, tam: [51, 136], colores: ["#9b5b30", "#bb7845"] },
   grietas: { n: 7, largo: [85, 204], w: 5 },
@@ -306,13 +242,13 @@ const TIERRA = {
   piedras: { n: 16, tam: [3.4, 17], curva: 4 },
   colores: ["#d49a62", "#c08050", "#e3b27c"],
 };
-/** @type {() => G} */
-function tierra() {
-  const g = lienzo(LEJOS.px);
-  const r = azar(LEJOS.px);
+/** @type {Suelo["loseta"]} */
+function* tierra(g, r) {
+  const { px } = TIERRA;
+  g.scale(LOSETA / px, LOSETA / px);
   g.fillStyle = SUELO.color;
-  g.fillRect(0, 0, LEJOS.px, LEJOS.px);
-  const libre = () => LEJOS.px * rango(r, TIERRA.libre);
+  g.fillRect(0, 0, px, px);
+  const libre = () => px * rango(r, TIERRA.libre);
   const { manchas, grietas, sombras, piedras } = TIERRA;
   for (let i = 0; i < manchas.n; i++) {
     const color = una(r, manchas.colores);
@@ -322,6 +258,7 @@ function tierra() {
     const raja = { x: libre(), y: libre(), a: r() * VUELTA, w: grietas.w };
     grieta(g, r, { ...raja, largo: rango(r, grietas.largo) });
   }
+  yield;
   for (let i = 0; i < sombras.n; i++) {
     const { rayas: n, largo, paso, w } = sombras;
     const a = rango(r, sombras.a);
@@ -332,45 +269,6 @@ function tierra() {
     const q = min + (max - min) * r() ** piedras.curva;
     piedrita(g, r, libre(), libre(), q, una(r, TIERRA.colores));
   }
-  return g;
 }
-
-/** Acuesta una geometría plana sobre el hoyito.
- * @type {(g: THREE.BufferGeometry, alza?: number) => THREE.BufferGeometry} */
-function amolda(g, alza = 0) {
-  g.rotateX(-Math.PI / 2);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++)
-    p.setY(i, alturaPiso(p.getX(i), p.getZ(i)) + alza);
-  g.computeVertexNormals();
-  return g;
-}
-/** @type {(g: THREE.BufferGeometry, o: THREE.MeshLambertMaterialParameters) => THREE.Mesh} */
-function suelo(g, o) {
-  const mat = new THREE.MeshLambertMaterial(o);
-  const m = new THREE.Mesh(g, entinta(mat, UMBRAL.piso));
-  m.receiveShadow = true;
-  return m;
-}
-/** @type {() => THREE.Mesh[]} */
-export function piso() {
-  const { color, bulto } = circulo();
-  const { radio, lados, anillos } = DISCO;
-  const { baja, repite } = LEJOS;
-  const afuera = new THREE.RingGeometry(
-    LEJOS.dentro,
-    LEJOS.fuera,
-    LEJOS.lados,
-    LEJOS.anillos,
-  );
-  return [
-    suelo(amolda(new THREE.RingGeometry(0, radio, lados, anillos)), {
-      map: textura(color),
-      bumpMap: relieve(bulto),
-      bumpScale: SUELO.bulto,
-    }),
-    suelo(amolda(afuera, baja), {
-      map: textura(tierra(), repite),
-    }),
-  ];
-}
+/** @type {Suelo} */
+export const PISO_PATIO = { repite: 5, loseta: tierra, circulo, alturas };
