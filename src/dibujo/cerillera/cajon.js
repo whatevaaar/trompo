@@ -74,7 +74,6 @@ export function cajon(calma) {
     ]),
   ];
   grupo.add(cosa(paredes.map((p) => ({ ...p, color: CARTON.forro }))));
-  grupo.visible = false;
 
   const solapa = new THREE.Group();
   solapa.position.y = H - SOLAPA.baja;

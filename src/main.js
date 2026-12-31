@@ -46,18 +46,26 @@ function miPinta(semilla) {
   const suya = pinta(semilla);
   return { ...suya, nombre: elige.nombre() || suya.nombre };
 }
+const mia = miPinta(ficha?.semilla ?? semilla());
 /** @type {Pintura[]} */
-const pintas = [pintura(miPinta(ficha?.semilla ?? semilla()))];
+const pintas = [];
 /** Lo escogido, como lo pinta la caja de cerillos. @type {() => Puesto} */
-const puesto = () => ({
-  ...mio(),
-  mano: elige.de("mano"),
-  rival: elige.de("rival"),
-  lugar: /** @type {Escenario} */ (elige.de("lugar")),
-  nombre: pintas[0].pinta.nombre,
-  base: pintas[0].pinta.colores.base,
-});
+const puesto = () => {
+  const suya = pintas[0]?.pinta ?? mia;
+  return {
+    ...mio(),
+    mano: elige.de("mano"),
+    rival: elige.de("rival"),
+    lugar: /** @type {Escenario} */ (elige.de("lugar")),
+    nombre: suya.nombre,
+    base: suya.colores.base,
+  };
+};
 const vista = creaEscena(lienzo, puesto());
+vista.modo(true);
+// Mientras la tarjeta de video compila, se pinta tu trompo.
+void vista.prepara();
+pintas.push(pintura(mia));
 const oido = sonido(mudo.recuerda());
 apagador("bocina", mudo, (si) => {
   oido.calla(si);
@@ -351,6 +359,8 @@ function sale() {
 }
 vista.mide();
 viste();
+acomoda(true);
+await vista.prepara();
 ponFase("arma");
 guardaMio();
 elMenu.arranca();

@@ -106,7 +106,7 @@ export function cerillera(inicial, caja, calma) {
   dentro.pinta(inicial);
   dentro.grupo.position.y = FUNDA.g;
   const palito = raspado(calma);
-  mueble.add(tapa.grupo, dentro.grupo, palito.grupo);
+  mueble.add(tapa.grupo, palito.grupo);
   base.add(mueble);
 
   // --- Lo que la rodea ---
@@ -222,6 +222,7 @@ export function cerillera(inicial, caja, calma) {
     },
     /** Un paso de lo que falta por armar. → si queda algo. */
     arma: dentro.arma,
+    cajon: dentro.grupo,
     /** @type {(aspecto: number) => void} */
     mide(aspecto) {
       a = acomoda(aspecto);
@@ -309,7 +310,10 @@ export function cerillera(inicial, caja, calma) {
     marco(clave, cam, w, h) {
       const b = blancoDe(clave);
       const enRepisa = clave in fichas;
-      if (!b || (enRepisa && a.acostado && Math.abs(corre.x) > LLEGO / 2))
+      if (
+        !b?.de.visible ||
+        (enRepisa && a.acostado && Math.abs(corre.x) > LLEGO / 2)
+      )
         return null;
       const c = b.caja;
       b.de.updateWorldMatrix(true, false);
@@ -336,7 +340,9 @@ export function cerillera(inicial, caja, calma) {
       const lejos = a.acostado ? acostado : parado;
       tapa.grupo.position.x = corre.x * CORRE.cm;
       dentro.grupo.position.x = -Math.sign(corre.x) * lejos * o;
-      dentro.grupo.visible = Math.abs(corre.x) > 1 / MS;
+      // Cerrada, el cajón sale de la escena: así no cuesta nada.
+      if (Math.abs(corre.x) > 1 / MS) mueble.add(dentro.grupo);
+      else dentro.grupo.removeFromParent();
       dentro.avanza(corre.x, dt, seg);
       base.rotation.x = INCLINA.gira * o;
       mueble.position.y = INCLINA.sube * o;

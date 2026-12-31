@@ -4,6 +4,10 @@
 // Lo que tarda en crecer y en irse, y lo que se deja ver el cerillo antes (ms).
 const TARDA = { crece: 360, espera: 160, seVa: 320 };
 
+const RECORTE = {
+  clipPath: ["circle(0 at 50% 78%)", "circle(125vmax at 50% 78%)"],
+};
+
 /** @type {() => { cierra: () => Promise<void>, abre: () => void }} */
 export function telon() {
   const tela = /** @type {HTMLElement} */ (document.getElementById("telon"));
@@ -13,7 +17,7 @@ export function telon() {
     async cierra() {
       if (calma.matches) return;
       tela.hidden = false;
-      const crece = llama.animate([{ scale: 0 }, { scale: 1 }], {
+      const crece = llama.animate(RECORTE, {
         duration: TARDA.crece,
         delay: TARDA.espera,
         easing: "ease-in",

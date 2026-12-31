@@ -138,23 +138,21 @@ fieldset {
 /* El fogonazo: papel, oro y rojo, con su orilla de tinta. */
 #telon {
   position: fixed;
+  /* Mientras se va, ya se juega. */
+  pointer-events: none;
   inset: 0;
   overflow: hidden;
 }
+/* Del tamaño de la pantalla y recortado: uno que la rebase pesa de más. */
 #telon i {
   position: absolute;
-  top: 78%;
-  left: 50%;
-  width: 260vmax;
-  height: 260vmax;
-  margin: -130vmax;
-  border-radius: 50%;
+  inset: 0;
   background: radial-gradient(
-    circle,
-    var(--papel) 0 34%,
-    var(--oro) 34.5% 60%,
-    var(--rojo) 60.5% 69%,
-    var(--tinta) 69.5%
+    circle at 50% 78%,
+    var(--papel) 0 36vmax,
+    var(--oro) 36.4vmax 62vmax,
+    var(--rojo) 62.4vmax 82vmax,
+    var(--tinta) 82.4vmax
   );
 }
 

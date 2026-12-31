@@ -72,6 +72,7 @@ export function tesoros(escena, cam, calma, sube) {
   /** @type {number[]} */
   let orden = [];
   let abierta = false;
+  let pintada = false;
   const tapa = tapaDe(caja, cam, calma);
   const { mira, enCaja, sobre, ...ve } = tino(cam, caja, tapa, piezas);
   /** @type {(paso: "golpe" | "cerrada") => void} */
@@ -167,10 +168,12 @@ export function tesoros(escena, cam, calma, sube) {
       grupo.updateWorldMatrix(true, false);
       return { ojo: grupo.localToWorld(ojo), mira: grupo.localToWorld(mira) };
     },
-    /** `llego`: qué tanto se acercó la cámara, de 0 a 1. → si sigue pintando.
-     * @type {(dt: number, llego: number) => boolean} */
-    avanza(dt, llego) {
-      const carga = pinta.pinta(abierta);
+    /** `llego`: qué tanto se acercó la cámara, de 0 a 1. `espera`: si hay algo
+     * más urgente que pintar; abierta, no. → si sigue pintando.
+     * @type {(dt: number, llego: number, espera: boolean) => boolean} */
+    avanza(dt, llego, espera) {
+      const carga = (abierta || !espera) && pinta.pinta(abierta);
+      if (abierta || !espera) pintada = !carga;
       if (!abierta && !llego && !tapa.cuanto()) return carga;
       const paso = tapa.avanza(dt, abierta && llego > TAPA.libra);
       if (paso) avisa(paso);
@@ -304,6 +307,8 @@ export function tesoros(escena, cam, calma, sube) {
     girado: () => [giro.y, giro.x],
     /** Si el que se mira ya trae su pintura completa. */
     fina: () => pinta.hayFina(),
+    /** Si ya no falta nada por pintar. */
+    pintada: () => pintada,
     /** Si ya están todos en su sitio y quietos. */
     quieta: () => tapa.abierta() && piezas.every((p) => p && quieto(p)),
   };

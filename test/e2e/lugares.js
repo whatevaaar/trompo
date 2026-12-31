@@ -52,6 +52,9 @@ async function noJunta(page) {
     });
     return page.evaluate(() => ({ ...window.__gasta }));
   };
+  // La caja de Tesoros se pinta al último: que no se cuente entre vuelta y vuelta.
+  await vuelta();
+  await page.waitForFunction(() => window.__trompo.caja.pintada());
   const antes = await vuelta();
   assert.equal(antes.contextos, 1);
   assert.deepEqual(await vuelta(), antes);

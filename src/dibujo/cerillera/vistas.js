@@ -57,7 +57,7 @@ const ACOSTADO = {
     [19, 8.9, -4.4],
   ],
   escalon: [16.8, 3.1, -4.6],
-  mira: { cerrada: 0.34, abierta: 0.6 },
+  mira: { cerrada: 0.34, abierta: 0.78 },
   pega: { cerrada: 0, abierta: 0 },
   ancho: 34,
 };

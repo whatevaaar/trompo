@@ -158,6 +158,26 @@ async function regresa(page) {
   assert.deepEqual(await pantalla(page), ["inicio"]);
 }
 
+/** Qué parte de una casilla es de oro: así se ve la escogida. */
+async function deOro(page, id) {
+  await cuadros(page, 3);
+  const clip = await page.locator(`#${id}`).boundingBox();
+  const png = (await page.screenshot({ clip })).toString("base64");
+  return page.evaluate(async (png) => {
+    const im = new Image();
+    im.src = `data:image/png;base64,${png}`;
+    await im.decode();
+    const g = new OffscreenCanvas(im.width, im.height).getContext("2d");
+    g.drawImage(im, 0, 0);
+    const { data } = g.getImageData(0, 0, im.width, im.height);
+    let oro = 0;
+    for (let i = 0; i < data.length; i += 4)
+      if (data[i] > 170 && data[i] - data[i + 2] > 110 && data[i + 1] > 100)
+        oro++;
+    return oro / (data.length / 4);
+  }, png);
+}
+
 /** Lo que se arma se ve en la caja, se guarda y es lo que gira. */
 async function arma(page) {
   await abre(page, "taller");
@@ -166,8 +186,11 @@ async function arma(page) {
     ["ancho", "cuerpo"],
     ["chata", "punta"],
   ]) {
+    const antes = await deOro(page, `${clase}-${que}`);
     await opcion(page, que).click();
     assert.ok(await opcion(page, que).isChecked());
+    const oro = await deOro(page, `${clase}-${que}`);
+    assert.ok(oro > antes + 0.15, `${que} se ve escogida: ${antes} → ${oro}`);
     assert.equal((await guardado(page)).elige[clase], que);
   }
   const { mano } = (await guardado(page)).elige;
@@ -205,6 +228,8 @@ async function dedo(page) {
   const en = (page, id) =>
     page.waitForFunction((id) => !document.getElementById(id).hidden, id);
   const medio = async (id) => {
+    // Los botones se acomodan con el dibujo: que ya sea el de esta pantalla.
+    await cuadros(page, 3);
     const r = await page.locator(`#${id}`).boundingBox();
     return [r.x + r.width / 2, r.y + r.height / 2];
   };

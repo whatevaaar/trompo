@@ -11,7 +11,7 @@ import { encuadra, puntas } from "./encuadre.js";
 import { ACABADOS } from "./escenarios.js";
 import { marcas } from "./marcas.js";
 import { remate } from "./remate.js";
-import { sitio } from "./sitio.js";
+import { sitio, texturas } from "./sitio.js";
 import { tarde } from "./tarde.js";
 import { tesoros } from "./tesoros.js";
 import { late, ponPunto } from "./tinta.js";
@@ -28,7 +28,9 @@ import { late, ponPunto } from "./tinta.js";
  * @property {THREE.Scene} escena
  * @property {() => void} mide  ajusta a la ventana
  * @property {(menu: boolean) => void} modo
- * @property {Omit<Cerillera, "marco" | "avanza" | "mide" | "arma" | "lejos"> & { marco: (clave: string) => { x: number, y: number, w: number, h: number } | null }} menu
+ * @property {() => Promise<unknown>} prepara  compila lo que se va a ver, sin
+ *   trabar la página
+ * @property {Omit<Cerillera, "marco" | "avanza" | "mide" | "arma" | "cajon" | "lejos"> & { marco: (clave: string) => { x: number, y: number, w: number, h: number } | null }} menu
  *   `marco`: dónde se ve algo de lo que se toca (px)
  * @property {Pick<Sitio, "cambia" | "listo" | "cual">} lugar  dónde se juega
  * @property {(dt: number, seg: number) => void} pinta
@@ -147,6 +149,29 @@ export function creaEscena(canvas, puesto) {
     else luz.modo(cual, { x: menu.acostado() ? lado : 0, z }, cerca);
   }
 
+  /** Arma el cajón y lo sube a la tarjeta de video, para que abrirlo no trabe. */
+  function* cajon() {
+    while (menu.arma()) yield;
+    for (const t of texturas([menu.cajon])) {
+      yield;
+      render.initTexture(t);
+    }
+    yield;
+    void render.compileAsync(menu.cajon, mira.cam, escena);
+    yield;
+    deja.prepara();
+  }
+  const obra = cajon();
+  let [listo, visto] = [false, false];
+  /** Un rato de eso. → si falta. */
+  function avanzaCajon() {
+    // El primer cuadro sale solo: es el que se está esperando.
+    const hasta = visto ? performance.now() + RATO : 0;
+    visto = true;
+    while (!listo && performance.now() < hasta) listo = !!obra.next().done;
+    return !listo;
+  }
+
   const rayo = new THREE.Raycaster();
   const plano = new THREE.Plane();
   const toca = new THREE.Vector3();
@@ -220,6 +245,12 @@ export function creaEscena(canvas, puesto) {
         caja.cierra();
       },
     },
+    prepara: () =>
+      Promise.all(
+        [menu.grupo, lugar.suelo].map((o) =>
+          render.compileAsync(o, mira.cam, escena),
+        ),
+      ),
     modo(si) {
       menu.grupo.visible = si;
       mesa.visible = !si;
@@ -242,13 +273,10 @@ export function creaEscena(canvas, puesto) {
       }
       mira.avanza(dt);
       mira.cam.updateMatrixWorld();
-      // Pintar la caja es una carga, no lentitud del aparato.
-      if (caja.avanza(dt, mira.llego())) reloj.olvida();
-      const hasta = performance.now() + RATO;
-      let falta = menu.arma();
-      while (falta && performance.now() < hasta) falta = menu.arma();
-      // Primero lo que se abre con un toque; luego, la mesa.
-      if (falta || lugar.avanza()) reloj.olvida();
+      // Una carga a la vez: el cajón, que se abre con un toque; la mesa, y lo
+      // de Tesoros. Es carga, no lentitud del aparato.
+      const falta = avanzaCajon() || lugar.avanza();
+      if (caja.avanza(dt, mira.llego(), falta) || falta) reloj.olvida();
       marca.avanza(dt, t);
       cierre.avanza(dt, t);
       render.render(escena, mira.cam);
