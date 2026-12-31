@@ -1,7 +1,7 @@
 {
   "$comment": "Qué corre en cada parte de las matrices del CI (ADR 0003). campo: qué fracción de las parejas.",
   "e2e": {
-    "a": ["patio"]
+    "a": ["patio", "menu"]
   },
   "balance": {
     "duelos": ["piso", "duelos"],

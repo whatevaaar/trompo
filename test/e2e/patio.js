@@ -48,6 +48,7 @@ export default async function patio({ browser, url }) {
   page.on("pageerror", (e) => errores.push(e.message));
   page.on("console", (m) => m.type() === "error" && errores.push(m.text()));
   await page.goto(url);
+  await page.getByRole("button", { name: "Tu trompo" }).click();
   // El trompo se queda: con su nombre y sus piezas.
   await page.getByLabel("Tu trompo").fill("La Ñera 🌀");
   await page.keyboard.press("Enter");
@@ -59,9 +60,11 @@ export default async function patio({ browser, url }) {
   assert.equal(await page.inputValue("#nombre"), "La Ñera");
   assert.ok(await page.isChecked("input[value=clavo]"));
   assert.equal(await semilla(), antes);
-  await page.getByText("novato", { exact: true }).click();
-  await page.screenshot({ path: "artifacts/taller.png" });
+  // Recargar te deja en la misma pantalla.
+  await page.getByRole("button", { name: "Listo" }).click();
   await page.getByRole("button", { name: "Al patio" }).click();
+  await page.getByText("novato", { exact: true }).click();
+  await page.getByRole("button", { name: "Éntrale" }).click();
 
   for (let ronda = 0; ronda < 3; ronda++) {
     await fase(page, "lanza", "fin");
@@ -88,7 +91,7 @@ export default async function patio({ browser, url }) {
   await fase(page, "fin");
   await page.screenshot({ path: "artifacts/fin.png" });
   assert.match(await page.textContent("#marcador"), /^(2 – [01]|[01] – 2)$/);
-  await page.mouse.click(W / 2, H / 3);
+  await page.getByRole("button", { name: "Salir", exact: true }).click();
   await fase(page, "arma");
   assert.deepEqual(errores, []);
   await page.close();

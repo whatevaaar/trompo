@@ -24,6 +24,7 @@ Queremos riesgo sin bola de nieve: perder no debe hacerte perder más. Lo decidi
 - **El taller** acepta repetidas como pago: por ejemplo, tres puntas de plástico por reparar una de metal.
 - **El juego inicial** no se desgasta ni se pierde.
 - Ningún material es simplemente mejor que otro.
+- **Barranco** (2026-12-30): en los patios que lo tengan, caerse pierde la ronda. El patio normal conserva el bordo, y ahí salirse sigue sin eliminar.
 
 ## Consecuencias
 

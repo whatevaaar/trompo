@@ -14,7 +14,7 @@ import { diana } from "./vinetas.js";
  * @typedef {object} Escena
  * @property {THREE.Scene} escena
  * @property {(tapa: { abajo: number, lado: number }) => void} mide  ajusta a la
- *   ventana; `tapa`, lo que cubre el taller (px)
+ *   ventana; `tapa`, lo que cubre el menú (px)
  * @property {(portada: boolean) => void} modo
  * @property {(dt: number, seg: number) => void} pinta
  * @property {(m: { x: number, z: number } | null) => void} meta
@@ -53,11 +53,11 @@ export function creaEscena(canvas) {
   const escena = new THREE.Scene();
   const luz = tarde(render, escena);
   const { suelo, portada, mesa } = patio();
-  const mira = camara();
   const marca = apuntador();
   escena.add(...suelo, portada, mesa, marca);
   const { avanza, golpe, rastro, limpia } = efectos(escena);
   const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const mira = camara(calma);
 
   const rayo = new THREE.Raycaster();
   const plano = new THREE.Plane();
