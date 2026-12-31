@@ -117,7 +117,8 @@ export default async function portada({ browser, url }) {
       });
     }
   }
+  // Antes de revisar: si falla, que no se quede dibujando.
+  await page.close();
   assert.deepEqual(mal, []);
   assert.deepEqual(errores, []);
-  await page.close();
 }

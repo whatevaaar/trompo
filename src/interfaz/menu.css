@@ -341,7 +341,7 @@ body:not([data-fase="fin"]) #fin {
   grid-area: 1 / 1;
   justify-self: start;
   align-self: end;
-  margin: 0 0 13px 10px;
+  margin: 0 0 13px 4px;
   pointer-events: auto;
 }
 #salida .bocina {
