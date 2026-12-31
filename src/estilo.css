@@ -26,6 +26,7 @@
 }
 :root {
   --fondo: #9c5426;
+  --cielo: #1b4a9c;
   --papel: #f8e9cb;
   --tinta: #14265c;
   --rojo: #cf2430;
@@ -50,6 +51,10 @@ body {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+/* Mientras carga, el azul del cielo del menú. */
+[data-fase="carga"] {
+  background: var(--cielo);
 }
 #mesa {
   position: fixed;

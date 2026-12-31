@@ -1,0 +1,363 @@
+// El menú: una caja de cerillos en el suelo (ADR 0025). La funda corre a la
+// derecha y deja ver tu trompo en piezas; a la izquierda, la reta. Raspar el
+// cerillo es jugar. Aquí se mueve; qué se escoge y a dónde se va lo dice
+// `src/interfaz/`.
+import * as THREE from "three";
+import { entre, rampa } from "../../base/num.js";
+import { cajon } from "./cajon.js";
+import { cielo } from "./cielo.js";
+import { FUNDA, funda } from "./funda.js";
+import { halo } from "./halo.js";
+import { raspado } from "./raspado.js";
+import {
+  CARRETE,
+  carrete,
+  escalon,
+  ficha,
+  ladrillo,
+  letreroTesoros,
+} from "./repisa.js";
+import { resorte } from "./resorte.js";
+import { acomoda } from "./vistas.js";
+/** @import { Escenario } from "../../piezas/escenarios.js" */
+/** @import { Tinta } from "../../piezas/pinta.js" */
+/** @import { Mirada } from "../mirador.js" */
+/** @import { Blanco } from "./casilla.js" */
+/** @import { Acomodo } from "./vistas.js" */
+
+/** Lo escogido, como se pinta en la caja.
+ * @typedef {{ punta: string, cuerpo: string, cabeza: string, mano: string, rival: string, lugar: Escenario, nombre: string, base: Tinta }} Puesto */
+/** @typedef {"inicio" | "taller" | "reta" | "tesoros"} Pantalla */
+
+const { smoothstep } = THREE.MathUtils;
+const RESORTE = { funda: [150, 19], golpe: [260, 13] };
+/** Hacia dónde queda la funda en cada pantalla. @type {Record<Pantalla, number>} */
+const LADO = { inicio: 0, taller: 1, reta: -1, tesoros: 0 };
+const CORRE = {
+  cm: 13.5,
+  tope: 1.04,
+  // Lo que el cajón se va para el otro lado, parado y acostado.
+  cajon: [0.9, 0.27],
+  // Con cuánto recorrido se queda abierta: al abrirla y al cerrarla.
+  abre: 0.25,
+  cierra: 0.6,
+  // Lo que cuenta el vuelo del dedo (s), y lo más que empuja (1/s).
+  vuelo: 0.28,
+  empuja: 6,
+};
+/** De aquí en adelante ya se alcanza lo de adentro. */
+const LLEGO = 0.6;
+const INCLINA = { gira: 0.27, sube: 0.95 };
+// Se asoma sola, y así se sabe que corre: cuándo empieza y cada cuánto (s).
+const ASOMA = { luego: 6.5, cada: 4.2, v: 2.6 };
+const TROMPO = {
+  escala: 1.14,
+  blanco: [-3.6, 1, 0, 3.6, 8, 0],
+  cabecea: -0.32,
+  flota: [1.6, 0.16],
+  golpe: { v: 7, sube: 1.6, chata: 0.12, estira: 0.18 },
+  // Acostado, la reta le deja el lugar.
+  aparta: { x: -2.4, y: 3.4, k: 0.1 },
+  // Al acercarse a los Tesoros estorba.
+  estorba: 0.45,
+};
+// Dónde se raspa: en la lija de la funda y en la de la solapa.
+const LIJAS = {
+  funda: { x: 6.3, raspa: 9.4, y: -0.75, z: 6.45, k: 0.78, gira: -0.16 },
+  solapa: { x: 6.1, raspa: 9, y: -0.5, z: 8.4, k: 0.72, gira: -0.72 },
+};
+// La cámara se mete en la llama.
+const CLAVADO = { tarda: 0.6, cuanto: 0.4 };
+const TESOROS = {
+  k: 0.215,
+  gira: 0.36,
+  ladrillo: 0.5,
+  letrero: { k: 0.74, en: [0, 5.4, 18.6], ladea: -0.35, seVa: 0.4 },
+  blanco: [-14, 0, -17, 14, 12, 19],
+};
+const FICHA = { ladea: 0.95 };
+const MECE = { ritmo: 0.4, cm: 0.3 };
+const MS = 1000;
+
+/**
+ * @param {Puesto} inicial
+ * @param {THREE.Group} caja  la de Tesoros, que se asienta aquí
+ * @param {boolean} calma  sin vuelos ni rebotes; la mano sí mueve
+ */
+export function cerillera(inicial, caja, calma) {
+  const grupo = new THREE.Group();
+  /** @type {(cual: number[]) => ReturnType<typeof resorte>} */
+  const nuevo = ([jala, frena]) => resorte(0, jala, frena, calma);
+  const corre = nuevo(RESORTE.funda);
+  const golpe = nuevo(RESORTE.golpe);
+  let puesto = inicial;
+  /** @type {Pantalla} */
+  let pantalla = "inicio";
+  /** @type {Acomodo} */
+  let a = acomoda(1);
+
+  // --- La caja de cerillos ---
+  const fondo = cielo(inicial.base);
+  const base = new THREE.Group();
+  const mueble = new THREE.Group();
+  mueble.position.z = -FUNDA.d / 2;
+  const tapa = funda(inicial);
+  const dentro = cajon(calma);
+  dentro.pinta(inicial);
+  dentro.grupo.position.y = FUNDA.g;
+  const palito = raspado(calma);
+  mueble.add(tapa.grupo, dentro.grupo, palito.grupo);
+  base.add(mueble);
+
+  // --- Lo que la rodea ---
+  const raiz = new THREE.Group();
+  /** @type {WeakMap<THREE.Object3D, (si: boolean) => void>} */
+  const orillas = new WeakMap();
+  const [suCarrete, suLadrillo, suEscalon] = [carrete(), ladrillo(), escalon()];
+  suLadrillo.rotation.y = TESOROS.ladrillo;
+  const fichas = {
+    sonido: ficha("sonido", calma),
+    vibra: ficha("vibra", calma),
+  };
+  const dice = letreroTesoros();
+  {
+    const { k, en, ladea } = TESOROS.letrero;
+    dice.scale.setScalar(k / TESOROS.k);
+    dice.position.set(en[0], en[1], en[2]);
+    dice.rotation.x = ladea;
+  }
+  caja.scale.setScalar(TESOROS.k);
+  caja.rotation.y = TESOROS.gira;
+  caja.add(dice);
+  for (const f of Object.values(fichas)) f.grupo.rotation.x = FICHA.ladea;
+  grupo.add(
+    fondo.grupo,
+    base,
+    raiz,
+    suCarrete,
+    suLadrillo,
+    suEscalon,
+    fichas.sonido.grupo,
+    fichas.vibra.grupo,
+    caja,
+  );
+  if (!("vibrate" in navigator)) fichas.vibra.grupo.visible = false;
+
+  // --- Lo que se toca ---
+  const { w, h, d } = FUNDA;
+  /** @type {(...caja: number[]) => Blanco} */
+  const deFunda = (...caja) => ({ de: tapa.grupo, caja });
+  const T = TROMPO.blanco;
+  /** @type {Record<string, Blanco>} */
+  const blancos = {
+    echa: { de: raiz, caja: T },
+    "a-tesoros": { de: caja, caja: TESOROS.blanco },
+    "a-taller": deFunda(-w / 2, h, -d / 2, 0, h, d / 2),
+    "a-reta": deFunda(0, h, -d / 2, w / 2, h, d / 2),
+    jugar: deFunda(-w / 2, 0, d / 2, w / 2, h, d / 2),
+    "cierra-taller": deFunda(-w / 2, 0, -d / 2, w / 2, h, d / 2),
+    "cierra-reta": deFunda(-w / 2, 0, -d / 2, w / 2, h, d / 2),
+    nombrar: dentro.solapa,
+    entrale: dentro.solapa,
+    sonido: fichas.sonido.blanco,
+    vibra: fichas.vibra.blanco,
+  };
+  /** @type {(clave: string) => Blanco | undefined} */
+  const blancoDe = (clave) =>
+    blancos[clave] ?? dentro.casillas().find((c) => c.clave === clave)?.blanco;
+
+  let asoma = ASOMA.luego;
+  let lado = 1;
+  /** @type {(dt: number) => void} */
+  function seAsoma(dt) {
+    const quieta = pantalla === "inicio" && !corre.mano && !palito.prendido();
+    if (calma || !quieta) return;
+    asoma -= dt;
+    if (asoma > 0) return;
+    asoma = ASOMA.cada;
+    corre.v += lado * ASOMA.v;
+    lado *= -1;
+  }
+  /** @type {(o: number, seg: number) => void} */
+  function mueveTrompo(o, seg) {
+    const g = golpe.x;
+    const { aparta, flota, golpe: q } = TROMPO;
+    const aire = a.acostado && corre.x < 0 ? o : 0;
+    const mece = calma ? 0 : Math.sin(seg * flota[0]) * flota[1] * o;
+    raiz.position.set(
+      aparta.x * aire,
+      CARRETE + a.alza * o + aparta.y * aire + Math.max(0, g) * q.sube + mece,
+      0,
+    );
+    raiz.rotation.x = TROMPO.cabecea * o;
+    const k = TROMPO.escala + a.crece * o - aparta.k * aire;
+    raiz.scale.set(k - g * q.chata, k + g * q.estira, k - g * q.chata);
+  }
+  /** @type {(dt: number, seg: number) => void} */
+  function mueveFosforo(dt, seg) {
+    const abierta = corre.x < -1 / 2;
+    const de = abierta ? dentro.grupo : tapa.grupo;
+    palito.grupo.visible = corre.x < 1 / 2;
+    palito.avanza(dt, seg, de.position.x, LIJAS[abierta ? "solapa" : "funda"]);
+  }
+  /** Si la abren antes de que esté armada, se acaba de una vez. */
+  function completa() {
+    while (dentro.arma());
+  }
+  const mira = { ojo: new THREE.Vector3(), mira: new THREE.Vector3() };
+  const v = new THREE.Vector3();
+  const abierto = () => smoothstep(Math.abs(corre.x), 0, 1);
+
+  return {
+    grupo,
+    lejos: fondo.lejos,
+    /** Lo para ahí, con su orilla de papel. → con qué quitársela.
+     * @type {(m: THREE.Object3D) => (si: boolean) => void} */
+    para(m) {
+      raiz.add(m);
+      const orilla = orillas.get(m) ?? halo(m);
+      orillas.set(m, orilla);
+      orilla(true);
+      return orilla;
+    },
+    /** Un paso de lo que falta por armar. → si queda algo. */
+    arma: dentro.arma,
+    /** @type {(aspecto: number) => void} */
+    mide(aspecto) {
+      a = acomoda(aspecto);
+      base.position.set(...a.base);
+      suLadrillo.position.set(...a.ladrillo);
+      suEscalon.position.set(...a.escalon);
+      caja.position.set(...a.tesoros);
+      caja.updateMatrixWorld();
+      fichas.sonido.grupo.position.set(...a.fichas[0]);
+      fichas.vibra.grupo.position.set(...a.fichas[1]);
+    },
+    acostado: () => a.acostado,
+    letrero: fondo.letrero,
+    /** Pinta en la caja lo que cambió. @type {(q: Puesto) => void} */
+    pinta(q) {
+      const antes = puesto;
+      puesto = q;
+      dentro.pinta(q);
+      fondo.pon(q.base);
+      const deTapa = /** @type {const} */ ([
+        "punta",
+        "cuerpo",
+        "cabeza",
+        "lugar",
+      ]);
+      if (deTapa.some((k) => q[k] !== antes[k])) tapa.pinta(q);
+    },
+    /** @type {(cual: "sonido" | "vibra", si: boolean) => void} */
+    voltea: (cual, si) => fichas[cual].pon(si),
+    /** @type {(p: Pantalla) => void} */
+    ve(p) {
+      pantalla = p;
+      if (LADO[p]) completa();
+      asoma = ASOMA.luego;
+      corre.meta = LADO[p];
+    },
+    /** Tu trompo salta: le cambiaste algo. */
+    salta() {
+      if (!calma) golpe.v = TROMPO.golpe.v;
+    },
+    /** @type {(clave: string) => void} */
+    brinca(clave) {
+      dentro
+        .casillas()
+        .find((c) => c.clave === clave)
+        ?.brinca();
+    },
+    /** El dedo trae la funda: lo que lleva recorrido (partes del ancho de la
+     * pantalla). @type {(dx: number) => void} */
+    lleva(dx) {
+      const de = LADO[pantalla];
+      const x = de + (dx * a.ancho) / CORRE.cm;
+      completa();
+      corre.mano = true;
+      corre.x = entre(x, de > 0 ? 0 : -CORRE.tope, de < 0 ? 0 : CORRE.tope);
+    },
+    /** La suelta con ese vuelo. → en qué pantalla queda.
+     * @type {(vx: number) => Pantalla} */
+    suelta(vx) {
+      const vuelo = (vx * a.ancho) / CORRE.cm;
+      corre.mano = false;
+      if (!calma) corre.v = entre(vuelo, -CORRE.empuja, CORRE.empuja);
+      corre.meta = LADO[pantalla];
+      const va = corre.x + vuelo * CORRE.vuelo;
+      const pide = LADO[pantalla] ? CORRE.cierra : CORRE.abre;
+      if (Math.abs(va) < pide) return "inicio";
+      return va > 0 ? "taller" : "reta";
+    },
+    /** El dedo raspa el cerillo hacia la izquierda, y prende.
+     * @type {(dx: number) => void} */
+    raspa: (dx) => palito.lleva(dx * a.ancho),
+    /** Lo suelta con ese vuelo. → si prende. */
+    sueltaCerillo: palito.suelta,
+    /** Se raspa solo. */
+    prende: palito.prende,
+    apaga: palito.apaga,
+    alPrender: palito.alPrender,
+    /** Si ya se alcanza lo de esa pantalla. @type {(p: string) => boolean} */
+    llego: (p) =>
+      p === "inicio"
+        ? Math.abs(corre.x) < LLEGO
+        : corre.x * LADO[/** @type {Pantalla} */ (p)] > LLEGO,
+    /** Dónde se ve algo (px), o nada si no está a la vista.
+     * @type {(clave: string, cam: THREE.Camera, w: number, h: number) => { x: number, y: number, w: number, h: number } | null} */
+    marco(clave, cam, w, h) {
+      const b = blancoDe(clave);
+      const enRepisa = clave in fichas;
+      if (!b || (enRepisa && a.acostado && Math.abs(corre.x) > LLEGO / 2))
+        return null;
+      const c = b.caja;
+      b.de.updateWorldMatrix(true, false);
+      const xs = [];
+      const ys = [];
+      for (const x of [c[0], c[3]])
+        for (const y of [c[1], c[4]])
+          for (const z of [c[2], c[5]]) {
+            v.set(x, y, z).applyMatrix4(b.de.matrixWorld).project(cam);
+            xs.push(((v.x + 1) / 2) * w);
+            ys.push(((1 - v.y) / 2) * h);
+          }
+      const [x, y] = [Math.min(...xs), Math.min(...ys)];
+      return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+    },
+    /** `cerca`: qué tanto se acercó a los Tesoros. → desde dónde se mira.
+     * @type {(dt: number, seg: number, cerca: number) => Mirada} */
+    avanza(dt, seg, cerca) {
+      seAsoma(dt);
+      corre.avanza(dt);
+      golpe.avanza(dt);
+      const o = abierto();
+      const [parado, acostado] = CORRE.cajon;
+      const lejos = a.acostado ? acostado : parado;
+      tapa.grupo.position.x = corre.x * CORRE.cm;
+      dentro.grupo.position.x = -Math.sign(corre.x) * lejos * o;
+      dentro.grupo.visible = Math.abs(corre.x) > 1 / MS;
+      dentro.avanza(corre.x, dt, seg);
+      base.rotation.x = INCLINA.gira * o;
+      mueble.position.y = INCLINA.sube * o;
+      fondo.alza(a.sube * o);
+      mueveTrompo(o, seg);
+      raiz.visible = cerca < TROMPO.estorba;
+      dice.visible = cerca < TESOROS.letrero.seVa;
+      for (const f of Object.values(fichas)) f.avanza(dt);
+      mueveFosforo(dt, seg);
+      const { cerrada, abierta } = a.miradas;
+      mira.ojo.lerpVectors(cerrada.ojo, abierta.ojo, o);
+      mira.mira.lerpVectors(cerrada.mira, abierta.mira, o);
+      if (!calma) mira.ojo.x += Math.sin(seg * MECE.ritmo) * MECE.cm * (1 - o);
+      const arde = palito.prendido();
+      if (arde && !calma) {
+        const k = rampa(arde, 0, CLAVADO.tarda);
+        palito.fuego.getWorldPosition(v);
+        mira.ojo.lerp(v, CLAVADO.cuanto * k * k);
+      }
+      return mira;
+    },
+  };
+}
+/** @typedef {ReturnType<typeof cerillera>} Cerillera */

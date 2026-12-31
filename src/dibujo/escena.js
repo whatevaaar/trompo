@@ -1,9 +1,11 @@
-// La escena en Three.js: junta el patio, la tarde, la cámara y los efectos.
+// La escena en Three.js: junta el lugar, el menú, la tarde, la cámara y los
+// efectos.
 import * as THREE from "three";
 import { alturaPiso, PISO } from "../fisica/mundo.js";
 import { calidad } from "./calidad.js";
-import { TITULAR } from "./barda.js";
 import { camara } from "./camara.js";
+import { cerillera } from "./cerillera/cerillera.js";
+import { TITULAR } from "./cerillera/cielo.js";
 import { efectos } from "./efectos.js";
 import { encuadra, puntas } from "./encuadre.js";
 import { ACABADOS } from "./escenarios.js";
@@ -11,9 +13,10 @@ import { marcas } from "./marcas.js";
 import { remate } from "./remate.js";
 import { sitio } from "./sitio.js";
 import { tarde } from "./tarde.js";
-import { EN, tesoros } from "./tesoros.js";
+import { tesoros } from "./tesoros.js";
 import { late, ponPunto } from "./tinta.js";
 /** @import { Vec } from "../base/vec.js" */
+/** @import { Cerillera, Puesto } from "./cerillera/cerillera.js" */
 /** @import { Escenario } from "../piezas/escenarios.js" */
 /** @import { Sitio } from "./sitio.js" */
 /** @import { Marcas } from "./marcas.js" */
@@ -23,9 +26,10 @@ import { late, ponPunto } from "./tinta.js";
 /**
  * @typedef {object} Escena
  * @property {THREE.Scene} escena
- * @property {(tapa: { abajo: number, lado: number }) => void} mide  ajusta a la
- *   ventana; `tapa`, lo que cubre el menú (px)
- * @property {(portada: boolean) => void} modo
+ * @property {() => void} mide  ajusta a la ventana
+ * @property {(menu: boolean) => void} modo
+ * @property {Omit<Cerillera, "marco" | "avanza" | "mide" | "arma" | "lejos"> & { marco: (clave: string) => { x: number, y: number, w: number, h: number } | null }} menu
+ *   `marco`: dónde se ve algo de lo que se toca (px)
  * @property {Pick<Sitio, "cambia" | "listo" | "cual">} lugar  dónde se juega
  * @property {(dt: number, seg: number) => void} pinta
  * @property {(x: number, y: number) => { x: number, z: number }} enPiso  qué
@@ -42,10 +46,9 @@ import { late, ponPunto } from "./tinta.js";
  * @property {Marcas["cae"]} cae
  * @property {Marcas["planta"]} planta
  * @property {Tesoros & { asoma: (x: number, y: number) => void }} caja  abrirla
- *   lleva la cámara a ella, y cerrarla la regresa a la portada
- * @property {(o: THREE.Object3D, desde?: number) => object} encuadre  en la
- *   portada, por dónde va el vaivén y dónde quedan (px) el letrero y `o`, de
- *   la altura `desde` para abajo
+ *   lleva la cámara a ella, y cerrarla la regresa al menú
+ * @property {(o: THREE.Object3D) => object} encuadre  en el menú, dónde quedan
+ *   (px) el letrero y `o`
  * @property {() => void} limpia
  * @property {(p: Vec[]) => void} sigue  acerca la cámara a estos puntos
  * @property {(p: Vec) => void} mira  de cerca, al que se cae
@@ -62,15 +65,23 @@ const CAE = { ancho: 9.5, ritmo: 5 };
 const ARRIBA = new THREE.Vector3(0, 1, 0);
 // De qué parte del viaje a la caja en adelante la alumbra a ella.
 const MUDA = 0.3;
+// Lo que alumbra el menú: hacia dónde y hasta dónde hay sombra (cm). La caja de
+// Tesoros es chica: con poco basta.
+const LUZ = {
+  menu: { z: 4, alcance: 24, lado: 4 },
+  caja: 8,
+};
+// Lo que se arma de la caja de cerillos por cuadro, ya con el menú a la vista (ms).
+const RATO = 5;
 
-/** @type {(canvas: HTMLCanvasElement, donde: Escenario) => Escena} */
-export function creaEscena(canvas, donde) {
+/** @type {(canvas: HTMLCanvasElement, puesto: Puesto) => Escena} */
+export function creaEscena(canvas, puesto) {
   const render = new THREE.WebGLRenderer({ canvas, antialias: true });
   const escena = new THREE.Scene();
   const luz = tarde(render, escena);
   const deja = efectos(escena);
   const lugar = sitio(
-    donde,
+    puesto.lugar,
     {
       sube: (t) => render.initTexture(t),
       prepara: (o) => render.compileAsync(o, mira.cam, escena),
@@ -79,7 +90,7 @@ export function creaEscena(canvas, donde) {
   );
   const { portada, mesa } = lugar;
   const marca = marcas(escena);
-  escena.add(lugar.suelo, portada, mesa);
+  escena.add(lugar.suelo, mesa);
   const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const mira = camara(calma);
   const cierre = remate(calma, {
@@ -90,8 +101,8 @@ export function creaEscena(canvas, donde) {
   });
   escena.add(cierre.grupo);
   /** Dibuja algo donde nadie lo ve, para que sus programas ya estén listos: si
-   * se compilan al abrir la caja, la congelan. Va sin la portada, porque el de
-   * la sombra depende de quién se dibuja primero.
+   * se compilan al abrir la caja, la congelan. Va sin el menú, porque el de la
+   * sombra depende de quién se dibuja primero; si es parte de él, con todo.
    * @type {(que: THREE.Object3D) => void} */
   function ensaya(que) {
     /** @type {THREE.Object3D[]} */
@@ -101,10 +112,14 @@ export function creaEscena(canvas, donde) {
       if (!o.visible) ocultas.push(o);
       o.visible = true;
     });
-    const estaba = portada.visible;
-    portada.visible = false;
+    let suyo = false;
+    que.traverseAncestors((o) => {
+      suyo ||= o === menu.grupo;
+    });
+    const estaba = menu.grupo.visible;
+    menu.grupo.visible = suyo;
     render.render(escena, mira.cam);
-    portada.visible = estaba;
+    menu.grupo.visible = estaba;
     for (const o of ocultas) o.visible = false;
     que.traverse((o) => (o.frustumCulled = true));
   }
@@ -112,17 +127,24 @@ export function creaEscena(canvas, donde) {
     if (que instanceof THREE.Object3D) ensaya(que);
     else render.initTexture(que);
   });
+  const menu = cerillera(puesto, caja.grupo, calma);
+  menu.grupo.add(portada);
+  escena.add(menu.grupo);
+  const fondo = escena.background;
   /** Qué alumbra la tarde ahora. */
   let alumbra = "";
   /** La luz se muda a medio viaje.
-   * @type {(portada: boolean) => void} */
-  function ilumina(portada) {
-    const cual = !portada ? "mesa" : mira.llego() > MUDA ? "caja" : "portada";
-    if (cual === alumbra) return;
-    alumbra = cual;
+   * @type {(enMenu: boolean) => void} */
+  function ilumina(enMenu) {
+    const cual = !enMenu ? "mesa" : mira.llego() > MUDA ? "caja" : "portada";
+    const donde = `${cual} ${menu.acostado()}`;
+    if (donde === alumbra) return;
+    alumbra = donde;
     const { alcance } = ACABADOS[lugar.cual()];
+    const { z, lado, alcance: cerca } = LUZ.menu;
     if (cual === "mesa") luz.modo(cual, undefined, alcance);
-    else luz.modo(cual, cual === "caja" ? EN : undefined);
+    else if (cual === "caja") luz.modo(cual, caja.grupo.position, LUZ.caja);
+    else luz.modo(cual, { x: menu.acostado() ? lado : 0, z }, cerca);
   }
 
   const rayo = new THREE.Raycaster();
@@ -137,7 +159,10 @@ export function creaEscena(canvas, donde) {
   }
   let parte = 1;
   function resuelve() {
-    const dpr = parte * Math.min(DPR, devicePixelRatio);
+    const suya = Math.min(DPR, devicePixelRatio);
+    // En el menú hay letra chica: ahí no baja de un punto por pixel de la página.
+    const menos = menu.grupo.visible ? Math.min(1, suya) : 0;
+    const dpr = Math.max(menos, parte * suya);
     render.setPixelRatio(dpr);
     render.setSize(canvas.clientWidth, canvas.clientHeight, false);
     ponPunto(dpr);
@@ -169,10 +194,18 @@ export function creaEscena(canvas, donde) {
     },
     remate: cierre,
     sigue: mira.sigue,
-    mide(tapa) {
+    mide() {
+      const { clientWidth: w, clientHeight: h } = canvas;
       resuelve();
-      mira.mide(canvas.clientWidth, canvas.clientHeight, tapa);
-      mira.ponCaja(caja.mirada(canvas.clientWidth / canvas.clientHeight));
+      mira.mide(w, h);
+      menu.mide(w / h);
+      portada.visible = menu.acostado();
+      mira.ponCaja(caja.mirada(w / h));
+    },
+    menu: {
+      ...menu,
+      marco: (clave) =>
+        menu.marco(clave, mira.cam, canvas.clientWidth, canvas.clientHeight),
     },
     caja: {
       ...caja,
@@ -188,8 +221,10 @@ export function creaEscena(canvas, donde) {
       },
     },
     modo(si) {
-      portada.visible = si;
+      menu.grupo.visible = si;
       mesa.visible = !si;
+      if (parte < 1) resuelve();
+      escena.background = si ? menu.lejos : fondo;
       ilumina(si);
       reloj.olvida();
       mira.modo(si);
@@ -201,26 +236,34 @@ export function creaEscena(canvas, donde) {
       late(t);
       luz.mece(t);
       deja.avanza(dt);
-      mira.avanza(dt, t);
-      if (portada.visible) ilumina(true);
+      if (menu.grupo.visible) {
+        mira.ponMenu(menu.avanza(dt, seg, mira.llego()));
+        ilumina(true);
+      }
+      mira.avanza(dt);
       mira.cam.updateMatrixWorld();
       // Pintar la caja es una carga, no lentitud del aparato.
       if (caja.avanza(dt, mira.llego())) reloj.olvida();
-      if (lugar.avanza()) reloj.olvida();
+      const hasta = performance.now() + RATO;
+      let falta = menu.arma();
+      while (falta && performance.now() < hasta) falta = menu.arma();
+      // Primero lo que se abre con un toque; luego, la mesa.
+      if (falta || lugar.avanza()) reloj.olvida();
       marca.avanza(dt, t);
       cierre.avanza(dt, t);
       render.render(escena, mira.cam);
     },
     linea,
-    encuadre(o, desde) {
+    encuadre(o) {
       const { clientWidth: w, clientHeight: h } = canvas;
-      const [a, b] = TITULAR;
-      // Las cuatro esquinas: de lado, dos no bastan.
-      const titular = [a, b, { ...a, y: b.y }, { ...b, y: a.y }];
+      const { x, y, en } = TITULAR;
+      const alto = menu.letrero();
+      const titular = [-x, x].flatMap((a) =>
+        [-y, y].map((b) => ({ x: a, y: alto + b, z: en[2] })),
+      );
       return {
-        vaiven: mira.vaiven(),
         letrero: encuadra(titular, mira.cam, w, h),
-        cosa: encuadra(puntas(o), mira.cam, w, h, desde),
+        cosa: encuadra(puntas(o), mira.cam, w, h),
       };
     },
     enPiso(x, y) {

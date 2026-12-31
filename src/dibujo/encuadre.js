@@ -2,17 +2,13 @@
 import * as THREE from "three";
 /** @import { Vec } from "../base/vec.js" */
 
-/** El rectángulo (px) que encierra esos puntos, de la altura `desde` para
- * abajo; `null`, si ahí no hay nada.
- * @type {(puntos: Vec[], cam: THREE.Camera, w: number, h: number, desde?: number) => { left: number, right: number, top: number, bottom: number } | null} */
-export function encuadra(puntos, cam, w, h, desde = -Infinity) {
-  const en = puntos
-    .map(({ x, y, z }) => {
-      const p = new THREE.Vector3(x, y, z).project(cam);
-      return { x: ((p.x + 1) / 2) * w, y: ((1 - p.y) / 2) * h };
-    })
-    .filter((p) => p.y >= desde);
-  if (!en.length) return null;
+/** El rectángulo (px) que encierra esos puntos.
+ * @type {(puntos: Vec[], cam: THREE.Camera, w: number, h: number) => { left: number, right: number, top: number, bottom: number }} */
+export function encuadra(puntos, cam, w, h) {
+  const en = puntos.map(({ x, y, z }) => {
+    const p = new THREE.Vector3(x, y, z).project(cam);
+    return { x: ((p.x + 1) / 2) * w, y: ((1 - p.y) / 2) * h };
+  });
   const xs = en.map((p) => p.x);
   const ys = en.map((p) => p.y);
   /** @type {(v: number[], cual: (a: number, b: number) => number) => number} */

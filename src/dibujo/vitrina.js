@@ -1,4 +1,4 @@
-// El trompo en la portada: gira, se cansa y se acomoda para enseñar su nombre.
+// El trompo en el menú: gira, se cansa y se acomoda para enseñar su nombre.
 import { rango } from "../base/rng.js";
 /** @import { Modelo, Pose } from "./modelo.js" */
 
@@ -17,6 +17,8 @@ const VITRINA = {
   ladea: [0.1, 0.07],
   firme: 12,
   bambolea: 0.9,
+  // Hacia quien mira se ladea menos: si no, se tapa la punta.
+  deFrente: 0.35,
   // Dibujado se ve más rápido de lo que gira.
   finge: 2.5,
 };
@@ -47,7 +49,10 @@ export function vitrina() {
       const flojo = Math.max(0, 1 - impulso / VITRINA.firme);
       const ladeo = VITRINA.ladea[0] + VITRINA.ladea[1] * flojo;
       const a = seg * VITRINA.bambolea;
-      const [x, z] = [ladeo * Math.sin(a), ladeo * Math.cos(a)];
+      const [x, z] = [
+        ladeo * Math.sin(a),
+        VITRINA.deFrente * ladeo * Math.cos(a),
+      ];
       const largo = Math.hypot(x, 1, z);
       const eje = { x: x / largo, y: 1 / largo, z: z / largo };
       const alto = cm * ESCALA;

@@ -1,8 +1,7 @@
-// El lugar armado: piso, barda, bordo y cosas alrededor. En la portada se ve la
-// barda; en la mesa, el círculo.
+// El lugar armado: piso, bordo y cosas alrededor. El menú se pone en su mismo
+// suelo, y le toma lo que cabe a un lado.
 import * as THREE from "three";
 import { azar } from "../base/rng.js";
-import { barda } from "./barda.js";
 import { bordo } from "./bordo.js";
 import { bultos } from "./bulto.js";
 import { etiquetas } from "./cerillos.js";
@@ -15,13 +14,11 @@ import { terreno } from "./terreno.js";
 const TELAR = 11;
 
 /** @typedef {{ suelo: THREE.Mesh[], portada: THREE.Group, mesa: THREE.Group }} Armado */
-/** Lo que se ve desde la portada, a pasos. La mesa queda vacía.
+/** Lo que se ve desde el menú, a pasos. La mesa queda vacía.
  * @type {(a: Acabado) => Pausado<Armado>} */
 export function* lugar(a) {
   const portada = new THREE.Group();
   const suelo = yield* terreno(a.suelo);
-  yield;
-  portada.add(yield* barda(a.barda));
   yield;
   portada.add(...(yield* bultos(a.portada)), ...etiquetas(a.portada));
   return { suelo, portada, mesa: new THREE.Group() };

@@ -4,9 +4,10 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { alturaPiso } from "../fisica/mundo.js";
 import { TONO } from "./bulto.js";
-import { etiqueta } from "./barda.js";
-import { textura } from "./lienzo.js";
+import { rotula } from "./letras.js";
+import { disco, lienzo, rayos, textura } from "./lienzo.js";
 import { entinta, UMBRAL } from "./tinta.js";
+/** @import { G } from "./lienzo.js" */
 /** @import { Pieza, Puesta } from "./bulto.js" */
 
 const PALO = { ancho: 2.3, largo: 40, escala: 0.18 };
@@ -40,6 +41,50 @@ export const CAJITA = [
   { caja: [CAJA.ancho, CAJA.alto, CAJA.fondo], color: "#dcb98a" },
   { caja: [CAJA.lija, 5, 1.3], color: "#4a2a22", sinFilo: true },
 ];
+const RAYOS = { n: 28, claro: TONO.oro, oscuro: "#d62a2c" };
+const SOL = { radio: 270, papel: 252, puntos: 20, paso: 22, borde: 0.45 };
+/** El sol de la etiqueta, con sus puntos de imprenta.
+ * @type {(g: G, k: number, color: string) => void} */
+function sol(g, k, color) {
+  disco(g, 0, 0, SOL.radio * k, TONO.tinta);
+  disco(g, 2, 2, SOL.papel * k, TONO.papel);
+  for (let y = -SOL.puntos; y <= SOL.puntos; y++)
+    for (let x = -SOL.puntos; x <= SOL.puntos; x++) {
+      const lejos = (Math.hypot(x, y) * SOL.paso) / SOL.papel;
+      if (lejos < SOL.borde || lejos > 1) continue;
+      const q = (lejos - SOL.borde) * SOL.paso * k;
+      disco(g, x * SOL.paso * k, y * SOL.paso * k, q, color);
+    }
+}
+
+const ETIQUETA = {
+  px: [380, 520],
+  sol: 0.37,
+  centro: 0.7,
+  titulo: 0.2,
+  letra: { px: 78, ancho: 310, grueso: 9, fondo: 5 },
+  marco: { orilla: 15, w: 10 },
+};
+/** La cara de la caja de cerillos. @type {() => G} */
+function etiqueta() {
+  const [w, h] = ETIQUETA.px;
+  const { orilla, w: grueso } = ETIQUETA.marco;
+  const g = lienzo(w, h);
+  g.save();
+  g.translate(w / 2, h * ETIQUETA.centro);
+  rayos(g, h, RAYOS.claro, RAYOS.oscuro, RAYOS.n);
+  sol(g, ETIQUETA.sol, RAYOS.oscuro);
+  g.restore();
+  const letra = /** @type {const} */ ("bloque");
+  const cara = TONO.papel;
+  const y = h * ETIQUETA.titulo;
+  rotula(g, "Trompo", w / 2, y, { ...ETIQUETA.letra, letra, cara });
+  g.strokeStyle = TONO.papel;
+  g.lineWidth = grueso;
+  g.strokeRect(orilla, orilla, w - 2 * orilla, h - 2 * orilla);
+  return g;
+}
+
 /** Las etiquetas de todas las cajitas que haya, en una sola malla.
  * @type {(cosas: Puesta[]) => THREE.Mesh[]} */
 export function etiquetas(cosas) {

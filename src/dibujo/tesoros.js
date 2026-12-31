@@ -3,21 +3,16 @@
 // así todo se puede interrumpir.
 import * as THREE from "three";
 import { entre, lista } from "../base/num.js";
-import { alturaPiso } from "../fisica/mundo.js";
 import { armados, armar, nombre } from "../piezas/catalogo.js";
 import { pinta as pintaDe } from "../piezas/pinta.js";
-import { bultos } from "./bulto.js";
-import { CAJITA, cerillo, etiquetas } from "./cerillos.js";
 import { estuche } from "./estuche.js";
 import { mirador } from "./mirador.js";
 import { brinca, descansa, nace, pasa, persigue, quieto } from "./ejemplar.js";
 import { tapa as tapaDe } from "./tapa.js";
 import { tino } from "./tino.js";
 import { velo } from "./velo.js";
-import { deCorrido } from "./pintura.js";
 import { pinturero } from "./pinturero.js";
 /** @import { Armado } from "../piezas/catalogo.js" */
-/** @import { Puesta } from "./bulto.js" */
 /** @import { Pinta } from "../piezas/pinta.js" */
 /** @import { Pieza } from "./ejemplar.js" */
 /** @import { Mirada } from "./mirador.js" */
@@ -26,32 +21,6 @@ import { pinturero } from "./pinturero.js";
 /** Las semillas de las muestras. Su orden es el número con el que se guarda el
  * acomodo: no se cambia. */
 const MUESTRAS = [12, 35, 43, 73, 81, 94, 127];
-/** Dónde está la caja en el patio (cm): atrás de quien mira la portada, en la
- * tierra lisa. */
-export const EN = { x: 0, z: 66 };
-const ACOSTADA = -Math.PI / 2;
-const CERILLOS = [
-  [15.6, 12, 0.35],
-  [16.2, -8, -0.3],
-  [-15.6, -4, 0.2],
-  [7, 20.6, 1.75],
-  [9.5, 24, 1.2],
-  [23, 9, 1.1],
-  [25, 1, 0.75],
-  [-23, 14, 2],
-];
-/** Lo que hay alrededor de la caja, desde su centro. @type {Puesta[]} */
-const COSAS = [
-  {
-    que: CAJITA,
-    en: [-8.6, 22.6, 1],
-    gira: [ACOSTADA, 0, 0.42],
-    escala: 1.05,
-  },
-  // De aquí en adelante solo se ve de acostado.
-  { que: CAJITA, en: [-24, 1, 1.5], gira: [ACOSTADA, 0, 0.3], escala: 1.6 },
-  ...CERILLOS.map(cerillo),
-];
 // De dónde llegan la primera vez (cm), de este lado de la pantalla, y cada
 // cuánto (s).
 const LLEGA = { x: 0.3, y: 34, z: 36, cada: 0.05 };
@@ -70,27 +39,22 @@ const CERCA = {
 // La tapa espera a que la cámara libre su vuelta: `libra` es qué tanto llegó.
 // Los trompos llegan cuando ya va así de abierta.
 const TAPA = { libra: 0.47, llegan: 0.25 };
-// La caja se asienta en la tierra (cm).
-const HUNDE = 0.1;
 const NUNCA = -1;
 
 /** @typedef {{ clave: string, nombre: string, armado: Armado, propio: boolean }} Ejemplar */
 /**
- * @param {THREE.Scene} escena
+ * @param {THREE.Scene} escena  aquí va el velo; la caja, donde la ponga quien la usa
  * @param {THREE.PerspectiveCamera} cam
  * @param {boolean} calma  sin vuelos ni rebotes
  * @param {(que: THREE.Texture | THREE.Object3D) => void} sube  manda a la tarjeta de
  *   video una textura, o los programas de un objeto
  */
 export function tesoros(escena, cam, calma, sube) {
-  const base = new THREE.Vector3(EN.x, alturaPiso(EN.x, EN.z) - HUNDE, EN.z);
   const caja = estuche();
-  const grupo = new THREE.Group();
-  grupo.position.copy(base);
-  grupo.add(caja.grupo);
-  grupo.add(...deCorrido(bultos(COSAS)), ...etiquetas(COSAS));
+  // Lo de adentro se mide en cm de la caja; en el menú va a escala (ADR 0025).
+  const { grupo } = caja;
   const oscurece = velo(cam, calma);
-  escena.add(grupo, oscurece.malla);
+  escena.add(oscurece.malla);
   caja.abre(0);
 
   const todos = armados();
@@ -109,7 +73,7 @@ export function tesoros(escena, cam, calma, sube) {
   let orden = [];
   let abierta = false;
   const tapa = tapaDe(caja, cam, calma);
-  const { mira, enCaja, sobre, ...ve } = tino(cam, base, caja, tapa, piezas);
+  const { mira, enCaja, sobre, ...ve } = tino(cam, caja, tapa, piezas);
   /** @type {(paso: "golpe" | "cerrada") => void} */
   let avisa = () => {};
   let cerca = NUNCA;
@@ -124,7 +88,8 @@ export function tesoros(escena, cam, calma, sube) {
   );
   /** Lo que falta para que llegue otro (s). */
   let turno = 0;
-  const local = new THREE.Vector3();
+  const lejos = new THREE.Vector3();
+  const alReves = new THREE.Quaternion();
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
 
@@ -171,13 +136,15 @@ export function tesoros(escena, cam, calma, sube) {
       rota.premultiply(q.setFromEuler(e));
     } else if (p.como === "cerca") {
       const t = Math.tan((cam.fov * Math.PI) / 360);
-      const lejos = Math.max(
+      const d = Math.max(
         p.forma.radio / (CERCA.ancho * t * cam.aspect),
         p.forma.alto / 2 / (CERCA.alto * t),
       );
-      quiere.set(0, 2 * CERCA.sube * t * lejos, -lejos);
-      quiere.applyMatrix4(cam.matrixWorld).sub(base);
-      rota.copy(cam.quaternion);
+      quiere.set(0, 2 * CERCA.sube * t * d, -d);
+      quiere.multiplyScalar(grupo.scale.x).applyMatrix4(cam.matrixWorld);
+      grupo.worldToLocal(quiere);
+      grupo.getWorldQuaternion(alReves).invert();
+      rota.copy(cam.quaternion).premultiply(alReves);
       rota.multiply(q.setFromEuler(e.set(CERCA.cabecea + giro.x, giro.y, 0)));
     } else {
       quiere.y += brinca(p, quiere);
@@ -197,28 +164,31 @@ export function tesoros(escena, cam, calma, sube) {
     /** @type {(aspecto: number) => Mirada} */
     mirada(aspecto) {
       const { ojo, mira } = mirador(aspecto);
-      return { ojo: ojo.add(base), mira: mira.add(base) };
+      grupo.updateWorldMatrix(true, false);
+      return { ojo: grupo.localToWorld(ojo), mira: grupo.localToWorld(mira) };
     },
     /** `llego`: qué tanto se acercó la cámara, de 0 a 1. → si sigue pintando.
      * @type {(dt: number, llego: number) => boolean} */
     avanza(dt, llego) {
-      grupo.visible = abierta || llego > 0;
       const carga = pinta.pinta(abierta);
-      if (!grupo.visible) return carga;
+      if (!abierta && !llego && !tapa.cuanto()) return carga;
       const paso = tapa.avanza(dt, abierta && llego > TAPA.libra);
       if (paso) avisa(paso);
       turno -= dt;
       const falta = piezas.indexOf(null);
       if (falta >= 0 && turno <= 0 && tapa.cuanto() > TAPA.llegan) llega(falta);
       giraSolo(dt);
+      const seVen = tapa.cuanto() > 0;
       for (const p of piezas) {
         if (!p) continue;
+        // Con la tapa puesta no se ven: que no cuesten.
+        p.raiz.visible = seVen;
         apunta(p);
         persigue(p, quiere, rota, dt, calma);
       }
       const p = piezas[cerca];
-      if (p) local.copy(p.raiz.position).add(base);
-      oscurece.avanza(dt, p ? local : null);
+      if (p) grupo.localToWorld(lejos.copy(p.raiz.position));
+      oscurece.avanza(dt, p ? lejos : null, grupo.scale.x);
       return carga;
     },
     /** Abre la caja con este acomodo.

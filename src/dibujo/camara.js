@@ -1,27 +1,12 @@
-// Desde dónde se mira: la portada, de cerca y a la altura del trompo; la mesa,
-// desde arriba y siguiendo la pelea.
+// Desde dónde se mira: el menú, como él lo pida; la caja de Tesoros, de cerca; la
+// mesa, desde arriba y siguiendo la pelea.
 import * as THREE from "three";
 import { entre } from "../base/num.js";
-import { TITULAR } from "./barda.js";
 import { FOV } from "./mirador.js";
 /** @import { Mirada } from "./mirador.js" */
 /** @import { Vec } from "../base/vec.js" */
 
 const LENTE = { cerca: 0.5, lejos: 400 };
-const PORTADA = {
-  fov: FOV,
-  // Lo que debe caber a lo ancho y a lo alto (cm), parado y acostado: el
-  // trompo y, arriba, el letrero completo.
-  cabe: [
-    [13.2, 18.8],
-    [15, 19.6],
-  ],
-  ojo: 13,
-  mira: [8.6, 8.9],
-  // Qué tan rápido se acomoda (1/s) al cambiar de pantalla.
-  acomoda: 9,
-  mece: [0.1, 0.45],
-};
 // Pares: en vertical y en horizontal.
 const MESA = {
   fov: 46,
@@ -41,15 +26,13 @@ const MESA = {
 };
 // Lo que tarda en ir de la portada a la caja y en regresar (s), y cuánto se
 // asoma (cm) cuando el dedo va a la orilla.
-const VIAJE = { va: 0.46, vuelve: 0.4, asoma: [5, 4], sigue: 5 };
+const VIAJE = { va: 0.46, vuelve: 0.4, asoma: [1.1, 0.9], sigue: 5 };
 /** Más angosto que esto (ancho/alto) es vertical. */
 const VERTICAL = 0.8;
-// El centro del letrero, visto desde arriba (cm).
-const LETRERO = { x: (TITULAR[0].x + TITULAR[1].x) / 2, z: TITULAR[0].z };
 /** @type {(fov: number) => number} */
 const mitad = (fov) => Math.tan((fov * Math.PI) / 360);
 
-/** Con `calma`, al cambiar de pantalla salta a su lugar.
+/** Con `calma`, salta a donde se le pide.
  * @param {boolean} calma */
 export function camara(calma) {
   const { cerca, lejos } = LENTE;
@@ -58,44 +41,23 @@ export function camara(calma) {
   let quiere = { ...ve };
   /** Qué tan rápido va a lo que se le pidió ver (1/s); 0, sigue la pelea. */
   let enfoca = 0;
-  let portada = true;
+  let enMenu = true;
   let [w, h] = [1, 1];
-  let tapado = { abajo: 0, lado: 0 };
-  let taparan = tapado;
-  let salta = true;
-  /** Por dónde va el vaivén de la portada, de -1 a 1. */
-  let vaiven = 0;
   /** La caja: su mirada y qué tanto se llegó. @type {Mirada | null} */
   let caja = null;
+  /** Desde dónde se ve el menú. @type {Mirada | null} */
+  let menu = null;
   let enCaja = false;
   let va = 0;
   const asoma = { x: 0, y: 0, quiereX: 0, quiereY: 0 };
   const mira = new THREE.Vector3();
   const cual = () => (cam.aspect < VERTICAL ? 0 : 1);
 
-  /** @type {(dt: number, seg: number) => void} */
-  function enPortada(dt, seg) {
-    const k = salta ? 1 : 1 - Math.exp(-PORTADA.acomoda * dt);
-    tapado = {
-      abajo: tapado.abajo + (taparan.abajo - tapado.abajo) * k,
-      lado: tapado.lado + (taparan.lado - tapado.lado) * k,
-    };
-    salta = calma;
-    ajusta();
-    // La distancia sale del hueco que deja el menú.
-    const [ancho, alto] = PORTADA.cabe[cual()];
-    const cabe =
-      Math.max(ancho / (w - tapado.lado), alto / (h - tapado.abajo)) * h;
-    const largo = cabe / 2 / mitad(PORTADA.fov);
-    const [cuanto, ritmo] = PORTADA.mece;
-    vaiven = Math.sin(seg * ritmo);
-    const a = cuanto * vaiven;
-    cam.position.set(Math.sin(a) * largo, PORTADA.ojo, Math.cos(a) * largo);
-    // El letrero apenas cabe de ancho: se queda centrado, y lo que se mueve es
-    // el trompo, que tiene de sobra a los lados.
-    const { x, z } = cam.position;
-    const corre = x + ((LETRERO.x - x) * z) / (z - LETRERO.z);
-    mira.set(corre, PORTADA.mira[cual()], 0);
+  /** @type {(dt: number) => void} */
+  function delMenu(dt) {
+    if (!menu) return;
+    cam.position.copy(menu.ojo);
+    mira.copy(menu.mira);
     if (caja) enLaCaja(caja, dt);
     cam.lookAt(mira);
   }
@@ -131,16 +93,12 @@ export function camara(calma) {
   }
   function ajusta() {
     cam.aspect = w / h;
-    cam.fov = portada ? PORTADA.fov : MESA.fov;
-    // Lo que tapa el menú no cuenta: el trompo se centra en lo que queda.
-    const { abajo, lado } = tapado;
-    if (portada) cam.setViewOffset(w, h, lado / 2, abajo / 2, w, h);
-    else cam.clearViewOffset();
+    cam.fov = enMenu ? FOV : MESA.fov;
     cam.updateProjectionMatrix();
   }
   return {
     cam,
-    /** Va a la caja o regresa a la portada. @type {(si: boolean) => void} */
+    /** Va a la caja o regresa al menú. @type {(si: boolean) => void} */
     haciaCaja(si) {
       enCaja = si;
       asoma.quiereX = asoma.quiereY = 0;
@@ -149,7 +107,10 @@ export function camara(calma) {
     ponCaja(m) {
       caja = m;
     },
-    vaiven: () => vaiven,
+    /** @type {(m: Mirada) => void} */
+    ponMenu(m) {
+      menu = m;
+    },
     /** Qué tanto se llegó a la caja, de 0 a 1. */
     llego: () => va,
     /** Se asoma un poco hacia ahí (de -1 a 1). @type {(x: number, y: number) => void} */
@@ -158,15 +119,14 @@ export function camara(calma) {
       asoma.quiereX = x;
       asoma.quiereY = y;
     },
-    /** @type {(ancho: number, alto: number, tapa: { abajo: number, lado: number }) => void} */
-    mide(ancho, alto, tapa) {
-      [w, h, taparan] = [ancho, alto, tapa];
+    /** @type {(ancho: number, alto: number) => void} */
+    mide(ancho, alto) {
+      [w, h] = [ancho, alto];
       ajusta();
     },
     /** @type {(si: boolean) => void} */
     modo(si) {
-      portada = si;
-      salta = true;
+      enMenu = si;
       va = 0;
       ajusta();
       const ancho = MESA.tope[cual()];
@@ -198,9 +158,9 @@ export function camara(calma) {
     },
     /** 1 si la pantalla está acostada; si no, 0. */
     acostado: cual,
-    /** @type {(dt: number, seg: number) => void} */
-    avanza(dt, seg) {
-      if (portada) enPortada(dt, seg);
+    /** @type {(dt: number) => void} */
+    avanza(dt) {
+      if (enMenu) delMenu(dt);
       else enMesa(dt);
     },
   };

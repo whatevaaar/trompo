@@ -1,10 +1,11 @@
-// El menú (ADR 0020): las pantallas en tres tamaños, el botón de atrás, la
-// salida a media partida y «Otra vez».
+// El menú (ADR 0025): la caja de cerillos en cuatro tamaños, con el dedo y con el
+// teclado; el botón de atrás, la salida a media partida y «Otra vez».
 import assert from "node:assert/strict";
 
 const TAMANOS = [
   ["360x640", 360, 640],
   ["390x844", 390, 844],
+  ["430x932", 430, 932],
   ["acostado", 844, 390],
   ["acostado-chico", 640, 360],
 ];
@@ -26,6 +27,7 @@ const VIEJA = {
   },
 };
 const boton = (page, name) => page.getByRole("button", { name, exact: true });
+const opcion = (page, name) => page.getByRole("radio", { name, exact: true });
 const fase = (page) => page.evaluate(() => document.body.dataset.fase);
 const enFase = (page, f) => page.waitForSelector(`[data-fase=${f}]`);
 const enfocado = (page, id) =>
@@ -36,6 +38,21 @@ const pantalla = (page) =>
       (id) => !document.getElementById(id).hidden,
     ),
   );
+/** El nombre que se lee en la caja. */
+const suNombre = (page) =>
+  page.evaluate(() => document.getElementById("nombrar").ariaLabel);
+/** Lo de adentro ya se alcanza. */
+const lista = (page, id) => page.waitForSelector(`#${id}.lista`);
+const guardado = (page) =>
+  page.evaluate(() => JSON.parse(localStorage.getItem("trompo.mio")));
+const cuadros = (page, n) =>
+  page.evaluate(async (n) => {
+    while (n--) await new Promise(requestAnimationFrame);
+  }, n);
+const abre = async (page, id) => {
+  await page.click(`#a-${id}`);
+  await lista(page, id);
+};
 const atras = (page) => page.evaluate(() => history.back());
 const pregunta = (page) => page.getByRole("dialog", { name: "¿Te rajas?" });
 /** Quién juega y con qué. */
@@ -59,11 +76,15 @@ async function gana(page) {
 async function cabe(page, donde) {
   const mal = await page.evaluate((min) => {
     const abre = document.querySelector("dialog[open]");
-    const todo = [
-      ...(abre ?? document).querySelectorAll("button, .grupos span, #nombre"),
-    ]
+    const abierta =
+      !document.querySelector("#taller[hidden]") ||
+      !document.querySelector("#reta[hidden]");
+    const todo = [...(abre ?? document).querySelectorAll("button, input")]
       .map((e) => [e.id || e.textContent.trim(), e.getBoundingClientRect(), e])
-      .filter(([, r]) => r.width);
+      .filter(
+        ([, r, e]) =>
+          r.width && e.checkVisibility({ visibilityProperty: true }),
+      );
     const mal = [];
     for (const [quien, r, e] of todo) {
       if (r.width < min || r.height < min) mal.push(`${quien}: chico`);
@@ -75,6 +96,8 @@ async function cabe(page, donde) {
       )
         mal.push(`${quien}: se sale`);
       if (e.scrollWidth > e.clientWidth + 1) mal.push(`${quien}: se corta`);
+      // La funda abierta tapa a medias lo que rodea a la caja: a propósito.
+      if (abierta && e.closest("#siempre")) continue;
       const en = document.elementFromPoint(
         (r.left + r.right) / 2,
         (r.top + r.bottom) / 2,
@@ -82,8 +105,6 @@ async function cabe(page, donde) {
       if (!e.contains(en) && !en?.contains(e) && !e.parentElement.contains(en))
         mal.push(`${quien}: tapado`);
     }
-    for (const g of document.querySelectorAll(".grupos"))
-      if (g.scrollHeight > g.clientHeight) mal.push("los grupos no caben");
     return mal;
   }, DEDO);
   assert.deepEqual(mal, [], donde);
@@ -92,17 +113,23 @@ const foto = (page, que) =>
   page.screenshot({ path: `artifacts/menu-${que}.png` });
 
 async function recorre(page, nombre) {
-  await boton(page, "Al patio").waitFor();
+  await cuadros(page, 3);
   await cabe(page, `inicio ${nombre}`);
   await foto(page, `inicio-${nombre}`);
-  await boton(page, "Tu trompo").click();
+  await abre(page, "taller");
+  await cuadros(page, 2);
   await cabe(page, `taller ${nombre}`);
   await foto(page, `taller-${nombre}`);
-  await boton(page, "Listo").click();
-  await boton(page, "Al patio").click();
+  await page.click("#nombrar");
+  await cabe(page, `nombre ${nombre}`);
+  await foto(page, `nombre-${nombre}`);
+  await page.keyboard.press("Escape");
+  await boton(page, "Cerrar la caja").click();
+  await abre(page, "reta");
+  await cuadros(page, 2);
   await cabe(page, `reta ${nombre}`);
   await foto(page, `reta-${nombre}`);
-  await boton(page, "Éntrale").click();
+  await page.click("#entrale");
   await enFase(page, "lanza");
   await cabe(page, `partida ${nombre}`);
   await foto(page, `partida-${nombre}`);
@@ -115,24 +142,145 @@ async function recorre(page, nombre) {
 
 /** «Atrás» regresa una pantalla y el foco vuelve a donde estaba. */
 async function regresa(page) {
-  await boton(page, "Tu trompo").click();
+  await abre(page, "taller");
   assert.deepEqual(await pantalla(page), ["taller"]);
   // Con el nombre a medio escribir, atrás también lo guarda.
-  await page.getByLabel("Tu trompo").fill("El Ñoño");
+  await page.click("#nombrar");
+  await page.getByLabel("¿Cómo se llama tu trompo?").fill("El Ñoño");
   await atras(page);
   await enfocado(page, "a-taller");
-  assert.equal(await page.textContent("#mio"), "El Ñoño");
-  await boton(page, "Al patio").click();
+  assert.match(await suNombre(page), /^El Ñoño:/);
+  assert.equal((await guardado(page)).nombre, "El Ñoño");
+  await abre(page, "reta");
   assert.deepEqual(await pantalla(page), ["reta"]);
   await atras(page);
   await enfocado(page, "a-reta");
   assert.deepEqual(await pantalla(page), ["inicio"]);
 }
 
-/** De Inicio a jugar, dos toques. A media partida, salir se confirma. */
+/** Lo que se arma se ve en la caja, se guarda y es lo que gira. */
+async function arma(page) {
+  await abre(page, "taller");
+  for (const [que, clase] of [
+    ["corona", "cabeza"],
+    ["ancho", "cuerpo"],
+    ["chata", "punta"],
+  ]) {
+    await opcion(page, que).click();
+    assert.ok(await opcion(page, que).isChecked());
+    assert.equal((await guardado(page)).elige[clase], que);
+  }
+  const { mano } = (await guardado(page)).elige;
+  await page.click("#mano");
+  assert.notEqual((await guardado(page)).elige.mano, mano);
+  const { semilla } = await guardado(page);
+  await boton(page, "Otra pinta").click();
+  assert.notEqual((await guardado(page)).semilla, semilla);
+  // Dejar el nombre vacío es quedarse con el de su pinta.
+  await page.click("#nombrar");
+  await page.getByLabel("¿Cómo se llama tu trompo?").fill("");
+  await boton(page, "Rotularlo").click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.equal((await guardado(page)).nombre, "");
+  assert.doesNotMatch(await suNombre(page), /^(El Ñoño)?:/);
+  assert.deepEqual(
+    await page.evaluate(() => window.__trompo.r.lados[0].armado),
+    { cabeza: "corona", cuerpo: "ancho", punta: "chata" },
+  );
+  await page.keyboard.press("Escape");
+  await enfocado(page, "a-taller");
+}
+
+/** Con el dedo: la funda corre a los dos lados, y se cierra jalándola de regreso,
+ * bajando el dedo o tocando afuera. Lo que no llega, regresa. */
+async function dedo(page) {
+  const jala = async (x0, y0, x1, y1) => {
+    await page.mouse.move(x0, y0);
+    await page.mouse.down();
+    await page.mouse.move(x1, y1, { steps: 6 });
+    await cuadros(page, 6);
+    await page.mouse.up();
+  };
+  const en = (page, id) =>
+    page.waitForFunction((id) => !document.getElementById(id).hidden, id);
+  const medio = async (id) => {
+    const r = await page.locator(`#${id}`).boundingBox();
+    return [r.x + r.width / 2, r.y + r.height / 2];
+  };
+  const [x, y] = await medio("a-taller");
+  await jala(x, y, x + 12, y);
+  assert.deepEqual(await pantalla(page), ["inicio"], "un jaloncito no la abre");
+  await jala(x, y, x + 200, y);
+  await en(page, "taller");
+  // Empezar sobre una pieza y arrastrar no la escoge.
+  const { elige } = await guardado(page);
+  await lista(page, "taller");
+  const [px, py] = await medio("cuerpo-alto");
+  await jala(px, py, px - 160, py);
+  await en(page, "inicio");
+  assert.deepEqual((await guardado(page)).elige, elige);
+  await lista(page, "inicio");
+  const [rx, ry] = await medio("a-reta");
+  await jala(rx, ry, rx - 200, ry);
+  await en(page, "reta");
+  await lista(page, "reta");
+  const [lx, ly] = await medio("lugar-patio");
+  await jala(lx, ly, lx, ly + 90);
+  await en(page, "inicio");
+  await abre(page, "reta");
+  await page.mouse.click(195, 30);
+  await en(page, "inicio");
+  await lista(page, "inicio");
+  // Raspar poquito no prende; de corrido, sí.
+  const [jx, jy] = await medio("jugar");
+  await jala(jx + 90, jy, jx + 75, jy);
+  await cuadros(page, 10);
+  assert.equal(await fase(page), "arma");
+  await jala(jx + 90, jy, jx - 90, jy);
+  await enFase(page, "lanza");
+  await boton(page, "Salir de la partida").click();
+  await boton(page, "Salir").click();
+  await enFase(page, "arma");
+  await enfocado(page, "jugar");
+}
+
+/** Sin ver y sin dedo: todo tiene nombre y se alcanza. */
+async function teclado(page) {
+  await page.focus("#jugar");
+  const jugar = await page.evaluate(() => document.activeElement.ariaLabel);
+  assert.match(jugar, /^Jugar, al patio, contra /);
+  await page.keyboard.press("Tab");
+  await enfocado(page, "a-taller");
+  await page.keyboard.press("Enter");
+  await enfocado(page, "taller-titulo");
+  const cuerpo = page.getByRole("group", { name: "Cuerpo" });
+  assert.equal(await cuerpo.getByRole("radio").count(), 3);
+  await cuerpo.getByRole("radio", { checked: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  assert.ok(await opcion(page, "panzón").isChecked());
+  await foto(page, "foco");
+  await page.keyboard.press("Escape");
+  await enfocado(page, "a-taller");
+}
+
+/** Lo que no existe no se anuncia, y lo que se apaga así se queda. */
+async function vibra(page) {
+  const suyo = boton(page, "Vibración");
+  if (!(await page.evaluate(() => "vibrate" in navigator)))
+    return assert.equal(await suyo.count(), 0);
+  const antes = await suyo.getAttribute("aria-pressed");
+  assert.equal(antes, "true");
+  await suyo.click();
+  await page.reload();
+  await enFase(page, "arma");
+  await cuadros(page, 3);
+  assert.equal(await suyo.getAttribute("aria-pressed"), "false");
+  await suyo.click();
+}
+
+/** De Inicio a jugar, un toque. A media partida, salir se confirma. */
 async function sale(page) {
-  await boton(page, "Al patio").click();
-  await boton(page, "Éntrale").click();
+  await page.click("#jugar");
   await enFase(page, "lanza");
   assert.deepEqual(await pantalla(page), []);
   // Atrás pregunta; atrás otra vez, o «Seguir», regresa a la partida.
@@ -158,7 +306,7 @@ async function sale(page) {
   await pregunta(page).waitFor();
   await boton(page, "Salir").click();
   await enFase(page, "arma");
-  await enfocado(page, "a-reta");
+  await enfocado(page, "jugar");
   await page.waitForFunction(() => history.state.hondo === 0);
   // «Adelante» no revive la partida que dejaste.
   await page.evaluate(() => history.forward());
@@ -167,8 +315,7 @@ async function sale(page) {
 }
 
 async function otraVez(page) {
-  await boton(page, "Al patio").click();
-  await boton(page, "Éntrale").click();
+  await page.click("#jugar");
   await enFase(page, "lanza");
   const antes = await mesa(page);
   await gana(page);
@@ -191,8 +338,8 @@ async function otraVez(page) {
   await boton(page, "Salir").click();
   await enFase(page, "arma");
   await page.waitForFunction(() => history.state.hondo === 0);
-  await boton(page, "Al patio").click();
-  await boton(page, "Éntrale").click();
+  await page.click("#jugar");
+  await enFase(page, "lanza");
   await gana(page);
   await atras(page);
   await enFase(page, "arma");
@@ -202,20 +349,25 @@ async function otraVez(page) {
 
 /** La ficha de antes sigue siendo tu trompo, y La reta recuerda al rival. */
 async function recuerda(page) {
-  assert.equal(await page.textContent("#mio"), VIEJA.nombre);
+  assert.ok((await suNombre(page)).startsWith(`${VIEJA.nombre}:`));
   assert.equal(
     await page.evaluate(() => window.__trompo.pinta.semilla),
     VIEJA.semilla,
   );
-  for (const id of Object.values(VIEJA.elige))
+  const { mano, ...resto } = VIEJA.elige;
+  for (const id of Object.values(resto))
     assert.ok(await page.isChecked(`input[value=${id}]`), id);
-  await boton(page, "Al patio").click();
-  await page.getByText("novato", { exact: true }).click();
+  assert.match(
+    await page.evaluate(() => document.getElementById("mano").ariaLabel),
+    new RegExp(mano),
+  );
+  await abre(page, "reta");
+  await opcion(page, "novato").click();
   // Recargar a media partida regresa a Inicio, y atrás no se atora.
-  await boton(page, "Éntrale").click();
+  await page.click("#entrale");
   await enFase(page, "lanza");
   await page.reload();
-  await boton(page, "Al patio").waitFor();
+  await enFase(page, "arma");
   await page.waitForFunction(() => history.state.hondo === 0);
   assert.ok(await page.isChecked("input[value=novato]"));
 }
@@ -233,7 +385,7 @@ export default async function menu({ browser, url }) {
   page.on("console", (m) => m.type() === "error" && errores.push(m.text()));
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto(url);
-  await boton(page, "Al patio").waitFor();
+  await enFase(page, "arma");
   await recuerda(page);
   for (const [nombre, width, height] of TAMANOS) {
     await page.setViewportSize({ width, height });
@@ -241,6 +393,10 @@ export default async function menu({ browser, url }) {
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await regresa(page);
+  await arma(page);
+  await dedo(page);
+  await teclado(page);
+  await vibra(page);
   await sale(page);
   await otraVez(page);
   assert.deepEqual(errores, []);

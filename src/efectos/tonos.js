@@ -140,6 +140,13 @@ const VOCES = {
   "remate partida": { cual: "ganaTodo", nivel: 1, tapa: 0.8 },
   "remate perdida": { cual: "pierde", nivel: 0.5, tapa: 0.5 },
   "remate adios": { cual: "pierdeTodo", nivel: 0.55, tapa: 0.5 },
+  // El menú: la funda, una pieza que cae en su lugar, la brocha y el cerillo.
+  "menu corre": { cual: "sale", nivel: 0.28, tono: 1.25 },
+  "menu pieza": { cual: "choque", nivel: 0.4, tono: 1.2 },
+  "menu toca": { cual: "planta", nivel: 0.4, tono: 1.4 },
+  "menu pinta": { cual: "derrape", nivel: 0.35, tono: 1.5 },
+  "menu gira": { cual: "jalonBueno", nivel: 0.35 },
+  "menu prende": { cual: "prende", nivel: 0.7 },
   prueba: { cual: "choque", nivel: 0.6 },
 };
 const LADO = {

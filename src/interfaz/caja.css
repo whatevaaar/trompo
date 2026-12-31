@@ -1,15 +1,5 @@
 /* La caja de Tesoros (ADR 0021). La caja es 3D: aquí va lo que la rotula y lo
  * que buscan el teclado y el lector de pantalla. */
-/* Parado va sobre la faja: arriba taparía el letrero o la muesca. */
-#a-tesoros {
-  grid-area: 1 / 1;
-  justify-self: end;
-  margin: 0 10px 13px;
-  pointer-events: auto;
-  background: var(--oro);
-  box-shadow: 0 3px var(--tinta);
-  min-height: 44px;
-}
 #tesoros {
   position: fixed;
   inset: 0;
@@ -74,12 +64,6 @@
 }
 /* Acostado, el rótulo va a un lado del trompo. */
 @media (min-aspect-ratio: 1/1) {
-  #a-tesoros {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    margin: 0;
-  }
   #rotulo {
     bottom: calc(env(safe-area-inset-bottom) + 14px);
   }
