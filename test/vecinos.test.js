@@ -135,3 +135,57 @@ test("manda cómo acabó; luego, lo que acaba de pasar", () => {
     solas.add(mueca(t, null, undefined, false));
   assert.deepEqual([...solas].sort(), ["parpadea", "reojo", "reposo"]);
 });
+
+test("los siete tienen una entrada breve, que se puede saltar sin dejar una pose pendiente", () => {
+  const firmas = new Set();
+  for (const ficha of todos) {
+    const { raiz, anima, suelta } = busto(ficha, tintas());
+    function pose(t, presenta) {
+      anima(t, "reposo", Infinity, presenta);
+      raiz.updateMatrixWorld(true);
+      return mallas(raiz).flatMap((m) => m.matrixWorld.elements);
+    }
+    assert.deepEqual(
+      pose(0, true),
+      pose(0, false),
+      "sin movimiento al tiempo cero",
+    );
+    const marca = pose(0.63, true);
+    assert.notDeepEqual(marca, pose(0.63, false), ficha.nombre);
+    assert.deepEqual(
+      pose(1.7, true),
+      pose(1.7, false),
+      "termina antes de la partida",
+    );
+    firmas.add(ficha.entrada);
+    suelta();
+  }
+  assert.equal(firmas.size, todos.length);
+});
+
+test("el trompo se mantiene vertical en la palma aunque gire la muñeca", () => {
+  const ficha = todos.find((f) => f.agarres[1] === "palma");
+  const { grupo, mano, mueve } = brazo(
+    PIEL[ficha.rasgos.piel].base,
+    1,
+    ficha.gesto,
+    tintas(),
+    ficha.derecha,
+    "palma",
+  );
+  const objeto = mano.children.find((m) => m.isGroup);
+  const vertical = new THREE.Vector3(0, 1, 0);
+  const centro = objeto.position.clone();
+  const primera = new THREE.Quaternion();
+  for (const t of [0, 0.3, 0.65, 1.2, 1.7]) {
+    mueve(t, t, 1);
+    grupo.updateMatrixWorld(true);
+    const giro = objeto.getWorldQuaternion(new THREE.Quaternion());
+    assert.ok(
+      vertical.clone().applyQuaternion(giro).distanceTo(vertical) < 1e-6,
+    );
+    assert.deepEqual(objeto.position, centro);
+    if (!t) primera.copy(giro);
+    else assert.ok(primera.angleTo(giro) > 0.1, "sí gira");
+  }
+});

@@ -15,7 +15,8 @@ export function juguete(color, bocaAbajo = false) {
     punta: -0.048,
     radio: 0.32,
   };
-  return [
+  /** @type {Pieza[]} */
+  const partes = [
     {
       color: TINTAS.papel,
       bola: [0.35, 0.34, 0.35],
@@ -41,6 +42,26 @@ export function juguete(color, bocaAbajo = false) {
     },
     { color: TINTA, bola: [0.065, 0.085, 0.065], en: [0, h.punta * s, 0.56] },
   ];
+  // En la palma la referencia es la punta. Dos motas de esmalte
+  // permiten ver que gira aunque el trompo sea simétrico.
+  if (!bocaAbajo) {
+    const radio = 0.085,
+      punta = radio - h.punta,
+      rayita = 0.356;
+    for (const p of partes)
+      if (p.en) {
+        p.en[1] += punta;
+        p.en[2] = 0;
+      }
+    for (const lado of lados)
+      partes.push({
+        color: TINTAS.oro,
+        en: [0, h.centro + punta, lado * rayita],
+        bola: [0.064, 0.056, 0.016],
+        sinFilo: true,
+      });
+  }
+  return partes;
 }
 /** @type {(alto: number, ancho: number)=>Pieza[]} */
 export function lentes(alto, ancho) {

@@ -6,6 +6,7 @@ import { PIEL } from "../../piezas/tintas.js";
 import { segmento } from "../bulto.js";
 import { cuadroDe, HOJA } from "./cara.js";
 import { brazo, firme, impulso } from "./gestos.js";
+import { entradas, peso } from "./entrada.js";
 import { tender } from "./piola.js";
 /** @import { Pieza, Tintas } from "../bulto.js" */
 /** @import { Ademan } from "./gestos.js" */
@@ -14,6 +15,8 @@ import { tender } from "./piola.js";
 /**
  * @typedef {object} Ficha
  * @property {string} nombre
+ * @property {keyof typeof entradas} entrada
+ * @property {[import("./manos.js").Agarre,import("./manos.js").Agarre]} agarres
  * @property {Rasgos} rasgos    su cara y su piel
  * @property {string} camisa
  * @property {[string, string]} fondo  los rayos de su estampa: claro y oscuro
@@ -33,7 +36,7 @@ import { tender } from "./piola.js";
  *
  * @typedef {object} Actor
  * @property {THREE.Group} raiz
- * @property {(t: number, cual: Cual, dt?: number) => void} anima  `t`, su reloj
+ * @property {(t: number, cual: Cual, dt?: number, presenta?:boolean) => void} anima  `t`, su reloj
  *   (s); sin `dt`, de golpe
  * @property {() => void} suelta
  */
@@ -134,7 +137,7 @@ export function busto(f, m) {
   const ademan = f.gesto ?? firme;
   const { base } = PIEL[f.rasgos.piel];
   const brazos = [f.izquierda, f.derecha].map((trae, i) =>
-    brazo(base, i, ademan, m, trae),
+    brazo(base, i, ademan, m, trae, f.agarres[i]),
   );
   cuerpo.add(cara, ...brazos.map((b) => b.grupo));
   const piola = f.piola
@@ -150,8 +153,10 @@ export function busto(f, m) {
   const quiere = new THREE.Vector3().fromArray(f.actitud);
   va.copy(quiere);
   /** @type {Actor["anima"]} */
-  function anima(t, cual, dt = Infinity) {
+  function anima(t, cual, dt = Infinity, presenta = false) {
     const pose = POSES[cual];
+    const saludo =
+      presenta && cual === "reposo" ? entradas[f.entrada] : undefined;
     // Ver de reojo o parpadear no es otra pose: los brazos ni se enteran.
     if (POSES[antes].brazos !== pose.brazos) desde = t;
     antes = cual;
@@ -161,6 +166,13 @@ export function busto(f, m) {
       y: pose.va[1],
       z: pose.va[2],
     });
+    if (saludo)
+      for (const a of saludo) {
+        const k = peso(t, a);
+        quiere.x += k * a.cara[0];
+        quiere.y += k * a.cara[1];
+        quiere.z += k * a.cara[2];
+      }
     va.lerp(quiere, 1 - Math.exp(-RITMO.llega * dt));
     const { cuanto, ritmo } = RITMO.tiembla;
     const nervio = cual === "apuro" ? cuanto * Math.sin(t * ritmo) : 0;
@@ -171,7 +183,7 @@ export function busto(f, m) {
     );
     cuerpo.position.y = RITMO.respira * Math.sin(t * 2);
     m.cara.map?.offset.fromArray(cuadroDe(cual));
-    for (const b of brazos) b.mueve(t, t - desde, pose.brazos);
+    for (const b of brazos) b.mueve(t, t - desde, pose.brazos, saludo);
     piola?.();
   }
   anima(0, "reposo");

@@ -59,6 +59,7 @@ export function careo(render, calma) {
     estampa.classList.remove("grande");
     for (const a of estampa.getAnimations()) a.cancel();
     paso = calma ? "puesto" : "va";
+    if (calma) puesta = null;
     desde = t;
     falta = 0;
     if (calma) return;
@@ -79,9 +80,11 @@ export function careo(render, calma) {
     const w = Math.round(estampa.clientWidth * nitidez);
     const h = Math.round(estampa.clientHeight * nitidez);
     // En el camino se queda del tamaño que traía.
-    if (paso === "va" || !w || estampa.width === w) return;
+    if (paso === "va" || !w || (estampa.width === w && estampa.height === h))
+      return false;
     estampa.width = w;
     estampa.height = h;
+    return true;
   }
   return {
     /** El que sigue en este lugar. → cómo se llama
@@ -122,16 +125,22 @@ export function careo(render, calma) {
       const cambia = cual !== puesta;
       // Con menos movimiento solo cambia de cara: lo demás se queda quieto.
       if (falta > 0 && !cambia) return paso === "llega";
+      falta = TIEMPO.cuadro;
+      const ajusta = mide();
+      if (calma && !cambia && !ajusta) return paso === "llega";
       if (cambia && paso === "puesto" && !calma && pasa)
         estampa.animate(BRINCA.cuadros, BRINCA.como);
       puesta = cual;
-      falta = TIEMPO.cuadro;
-      mide();
       dibujo.pinta(g, {
         t: calma ? 0 : t,
         dt: calma ? undefined : TIEMPO.cuadro,
         cual,
-        k: paso === "llega" ? 0 : Math.min(1, (t - desde) / TIEMPO.va),
+        k:
+          paso === "llega"
+            ? 0
+            : paso === "puesto"
+              ? 1
+              : Math.min(1, (t - desde) / TIEMPO.va),
         nitidez: estampa.width / (estampa.clientWidth || 1),
       });
       return paso === "llega";
