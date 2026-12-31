@@ -309,6 +309,8 @@ const PEDIDOS = {
   "se-raja": { que: "marca", lado: 0 },
   "se-rompe": { que: "rompe", lado: 0 },
   "el-que-pierde-cae": { que: "tumba" },
+  "se-va-al-vacio": { que: "caida", lado: 0 },
+  "azota-alla-abajo": { que: "azota" },
   "gana-ronda": { que: "remate", como: "ronda" },
   "pierde-ronda": { que: "remate", como: "perdida" },
   "gana-partida": { que: "remate", como: "partida" },

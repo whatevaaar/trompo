@@ -1,7 +1,8 @@
 // La escena en Three.js: junta el lugar, el menú, la tarde, la cámara y los
 // efectos.
 import * as THREE from "three";
-import { alturaPiso, PISO } from "../fisica/mundo.js";
+import { entre, mezcla } from "../base/num.js";
+import { alturaPiso, relieveDe } from "../fisica/relieve.js";
 import { calidad } from "./calidad.js";
 import { camara } from "./camara.js";
 import { cerillera } from "./cerillera/cerillera.js";
@@ -36,8 +37,8 @@ import { late, ponPunto } from "./tinta.js";
  *   `marco`: dónde se ve algo de lo que se toca (px)
  * @property {Pick<Sitio, "cambia" | "listo" | "cual">} lugar  dónde se juega
  * @property {(dt: number, seg: number) => void} pinta
- * @property {(x: number, y: number) => { x: number, z: number }} enPiso  qué
- *   punto del círculo está en ese pixel
+ * @property {(x: number, y: number) => { x: number, z: number, fuera: boolean }} enPiso
+ *   qué punto del círculo está en ese pixel; `fuera`, si ahí ya no hay piso
  * @property {(x: number, y: number) => { de: Vec, hacia: Vec }} linea  del ojo
  *   a ese pixel
  * @property {(desde: Vec, dx: number, dy: number) => { x: number, z: number }} rumbo
@@ -55,7 +56,9 @@ import { late, ponPunto } from "./tinta.js";
  *   (px) el letrero y `o`
  * @property {() => void} limpia
  * @property {(p: Vec[]) => void} sigue  acerca la cámara a estos puntos
- * @property {(p: Vec) => void} mira  de cerca, al que se cae
+ * @property {(p: Vec, alVacio?: boolean) => void} mira  de cerca, al que se cae
+ * @property {(p: Vec) => void} asoma  avisa que alguien anda en el filo
+ * @property {(p: Vec) => void} azota  el que se cayó pegó hasta abajo
  * @property {Pick<Remate, "prepara" | "sale">} remate  la caja que cae al acabar
  */
 
@@ -66,6 +69,10 @@ const BUSCA = 4;
 const PASO = 20;
 // Qué tan de cerca se mira al que se cae (medio ancho, cm) y qué tan rápido va.
 const CAE = { ancho: 9.5, ritmo: 5 };
+// Al que se va al vacío se le mira desde la orilla: medio ancho, qué tan rápido,
+// qué parte de su distancia, hasta dónde baja la vista (cm) y cuánto más se
+// levanta la cámara (rad), si se fue por delante o por atrás.
+const VACIO = { ancho: 17, ritmo: 4, entra: 0.9, baja: -12, sube: [0.5, 0.75] };
 const ARRIBA = new THREE.Vector3(0, 1, 0);
 // De qué parte del viaje a la caja en adelante la alumbra a ella.
 const MUDA = 0.3;
@@ -83,7 +90,8 @@ export function creaEscena(canvas, puesto) {
   const render = new THREE.WebGLRenderer({ canvas, antialias: true });
   const escena = new THREE.Scene();
   const luz = tarde(render, escena);
-  const deja = efectos(escena);
+  const piso = () => relieveDe(lugar.cual());
+  const deja = efectos(escena, piso);
   const lugar = sitio(
     puesto.lugar,
     {
@@ -93,7 +101,7 @@ export function creaEscena(canvas, puesto) {
     (id) => deja.raya(ACABADOS[id].surco),
   );
   const { portada, mesa } = lugar;
-  const marca = marcas(escena);
+  const marca = marcas(escena, piso);
   escena.add(lugar.suelo, mesa);
   const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const mira = camara(calma);
@@ -101,6 +109,7 @@ export function creaEscena(canvas, puesto) {
     aterriza: deja.aterriza,
     enfoca: mira.enfoca,
     acostado: mira.acostado,
+    piso,
     prepara: (o) => void render.compileAsync(o, mira.cam, escena),
   });
   escena.add(cierre.grupo);
@@ -217,9 +226,20 @@ export function creaEscena(canvas, puesto) {
       cierre.quita();
     },
     // Con menos movimiento, la cámara se queda donde estaba.
-    mira(p) {
-      if (!calma) mira.enfoca(p, CAE.ancho, CAE.ritmo);
+    mira(p, alVacio) {
+      if (calma) return;
+      if (!alVacio) return mira.enfoca(p, CAE.ancho, CAE.ritmo);
+      // Se asoma por la orilla sin bajar con él: mientras más atrás se fue, más
+      // desde arriba, para que la losa no lo tape.
+      const { ancho, ritmo, entra, baja, sube } = VACIO;
+      const lejos = Math.hypot(p.x, p.z) || 1;
+      const k = entre((1 - p.z / lejos) / 2, 0, 1);
+      const [x, z] = [p.x * entra, p.z * entra];
+      const y = Math.max(p.y, baja);
+      mira.enfoca({ x, y, z }, ancho, ritmo, mezcla(sube[0], sube[1], k));
     },
+    asoma: deja.asoma,
+    azota: deja.azota,
     remate: cierre,
     sigue: mira.sigue,
     mide() {
@@ -299,15 +319,18 @@ export function creaEscena(canvas, puesto) {
     },
     enPiso(x, y) {
       linea(x, y);
+      const rel = piso();
       toca.set(0, 0, 0);
       for (let i = 0; i < BUSCA; i++) {
         // Fuera del círculo el piso sube mucho: se busca a la altura del borde.
-        const q = Math.min(PISO.circulo, Math.hypot(toca.x, toca.z));
-        plano.set(ARRIBA, -alturaPiso(q, 0));
+        const q = Math.min(rel.circulo, Math.hypot(toca.x, toca.z));
+        plano.set(ARRIBA, -alturaPiso(q, 0, rel));
         rayo.ray.intersectPlane(plano, toca);
       }
-      const k = Math.min(1, PISO.circulo / (Math.hypot(toca.x, toca.z) || 1));
-      return { x: toca.x * k, z: toca.z * k };
+      const q = Math.hypot(toca.x, toca.z) || 1;
+      const k = Math.min(1, rel.circulo / q);
+      const fuera = !!rel.filo && q > rel.filo.radio;
+      return { x: toca.x * k, z: toca.z * k, fuera };
     },
     rumbo(desde, dx, dy) {
       // Solo importa la dirección: con un paso corto basta y nunca pasa del

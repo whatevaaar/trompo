@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { pistas, sabidas } from "../src/interfaz/pistas.js";
 
-const VACIAS = { latigazo: 0, mantener: 0 };
+const VACIAS = { latigazo: 0, mantener: 0, orilla: 0 };
 const pon = (sabe = { ...VACIAS }) => {
   const dichas = [];
   const guardadas = [];
@@ -37,7 +37,7 @@ test("a las dos veces que sale, se deja de enseñar, y se guarda", () => {
   p.salio("mantener");
   p.salio("mantener");
   p.salio("mantener");
-  assert.deepEqual(guardadas.at(-1), { latigazo: 0, mantener: 2 });
+  assert.deepEqual(guardadas.at(-1), { ...VACIAS, mantener: 2 });
   assert.equal(guardadas.length, 2);
   p.toca("mantener");
   assert.deepEqual(dichas, []);
@@ -48,5 +48,5 @@ test("a las dos veces que sale, se deja de enseñar, y se guarda", () => {
 test("lo guardado que no se entiende empieza en cero", () => {
   for (const t of [null, "", "{", "null", '{"latigazo":"x","mantener":-3}'])
     assert.deepEqual(sabidas(t), VACIAS);
-  assert.deepEqual(sabidas('{"latigazo":2}'), { latigazo: 2, mantener: 0 });
+  assert.deepEqual(sabidas('{"latigazo":2}'), { ...VACIAS, latigazo: 2 });
 });

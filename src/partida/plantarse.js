@@ -11,6 +11,7 @@ import {
 } from "../fisica/cuerpo.js";
 import { DT, enElAire } from "../fisica/mundo.js";
 /** @import { Trompo } from "../fisica/cuerpo.js" */
+/** @import { Relieve } from "../fisica/relieve.js" */
 /** @import { Lado, Ronda } from "./ronda.js" */
 
 export const PLANTARSE = {
@@ -49,10 +50,10 @@ export const PLANTARSE = {
 export const plantado = (l) => l.planta > 1 / 2;
 
 /** Un paso: se clava si aprieta y no anda en otra cosa.
- * @type {(l: Lado) => void} */
-export function siguePlantado(l) {
+ * @type {(l: Lado, relieve: Relieve) => void} */
+export function siguePlantado(l, relieve) {
   const { trompo: t } = l;
-  const puede = l.aprieta && !l.embiste && !l.pica && !enElAire(t);
+  const puede = l.aprieta && !l.embiste && !l.pica && !enElAire(t, relieve);
   const { entra, sale, ancla, frena, cuesta } = PLANTARSE;
   const empieza = !l.planta;
   l.planta = entre(l.planta + (puede ? DT / entra : -DT / sale), 0, 1);

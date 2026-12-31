@@ -47,13 +47,16 @@ test("todos los lugares se pueden escoger, y todos tienen dibujo", () => {
     opciones.map(([id]) => id),
     IDS,
   );
+  // Donde caerse pierde, se avisa antes de entrar; en los demás no hay qué.
+  for (const [id, , aviso] of opciones)
+    assert.equal(!!aviso, !!ESCENARIOS[id].barranco, id);
 });
 test("cada lugar trae su propio suelo, bordo y fondo", () => {
   /** @type {Record<string, (a: typeof ACABADOS.patio) => unknown>} */
   const que = {
     loseta: (a) => a.suelo.loseta,
     circulo: (a) => a.suelo.circulo,
-    borde: (a) => a.borde.join(),
+    borde: (a) => a.borde?.join() ?? a.vacio?.canto,
     surco: (a) => a.surco,
     telon: (a) => a.telon,
   };

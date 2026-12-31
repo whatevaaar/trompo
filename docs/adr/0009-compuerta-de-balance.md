@@ -40,7 +40,7 @@ Quién le gana a quién se mide aparte, en la situación concreta: dos trompos c
 | Picar a un plantado | ≥ 75 % | 99.9 % |
 | Picar a quien se quita | ≤ 45 % | 39.1 % |
 
-Las cifras vigentes, con muestra y error, están en `tools/balance-controles.json`.
+Los controles del barranco están en el ADR 0026. Las cifras vigentes, con muestra y error, están en `tools/balance-controles.json`.
 
 **Cambios frente a lo platicado:** el mínimo de experto contra novato se propuso en 80 % y quedó en 75 %. Se midió que subir el piso baja el techo, y ganó el piso. Una partida es a dos de tres, así que la ventaja por partida es mayor.
 

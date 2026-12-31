@@ -18,7 +18,7 @@ import {
 import { imagenDe } from "./estampas.js";
 import { cerillo } from "./fosforo.js";
 /** @import { Escenario } from "../../piezas/escenarios.js" */
-/** @import { Casilla } from "./casilla.js" */
+/** @import { Blanco, Casilla } from "./casilla.js" */
 /** @import { Dibuja } from "./cosas.js" */
 
 const { fondo, texto, puesto, lugar: verde, rival } = OFICIOS;
@@ -77,6 +77,50 @@ const carta = (id, si) => (g, w, h) => {
     traza(g, [[PALOMA, null, texto, sello.raya]]),
   );
 };
+
+// Cuelga de la solapa, sobre el suelo: ahí no tapa nada.
+const AVISO = {
+  mide: [10.6, 1.35],
+  en: [-0.9, 0.34],
+  px: 84,
+  cae: -0.2,
+  letra: { px: 1, baja: 0.54, orilla: 0.7 },
+};
+/** Lo que conviene saber del lugar escogido, si hay algo.
+ * @type {() => { malla: THREE.Group, blanco: Blanco, hay: () => boolean, dice: (id: Escenario) => void }} */
+export function advertencia() {
+  const { mide, en, px, cae, letra } = AVISO;
+  const [w, h] = mide;
+  const c = cara(w, h, null, { px, plana: true });
+  c.malla.position.set(en[0], en[1] - h / 2, 0);
+  // La grava sube hacia quien mira y se la comería.
+  /** @type {THREE.Material} */ (c.malla.material).depthTest = false;
+  c.malla.renderOrder = 1;
+  const malla = new THREE.Group().add(c.malla);
+  malla.rotation.x = cae;
+  let escrito = "";
+  return {
+    malla,
+    blanco: {
+      de: malla,
+      caja: [en[0] - w / 2, en[1] - h, 0, en[0] + w / 2, en[1], 0],
+    },
+    hay: () => !!escrito,
+    dice(id) {
+      const { aviso = "" } = ESCENARIOS[id];
+      if (aviso === escrito) return;
+      escrito = aviso;
+      c.pinta((g) => {
+        carton(g, w, h, puesto, LUGAR.carton);
+        escribe(g, aviso, w / 2, h * letra.baja, {
+          px: letra.px,
+          ancho: w - letra.orilla,
+          color: texto,
+        });
+      });
+    },
+  };
+}
 
 const RIVAL = {
   // De menos a más: tantos cerillos como cuesta ganarle.

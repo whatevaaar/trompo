@@ -21,9 +21,8 @@ const SVG = "http://www.w3.org/2000/svg";
 /** Un trazo: su camino, su color y el grueso de su tinta (0, sin ella).
  * @typedef {[string, string, number?]} Trazo */
 const CENTRO = [36, 42];
-/** Un círculo acostado: ancho y alto. @type {(radios: number[]) => string} */
-const ovalo = ([rx, ry]) => {
-  const [x, y] = CENTRO;
+/** Un círculo acostado: ancho y alto. @type {(radios: number[], en?: number[]) => string} */
+const ovalo = ([rx, ry], [x, y] = CENTRO) => {
   const arco = `A${rx} ${ry} 0 1 1`;
   return `M${x - rx} ${y} ${arco} ${x + rx} ${y} ${arco} ${x - rx} ${y}Z`;
 };
@@ -32,9 +31,20 @@ const RADIOS = [
   [25, 8.4],
   [21, 6.6],
 ];
-const [FUERA, BORDE, DENTRO] = RADIOS.map(ovalo);
+const [FUERA, BORDE, DENTRO] = RADIOS.map((r) => ovalo(r));
+// La losa de la azotea va más arriba, para que se le vea lo hondo.
+const LOSA = {
+  en: [36, 22],
+  radios: [
+    [17, 7.4],
+    [15, 6.3],
+    [11, 4.4],
+  ],
+};
+const [FILO, GRAVA, PISO] = LOSA.radios.map((r) => ovalo(r, LOSA.en));
 
-/** @type {Record<Escenario, { fondo: string, trazos: Trazo[], aro: string, bordo: string[], piso: string }>} */
+/** `ruedo`: su círculo con bordo; la azotea no tiene, y dibuja su losa.
+ * @type {Record<Escenario, { fondo: string, trazos: Trazo[], ruedo?: { aro: string, bordo: string[], piso: string } }>} */
 const ESTAMPAS = {
   patio: {
     fondo: ARENA.suelo,
@@ -57,9 +67,11 @@ const ESTAMPAS = {
         2.4,
       ],
     ],
-    aro: TINTAS.rojo,
-    bordo: [TINTAS.oro, TINTAS.papel],
-    piso: ARENA.ruedo,
+    ruedo: {
+      aro: TINTAS.rojo,
+      bordo: [TINTAS.oro, TINTAS.papel],
+      piso: ARENA.ruedo,
+    },
   },
   carpinteria: {
     fondo: MADERA.oscura,
@@ -74,9 +86,11 @@ const ESTAMPAS = {
       ["M25 16 L12 15 Q7 18 9 27 L15 29 L18 25.6 L25 27Z", TINTAS.rojo],
       ["M13.6 19.4 L19.6 19.6 L19 23 L13.6 23.4Z", MADERA.honda],
     ],
-    aro: MADERA.vieja,
-    bordo: [MADERA.clara, MADERA.parda],
-    piso: MADERA.palida,
+    ruedo: {
+      aro: MADERA.vieja,
+      bordo: [MADERA.clara, MADERA.parda],
+      piso: MADERA.palida,
+    },
   },
   cancha: {
     fondo: cuarto(nopal.base, nopal.luz),
@@ -98,34 +112,33 @@ const ESTAMPAS = {
         1,
       ],
     ],
-    aro: medio(azul.sombra, azul.base),
-    bordo: [TINTAS.rojo, TINTAS.papel],
-    piso: nopal.luz,
+    ruedo: {
+      aro: medio(azul.sombra, azul.base),
+      bordo: [TINTAS.rojo, TINTAS.papel],
+      piso: nopal.luz,
+    },
   },
   azotea: {
-    fondo: BARRO.base,
+    fondo: azul.sombra,
     trazos: [
-      ["M0 0H72V26H0Z", MADERA.clara, 0],
-      ["M37 14 A9 9 0 1 1 55 14 A9 9 0 1 1 37 14Z", TINTAS.papel],
-      ["M20 26 L36 11 L42 11 L60 26Z", medio(azul.base, azul.luz)],
+      ["M0 0H72V16H0Z", MADERA.clara, 0],
+      ["M42 7 A6 6 0 1 1 54 7 A6 6 0 1 1 42 7Z", TINTAS.papel],
+      ["M10 16 L29 2 L37 2 L58 16Z", medio(azul.base, azul.luz)],
       [
-        "M31.6 15 L36 11 L42 11 L46 14.6 L42.6 16.6 L39.6 14.4 L36 17Z",
+        "M23.6 6 L29 2 L37 2 L43 6 L38.6 8 L34.6 5.4 L29.4 8.4Z",
         TINTAS.papel,
         1,
       ],
-      ["M0 23H72V28H0Z", TINTAS.papel],
-      ["M5 27V11 L8 7.6H15 L18 11V27Z", TINTAS.azul],
-      ["M5 15H18 M5 19H18 M5 23H18", "none", 1],
-      ["M22 9 Q46 14 72 7", "none"],
-      [
-        "M46 11.6 H49 L51 12.8 L53 11 H56 L60 14.4 L57.6 17 L56 16 V24 H47 V16 L45 17.4 L42.6 15Z",
-        TINTAS.rojo,
-      ],
-      ["M62 9.8 L71 8.6 L71.4 20 L62.6 21Z", TINTAS.oro],
+      // Las casas de abajo: quedan lejos.
+      ["M0 16H14V20H58V14H72V52H0Z", azul.base],
+      ["M3 26H9 M3 34H9 M3 42H9 M63 26H69 M63 34H69 M63 42H69", "none", 3],
+      ["M23 26V54H49V26Z", TINTAS.papel],
+      ["M28 35.5H33V42H28Z M39 35.5H44V42H39Z", TINTAS.azul, 1],
+      ["M19 22V25 A17 7.4 0 0 0 53 25V22Z", BARRO.hondo],
+      [FILO, TINTAS.oro],
+      [GRAVA, BARRO.vivo, 1],
+      [PISO, BARRO.rosado, 1],
     ],
-    aro: TINTAS.azul,
-    bordo: [BARRO.vivo, TINTAS.papel],
-    piso: BARRO.rosado,
   },
 };
 
@@ -138,7 +151,7 @@ function nodo(nombre, pone) {
 const TRAZO = { grueso: 1.6, tacos: "4.6 4.6", bordo: 3.4, orilla: 5.6 };
 /** @type {(id: Escenario) => SVGElement} */
 function estampa(id) {
-  const { fondo, trazos, aro, bordo, piso } = ESTAMPAS[id];
+  const { fondo, trazos, ruedo } = ESTAMPAS[id];
   const svg = nodo("svg", {
     viewBox: "0 0 72 52",
     preserveAspectRatio: "xMidYMid slice",
@@ -152,6 +165,8 @@ function estampa(id) {
   pon("M0 0H72V52H0Z", fondo, "none", 0);
   for (const [d, fill, w = TRAZO.grueso] of trazos)
     pon(d, fill, w ? TINTA : "none", w);
+  if (!ruedo) return svg;
+  const { aro, bordo, piso } = ruedo;
   pon(FUERA, aro, TINTA, TRAZO.grueso);
   // El bordo: un color parejo y, encima, los tacos del otro.
   pon(BORDE, piso, TINTA, TRAZO.orilla);

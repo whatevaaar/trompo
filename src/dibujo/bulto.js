@@ -22,6 +22,7 @@ import {
 } from "../piezas/tintas.js";
 import { polar, VUELTA } from "./lienzo.js";
 import { contorno, entinta, GRUESO, UMBRAL } from "./tinta.js";
+/** @import { Relieve } from "../fisica/relieve.js" */
 /** @import { P } from "./lienzo.js" */
 /** @import { Pausado } from "./terreno.js" */
 
@@ -237,8 +238,8 @@ function talla(p, donde) {
   return { cuerpo, filo: soldado.toNonIndexed() };
 }
 /** Todas las cosas de un grupo, sobre el piso, con sombra y contorno.
- * @type {(cosas: Puesta[]) => Pausado<THREE.Mesh[]>} */
-export function* bultos(cosas) {
+ * @type {(cosas: Puesta[], rel?: Relieve) => Pausado<THREE.Mesh[]>} */
+export function* bultos(cosas, rel) {
   /** @type {THREE.BufferGeometry[]} */
   const cuerpos = [];
   /** @type {THREE.BufferGeometry[]} */
@@ -254,7 +255,7 @@ export function* bultos(cosas) {
   });
   for (const { que, en, gira, escala = 1 } of copias) {
     const [x, z, alto = 0] = en;
-    o.position.set(x, alturaPiso(x, z) + alto, z);
+    o.position.set(x, alturaPiso(x, z, rel) + alto, z);
     o.rotation.set(gira[0], gira[1], gira[2]);
     o.scale.setScalar(escala);
     o.updateMatrix();

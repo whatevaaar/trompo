@@ -212,10 +212,11 @@ header {
   opacity: 0;
 }
 /* Ya no hay picada de ese lado. */
-[data-fase="acabo"] #consejo {
+:is([data-fase="lanza"], [data-fase="acabo"]) #consejo {
   right: 16px;
 }
-body:not([data-fase="juega"], [data-fase="acabo"]) #consejo,
+body:not([data-fase="lanza"], [data-fase="juega"], [data-fase="acabo"])
+  #consejo,
 body:not([data-fase="juega"]) #picada,
 body:not([data-fase="lanza"]) #cuerda,
 body[data-fase="arma"] header,

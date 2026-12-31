@@ -1,6 +1,7 @@
 // El lugar puesto en la escena, y cómo se cambia por otro sin trabar la
 // pantalla: el nuevo se arma a ratos y, ya completo, toma el lugar del viejo.
 import * as THREE from "three";
+import { relieveDe } from "../fisica/relieve.js";
 import { ACABADOS } from "./escenarios.js";
 import { lugar, ponMesa } from "./patio.js";
 import { deCorrido } from "./pintura.js";
@@ -109,20 +110,20 @@ export function sitio(inicial, { sube, prepara }, puso) {
   }
   /** @type {(id: Escenario) => Generator<boolean | void>} */
   function* arma(id) {
-    const a = yield* lugar(ACABADOS[id]);
+    const a = yield* lugar(ACABADOS[id], relieveDe(id));
     if (obra) obra.armado = a;
-    yield* ponMesa(ACABADOS[id], a.mesa);
+    yield* ponMesa(ACABADOS[id], a.mesa, relieveDe(id));
     yield* alza(partes(a));
   }
   /** @type {(a: Armado) => Generator<boolean | void>} */
   function* acaba({ mesa }) {
-    yield* ponMesa(ACABADOS[inicial], mesa);
+    yield* ponMesa(ACABADOS[inicial], mesa, relieveDe(inicial));
     yield* alza([mesa]);
   }
   {
     // Del primero se arma de un jalón lo que se ve en la portada. Su mesa se
     // pone después, con la portada ya a la vista.
-    const armado = deCorrido(lugar(ACABADOS[inicial]));
+    const armado = deCorrido(lugar(ACABADOS[inicial], relieveDe(inicial)));
     pon(inicial, armado);
     obra = { id: inicial, armado, pasos: acaba(armado) };
   }

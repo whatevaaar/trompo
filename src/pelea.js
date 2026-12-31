@@ -13,6 +13,7 @@ import { LUGARES } from "./piezas/catalogo.js";
 import { cierres, estaCerca, jalaste, relata, zumbidos } from "./sucesos.js";
 /** @import { Azar } from "./base/rng.js" */
 /** @import { Escena } from "./dibujo/escena.js" */
+/** @import { Relieve } from "./fisica/relieve.js" */
 /** @import { Oido } from "./efectos/sonido.js" */
 /** @import { Jalon } from "./entrada/gesto.js" */
 /** @import { Mano } from "./partida/manos.js" */
@@ -35,6 +36,7 @@ const ESPERA = {
  * @property {[Armado, Armado]} equipo  lo que trae cada quien; puede cambiar
  * @property {() => Mano} suMano
  * @property {() => boolean} zurda
+ * @property {() => Relieve} relieve  el piso de donde se juega
  * @property {(donde: string, texto: string) => void} escribe  en ese elemento
  * @property {(texto: string, s?: number) => void} avisa
  * @property {(f: Fase) => void} ponFase
@@ -48,6 +50,7 @@ export function pelea({
   equipo,
   suMano,
   zurda,
+  relieve,
   escribe,
   avisa,
   ponFase,
@@ -88,7 +91,7 @@ export function pelea({
   });
 
   function otraRonda() {
-    r = ronda(equipo[0], equipo[1], p.piezas);
+    r = ronda(equipo[0], equipo[1], p.piezas, relieve());
     sobra = piensaEn = pausa = 0;
     meta = { x: 0, z: 0 };
     vista.limpia();
@@ -98,6 +101,7 @@ export function pelea({
     avisa(mia ? "Tú abres: apunta y jala la cuerda" : "Abre el rival");
     ponFase("lanza");
     marcador();
+    if (r.mundo.relieve.filo) maestro.toca("orilla");
   }
   /** @type {(t: Jalon) => void} */
   function lanzoYo(t) {

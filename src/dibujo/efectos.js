@@ -7,6 +7,7 @@ import { VUELTA } from "./lienzo.js";
 import { estallidos, jugadas, nubes } from "./vinetas.js";
 import { oro } from "../piezas/tintas.js";
 /** @import { Jugada } from "./vinetas.js" */
+/** @import { Relieve } from "../fisica/relieve.js" */
 /** @import { Vec } from "../base/vec.js" */
 
 /** @typedef {(dt: number) => void} Avanza */
@@ -18,6 +19,8 @@ import { oro } from "../piezas/tintas.js";
  * @property {(cual: Jugada, p: Vec) => void} jugada
  * @property {(p: Vec, k: number) => void} aterriza  algo pesado que cae: tierra
  *   y, según k, chispas
+ * @property {(p: Vec) => void} asoma  se le va la orilla
+ * @property {(p: Vec) => void} azota  pegó hasta abajo
  * @property {() => void} prepara  lo que no hace falta al arrancar
  * @property {() => void} limpia
  * @property {(color: string) => void} raya  de qué color queda el surco
@@ -38,6 +41,9 @@ const POLVO = {
   ladea: [-0.25, 0.25],
   // Cuánto, tamaño (cm) y rapidez hacia afuera (cm/s) según qué lo levanta.
   cae: { n: 4, tam: 3.4, rapidez: 13 },
+  // La grava que se va por la orilla, y el golpe allá abajo.
+  orilla: { n: 4, tam: 1.8, rapidez: 9 },
+  azota: { n: 9, tam: 9, rapidez: 22 },
   arranca: { n: 5, tam: 2.6, rapidez: 14 },
   jugada: { n: 10, tam: 3.6, rapidez: 26 },
   punta: { veces: 0.3, tam: [1.5, 2.5], rapidez: 3 },
@@ -65,6 +71,9 @@ const VOZ = {
   tam: [5.5, 5],
   alto: 0.8,
   sube: 4.5,
+  // El que se asoma se sigue viendo debajo del grito, que se corre al centro:
+  // en la esquina lo taparía la estampa del vecino.
+  asoma: { sube: 7, k: 0.6, dentro: 0.8 },
   ladea: [-0.15, 0.15],
 };
 const ASTILLA = {
@@ -135,8 +144,8 @@ function polvareda(escena) {
   };
 }
 /** La raya que la punta va dejando en la tierra.
- * @type {(escena: THREE.Object3D) => { marca: (a: Vec, b: Vec, d: number) => void, limpia: () => void, raya: (color: string) => void }} */
-function surcos(escena) {
+ * @type {(escena: THREE.Object3D, piso: () => Relieve) => { marca: (a: Vec, b: Vec, d: number) => void, limpia: () => void, raya: (color: string) => void }} */
+function surcos(escena, piso) {
   const g = new THREE.CircleGeometry(1, SURCO.lados).rotateX(-Math.PI / 2);
   const mat = new THREE.MeshBasicMaterial({
     polygonOffset: true,
@@ -152,7 +161,7 @@ function surcos(escena) {
   return {
     marca(a, b, d) {
       const [x, z] = [(a.x + b.x) / 2, (a.z + b.z) / 2];
-      o.position.set(x, alturaPiso(x, z) + SURCO.alza, z);
+      o.position.set(x, alturaPiso(x, z, piso()) + SURCO.alza, z);
       o.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
       o.scale.set(d * SURCO.largo, 1, rango(Math.random, SURCO.ancho));
       o.updateMatrix();
@@ -187,7 +196,9 @@ function gritos(escena) {
       s = cual ? grandes[cual] : voces[sigue++ % voces.length];
       t = 0;
       k = fuerza;
-      s.position.set(p.x, p.y + VOZ.sube, p.z);
+      const { sube, dentro } =
+        cual === "asoma" ? VOZ.asoma : { sube: VOZ.sube, dentro: 1 };
+      s.position.set(p.x * dentro, p.y + sube, p.z);
       s.material.rotation = rango(Math.random, VOZ.ladea);
     },
     avanza(dt) {
@@ -242,10 +253,11 @@ function astillas(escena) {
   };
 }
 
-/** @type {(escena: THREE.Object3D) => Efectos} */
-export function efectos(escena) {
+/** `piso`: el relieve de donde se juega.
+ * @type {(escena: THREE.Object3D, piso: () => Relieve) => Efectos} */
+export function efectos(escena, piso) {
   const polvo = polvareda(escena);
-  const surco = surcos(escena);
+  const surco = surcos(escena, piso);
   /** Los gritos se dibujan cuando ya se ve el menú: antes, estorban al arranque.
    * @type {ReturnType<typeof gritos> | null} */
   let gritan = null;
@@ -253,11 +265,11 @@ export function efectos(escena) {
   const astilla = astillas(escena);
   /** @type {(Vec | null)[]} */
   const antes = [null, null];
-  const { cae, punta, golpe } = POLVO;
+  const { cae, punta, golpe, orilla } = POLVO;
   /** @type {(p: Vec, nube: { n: number, tam: number, rapidez: number }) => void} */
   const levanta = (p, { n, tam, rapidez }) => {
-    const piso = { x: p.x, y: alturaPiso(p.x, p.z), z: p.z };
-    for (let i = 0; i < n; i++) polvo.sale(piso, tam, rapidez);
+    const suelo = { x: p.x, y: alturaPiso(p.x, p.z, piso()), z: p.z };
+    for (let i = 0; i < n; i++) polvo.sale(suelo, tam, rapidez);
   };
   return {
     raya: surco.raya,
@@ -271,11 +283,18 @@ export function efectos(escena) {
       astilla.salta(p, 1);
       voz().grita(p, 1, cual);
     },
+    asoma(p) {
+      astilla.salta(p, 0);
+      for (let i = 0; i < orilla.n; i++)
+        polvo.sale(p, orilla.tam, orilla.rapidez);
+      voz().grita(p, VOZ.asoma.k, "asoma");
+    },
+    azota: (p) => levanta(p, POLVO.azota),
     golpe(p, fuerza) {
       const k = rampa(fuerza, 0, GOLPE.tope);
-      const piso = { x: p.x, y: alturaPiso(p.x, p.z), z: p.z };
+      const suelo = { x: p.x, y: alturaPiso(p.x, p.z, piso()), z: p.z };
       for (let i = 0; i < segun(golpe.n, k); i++)
-        polvo.sale(piso, segun(golpe.tam, k), segun(golpe.rapidez, k));
+        polvo.sale(suelo, segun(golpe.tam, k), segun(golpe.rapidez, k));
       astilla.salta(p, k);
       if (k > GOLPE.grita) voz().grita(p, k);
     },

@@ -12,13 +12,17 @@ const JUNTOS = 0.3;
 const CADA = Math.round(PIENSA / DT);
 
 // a, b: { armado, mano, zurdo }. abre: 0 o 1.
-export function juega(a, b, { semilla, abre = 0, piezas, mira, pasa } = {}) {
+export function juega(
+  a,
+  b,
+  { semilla, abre = 0, piezas, relieve, mira, pasa } = {},
+) {
   const rand = azar(semilla);
   const quien = [a, b];
   const manos = quien.map((q) =>
     typeof q.mano === "string" ? MANOS[q.mano] : q.mano,
   );
-  const r = ronda(a.armado, b.armado, piezas);
+  const r = ronda(a.armado, b.armado, piezas, relieve);
   const cuenta = { golpes: 0, picotazos: 0, encuentros: 0, sucesos: [] };
   // Cuándo fue el último golpe y cuándo quedaron los dos en la mesa (s).
   let ultimo = -Infinity;

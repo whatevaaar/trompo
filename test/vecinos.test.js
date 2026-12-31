@@ -120,6 +120,14 @@ test("manda cómo acabó; luego, lo que acaba de pasar", () => {
   assert.equal(mueca(1, 1, "golpe", true), "gana");
   assert.equal(mueca(1, 0, "trama", true), "pierde");
   assert.equal(mueca(1, null, "golpe", true), "golpe");
+  // Se asoma o se va al vacío: cara de que se cae, y luego la de perder.
+  for (const que of ["asoma", "caida"]) {
+    assert.equal(alPasar({ que, lado: 1 })?.cual, "apuro");
+    assert.equal(alPasar({ que, lado: 0 }), null);
+  }
+  assert.equal(mueca(1, 0, "apuro", false), "apuro");
+  assert.equal(mueca(1, 0, undefined, false), "pierde");
+  assert.equal(mueca(1, 1, "apuro", false), "gana");
   assert.equal(mueca(1, null, undefined, true), "apuro");
   assert.equal(mueca(0, null, undefined, false), "reposo");
   const solas = new Set();

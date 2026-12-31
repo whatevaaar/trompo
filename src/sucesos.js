@@ -119,7 +119,11 @@ export function relata({ vista, oido, avisa, marcador, pausa, toca, salio }) {
       if (s.fuerza < BORDAZO) return;
       vista.golpe(s.donde, s.fuerza);
       golpea(s.fuerza, true);
-    } else if (s.que === "embestida") embestida(r, s.lado, s.como);
+    } else if (s.que === "asoma") {
+      vista.asoma(r.lados[s.lado].trompo.pos);
+      if (!s.lado) siente("asoma");
+    } else if (s.que === "caida") siente("caida");
+    else if (s.que === "embestida") embestida(r, s.lado, s.como);
     else if (s.que === "picada") picada(r, s.lado, s.como);
   };
 }
@@ -151,7 +155,8 @@ export function zumbidos(oido) {
       if (!r || !l?.lanzado) return null;
       const { trompo: t } = l;
       const pan = lado(t.pos);
-      if (!a.piso && !enElAire(t)) {
+      const piso = !enElAire(t, r.mundo.relieve);
+      if (!a.piso && piso) {
         a.piso = true;
         oido.suena({ que: "cae" }, pan);
       }
@@ -165,7 +170,7 @@ export function zumbidos(oido) {
         giro: Math.abs(giro(t)),
         ladeo: inclina(t),
         corre: Math.hypot(t.vel.x, t.vel.z),
-        piso: !enElAire(t),
+        piso,
         fuerza: 1,
         ...como(r, i),
       };
@@ -181,26 +186,35 @@ export function jalaste(oido, zona) {
   return JALASTE[zona];
 }
 
+const PASO = {
+  detenido: "Se detuvo",
+  rotura: "Se rompió",
+  caida: "Se fue pa’ abajo",
+};
 /** Lo que se imprime en la caja del remate.
  * @type {(r: Ronda, p: Partida, rival: string) => Dice} */
 export function comoAcabo(r, p, rival) {
   const gano = r.gana === 0;
-  const paso = r.motivo === "rotura" ? "Se rompió" : "Se detuvo";
+  const paso = PASO[r.motivo ?? "detenido"];
+  const cayo = r.motivo === "caida";
   const cuenta = p.marcador.join(" – ");
   if (p.gana === null)
     return {
       gano,
       todo: false,
-      titulo: gano ? ["¡Ganaste!"] : ["Se te", "apagó"],
+      titulo: gano ? ["¡Ganaste!"] : cayo ? ["¡Azotaste!"] : ["Se te", "apagó"],
       pie: `${paso} ${gano ? "el suyo" : "el tuyo"}`,
     };
   return {
     gano,
     todo: true,
     titulo: gano ? ["¡Te la", "llevaste!"] : ["Será a", "la otra"],
-    pie: gano
-      ? `Ganaste la partida ${cuenta}`
-      : `Ganó ${rival} ${[...p.marcador].reverse().join(" – ")}`,
+    // Con la partida acabada, la caída se sigue diciendo: es lo que se acaba de ver.
+    pie: cayo
+      ? `${paso} ${gano ? "el suyo" : "el tuyo"} · ${cuenta}`
+      : gano
+        ? `Ganaste la partida ${cuenta}`
+        : `Ganó ${rival} ${[...p.marcador].reverse().join(" – ")}`,
   };
 }
 /** El final de la ronda (ADR 0023): se cae el que perdió, silencio, y la caja
@@ -229,8 +243,13 @@ export function cierres({ vista, oido }) {
     /** → lo que acaba de tocar. @type {(r: Ronda, dt: number) => Hora | null} */
     avanza(r, dt) {
       const hora = sigueFinal(r, va, dt, dice.todo);
-      if (va.t < FINAL.lento) vista.mira(r.lados[dice.gano ? 1 : 0].trompo.pos);
-      if (hora === "tumba") oido.suena({ que: "tumba" });
+      const { pos } = r.lados[dice.gano ? 1 : 0].trompo;
+      const cayo = r.motivo === "caida";
+      if (va.t < FINAL.lento) vista.mira(pos, cayo);
+      if (hora === "tumba") {
+        oido.suena({ que: cayo ? "azota" : "tumba" });
+        if (cayo) vista.azota(pos);
+      }
       if (hora === "remate") remata(r);
       return hora;
     },
