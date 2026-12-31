@@ -8,7 +8,6 @@ import { ESCENARIOS, esEscenario } from "../src/piezas/escenarios.js";
 import { lee, escribe } from "../src/piezas/ficha.js";
 
 const IDS = Object.keys(ESCENARIOS);
-const NUEVOS = IDS.filter((id) => id !== "patio");
 
 test("sin escoger nada, o con un lugar que no existe, se juega en el patio", () => {
   for (const busca of ["", "?escenario=", "?escenario=otro"])
@@ -56,7 +55,7 @@ test("cada lugar trae su propio suelo, bordo, barda y fondo", () => {
 test("la utilería queda fuera del bordo: nadie se tropieza con lo que no existe", () => {
   // Lo más ancho que se acerca al círculo, desde su centro (cm).
   const holgura = 6;
-  for (const id of NUEVOS)
+  for (const id of IDS)
     for (const { que, en, lugares } of ACABADOS[id].mesa) {
       // Las rayas pintadas no estorban.
       if (que.every((p) => p.caja && p.caja[1] < 0.1)) continue;

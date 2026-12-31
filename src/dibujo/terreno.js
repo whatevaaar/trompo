@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { azar } from "../base/rng.js";
 import { alturaPiso } from "../fisica/mundo.js";
-import { lienzo, relieve, textura } from "./lienzo.js";
+import { lienzo, textura } from "./lienzo.js";
 import { entinta, UMBRAL } from "./tinta.js";
 /** @import { Azar } from "../base/rng.js" */
 /** @import { G } from "./lienzo.js" */
@@ -17,17 +17,15 @@ import { entinta, UMBRAL } from "./tinta.js";
  * @property {(g: G, r: Azar) => Pausado<void>} loseta  la pinta en cm, de 0 a `LOSETA`
  * @property {(g: G, r: Azar) => Pausado<void>} circulo  pinta el disco, en cm
  *   desde el centro y encima de la loseta
- * @property {(g: G) => void} [alturas]  qué tan claro, tan levantado
  */
 
 /** El lado de una loseta (cm). */
 export const LOSETA = 55;
-// El disco con detalle: radio (cm), lado de sus lienzos (px) y malla.
-const DISCO = { radio: 49, px: 2048, relieve: 1024, lados: 128, anillos: 34 };
+// El disco con detalle: radio (cm), lado de su lienzo (px) y malla.
+const DISCO = { radio: 49, px: 2048, lados: 128, anillos: 34 };
 // Lo de afuera empieza donde acaba el disco: debajo de él nadie lo vería y
 // costaría dibujarlo.
 const LEJOS = { dentro: 48.5, lados: 96, anillos: 24, baja: -0.12, px: 1024 };
-const BULTO = 5;
 const PLANO = "#606060";
 
 /** Un lienzo de `px` que se dibuja en cm, desde el centro.
@@ -58,7 +56,7 @@ function malla(g, o) {
   return m;
 }
 /** @type {(s: Suelo) => Pausado<THREE.Mesh[]>} */
-export function* terreno({ repite, loseta, circulo, alturas }) {
+export function* terreno({ repite, loseta, circulo }) {
   const { px, dentro, lados, anillos, baja } = LEJOS;
   const afuera = lienzo(px);
   afuera.save();
@@ -79,15 +77,12 @@ export function* terreno({ repite, loseta, circulo, alturas }) {
   yield;
   yield* circulo(color, azar(DISCO.px));
   yield;
-  const bulto = alturas && enCm(DISCO.relieve, PLANO);
-  if (bulto) alturas(bulto);
   const { radio } = DISCO;
   const cerca = new THREE.RingGeometry(0, radio, DISCO.lados, DISCO.anillos);
   const fuera = (repite * LOSETA) / 2;
   return [
     malla(amolda(cerca), {
       map: textura(color),
-      ...(bulto && { bumpMap: relieve(bulto), bumpScale: BULTO }),
     }),
     malla(amolda(new THREE.RingGeometry(dentro, fuera, lados, anillos), baja), {
       map: textura(afuera, repite),

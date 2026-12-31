@@ -34,7 +34,9 @@ Patio, Carpintería, Cancha y Azotea (ADR 0022). Cada uno se reconoce en tres co
 - El centro sigue claro y limpio. La orilla del círculo siempre lleva su raya: de cal, de gis o de lápiz rojo.
 - La utilería es sólida, con contorno y sombra de verdad, y va fuera del bordo. Pintado en el piso, solo lo que en la vida va pintado: rayas de cancha, azulejo, un gato con gis.
 - Lo más reconocible va atrás y al centro, entre el bordo y la pared: es lo que se ve en un teléfono parado.
-- Aparte de las cuatro tintas, cada lugar trae un color propio y no más: madera, verde cancha, rosa y tabique.
+- Aparte de las cuatro tintas, cada lugar trae un color propio y no más: bugambilia, madera, verde cancha, rosa y tabique.
+- El Patio es el de una casa: barda oro y almagre descarapelada, puerta azul, lavadero y silla de lámina. El ruedo va cercado con ladrillo enterrado en diagonal. Los cerillos y su cajita salen siempre: son la firma.
+- Un objeto es de un solo lugar. La ropa tendida y el nopal son de la Azotea.
 
 ## Letras
 

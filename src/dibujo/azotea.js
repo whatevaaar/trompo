@@ -10,7 +10,7 @@ import { arco, aro, filo, orillas } from "./orillas.js";
 import { grieta, mancha, trazo } from "./plumilla.js";
 import { en, sello, TINTERO } from "./telon.js";
 import {
-  CUBETA,
+  cubeta,
   GERANIO,
   NOPAL,
   PAPALOTE,
@@ -280,14 +280,14 @@ export const AZOTEA = {
     { que: TINACO, en: [96, -46], escala: 1.15 },
     { que: NOPAL, en: [25, -43], gira: [0, 0.2, 0] },
     { que: GERANIO, en: [33, -40] },
-    { que: CUBETA, en: [-27, -42], gira: [0, 0.5, 0] },
+    { que: cubeta(TINTAS.oro), en: [-27, -42], gira: [0, 0.5, 0] },
     { que: PAPALOTE, en: [54, -44, 1.6], gira: [-0.5, -0.3, 0.3] },
     { que: VARILLAS, en: [70, -40], gira: [0, 0.3, 0] },
     { que: VARILLAS, en: [-92, -30], gira: [0, 0.7, 0] },
     { que: NOPAL, en: [-56, 4], gira: [0, 0.6, 0] },
     { que: GERANIO, en: [-60, 14] },
     { que: GERANIO, en: [60, -4] },
-    { que: CUBETA, en: [62, 12], gira: [0, -0.6, 0] },
+    { que: cubeta(TINTAS.oro), en: [62, 12], gira: [0, -0.6, 0] },
     { que: pinza(TONO.palo), en: [-16, -40.5], gira: [0, 0.4, 0] },
     { que: pinza(TINTAS.rojo), en: [-8, -42], gira: [0, -0.8, 0] },
     { que: pinza(TONO.palo), en: [11, -41], gira: [0, 0.9, 0] },

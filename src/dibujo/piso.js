@@ -31,8 +31,6 @@ const ORILLA = {
 };
 /** @typedef {Record<keyof typeof ORILLA, Orilla>} Orillas */
 const GRUESO = { filo: 0.42, linea: 0.3 };
-// Alturas del relieve: qué tan claro, tan levantado.
-const ALTURA = { tierra: "#606060", aserrin: "#c8c8c8", cal: "#e8e8e8" };
 
 const RAYOS = {
   cuantos: 32,
@@ -43,7 +41,7 @@ const RAYOS = {
     [0.005, 5],
   ],
   montones: { n: 7, oscuros: 4, q: [28, 37], tam: [0.7, 2] },
-  virutas: { n: 34, q: [27.6, 37], largo: [0.3, 0.8], w: 0.17, oscura: 0.62 },
+  virutas: { n: 24, q: [27.6, 37], largo: [0.3, 0.8], w: 0.17, oscura: 0.62 },
   achura: { q: 36.2, n: 9, largo: 1.7, paso: 0.62, w: 0.16 },
   borde: 0.34,
 };
@@ -224,13 +222,6 @@ function* circulo(g, r) {
   yield;
   regado(g, r);
 }
-/** @type {(g: G) => void} */
-function alturas(g) {
-  aro(g, o.aserrin, null, ALTURA.aserrin);
-  aro(g, o.cal, null, ALTURA.cal);
-  aro(g, o.dentro, null, ALTURA.tierra);
-}
-
 // La tierra que se repite, en partes de `px` por lado: todo cae lejos de la
 // orilla para que no se corte.
 const TIERRA = {
@@ -271,4 +262,4 @@ function* tierra(g, r) {
   }
 }
 /** @type {Suelo} */
-export const PISO_PATIO = { repite: 5, loseta: tierra, circulo, alturas };
+export const PISO_PATIO = { repite: 5, loseta: tierra, circulo };

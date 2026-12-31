@@ -14,6 +14,7 @@ Hacían falta más lugares además del patio. La primera versión cambiaba el co
 - **Se escoge en La reta, por su estampa.** Al tocarla cambia el lugar que se ve atrás: no hay botón de confirmar. Son botones de radio, así que sirven las flechas y el lector de pantalla. Se guarda en la ficha con el grupo `lugar` (ADR 0020); una ficha anterior empieza en el patio.
 - **`?escenario=` escoge por ti**, como si lo hubieras tocado, y también se guarda. Uno que no existe se ignora.
 - **Solo hay un lugar en memoria.** El nuevo se arma a ratos de 8 ms por cuadro y entra ya completo; el anterior se suelta. Al abrir, primero se arma lo que se ve en la portada y después la mesa. Si le das «Éntrale» antes de que acabe, se apura y la partida empieza cuando está puesto.
+- **El Patio es un lugar como los otros.** Al principio conservó su dibujo de antes, sin fondo, y junto a los nuevos se veía vacío. Ahora es el patio de una casa, armado con las mismas piezas.
 
 ## Consecuencias
 

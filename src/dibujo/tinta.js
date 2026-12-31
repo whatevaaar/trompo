@@ -136,7 +136,7 @@ export function redonda(g, esquinas) {
   return otra;
 }
 /** Le pone contorno a una malla, junto a ella.
- * @type {(m: THREE.Mesh, grueso: number, forma?: "lisa" | "caja" | "piedra") => THREE.Mesh} */
+ * @type {(m: THREE.Mesh, grueso: number, forma?: "lisa" | "caja") => THREE.Mesh} */
 export function delinea(m, grueso, forma = "lisa") {
   const g =
     forma === "lisa" ? m.geometry : redonda(m.geometry, forma === "caja");
