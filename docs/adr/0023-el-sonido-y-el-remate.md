@@ -58,4 +58,4 @@ Una bocina en la **portada** y otra en la **pausa** («¿Te rajas?»). En la por
 
 ## Verificación
 
-`test/tierra.test.js` (giro y ladeo a granos y toques), `test/sonido.test.js` (fuerza a golpe, qué suena con cada suceso), `test/final.test.js` y el recorrido `test/e2e/sonido.js`. `npm run sonido` renderiza cada sonido y tres rondas completas, deja los WAV en `artifacts/sonido/` y falla si algo satura, si no se oye arriba de 200 Hz, si el raspado tiene una nota que sobresalga 15 dB de sus vecinos (el ruido blanco da 6; el avión daba 53), si su centro baja como sirena o si un aviso no sobresale.
+`test/tierra.test.js` (giro y ladeo a granos y toques), `test/sonido.test.js` (fuerza a golpe, qué suena con cada suceso), `test/final.test.js` y el recorrido `test/e2e/sonido.js`. `npm run sonido` renderiza cada sonido y tres rondas completas, deja los WAV en `artifacts/sonido/` y falla si algo satura, si no se oye arriba de 200 Hz, si el raspado tiene una nota que sobresalga 15 dB de sus vecinos (el ruido blanco da 6; el avión daba 53) o si un aviso no sobresale.

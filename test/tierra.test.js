@@ -56,6 +56,19 @@ test("los granos nunca van parejos: parejos serían una nota", () => {
   );
   assert.ok(varia / medio > 0.25, `${varia / medio}`);
 });
+test("mientras se acaba, el raspado no se va para abajo como sirena", () => {
+  for (const punta of Object.keys(PUNTAS)) {
+    const va = (t) =>
+      anda(420 * (1 - t / 12) ** 1.4, 0.05 + 0.8 * (t / 12) ** 3);
+    const s = rasca(oye(va, 11, { ...TUYO, punta }));
+    const color = (a, b) => {
+      const en = s.filter((x) => x.en >= a && x.en < b);
+      return en.reduce((m, x) => m + Math.log2(x.hz), 0) / en.length;
+    };
+    const [antes, medio, luego] = [color(0, 3), color(3, 7), color(7, 11)];
+    assert.ok(medio > antes - 0.12 && luego > antes - 0.12, punta);
+  }
+});
 test("falla solo si se ladea y ya no trae giro", () => {
   assert.equal(apuro(420, 0.8), 0, "ladeado recién lanzado");
   assert.equal(apuro(100, 0.05), 0, "lento pero derecho");

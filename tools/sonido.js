@@ -22,8 +22,6 @@ export const PIDE = {
   // lo rodea (dB). El ruido blanco da 6; el zumbido con nota que sonaba a avión,
   // 53.
   nota: 15,
-  // Lo más que puede bajar el centro de la energía (octavas por segundo).
-  baja: -0.08,
   // Cuánto más fuerte que los dos raspando va un aviso del rival, en la
   // banda que reproduce un teléfono (dB).
   aviso: 9,
@@ -126,7 +124,9 @@ export function sobresale(x) {
   }
   return peor;
 }
-/** Hacia dónde se va el centro de la energía (octavas por segundo). */
+/** Hacia dónde se va el centro de la energía (octavas por segundo). Solo es un
+ * dato: en tramos cortos brinca, y los toques de madera lo bajan sin que nada
+ * se deslice. Que el raspado no baje lo cuida test/tierra.test.js. */
 export function desliza(x, hz = HZ) {
   const p = [];
   for (let i = 0; i + VENTANA * 2 < x.length; i += hz >> 2) {
@@ -356,7 +356,6 @@ async function mideTodo() {
       );
       pide(mide(x).agudo > PIDE.agudo, `${nombre} no se oye en un teléfono`);
       pide(nota < PIDE.nota, `${nombre} tiene una nota sostenida`);
-      pide(baja > PIDE.baja, `${nombre} se va para abajo, como sirena`);
     }
   const dos = junta(
     await toca(
