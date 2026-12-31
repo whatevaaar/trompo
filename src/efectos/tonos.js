@@ -76,6 +76,13 @@ const VOCES = {
   "jalon corto": { cual: "jalonCorto", nivel: 0.55 },
   "jalon bueno": { cual: "jalonBueno", nivel: 0.75 },
   "jalon madre": { cual: "jalonMadre", nivel: 0.95 },
+  // El menú: la funda, una pieza que cae en su lugar, la brocha y el cerillo.
+  "menu corre": { cual: "sale", nivel: 0.28, tono: 1.25 },
+  "menu pieza": { cual: "choque", nivel: 0.4, tono: 1.2 },
+  "menu toca": { cual: "planta", nivel: 0.4, tono: 1.4 },
+  "menu pinta": { cual: "derrape", nivel: 0.35, tono: 1.5 },
+  "menu gira": { cual: "jalonBueno", nivel: 0.35 },
+  "menu prende": { cual: "prende", nivel: 0.7 },
   planta: { cual: "planta", nivel: 1, tapa: 0 },
   cae: { cual: "entierra", nivel: 0.45, tapa: 0 },
   tumba: { cual: "tumba", nivel: 0.75, tapa: 0.2 },

@@ -13,8 +13,8 @@ import {
   papel,
   rojo,
   rosa,
-} from "../piezas/tintas.js";
-/** @import { Escenario } from "../piezas/escenarios.js" */
+} from "../../piezas/tintas.js";
+/** @import { Escenario } from "../../piezas/escenarios.js" */
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -137,7 +137,7 @@ function nodo(nombre, pone) {
 }
 const TRAZO = { grueso: 1.6, tacos: "4.6 4.6", bordo: 3.4, orilla: 5.6 };
 /** @type {(id: Escenario) => SVGElement} */
-export function estampa(id) {
+function estampa(id) {
   const { fondo, trazos, aro, bordo, piso } = ESTAMPAS[id];
   const svg = nodo("svg", {
     viewBox: "0 0 72 52",
@@ -161,4 +161,27 @@ export function estampa(id) {
   });
   pon(DENTRO, "none", TINTAS.papel, 1);
   return svg;
+}
+
+const IMAGEN = { width: 576, height: 416 };
+/** @type {Map<Escenario, HTMLImageElement>} */
+const imagenes = new Map();
+/** Las estampas como imagen, para pegarlas en lo que se pinta. Primero hay que
+ * cargarlas. @type {(id: Escenario) => HTMLImageElement} */
+export const imagenDe = (id) =>
+  /** @type {HTMLImageElement} */ (imagenes.get(id));
+/** @type {() => Promise<void>} */
+export async function cargaEstampas() {
+  const ids = /** @type {Escenario[]} */ (Object.keys(ESTAMPAS));
+  await Promise.all(
+    ids.map(async (id) => {
+      const svg = estampa(id);
+      for (const [k, v] of Object.entries(IMAGEN)) svg.setAttribute(k, `${v}`);
+      const im = new Image();
+      const escrito = new XMLSerializer().serializeToString(svg);
+      im.src = `data:image/svg+xml,${encodeURIComponent(escrito)}`;
+      await im.decode();
+      imagenes.set(id, im);
+    }),
+  );
 }

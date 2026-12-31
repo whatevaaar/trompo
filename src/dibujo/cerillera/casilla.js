@@ -1,0 +1,92 @@
+// Una casilla del cajón: una cosa parada en su lugar que brinca al tocarla y,
+// si es la escogida, se para en papel de oro.
+import * as THREE from "three";
+import { OFICIOS } from "../../piezas/tintas.js";
+import { cosa } from "./cosas.js";
+import { resorte } from "./resorte.js";
+
+/** Lo que se toca de algo: dos esquinas opuestas, desde su origen (cm).
+ * @typedef {{ de: THREE.Object3D, caja: number[] }} Blanco */
+/**
+ * @typedef {object} Casilla
+ * @property {string} clave   grupo y opción, como en el menú: «punta:clavo»
+ * @property {THREE.Group} grupo
+ * @property {Blanco} blanco
+ * @property {() => void} brinca
+ * @property {(si: boolean) => void} marca
+ * @property {(dt: number, seg: number) => void} avanza
+ *
+ * @typedef {object} Hecha
+ * @property {string} clave
+ * @property {number[]} en   x, z
+ * @property {number[]} mide  ancho y hondo
+ * @property {THREE.Object3D} que
+ * @property {number} alto   a qué altura queda
+ * @property {number} [z]    y qué tan al fondo
+ * @property {boolean} [gira]  se menea si es la escogida
+ * @property {boolean} [plana]  no se levanta: el papel de oro lo trae ella
+ * @property {{ malla: THREE.Mesh, marca?: (si: boolean) => void }} [letrero]
+ */
+
+const ALTO = { papel: 0.33, toca: [0.3, 1.2] };
+const BRINCO = { v: 9, jala: 210, frena: 12, sube: 1.6 };
+const SUYA = { sube: 0.3, gira: 0.4, ritmo: 1.4 };
+const RECORTE = 0.12;
+/** Con esto se inclina lo que se lee, hacia quien mira (rad). */
+export const VE = -0.92;
+/** El piso y las paredes del cajón, más oscuras (cm). */
+const DIVISION = { alto: 0.7, contorno: 0.0045 };
+/** Las divisiones: ancho, hondo, x, z.
+ * @type {(cuales: number[][], color: string, piso: number) => THREE.Group} */
+export const divisiones = (cuales, color, piso) =>
+  cosa(
+    cuales.map(([w, d, x, z]) => ({
+      caja: [w, DIVISION.alto, d],
+      en: [x, DIVISION.alto / 2 + piso, z],
+      color,
+    })),
+    DIVISION.contorno,
+  );
+
+/** @type {(h: Hecha, calma: boolean) => Casilla} */
+export function casilla(h, calma) {
+  const [w, d] = h.mide;
+  const grupo = new THREE.Group();
+  grupo.position.set(h.en[0], 0, h.en[1]);
+  const papel = new THREE.Mesh(
+    new THREE.PlaneGeometry(w - RECORTE, d - RECORTE),
+    new THREE.MeshBasicMaterial({ color: OFICIOS.puesto, toneMapped: false }),
+  );
+  papel.rotation.x = -Math.PI / 2;
+  papel.position.y = ALTO.papel;
+  papel.visible = false;
+  h.que.position.set(0, h.alto, h.z ?? 0);
+  grupo.add(papel, h.que);
+  if (h.letrero) grupo.add(h.letrero.malla);
+  const brinco = resorte(0, BRINCO.jala, BRINCO.frena, calma);
+  let suya = false;
+  const [abajo, arriba] = ALTO.toca;
+  return {
+    clave: h.clave,
+    grupo,
+    blanco: {
+      de: grupo,
+      caja: [-w / 2, abajo, -d / 2, w / 2, arriba, d / 2],
+    },
+    brinca() {
+      if (!calma) brinco.v = BRINCO.v;
+    },
+    marca(si) {
+      if (si === suya) return;
+      suya = papel.visible = si;
+      h.letrero?.marca?.(si);
+    },
+    avanza(dt, seg) {
+      brinco.avanza(dt);
+      const sube = suya && !h.plana ? SUYA.sube : 0;
+      h.que.position.y = h.alto + Math.max(0, brinco.x) * BRINCO.sube + sube;
+      if (h.gira && !calma)
+        h.que.rotation.y = suya ? Math.sin(seg * SUYA.ritmo) * SUYA.gira : 0;
+    },
+  };
+}

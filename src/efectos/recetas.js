@@ -259,6 +259,15 @@ export const RECETAS = {
       { hz: 760, q: 0.7, decae: 0.055, nivel: 1.2 },
     ],
   },
+  // --- El menú: el raspón y la llama que agarra ---
+  prende: {
+    dura: 0.7,
+    capas: [
+      { hz: 3400, a: 2200, en: 0.12, q: 0.8, decae: 0.05, nivel: 0.8 },
+      { ...PRENDE, veces: [0.09] },
+      { hz: 900, q: 0.6, decae: 0.2, nivel: 0.5, ataque: 0.05, veces: [0.12] },
+    ],
+  },
   // --- El final ---
   // El que pierde se va de lado: rueda, y da dos golpecitos de panza.
   tumba: {

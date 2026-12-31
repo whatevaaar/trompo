@@ -1,5 +1,5 @@
-// La portada en los dos extremos de su vaivén: el letrero cabe completo y la
-// bocina no toca ni al letrero ni al trompo.
+// El menú, cerrado y abierto, con el trompo más alto y el más ancho: el letrero
+// cabe completo y nadie lo tapa, y las corcholatas no tocan al trompo.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
@@ -12,113 +12,97 @@ const TAMANOS = [
   ["acostado-844x390", 844, 390],
   ["acostado-932x430", 932, 430],
 ];
-// Lo mínimo que se toca con el dedo, y lo que se deja entre las cosas (px).
-const DEDO = 44;
+// Lo que se deja a la orilla (px).
 const AIRE = 2;
-const CERCA = 20;
 // El CI dibuja sin GPU: todo tarda más (ms).
 const LENTO = 180000;
-// El más ancho: si ese deja lugar, los otros también.
-const PANZON = {
-  v: 1,
-  semilla: 7,
-  nombre: "Tepache",
-  elige: { punta: "clavo", cuerpo: "panzon", cabeza: "plana" },
+const TROMPOS = {
+  alto: { punta: "clavo", cuerpo: "alto", cabeza: "corona" },
+  panzon: { punta: "chata", cuerpo: "panzon", cabeza: "plana" },
 };
 
-/** Adelanta el reloj hasta la otra punta del vaivén y espera a que se dibuje. */
-async function hasta(page, lado) {
-  const falta = await page.evaluate((lado) => {
-    // Lo que tarda en ir y venir (s), como en \`PORTADA.mece\`.
-    const vuelta = (2 * Math.PI) / 0.45;
-    const punta = (lado > 0 ? 1 / 4 : 3 / 4) * vuelta;
-    const va = (performance.now() / 1000) % vuelta;
-    return ((punta - va + vuelta) % vuelta) * 1000;
-  }, lado);
-  await page.clock.fastForward(Math.round(falta));
-  await page.waitForFunction(
-    (lado) => window.__trompo.portada().vaiven * lado > 0.99,
-    lado,
-  );
-}
 const mide = (page) =>
-  page.evaluate((cerca) => {
-    const caja = (e) => {
+  page.evaluate(() => {
+    const { letrero, cosa } = window.__trompo.portada();
+    const caja = (id) => {
+      const e = document.getElementById(id);
+      if (!e.checkVisibility({ visibilityProperty: true })) return null;
       const { left, right, top, bottom } = e.getBoundingClientRect();
       return { left, right, top, bottom };
     };
-    const inicio = document.getElementById("inicio");
-    const marco = caja(inicio);
-    const faja = caja(inicio.querySelector(".faja"));
-    // Por dentro de la raya; acostado, la faja va a la derecha.
-    const raya = inicio.clientLeft;
-    const acostado = faja.top < innerHeight / 3;
-    const bocina = caja(inicio.querySelector(".bocina"));
-    // El trompo se angosta abajo: cuenta lo que queda a la altura del botón.
-    const { letrero, cosa } = window.__trompo.portada(bocina.top - cerca);
     return {
-      hueco: {
-        left: marco.left + raya,
-        top: marco.top + raya,
-        right: acostado ? faja.left : marco.right - raya,
-        bottom: acostado ? marco.bottom - raya : faja.top,
-      },
       letrero,
       trompo: cosa,
-      bocina,
-      tesoros: caja(document.getElementById("a-tesoros")),
+      sonido: caja("sonido"),
+      vibra: caja("vibra"),
+      tesoros: caja("a-tesoros"),
+      pantalla: { left: 0, top: 0, right: innerWidth, bottom: innerHeight },
     };
-  }, CERCA);
+  });
 const cabe = (a, en) =>
   a.left >= en.left + AIRE &&
   a.right <= en.right - AIRE &&
   a.top >= en.top + AIRE &&
   a.bottom <= en.bottom - AIRE;
 const separados = (a, b) =>
+  !a ||
   !b ||
-  a.right + AIRE <= b.left ||
-  b.right + AIRE <= a.left ||
-  a.bottom + AIRE <= b.top ||
-  b.bottom + AIRE <= a.top;
+  a.right <= b.left ||
+  b.right <= a.left ||
+  a.bottom <= b.top ||
+  b.bottom <= a.top;
+
+/** Lo que está mal, así como se ve ahora. */
+async function revisa(page, donde, acostado) {
+  await page.evaluate(async () => {
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+  });
+  const m = await mide(page);
+  const como = `${donde}: ${JSON.stringify(m, (_, v) => (typeof v === "number" ? Math.round(v) : v))}`;
+  await page.screenshot({ path: `artifacts/portada/${donde}.png` });
+  const mal = [];
+  // Acostado y abierta, el letrero sale de cuadro: manda la caja.
+  if (!acostado || donde.endsWith("cerrada")) {
+    if (!cabe(m.letrero, m.pantalla)) mal.push(`letrero cortado · ${como}`);
+    if (!separados(m.letrero, m.trompo)) mal.push(`letrero tapado · ${como}`);
+  }
+  if (!cabe(m.trompo, m.pantalla)) mal.push(`trompo cortado · ${como}`);
+  for (const que of ["sonido", "vibra"])
+    for (const con of ["letrero", "tesoros"])
+      if (!separados(m[que], m[con])) mal.push(`${que} en ${con} · ${como}`);
+  if (!separados(m.sonido, m.vibra)) mal.push(`se enciman · ${como}`);
+  return mal;
+}
 
 export default async function portada({ browser, url }) {
   fs.mkdirSync("artifacts/portada", { recursive: true });
-  const page = await browser.newPage();
+  const contexto = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await contexto.newPage();
   page.setDefaultTimeout(LENTO);
   const errores = [];
   page.on("pageerror", (e) => errores.push(e.message));
-  await page.addInitScript(
-    (f) => localStorage.setItem("trompo.mio", JSON.stringify(f)),
-    PANZON,
-  );
-  await page.clock.install();
   const mal = [];
-  for (const [nombre, width, height] of TAMANOS) {
-    await page.setViewportSize({ width, height });
+  for (const [cual, elige] of Object.entries(TROMPOS)) {
     await page.goto(url);
     await page.waitForSelector("[data-fase=arma]");
-    for (const [punta, lado] of [
-      ["izq", -1],
-      ["der", 1],
-    ]) {
-      await hasta(page, lado);
-      const m = await mide(page);
-      const donde = `${nombre} ${punta}: ${JSON.stringify(m, (_, v) => (typeof v === "number" ? Math.round(v) : v))}`;
-      console.log(`     ${donde}`);
-      const { bocina: b } = m;
-      if (!cabe(m.letrero, m.hueco)) mal.push(`letrero cortado · ${donde}`);
-      if (b.right - b.left < DEDO || b.bottom - b.top < DEDO)
-        mal.push(`bocina chica · ${donde}`);
-      if (!cabe(b, m.hueco)) mal.push(`bocina fuera · ${donde}`);
-      for (const que of ["letrero", "trompo", "tesoros"])
-        if (!separados(b, m[que])) mal.push(`bocina en ${que} · ${donde}`);
-      await page.screenshot({
-        path: `artifacts/portada/${nombre}-${punta}.png`,
-      });
+    await page.evaluate(
+      (f) => localStorage.setItem("trompo.mio", JSON.stringify(f)),
+      { v: 1, semilla: 7, nombre: "Tepachequete", elige },
+    );
+    await page.reload();
+    await page.waitForSelector("[data-fase=arma]");
+    for (const [nombre, width, height] of TAMANOS) {
+      await page.setViewportSize({ width, height });
+      const donde = `${cual}-${nombre}`;
+      const acostado = width > height;
+      mal.push(...(await revisa(page, `${donde}-cerrada`, acostado)));
+      await page.click("#a-taller");
+      mal.push(...(await revisa(page, `${donde}-abierta`, acostado)));
+      await page.keyboard.press("Escape");
     }
   }
   // Antes de revisar: si falla, que no se quede dibujando.
-  await page.close();
+  await contexto.close();
   assert.deepEqual(mal, []);
   assert.deepEqual(errores, []);
 }

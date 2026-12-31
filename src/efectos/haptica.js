@@ -29,11 +29,20 @@ const PATRON = {
   toma: [6],
   cae: [16],
   tapa: [34],
+  // En el menú: escoger algo, y el cerillo que prende.
+  escoge: [12],
+  prende: [10, 20, 28],
 };
 
+/** Si la apagaron en el menú. */
+let quieta = false;
 /** @type {(p: number | number[]) => void} */
 const vibra = (p) => {
-  navigator.vibrate?.(p);
+  if (!quieta) navigator.vibrate?.(p);
+};
+/** @type {(si: boolean) => void} */
+export const aquieta = (si) => {
+  quieta = si;
 };
 /** Contra el bordo son dos toques: el golpe y la tierra que le cae.
  * @type {(fuerza: number, bordo?: boolean) => void} */

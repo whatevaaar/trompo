@@ -1,8 +1,8 @@
 // La carpintería: se juega sobre la rodaja de un tronco, en el piso de duela
 // del taller donde se tornean los trompos.
 import { lista } from "../base/num.js";
-import { azar, rango, una } from "../base/rng.js";
-import { CIELO, MADERA, TINTA, TINTAS, aguada } from "../piezas/tintas.js";
+import { rango, una } from "../base/rng.js";
+import { MADERA, TINTA, TINTAS } from "../piezas/tintas.js";
 import {
   bote,
   brocha,
@@ -268,55 +268,11 @@ function* rodaja(g, r) {
   }
 }
 
-const TABLONES = {
-  cuantos: 9,
-  junta: { w: 7, pasos: 9, tiembla: [-3, 3] },
-  vetas: { n: 90, largo: [40, 190], w: [2, 5], panza: 4 },
-  veta: { color: MADERA.vieja, cubre: 38 },
-};
-/** La barda de la portada, sobre tablas.
- * @type {NonNullable<Acabado["barda"]["encima"]>} */
-function tablones(g, w, h) {
-  const { cuantos, junta, vetas } = TABLONES;
-  const veta = aguada(TABLONES.veta.color, TABLONES.veta.cubre);
-  const r = azar(cuantos);
-  const paso = w / cuantos;
-  for (let i = 1; i < cuantos; i++) {
-    const x = i * paso;
-    const pts = lista(
-      junta.pasos,
-      (k) =>
-        /** @type {P} */ ([
-          x + rango(r, junta.tiembla),
-          (k * h) / (junta.pasos - 1),
-        ]),
-    );
-    trazo(g, pts, junta.w, TINTA, 1);
-  }
-  for (let i = 0; i < vetas.n; i++) {
-    const [x, y] = [r() * w, r() * h];
-    const largo = rango(r, vetas.largo);
-    /** @type {P[]} */
-    const pts = [
-      [x, y],
-      [x + vetas.panza, y + largo / 2],
-      [x, y + largo],
-    ];
-    trazo(g, pts, rango(r, vetas.w), veta);
-  }
-}
-
 /** @type {Acabado} */
 export const CARPINTERIA = {
   suelo: { repite: 7, loseta: duela, circulo: rodaja },
   borde: [MADERA.honda, MADERA.clara, MADERA.parda, MADERA.palida],
   surco: MADERA.oscura,
-  barda: {
-    rayos: CIELO.carpinteria.rayos,
-    pelado: [MADERA.tostada, MADERA.parda],
-    ladrillo: false,
-    encima: tablones,
-  },
   telon: taller,
   alcance: 60,
   mesa: [
@@ -374,12 +330,5 @@ export const CARPINTERIA = {
       ],
     },
   ],
-  portada: [
-    { que: bote(TINTAS.rojo), en: [-6.6, -5.4], escala: 0.82 },
-    { que: brocha(TINTAS.rojo), en: [-7.2, -5.6, 1], gira: [0, 0, 0.24] },
-    { que: LAPIZ, en: [5.6, 3.2], gira: [0, -0.35, 0], escala: 0.5 },
-    { que: RIZO, en: [7.4, -3.4], gira: [0, 0.6, 0], escala: 0.8 },
-    { que: RIZO_LARGO, en: [-5.6, 2.8], gira: [0, -0.5, 0], escala: 0.62 },
-    { que: CLAVO, en: [-3.4, 5.4], gira: [0, 0.5, 0], escala: 0.6 },
-  ],
+  portada: [{ que: RIZO, en: [7.4, -3.4], gira: [0, 0.6, 0], escala: 0.8 }],
 };

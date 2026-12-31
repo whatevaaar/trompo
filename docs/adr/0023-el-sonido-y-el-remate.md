@@ -27,7 +27,7 @@ El primer zumbido fue una nota sostenida con armónicos que bajaba con el giro. 
 
 ### Silenciar
 
-Una bocina en la **portada** y otra en la **pausa** («¿Te rajas?»). En la portada, porque es lo primero que se busca antes de jugar; en la pausa, porque es la única salida si te agarra sonando a media ronda. Durante la ronda no hay botón: ahí solo se queda lo que se arrastra (ADR 0019). Se guarda en el aparato, en `trompo.mudo`. Los hápticos siguen: también le sirven a quien juega callado.
+Una bocina en el **menú** y otra en la **pausa** («¿Te rajas?»). En el menú, porque es lo primero que se busca antes de jugar; en la pausa, porque es la única salida si te agarra sonando a media ronda. Durante la ronda no hay botón: ahí solo se queda lo que se arrastra (ADR 0019). Se guarda en el aparato, en `trompo.mudo`. Los hápticos siguen: también le sirven a quien juega callado.
 
 ### El remate
 

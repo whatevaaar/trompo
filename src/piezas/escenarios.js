@@ -21,5 +21,3 @@ export const ESCENARIOS = {
     aviso: "Sin bordo: si te caes, pierdes",
   },
 };
-/** @type {(id: string | null | undefined) => id is Escenario} */
-export const esEscenario = (id) => Object.hasOwn(ESCENARIOS, id ?? "");

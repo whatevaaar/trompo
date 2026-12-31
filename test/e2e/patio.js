@@ -260,23 +260,25 @@ export default async function patio({ browser, url }) {
   page.on("pageerror", (e) => errores.push(e.message));
   page.on("console", (m) => m.type() === "error" && errores.push(m.text()));
   await page.goto(url);
-  await page.getByRole("button", { name: "Tu trompo" }).click();
+  await page.click("#a-taller");
+  await page.click("#nombrar");
   // El trompo se queda: con su nombre y sus piezas.
-  await page.getByLabel("Tu trompo").fill("La Ñera 🌀");
+  await page.getByLabel("¿Cómo se llama tu trompo?").fill("La Ñera 🌀");
   await page.keyboard.press("Enter");
-  await page.getByText("clavo", { exact: true }).click();
+  await page.getByRole("radio", { name: "clavo" }).click();
   const semilla = () => page.evaluate(() => window.__trompo.pinta.semilla);
   const antes = await semilla();
   await page.reload();
   await page.waitForSelector("[data-fase=arma]");
-  assert.equal(await page.inputValue("#nombre"), "La Ñera");
+  assert.equal(await page.textContent("#nombre-0"), "La Ñera");
   assert.ok(await page.isChecked("input[value=clavo]"));
   assert.equal(await semilla(), antes);
   // Recargar te deja en la misma pantalla.
-  await page.getByRole("button", { name: "Listo" }).click();
-  await page.getByRole("button", { name: "Al patio" }).click();
-  await page.getByText("novato", { exact: true }).click();
-  await page.getByRole("button", { name: "Éntrale" }).click();
+  await page.waitForSelector("#taller.lista");
+  await page.click("#cierra-taller");
+  await page.click("#a-reta");
+  await page.getByRole("radio", { name: "novato" }).click();
+  await page.click("#entrale");
 
   for (let ronda = 0; ronda < 3; ronda++) {
     await fase(page, "lanza", "fin");

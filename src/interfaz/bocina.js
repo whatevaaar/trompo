@@ -1,20 +1,21 @@
-// El sonido se quita y se pone en la portada y en la pausa (ADR 0023). Es la
-// misma llave en los dos lados, y se queda en el aparato.
-import { guardaMudo } from "./guardado.js";
+// Lo que se apaga y se prende: el sonido (ADR 0023), en el menú y en la pausa, y
+// la vibración. Es la misma llave en todos lados, y se queda en el aparato.
+/** @import { mudo } from "./guardado.js" */
 
-/** `cambia` se llama dentro del toque: así el navegador deja sonar.
- * @type {(mudo: boolean, cambia: (mudo: boolean) => void) => void} */
-export function bocina(mudo, cambia) {
-  const botones = document.querySelectorAll(".bocina");
+/** Los botones de esa clase. `cambia` se llama dentro del toque: así el navegador
+ * deja sonar. @type {(clase: string, llave: typeof mudo, cambia: (apagado: boolean) => void) => void} */
+export function apagador(clase, llave, cambia) {
+  const botones = document.querySelectorAll(`.${clase}`);
+  let apagado = llave.recuerda();
   const pinta = () => {
-    for (const b of botones) b.setAttribute("aria-pressed", String(!mudo));
+    for (const b of botones) b.setAttribute("aria-pressed", String(!apagado));
   };
   for (const b of botones)
     b.addEventListener("click", () => {
-      mudo = !mudo;
-      guardaMudo(mudo);
+      apagado = !apagado;
+      llave.guarda(apagado);
       pinta();
-      cambia(mudo);
+      cambia(apagado);
     });
   pinta();
 }

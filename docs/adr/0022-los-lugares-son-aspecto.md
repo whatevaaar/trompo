@@ -11,11 +11,11 @@ Hacían falta más lugares además del patio. La primera versión cambiaba el co
 ## Decisión
 
 - **Un lugar no toca el juego.** Relieve, bordo, golpes y balance son los mismos en los cuatro. Lo que cambie cómo se juega será otro dato y otro ADR.
-- **Un lugar es un `Acabado`** (`src/dibujo/escenarios.js`): suelo, colores del bordo, surco, barda de la portada, fondo y utilería. Agregar uno es escribir su `Acabado`, su nombre (`src/piezas/escenarios.js`) y su estampa (`src/interfaz/estampas.js`).
+- **Un lugar es un `Acabado`** (`src/dibujo/escenarios.js`): suelo, colores del bordo, surco, fondo y utilería. Agregar uno es escribir su `Acabado`, su nombre (`src/piezas/escenarios.js`) y su estampa (`src/dibujo/cerillera/estampas.js`).
 - **La utilería son datos** (`src/dibujo/bulto.js`): piezas sencillas en tablas, que salen en una sola malla con su contorno. Tiene volumen, da sombra y queda fuera del bordo.
 - **Se escoge en La reta, por su estampa.** Al tocarla cambia el lugar que se ve atrás: no hay botón de confirmar. Son botones de radio, así que sirven las flechas y el lector de pantalla. Se guarda en la ficha con el grupo `lugar` (ADR 0020); una ficha anterior empieza en el patio.
 - **`?escenario=` escoge por ti**, como si lo hubieras tocado, y también se guarda. Uno que no existe se ignora.
-- **Solo hay un lugar en memoria.** El nuevo se arma a ratos de 8 ms por cuadro y entra ya completo; el anterior se suelta. Al abrir, primero se arma lo que se ve en la portada y después la mesa. Si le das «Éntrale» antes de que acabe, se apura y la partida empieza cuando está puesto.
+- **Solo hay un lugar en memoria.** El nuevo se arma a ratos de 8 ms por cuadro y entra ya completo; el anterior se suelta. Al abrir, primero se arma lo que se ve en el menú y después la mesa. Si le das «Éntrale» antes de que acabe, se apura y la partida empieza cuando está puesto.
 - **El Patio es un lugar como los otros.** Al principio conservó su dibujo de antes, sin fondo, y junto a los nuevos se veía vacío. Ahora es el patio de una casa, armado con las mismas piezas.
 
 ## Consecuencias

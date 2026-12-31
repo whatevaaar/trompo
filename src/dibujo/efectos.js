@@ -21,6 +21,7 @@ import { oro } from "../piezas/tintas.js";
  *   y, según k, chispas
  * @property {(p: Vec) => void} asoma  se le va la orilla
  * @property {(p: Vec) => void} azota  pegó hasta abajo
+ * @property {() => void} prepara  lo que no hace falta al arrancar
  * @property {() => void} limpia
  * @property {(color: string) => void} raya  de qué color queda el surco
  * @property {Avanza} avanza
@@ -252,7 +253,10 @@ function astillas(escena) {
 export function efectos(escena, piso) {
   const polvo = polvareda(escena);
   const surco = surcos(escena, piso);
-  const voz = gritos(escena);
+  /** Los gritos se dibujan cuando ya se ve el menú: antes, estorban al arranque.
+   * @type {ReturnType<typeof gritos> | null} */
+  let gritan = null;
+  const voz = () => (gritan ??= gritos(escena));
   const astilla = astillas(escena);
   /** @type {(Vec | null)[]} */
   const antes = [null, null];
@@ -272,13 +276,13 @@ export function efectos(escena, piso) {
     jugada(cual, p) {
       levanta(p, POLVO.jugada);
       astilla.salta(p, 1);
-      voz.grita(p, 1, cual);
+      voz().grita(p, 1, cual);
     },
     asoma(p) {
       astilla.salta(p, 0);
       for (let i = 0; i < orilla.n; i++)
         polvo.sale(p, orilla.tam, orilla.rapidez);
-      voz.grita(p, 1 / 2, "asoma");
+      voz().grita(p, 1 / 2, "asoma");
     },
     azota: (p) => levanta(p, POLVO.azota),
     golpe(p, fuerza) {
@@ -287,7 +291,7 @@ export function efectos(escena, piso) {
       for (let i = 0; i < segun(golpe.n, k); i++)
         polvo.sale(suelo, segun(golpe.tam, k), segun(golpe.rapidez, k));
       astilla.salta(p, k);
-      if (k > GOLPE.grita) voz.grita(p, k);
+      if (k > GOLPE.grita) voz().grita(p, k);
     },
     rastro(lado, p) {
       const a = antes[lado];
@@ -304,6 +308,7 @@ export function efectos(escena, piso) {
       if (Math.random() < Math.min(1, d) * punta.veces)
         polvo.sale(p, rango(Math.random, punta.tam), punta.rapidez);
     },
+    prepara: () => void voz(),
     limpia() {
       antes.fill(null);
       surco.limpia();
@@ -311,7 +316,7 @@ export function efectos(escena, piso) {
     },
     avanza(dt) {
       polvo.avanza(dt);
-      voz.avanza(dt);
+      gritan?.avanza(dt);
       astilla.avanza(dt);
     },
   };

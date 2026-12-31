@@ -3,7 +3,6 @@
 import { lista } from "../base/num.js";
 import { rango, una } from "../base/rng.js";
 import {
-  CIELO,
   MADERA,
   TINTA,
   TINTAS,
@@ -271,11 +270,6 @@ export const CANCHA = {
   suelo: { repite: 7, loseta: cemento, circulo: central },
   borde: [TINTAS.rojo, TINTAS.papel],
   surco: nopal.base,
-  barda: {
-    rayos: CIELO.cancha.rayos,
-    pelado: [MADERA.clara, MADERA.media],
-    ladrillo: true,
-  },
   telon: muro,
   alcance: 60,
   mesa: [
@@ -302,20 +296,5 @@ export const CANCHA = {
     { que: CONO, en: [-50, 22], gira: [0, 0.5, 0] },
     { que: BALON, en: [58, 14] },
   ],
-  portada: [
-    { que: BALON, en: [-5.8, -5.4], escala: 0.52 },
-    { que: CONO, en: [9.4, -5.4], escala: 0.62 },
-    {
-      que: corcholata(TINTAS.rojo, TINTAS.papel),
-      en: [6.2, 2.6],
-      escala: 0.66,
-    },
-    { que: corcholata(TINTAS.azul, TINTAS.oro), en: [-4.8, 4], escala: 0.66 },
-    {
-      que: corcholata(TINTAS.oro, TINTAS.rojo),
-      en: [-6.8, 0.6, 0.1],
-      gira: [0.12, 0, 0.1],
-      escala: 0.66,
-    },
-  ],
+  portada: [{ que: CONO, en: [9.4, -5.4], escala: 0.62 }],
 };

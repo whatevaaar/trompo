@@ -1,16 +1,7 @@
 // El patio de la casa a las cinco de la tarde: los niños trazaron su ruedo en la
 // tierra, entre el lavadero y la silla de lámina.
 import { lista } from "../base/num.js";
-import { azar } from "../base/rng.js";
-import {
-  BARRO,
-  CIELO,
-  MADERA,
-  TINTAS,
-  medio,
-  nopal,
-} from "../piezas/tintas.js";
-import { bugambilia } from "./bugambilia.js";
+import { BARRO, MADERA, TINTAS, medio, nopal } from "../piezas/tintas.js";
 import { TONO } from "./bulto.js";
 import { casa } from "./casa.js";
 import { CAJITA, cerillo } from "./cerillos.js";
@@ -69,42 +60,6 @@ const piedras = PIEDRAS.map(([x, z, giro, escala], i) => ({
   escala,
 }));
 
-// La barda de la portada mide 2048 px y 64 cm de ancho.
-const PORTADA = {
-  escala: 32,
-  // La flor va más chica que en la barda de la mesa: aquí se ve de cerca.
-  chica: 0.62,
-  semilla: 5,
-  // Desde la orilla de arriba, al centro: x, y y radio (cm).
-  ramas: [
-    [-6, 13.6, 1.9],
-    [-8.8, 14.8, 2.5],
-    [-9, 18.4, 1.5],
-    [-9.2, 21, 1],
-    [-14, 14.6, 3.4],
-    [-15.4, 19.4, 2.3],
-    [-19, 15, 4],
-    [6.4, 13.4, 1.7],
-    [9, 14.4, 2.3],
-    [9.4, 17.6, 1.3],
-    [14.4, 14.4, 3.2],
-    [19, 15.6, 4],
-    [18, 21, 2],
-  ],
-};
-/** @type {NonNullable<Acabado["barda"]["encima"]>} */
-function enramada(g, w) {
-  g.save();
-  g.translate(w / 2, 0);
-  const { escala, chica, ramas, semilla } = PORTADA;
-  g.scale(escala * chica, escala * chica);
-  bugambilia(
-    g,
-    azar(semilla),
-    ramas.map((bola) => bola.map((v) => v / chica)),
-  );
-  g.restore();
-}
 // Tirados: x, z y hacia dónde apuntan.
 const CERILLOS = {
   mesa: [
@@ -114,11 +69,6 @@ const CERILLOS = {
     [-46, 12, 2],
     [12, 46, 1.2],
   ],
-  portada: [
-    [6.6, -2.5, 1.1],
-    [5.2, 2.6, 0.5],
-    [-5.4, 2.4, -0.9],
-  ],
 };
 const ACOSTADA = -Math.PI / 2;
 
@@ -127,12 +77,6 @@ export const PATIO = {
   suelo: PISO_PATIO,
   borde: [TINTAS.oro, TINTAS.papel],
   surco: MADERA.honda,
-  barda: {
-    rayos: CIELO.patio.rayos,
-    pelado: [MADERA.media, MADERA.tostada],
-    ladrillo: true,
-    encima: enramada,
-  },
   telon: casa,
   alcance: 60,
   mesa: [
@@ -180,22 +124,6 @@ export const PATIO = {
     },
   ],
   portada: [
-    {
-      que: CAJITA,
-      en: [-4.7, -6.5, 2.8],
-      gira: [-0.03, 0.3, 0],
-      escala: 1.05,
-    },
-    ...CERILLOS.portada.map(cerillo),
     { que: maceta(TINTAS.rojo, TINTAS.papel), en: [7.5, -6.6], escala: 0.66 },
-    { que: canica(TINTAS.azul, TINTAS.oro), en: [0.9, 5.8], escala: 0.42 },
-    {
-      que: PETALO,
-      lugares: [
-        [-1.5, 6.4, 0.6],
-        [2.6, 7, 2],
-      ],
-      escala: 0.6,
-    },
   ],
 };

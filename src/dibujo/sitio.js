@@ -21,7 +21,7 @@ const materiales = (m) => [m.material].flat();
 /** @type {(a: Armado) => THREE.Object3D[]} */
 const partes = ({ suelo, portada, mesa }) => [...suelo, portada, mesa];
 /** @type {(cosas: THREE.Object3D[]) => THREE.Texture[]} */
-function texturas(cosas) {
+export function texturas(cosas) {
   /** @type {Set<THREE.Texture>} */
   const todas = new Set();
   for (const o of cosas)
