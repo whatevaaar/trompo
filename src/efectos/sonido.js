@@ -6,6 +6,8 @@ import { nota, vozDe } from "./tonos.js";
 /** @import { Consola } from "./mezcla.js" */
 /** @import { Gira, Paso } from "./tonos.js" */
 
+// Apagado mientras se escoge otro: el de ahora suena a avión, no a trompo.
+const ZUMBA = false;
 // Lo que tarda en dormirse después de callarse (ms).
 const DUERME = 120;
 // Lo que se hornea en cada cuadro (ms).
@@ -82,6 +84,7 @@ export function sonido(mudo) {
     suena,
     golpea: (...a) => oye()?.golpea(...a),
     zumba(lado, g, pan, k = 1) {
+      if (!ZUMBA) return;
       if (!g) return mesa?.zumba(lado, null);
       const n = nota(g, lado);
       oye()?.zumba(lado, { ...n, fuerza: n.fuerza * k }, pan);

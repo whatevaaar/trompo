@@ -2,8 +2,10 @@
 import * as THREE from "three";
 import { alturaPiso, PISO } from "../fisica/mundo.js";
 import { calidad } from "./calidad.js";
+import { TITULAR } from "./barda.js";
 import { camara } from "./camara.js";
 import { efectos } from "./efectos.js";
+import { encuadra, puntas } from "./encuadre.js";
 import { ACABADOS } from "./escenarios.js";
 import { marcas } from "./marcas.js";
 import { remate } from "./remate.js";
@@ -41,6 +43,9 @@ import { late, ponPunto } from "./tinta.js";
  * @property {Marcas["planta"]} planta
  * @property {Tesoros & { asoma: (x: number, y: number) => void }} caja  abrirla
  *   lleva la cámara a ella, y cerrarla la regresa a la portada
+ * @property {(o: THREE.Object3D, desde?: number) => object} encuadre  en la
+ *   portada, por dónde va el vaivén y dónde quedan (px) el letrero y `o`, de
+ *   la altura `desde` para abajo
  * @property {() => void} limpia
  * @property {(p: Vec[]) => void} sigue  acerca la cámara a estos puntos
  * @property {(p: Vec) => void} mira  de cerca, al que se cae
@@ -207,6 +212,17 @@ export function creaEscena(canvas, donde) {
       render.render(escena, mira.cam);
     },
     linea,
+    encuadre(o, desde) {
+      const { clientWidth: w, clientHeight: h } = canvas;
+      const [a, b] = TITULAR;
+      // Las cuatro esquinas: de lado, dos no bastan.
+      const titular = [a, b, { ...a, y: b.y }, { ...b, y: a.y }];
+      return {
+        vaiven: mira.vaiven(),
+        letrero: encuadra(titular, mira.cam, w, h),
+        cosa: encuadra(puntas(o), mira.cam, w, h, desde),
+      };
+    },
     enPiso(x, y) {
       linea(x, y);
       toca.set(0, 0, 0);
