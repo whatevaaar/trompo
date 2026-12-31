@@ -14,6 +14,7 @@ import { estallidos, nubes } from "./vinetas.js";
  * @property {(p: Vec) => void} arranca
  * @property {(lado: number, p: Vec | null) => void} rastro
  * @property {() => void} limpia
+ * @property {(color: string) => void} raya  de qué color queda el surco
  * @property {Avanza} avanza
  */
 
@@ -38,7 +39,6 @@ const POLVO = {
 const SURCO = {
   marcas: 520,
   lados: 10,
-  color: "#7d431d",
   paso: 0.28,
   alza: 0.05,
   largo: 0.75,
@@ -128,11 +128,10 @@ function polvareda(escena) {
   };
 }
 /** La raya que la punta va dejando en la tierra.
- * @type {(escena: THREE.Object3D) => { marca: (a: Vec, b: Vec, d: number) => void, limpia: () => void }} */
+ * @type {(escena: THREE.Object3D) => { marca: (a: Vec, b: Vec, d: number) => void, limpia: () => void, raya: (color: string) => void }} */
 function surcos(escena) {
   const g = new THREE.CircleGeometry(1, SURCO.lados).rotateX(-Math.PI / 2);
   const mat = new THREE.MeshBasicMaterial({
-    color: SURCO.color,
     polygonOffset: true,
     polygonOffsetFactor: SURCO.encima,
     polygonOffsetUnits: SURCO.encima,
@@ -156,6 +155,9 @@ function surcos(escena) {
     },
     limpia() {
       m.count = sigue = 0;
+    },
+    raya(color) {
+      mat.color.set(color);
     },
   };
 }
@@ -239,6 +241,7 @@ export function efectos(escena) {
   const antes = [null, null];
   const { cae, punta, golpe } = POLVO;
   return {
+    raya: surco.raya,
     arranca(p) {
       const { n, tam, rapidez } = POLVO.arranca;
       const piso = { x: p.x, y: alturaPiso(p.x, p.z), z: p.z };

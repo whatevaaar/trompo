@@ -10,6 +10,7 @@ import { SIN_JALAR } from "./entrada/gesto.js";
 import { alturaPiso, DT } from "./fisica/mundo.js";
 import { cuerda } from "./interfaz/cuerda.js";
 import { escucha, saca } from "./interfaz/dedo.js";
+import { dondeJuegas, dondeQuedo } from "./interfaz/donde.js";
 import { guarda, recuerda } from "./interfaz/guardado.js";
 import { menu } from "./interfaz/menu.js";
 import { elegido, escogido, escrito, rotulo } from "./interfaz/opciones.js";
@@ -58,18 +59,16 @@ const RAYA = 0.5;
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const lienzo = /** @type {HTMLCanvasElement} */ ($("mesa"));
 await cargaLetras();
-const vista = creaEscena(
-  lienzo,
-  new URLSearchParams(location.search).get("escenario"),
-);
 const rand = azar(Date.now());
 const semilla = () => Math.floor(rand() * SEMILLAS);
 
 const ficha = recuerda();
+const vista = creaEscena(lienzo, dondeQuedo(ficha));
 const elMenu = menu(ficha, {
   mira: mide,
   cambia,
   guarda: guardaMio,
+  listo: vista.lugar.listo,
   otraPinta,
   juega: reta,
   otraVez,
@@ -336,14 +335,16 @@ const argolla = cuerda($("cuerda"), (jalon) => {
 const suelten = () => [mesa, mano, argolla].forEach((olvida) => olvida());
 addEventListener("resize", mide);
 // Solo para mirar desde la consola y los recorridos.
+const asoma = { caja: vista.caja, lugar: vista.lugar };
 Object.defineProperty(window, "__trompo", {
-  get: () => ({ r, p, meta, pinta: pintas[0].pinta, caja: vista.caja }),
+  get: () => ({ ...asoma, r, p, meta, pinta: pintas[0].pinta }),
 });
 
 // --- Lo que pide el menú ----------------------------------------------------
 
-/** Guarda tu trompo tal como está en el taller. */
+/** Guarda tu trompo tal como está en el taller, y dónde juegas. */
 function guardaMio() {
+  vista.lugar.cambia(dondeJuegas());
   const { semilla } = pintas[0].pinta;
   guarda({ semilla, nombre: escrito(), elige: escogido() });
 }
