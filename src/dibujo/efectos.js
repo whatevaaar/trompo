@@ -71,8 +71,9 @@ const VOZ = {
   tam: [5.5, 5],
   alto: 0.8,
   sube: 4.5,
-  // El que se asoma se sigue viendo debajo del grito.
-  asoma: { sube: 7, k: 0.6 },
+  // El que se asoma se sigue viendo debajo del grito, que se corre al centro:
+  // en la esquina lo taparía la estampa del vecino.
+  asoma: { sube: 7, k: 0.6, dentro: 0.8 },
   ladea: [-0.15, 0.15],
 };
 const ASTILLA = {
@@ -195,11 +196,9 @@ function gritos(escena) {
       s = cual ? grandes[cual] : voces[sigue++ % voces.length];
       t = 0;
       k = fuerza;
-      s.position.set(
-        p.x,
-        p.y + (cual === "asoma" ? VOZ.asoma.sube : VOZ.sube),
-        p.z,
-      );
+      const { sube, dentro } =
+        cual === "asoma" ? VOZ.asoma : { sube: VOZ.sube, dentro: 1 };
+      s.position.set(p.x * dentro, p.y + sube, p.z);
       s.material.rotation = rango(Math.random, VOZ.ladea);
     },
     avanza(dt) {

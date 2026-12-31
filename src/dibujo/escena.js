@@ -11,6 +11,7 @@ import { efectos } from "./efectos.js";
 import { encuadra, puntas } from "./encuadre.js";
 import { ACABADOS } from "./escenarios.js";
 import { marcas } from "./marcas.js";
+import { careo } from "./rivales/careo.js";
 import { remate } from "./remate.js";
 import { sitio, texturas } from "./sitio.js";
 import { tarde } from "./tarde.js";
@@ -26,6 +27,7 @@ import { late, ponPunto } from "./tinta.js";
 
 /**
  * @typedef {object} Escena
+ * @property {ReturnType<typeof careo>} careo  el rival, en persona
  * @property {THREE.Scene} escena
  * @property {() => void} mide  ajusta a la ventana
  * @property {(menu: boolean) => void} modo
@@ -209,6 +211,7 @@ export function creaEscena(canvas, puesto) {
 
   return {
     escena,
+    careo: careo(render, calma),
     lugar,
     golpe: deja.golpe,
     arranca: deja.arranca,

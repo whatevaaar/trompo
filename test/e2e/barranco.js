@@ -46,6 +46,19 @@ async function apunta(page) {
   await page.waitForFunction(() =>
     document.getElementById("consejo").textContent.includes("no hay bordo"),
   );
+  // Paloma se presenta y se va a su lugar; la pista se lee antes de lanzar.
+  await page.waitForFunction(
+    () => window.__trompo.careo.como().paso === "puesto",
+  );
+  const cajas = ["#consejo", "#retrato", "#cuerda", "#aviso"].map((id) =>
+    page.locator(id).boundingBox(),
+  );
+  const [pista, ...otras] = await Promise.all(cajas);
+  assert.ok(pista?.height && pista.y + pista.height <= H);
+  for (const o of otras)
+    assert.ok(
+      o && (o.y + o.height <= pista.y || o.y >= pista.y + pista.height),
+    );
   await foto(page, "mesa");
   await page.mouse.move(W / 2, H * 0.5);
   await page.mouse.down();
@@ -69,6 +82,22 @@ async function jala(page) {
   await page.mouse.move(x + width / 2, y + height / 2 + 90, { steps: 3 });
   await page.mouse.up();
   await fase(page, "juega");
+}
+/** Lo que se le ve a Paloma en la cara. */
+const cara = (page, c) =>
+  page.waitForFunction((c) => window.__trompo.careo.como().cara === c, c);
+/** Ahora se va el de ella: primero el susto y luego la de perder. */
+async function seVaElSuyo(page) {
+  await page.evaluate(() => {
+    const [, { trompo: t }] = window.__trompo.r.lados;
+    t.pos = { x: 16, y: t.forma.cm + 5, z: -17.6 };
+    t.vel = { x: 95, y: 0, z: -105 };
+  });
+  await page.waitForFunction(() => window.__trompo.r.motivo === "caida");
+  assert.equal(await page.evaluate(() => window.__trompo.r.gana), 0);
+  await cara(page, "apuro");
+  await foto(page, "paloma");
+  await cara(page, "pierde");
 }
 /** Lo avienta al vacío, y anota hasta dónde llegó antes de desaparecer. */
 async function avienta(page) {
@@ -123,6 +152,7 @@ export default async function barranco({ browser, url }) {
   );
   const otra = await page.evaluate(() => window.__trompo.r);
   assert.ok(otra.mundo.relieve.filo);
+  await seVaElSuyo(page);
   assert.deepEqual(errores, []);
   await page.close();
 }

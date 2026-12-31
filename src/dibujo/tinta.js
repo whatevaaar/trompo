@@ -71,6 +71,29 @@ export function entinta(m, umbral = UMBRAL.trompo) {
   return m;
 }
 
+// Los colores tal cual, y una sola sombra de orilla limpia: para lo que se ve en
+// chico, donde los puntos se leen como mugre.
+const SOMBRA_LISA = `{
+  vec3 pesa = vec3(.3, .55, .15);
+  float luz = dot(outgoingLight, pesa) / max(dot(diffuseColor.rgb, pesa), .02);
+  float filo = fwidth(luz);
+  vec3 sombra = mix(diffuseColor.rgb * vec3(.8, .64, .62), tinta, .07);
+  outgoingLight = mix(sombra, diffuseColor.rgb,
+    smoothstep(UMBRAL - filo, UMBRAL + filo, luz));
+}
+#include <opaque_fragment>`;
+/** Parte la luz en dos, sin puntos. @type {<T extends Pintable>(m: T, umbral: number) => T} */
+export function alisa(m, umbral) {
+  m.onBeforeCompile = (s) => {
+    s.uniforms.tinta = U.tinta;
+    s.fragmentShader = `#define UMBRAL ${umbral.toFixed(2)}
+      uniform vec3 tinta;
+      ${s.fragmentShader.replace("#include <opaque_fragment>", SOMBRA_LISA)}`;
+  };
+  m.customProgramCacheKey = () => `lisa ${umbral}`;
+  return m;
+}
+
 /** Lo que algo tape se ve encima de eso, sobre una sombra redonda de puntos:
  * así se lee con cualquier pintura.
  * @type {(m: THREE.MeshBasicMaterial) => THREE.MeshBasicMaterial} */
