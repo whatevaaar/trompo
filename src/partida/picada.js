@@ -84,9 +84,11 @@ export function siguePicada(r, i) {
     );
     return "sale";
   }
+  // Rozarse al despegar es un choque cualquiera: solo cuenta lo que pasa al caer.
+  if (ahora < p.cae - PICADA.vuela / 2) return null;
   const golpe = r.mundo.golpes.reduce((s, g) => s + g.fuerza, 0);
   if (golpe) encaja(r, 1 - i, golpe);
-  else if (ahora < p.cae - PICADA.vuela / 2 || enElAire(t)) return null;
+  else if (enElAire(t)) return null;
   else ponGiro(t, giro(t) * (1 - PICADA.falla));
   l.pica = null;
   return golpe ? "acierta" : "falla";

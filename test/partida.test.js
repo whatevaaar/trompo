@@ -256,6 +256,30 @@ test("picada: avisa, vuela y cae donde se pidió; una por ronda", () => {
   corre(r, 0.5);
   assert.ok(!pica(r, 0, 0, 0));
 });
+test("picada: rozarse al despegar no la gasta; cuenta al caer", () => {
+  const r = cerca(20);
+  const { trompo: t } = r.lados[0];
+  const o = r.lados[1].trompo;
+  assert.ok(pica(r, 0, t.pos.x - 9, t.pos.z));
+  // Va saliendo, apenas arriba del piso, y el otro se le pega.
+  corre(r, PICADA.aviso + 4 * DT);
+  assert.ok(t.pos.y < t.forma.cm + 2);
+  const junto = 0.9 * (t.forma.radio + o.forma.radio);
+  o.pos = { ...t.pos, x: t.pos.x - junto };
+  o.vel = { x: 0, y: 0, z: 0 };
+  const como = [];
+  let roce = 0;
+  const oye = (s) => {
+    if (s.que === "picada") como.push(s.como);
+    if (s.que === "golpe") roce++;
+  };
+  corre(r, PICADA.vuela / 2, oye);
+  assert.ok(roce > 0, "sí se tocaron");
+  assert.deepEqual(como, [], "no la da por acertada");
+  assert.ok(t.pos.y > 12 && r.lados[0].pica, "y sigue arriba, picando");
+  corre(r, PICADA.vuela / 2 + 0.15, oye);
+  assert.deepEqual(como, ["falla"], "y cae donde no hay nadie");
+});
 test("picada: fallar cuesta giro y nunca endereza", () => {
   const cae = (hace) => {
     const r = cerca(20);

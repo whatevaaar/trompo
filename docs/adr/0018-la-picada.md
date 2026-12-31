@@ -10,7 +10,9 @@ Un plantado (ADR 0017) aguanta todo lo que llega de lado. Le faltaba quien le ga
 
 - **Se arrastra desde su botón hasta donde va a caer,** una vez por ronda. Regresar el dedo al botón es arrepentirse.
 - **El trompo salta y cae de punta ahí.** Avisa 0.3 s y vuela 0.42 s. La marca de dónde cae la ven los dos y se cierra conforme llega: da tiempo de quitarse.
+- **La marca se lee también encima de un trompo,** que es a donde más se apunta. En el piso va pintada; lo que un trompo le tape se ve sobre él, con una sombra de puntos debajo.
 - **El golpe es de la física:** es la caída. Encima hay una ayuda, solo si hubo contacto: ladea al otro según el impulso y le quita giro; el doble si estaba plantado, porque no pudo ceder. Las piezas se marcan con las reglas de siempre (ADR 0007).
+- **Solo cuenta lo que pasa al caer,** en la segunda mitad del vuelo. Rozarse al despegar es un choque cualquiera: antes se daba por acertada ahí mismo y gastaba 7 % de las picadas entre expertos.
 - **Si falla, pierde una quinta parte del giro** y se queda donde cayó. Con 10 % se midió que quien se quitaba perdía 62 % de las veces: su propio latigazo lo ladea y al otro fallar casi no le costaba.
 - **No salva.** Nunca queda más derecho de lo que venía, y muy ladeado ya no puede saltar.
 - **Es lo único con forma de botón durante la partida,** porque es lo único que se agarra. Va abajo a la derecha, donde llega el pulgar, y gastado se queda en puro contorno.

@@ -14,7 +14,7 @@
       "que": "rondas que el experto le gana al novato",
       "min": 0.75,
       "max": 0.9,
-      "hoy": 0.868,
+      "hoy": 0.856,
       "error": 0.0062,
       "muestra": 3000
     },
@@ -22,7 +22,7 @@
       "que": "rondas que el aprendiz le gana al novato",
       "min": 0.55,
       "max": 0.75,
-      "hoy": 0.618,
+      "hoy": 0.613,
       "error": 0.0089,
       "muestra": 3000
     },
@@ -30,7 +30,7 @@
       "que": "apretar todo al azar contra no hacer nada",
       "min": 0,
       "max": 0.45,
-      "hoy": 0.186,
+      "hoy": 0.181,
       "error": 0.0071,
       "muestra": 3000
     },
@@ -38,7 +38,7 @@
       "que": "rondas que el experto le gana al aprendiz",
       "min": 0.6,
       "max": 0.8,
-      "hoy": 0.688,
+      "hoy": 0.691,
       "error": 0.0085,
       "muestra": 3000
     }
@@ -48,7 +48,7 @@
       "que": "experto que embiste contra uno que no",
       "min": 0.55,
       "max": 0.65,
-      "hoy": 0.582,
+      "hoy": 0.579,
       "error": 0.009,
       "muestra": 3000
     },
@@ -56,7 +56,7 @@
       "que": "embestir sin parar contra usarla bien",
       "min": 0,
       "max": 0.35,
-      "hoy": 0.16,
+      "hoy": 0.161,
       "error": 0.0067,
       "muestra": 3000
     },
@@ -64,7 +64,7 @@
       "que": "jalar con madre contra un buen jalón",
       "min": 0.45,
       "max": 0.55,
-      "hoy": 0.475,
+      "hoy": 0.481,
       "error": 0.0091,
       "muestra": 3000
     },
@@ -73,7 +73,7 @@
       "unidad": "encuentros",
       "min": 3.5,
       "max": 6,
-      "hoy": 3.67,
+      "hoy": 3.7,
       "error": 0.06,
       "muestra": 1500
     },
@@ -91,7 +91,7 @@
       "unidad": "s",
       "min": 8,
       "max": 15,
-      "hoy": 11.12,
+      "hoy": 11.01,
       "error": 0.21,
       "muestra": 1500
     }
@@ -101,7 +101,7 @@
       "que": "experto que se planta a tiempo contra uno que no se planta",
       "min": 0.55,
       "max": 0.65,
-      "hoy": 0.569,
+      "hoy": 0.566,
       "error": 0.009,
       "muestra": 3000,
       "filo": "Lo que gana plantarse se lo quita la picada, que le toca ganarle. Subirlo la deja sin para qué."
@@ -110,7 +110,7 @@
       "que": "mantener siempre contra usarlo bien",
       "min": 0,
       "max": 0.25,
-      "hoy": 0.012,
+      "hoy": 0.014,
       "error": 0.002,
       "muestra": 3000
     },
@@ -118,15 +118,16 @@
       "que": "experto que pica bien contra uno que no pica",
       "min": 0.55,
       "max": 0.65,
-      "hoy": 0.576,
+      "hoy": 0.567,
       "error": 0.009,
-      "muestra": 3000
+      "muestra": 3000,
+      "filo": "Bajó al dejar de contar como acierto el roce del despegue. Está dentro del rango; subirla es decisión de diseño, no un arreglo."
     },
     "huir": {
       "que": "picar para huir contra no picar",
       "min": 0,
       "max": 0.45,
-      "hoy": 0.26,
+      "hoy": 0.239,
       "error": 0.008,
       "muestra": 3000
     }
@@ -178,7 +179,7 @@
       "que": "rondas que gana quien abre",
       "min": 0.45,
       "max": 0.55,
-      "hoy": 0.501,
+      "hoy": 0.502,
       "error": 0.0091,
       "muestra": 3000
     },
@@ -194,7 +195,7 @@
       "que": "rondas que acaban en rotura si llegas con una pieza rajada",
       "min": 0.15,
       "max": 0.35,
-      "hoy": 0.177,
+      "hoy": 0.176,
       "error": 0.0071,
       "muestra": 2900
     }
@@ -204,7 +205,7 @@
       "que": "el mejor armado contra el resto",
       "min": 0.5,
       "max": 0.6,
-      "hoy": 0.547,
+      "hoy": 0.549,
       "error": 0.0098,
       "muestra": 2600
     },
@@ -212,7 +213,7 @@
       "que": "el peor armado contra el resto",
       "min": 0.4,
       "max": 0.5,
-      "hoy": 0.467,
+      "hoy": 0.472,
       "error": 0.0098,
       "muestra": 2600
     }

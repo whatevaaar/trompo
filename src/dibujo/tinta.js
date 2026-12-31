@@ -71,6 +71,30 @@ export function entinta(m, umbral = UMBRAL.trompo) {
   return m;
 }
 
+/** Lo que algo tape se ve encima de eso, sobre una sombra redonda de puntos:
+ * así se lee con cualquier pintura.
+ * @type {(m: THREE.MeshBasicMaterial) => THREE.MeshBasicMaterial} */
+export function trasluce(m) {
+  m.depthFunc = THREE.GreaterDepth;
+  m.onBeforeCompile = (s) => {
+    s.uniforms.celda = U.celda;
+    s.uniforms.tinta = U.tinta;
+    s.fragmentShader = `uniform float celda;
+      uniform vec3 tinta;
+      ${s.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `vec2 q = mat2(.7071, -.7071, .7071, .7071) * gl_FragCoord.xy / celda;
+        float punto = step(length(fract(q) - .5), .41);
+        float redonda = step(length(vMapUv - .5), .44);
+        outgoingLight = mix(tinta, outgoingLight, diffuseColor.a);
+        diffuseColor.a = max(diffuseColor.a, punto * redonda);
+        #include <opaque_fragment>`,
+      )}`;
+  };
+  m.customProgramCacheKey = () => "trasluce";
+  return m;
+}
+
 /** El mismo cuerpo, inflado y al revés; el grueso cambia como a mano.
  * @type {(grueso: number) => THREE.ShaderMaterial} */
 export const contorno = (grueso) =>

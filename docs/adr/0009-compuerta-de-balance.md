@@ -13,22 +13,22 @@ Queremos piso (cualquiera echa a andar un trompo), techo (quien sabe, gana) y va
 | Control | Rango | Hoy |
 |---|---|---|
 | Tiros de novato que bailan 8 s o más | ≥ 98 % | 100.0 % |
-| Experto contra novato, por ronda | 75–90 % | 86.8 % |
-| Aprendiz contra novato | 55–75 % | 61.8 % |
-| Experto contra aprendiz | 60–80 % | 68.8 % |
-| Experto que embiste contra uno que no | 55–65 % | 58.2 % |
-| Experto que se planta a tiempo contra uno que no | 55–65 % | 56.9 % |
-| Experto que pica bien contra uno que no | 55–65 % | 57.6 % |
-| Mantener siempre contra usarlo bien | ≤ 25 % | 1.2 % |
-| Picar para huir contra no picar | ≤ 45 % | 26.0 % |
-| Embestir sin parar contra usarla bien | ≤ 35 % | 16.0 % |
-| Jalar con madre contra un buen jalón | 45–55 % | 47.5 % |
+| Experto contra novato, por ronda | 75–90 % | 85.6 % |
+| Aprendiz contra novato | 55–75 % | 61.3 % |
+| Experto contra aprendiz | 60–80 % | 69.1 % |
+| Experto que embiste contra uno que no | 55–65 % | 57.9 % |
+| Experto que se planta a tiempo contra uno que no | 55–65 % | 56.6 % |
+| Experto que pica bien contra uno que no | 55–65 % | 56.7 % |
+| Mantener siempre contra usarlo bien | ≤ 25 % | 1.4 % |
+| Picar para huir contra no picar | ≤ 45 % | 23.9 % |
+| Embestir sin parar contra usarla bien | ≤ 35 % | 16.1 % |
+| Jalar con madre contra un buen jalón | 45–55 % | 48.1 % |
 | Encuentros por ronda entre expertos | 3.5–6 | 3.7 |
-| Lo que dura la ronda entre expertos, mediana | 8–15 s | 11.1 s |
+| Lo que dura la ronda entre expertos, mediana | 8–15 s | 11.0 s |
 | Final sin contacto entre expertos, mediana | ≤ 3 s | 0.9 s |
-| Todo al azar contra nada | ≤ 45 % | 18.6 % |
-| Gana quien abre | 45–55 % | 50.1 % |
-| Mejor y peor de los 27 armados contra el resto | 40–60 % | 46.7–54.7 % |
+| Todo al azar contra nada | ≤ 45 % | 18.1 % |
+| Gana quien abre | 45–55 % | 50.2 % |
+| Mejor y peor de los 27 armados contra el resto | 40–60 % | 47.2–54.9 % |
 
 Quién le gana a quién se mide aparte, en la situación concreta: dos trompos cerca y una sola jugada (`tools/contras.js`). La persona simulada contesta entre 0.24 y 0.34 s después del aviso.
 
