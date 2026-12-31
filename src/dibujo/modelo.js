@@ -55,21 +55,22 @@ const vientos = (f, grupo) =>
 
 /**
  * Lo pintado de un trompo. Va aparte del modelo: cambiar de pieza no repinta.
- * @typedef {{ pinta: Pinta, quieto: THREE.Texture, bulto: THREE.Texture, barrido: THREE.Texture }} Pintura
+ * @typedef {{ pinta: Pinta, quieto: THREE.Texture, bulto: THREE.Texture, barrido: THREE.Texture | null }} Pintura
  */
-/** @type {(p: Pinta) => Pintura} */
-export function pintura(p) {
+/** Si no va a girar, se ahorra el barrido, que es lo más tardado.
+ * @type {(p: Pinta, gira?: boolean) => Pintura} */
+export function pintura(p, gira = true) {
   const g = quieta(p);
   return {
     pinta: p,
     quieto: textura(g),
     bulto: relieve(enRelieve(p)),
-    barrido: textura(girando(g, p.semilla)),
+    barrido: gira ? textura(girando(g, p.semilla)) : null,
   };
 }
 /** @type {(p: Pintura) => void} */
 export function despinta(p) {
-  for (const t of [p.quieto, p.bulto, p.barrido]) t.dispose();
+  for (const t of [p.quieto, p.bulto, p.barrido]) t?.dispose();
 }
 
 /** @type {(f: Forma, p: Pintura) => Modelo} */

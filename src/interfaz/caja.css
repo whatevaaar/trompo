@@ -1,0 +1,254 @@
+/* La caja de Tesoros: madera, paño y doce lugares (ADR 0021). */
+/* Parado va sobre la faja: arriba taparía el letrero o la muesca. */
+#a-tesoros {
+  justify-self: end;
+  margin: 0 10px 13px;
+  pointer-events: auto;
+  background: var(--oro);
+  box-shadow: 0 3px var(--tinta);
+  min-height: 44px;
+}
+#joyero,
+#pieza {
+  --paño: #ed4231;
+  --costura: #761b33;
+  --laton: #ffd030;
+  background: var(--papel);
+  color: var(--tinta);
+  padding: 0;
+  border: none;
+  text-align: center;
+}
+#joyero {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow: hidden auto;
+}
+/* Lo que se lleva en la mano no estira la página. */
+#joyero:has(.en-mano) {
+  overflow: hidden;
+}
+#joyero[open] {
+  display: grid;
+  place-items: center;
+}
+.coleccion {
+  width: min(
+    94vw,
+    calc(
+      (
+          100dvh - 125px - env(safe-area-inset-top) -
+            env(safe-area-inset-bottom)
+        ) *
+        0.72
+    ),
+    520px
+  );
+  display: grid;
+  gap: 14px;
+}
+/* Las medidas de la caja van en partes de su ancho (cqw). */
+.estuche {
+  container-type: inline-size;
+}
+.cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cab h2 {
+  font-size: 32px;
+}
+.cab button,
+#pieza button {
+  min-height: 44px;
+  box-shadow: 0 3px var(--tinta);
+  background: var(--oro);
+}
+.madera {
+  position: relative;
+  padding: 4% 4% 0;
+  background: var(--oro);
+  border: 4px solid;
+  border-radius: 6cqw;
+  box-shadow:
+    0 5px #99481e,
+    0 9px var(--tinta),
+    inset 0 3px #ffe59e;
+}
+.madera:before,
+.madera:after {
+  content: "";
+  position: absolute;
+  top: -2%;
+  width: 16%;
+  height: 3%;
+  background: var(--laton);
+  border: 3px solid;
+  border-radius: 4px;
+  box-shadow: inset 0 -3px #d58314;
+}
+.madera:before {
+  left: 14%;
+}
+.madera:after {
+  right: 14%;
+}
+.paño {
+  background: var(--paño);
+  border: 3px solid;
+  border-radius: 4cqw;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5cqw;
+  padding: 1.5cqw;
+}
+.paño button {
+  position: relative;
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  touch-action: none;
+  background: var(--rojo);
+  border: 2px solid var(--costura);
+  box-shadow:
+    inset 0 4px #981830,
+    0 2px #ff8453;
+  border-radius: 3cqw;
+}
+.paño button:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(var(--tinta) 22%, transparent 24%) 0 0/1.7cqw
+    1.7cqw;
+  clip-path: polygon(0 0, 100% 0, 100% 32%, 68% 9%, 33% 12%, 0 50%);
+}
+.paño canvas {
+  width: 100%;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: drop-shadow(-2px 4px var(--tinta));
+}
+.paño .en-mano {
+  z-index: 1;
+}
+.en-mano canvas {
+  transform: translate(var(--x), var(--y)) scale(1.12);
+}
+.paño [aria-pressed="true"] {
+  outline: 3px solid var(--oro);
+}
+.pie {
+  position: relative;
+  height: 11cqw;
+}
+/* Dibujado, no escrito: los símbolos cambian de un teléfono a otro. */
+.pie svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.pie span {
+  position: absolute;
+  top: 15%;
+  left: 40%;
+  width: 20%;
+  height: 70%;
+  border: 3px solid var(--tinta);
+  background: #ffda38;
+  border-radius: 12px;
+  box-shadow: 0 3px var(--tinta);
+}
+.pie span:after {
+  content: "";
+  position: absolute;
+  left: 32%;
+  width: 30%;
+  height: 130%;
+  border: 3px solid var(--tinta);
+  border-radius: 45%;
+  background: #e48d16;
+}
+#pieza {
+  width: min(90vw, 420px);
+  border: 4px solid;
+  border-radius: 22px;
+  padding: 20px;
+}
+#pieza::backdrop {
+  background: #14265cb8;
+}
+#pieza canvas {
+  width: min(100%, 48dvh);
+  display: block;
+  margin: auto;
+  touch-action: none;
+}
+#pieza button {
+  margin-top: 16px;
+}
+/* La veta de la madera. */
+.madera {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 470' preserveAspectRatio='none' fill='%23995320'%3E%3Cpath d='M40 10Q134 1 196 10Q122 6 40 10M104 8Q113 4 129 6ZM242 9Q268 14 310 6Q290 16 242 9M7 42Q2 98 11 195Q6 96 7 42M9 85Q13 111 10 140ZM10 274Q2 324 8 397Q5 330 10 274M354 72Q345 152 354 229Q349 140 354 72M350 90Q352 50 347 47ZM354 300Q348 338 351 415Q352 353 354 300M63 441Q93 452 142 437Q109 453 63 441M87 454Q115 449 136 453ZM214 448Q261 444 293 434Q253 452 214 448M238 460Q264 451 279 455Z'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+}
+
+/* Acostado, el letrero va a un lado y la caja ocupa todo lo alto. */
+@media (min-aspect-ratio: 1/1) {
+  #a-tesoros {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    margin: 0;
+  }
+  .coleccion {
+    --alto: calc(
+      100dvh - 26px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+    grid-template: "cab caja" auto "pista caja" auto / 190px min(
+        var(--alto) * 0.72,
+        520px
+      );
+    align-content: center;
+    gap: 14px 24px;
+    width: auto;
+  }
+  .cab {
+    flex-direction: column;
+    align-self: end;
+    gap: 14px;
+  }
+  .estuche {
+    grid-area: caja;
+  }
+  #pista {
+    min-height: 4lh;
+    text-wrap: balance;
+  }
+  #pieza[open] {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    column-gap: 12px;
+    width: min(90vw, 560px);
+  }
+  #pieza > * {
+    grid-column: 2 / 4;
+    margin: 0;
+  }
+  #pieza canvas {
+    grid-area: 1 / 1 / 5 / 2;
+    width: min(74dvh, 280px);
+  }
+  #pieza button {
+    grid-column: auto;
+  }
+}

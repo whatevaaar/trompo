@@ -25,6 +25,9 @@ import { diana } from "./vinetas.js";
  * @property {(donde: Vec, fuerza: number) => void} golpe
  * @property {(donde: Vec) => void} arranca  la tierra que levanta quien se avienta
  * @property {(lado: number, p: Vec | null) => void} rastro  la punta en el piso
+ * @property {(otra: THREE.Scene, cam: THREE.Camera, lienzo: HTMLCanvasElement) => boolean} retrata
+ *   pinta otra escena en `lienzo`, sin fondo, mientras algo tapa la mesa.
+ *   Responde si pudo. Al destapar la mesa hay que llamar a `mide`
  * @property {() => void} limpia
  * @property {(p: Vec[]) => void} sigue  acerca la cámara a estos puntos
  */
@@ -90,6 +93,25 @@ export function creaEscena(canvas) {
     mide(tapa) {
       resuelve();
       mira.mide(canvas.clientWidth, canvas.clientHeight, tapa);
+    },
+    retrata(otra, cam, lienzo) {
+      if (render.getContext().isContextLost()) return false;
+      const { width: lado } = lienzo;
+      if (canvas.width !== lado || canvas.height !== lado)
+        render.setDrawingBufferSize(lado, lado, 1);
+      // La mesa en pausa no es lentitud.
+      reloj.olvida();
+      ponPunto(DPR);
+      const { toneMapping } = render;
+      render.toneMapping = THREE.NoToneMapping;
+      render.setClearAlpha(0);
+      render.render(otra, cam);
+      render.setClearAlpha(1);
+      render.toneMapping = toneMapping;
+      const g = lienzo.getContext("2d");
+      g?.clearRect(0, 0, lado, lado);
+      g?.drawImage(canvas, 0, 0);
+      return true;
     },
     modo(si) {
       portada.visible = si;
