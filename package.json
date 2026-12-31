@@ -14,6 +14,7 @@
     "format:check": "prettier --check .",
     "balance": "node tools/balance.js",
     "sonido": "node tools/sonido.js",
+    "icono": "node tools/icono.js",
     "build": "node tools/build.js",
     "dev": "node tools/build.js --servir"
   },

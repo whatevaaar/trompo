@@ -1,9 +1,16 @@
 // Compila el patio a dist/. `--servir`: además lo sirve y recompila.
+import { createHash } from "node:crypto";
 import fs from "node:fs";
+import path from "node:path";
 import * as esbuild from "esbuild";
 import * as tintas from "../src/piezas/tintas.js";
 
+// Con `false`, el service worker de todos se retira solo (ADR 0028).
+const SIN_CONEXION = true;
 const PUERTO = 5173;
+const HUELLA = 8;
+const ICONOS = "assets/icono";
+const sirve = process.argv.includes("--servir");
 fs.rmSync("dist", { recursive: true, force: true });
 fs.mkdirSync("dist", { recursive: true });
 
@@ -20,29 +27,106 @@ for (const [nombre, t] of Object.entries(tintas))
       [`${nombre}-luz`, t.luz],
     );
 const css = variables.map(([n, color]) => `--${n}:${color}`).join(";");
-const pagina = fs.readFileSync("index.html", "utf8");
 const cielo = CIELO.menu.lejos;
-fs.writeFileSync("dist/index.html", pagina.replace("%cielo%", cielo));
+
+// Todo lleva la huella de su contenido en el nombre: se guarda para siempre y
+// lo que cambia se llama distinto. Al servir en local, no.
+/** @type {(datos: string | Buffer) => string} */
+const huella = (datos) =>
+  createHash("sha256")
+    .update(datos)
+    .digest("hex")
+    .slice(0, HUELLA)
+    .toUpperCase();
+/** Con qué nombre salió cada archivo. @type {Record<string, string>} */
+const sale = {};
+for (const icono of fs.readdirSync(ICONOS)) {
+  const datos = fs.readFileSync(`${ICONOS}/${icono}`);
+  const { name, ext } = path.parse(icono);
+  sale[icono] = `${name}-${huella(datos)}${ext}`;
+  fs.writeFileSync(`dist/${sale[icono]}`, datos);
+}
 
 const opciones = {
   bundle: true,
   minify: true,
-  format: "esm",
+  format: /** @type {const} */ ("esm"),
   target: "es2022",
   outdir: "dist",
+  entryNames: sirve ? "[name]" : "[name]-[hash]",
   // Las tipografías salen junto al CSS, con el nombre de su contenido.
   loader: { ".woff2": /** @type {const} */ ("file") },
-  logLevel: "info",
+  logLevel: /** @type {const} */ ("info"),
+  metafile: true,
 };
-await esbuild.build({
+const estilo = await esbuild.build({
   ...opciones,
   entryPoints: { patio: "src/estilo.css" },
   // El fondo de un diálogo no hereda de :root en navegadores de antes de 2024.
   banner: { css: `:root,::backdrop{${css}}` },
 });
 const juego = { ...opciones, entryPoints: { patio: "src/main.js" } };
-if (process.argv.includes("--servir")) {
+const salidas = [estilo];
+if (sirve) {
   const c = await esbuild.context(juego);
   await c.watch();
   await c.serve({ servedir: "dist", port: PUERTO });
-} else await esbuild.build(juego);
+  sale["patio.js"] = "patio.js";
+} else salidas.push(await esbuild.build(juego));
+const compilados = salidas
+  .flatMap(({ metafile }) => Object.entries(metafile.outputs))
+  .map(([ruta, { entryPoint }]) => {
+    const archivo = path.basename(ruta);
+    if (entryPoint) sale[`patio${path.extname(ruta)}`] = archivo;
+    return archivo;
+  });
+
+const manifiesto = {
+  name: "Trompo",
+  short_name: "Trompo",
+  description: "Trompos en tu teléfono: échalo a girar y saca al otro.",
+  lang: "es-MX",
+  // Fijos: si cambian, quien ya la instaló se queda con otra app.
+  id: "/",
+  start_url: "/",
+  scope: "/",
+  display: "standalone",
+  display_override: ["fullscreen", "standalone"],
+  orientation: "portrait",
+  theme_color: cielo,
+  background_color: cielo,
+  categories: ["games"],
+  icons: [
+    ["icono-192.png", "192x192", "any"],
+    ["icono-512.png", "512x512", "any"],
+    ["recortable-512.png", "512x512", "maskable"],
+  ].map(([icono, sizes, purpose]) => ({
+    src: sale[icono],
+    sizes,
+    type: "image/png",
+    purpose,
+  })),
+};
+fs.writeFileSync("dist/trompo.webmanifest", JSON.stringify(manifiesto));
+
+const pagina = fs
+  .readFileSync("index.html", "utf8")
+  .replaceAll("%cielo%", cielo)
+  .replace(/%([\w-]+\.\w+)%/g, (_, archivo) => sale[archivo]);
+// La página ya nombra a todos por su huella: si algo cambia, cambia ella.
+const version = huella(pagina);
+fs.writeFileSync("dist/index.html", pagina.replace("%version%", version));
+
+// Al servir en local no se guarda nada: siempre se ve lo último. Los íconos no
+// van en la lista: solo bajan si el navegador los pide.
+const guarda = SIN_CONEXION && !sirve;
+const archivos = compilados.map((a) => `/${a}`);
+await esbuild.build({
+  ...opciones,
+  format: "iife",
+  entryNames: "[name]",
+  entryPoints: { sw: guarda ? "src/app/sw.js" : "src/app/retiro.js" },
+  banner: {
+    js: `self.lanzamiento=${JSON.stringify({ version, archivos })};`,
+  },
+});

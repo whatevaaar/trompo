@@ -9,6 +9,7 @@ import { relieveDe } from "./fisica/relieve.js";
 import { cargaEstampas } from "./dibujo/cerillera/estampas.js";
 import { aquieta, siente } from "./efectos/haptica.js";
 import { sonido } from "./efectos/sonido.js";
+import { app } from "./interfaz/app.js";
 import { apagador } from "./interfaz/bocina.js";
 import { cuerda } from "./interfaz/cuerda.js";
 import { escucha, saca } from "./interfaz/dedo.js";
@@ -40,6 +41,7 @@ const VOLADO = "¡Aguas! De ahí te vas pa’ abajo";
 /** @type {(id: string) => HTMLElement} */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const lienzo = /** @type {HTMLCanvasElement} */ ($("mesa"));
+const enApp = app();
 await Promise.all([cargaLetras(), cargaEstampas()]);
 const rand = azar(Date.now());
 const semilla = () => Math.floor(rand() * SEMILLAS);
@@ -142,6 +144,7 @@ const ponFase = (f) => {
     acomoda(f === "arma");
   }
   elMenu.fase(f);
+  enApp(f);
 };
 const fase = () => document.body.dataset.fase;
 /** @type {(texto: string, s?: number) => void} */

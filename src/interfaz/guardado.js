@@ -12,6 +12,7 @@ const PISTAS = "trompo.pistas";
 const VECES = "trompo.tesoros.veces";
 const MUDO = "trompo.mudo";
 const QUIETO = "trompo.quieto";
+const INVITADO = "trompo.invitado";
 const CIERRA = "trompo.tesoros.cierra";
 
 /** @type {() => Ficha | null} */
@@ -82,7 +83,7 @@ export function guardaPistas(s) {
     localStorage.setItem(PISTAS, JSON.stringify(s));
   } catch {}
 }
-/** Lo que se apaga y así se queda. @type {(llave: string) => { recuerda: () => boolean, guarda: (si: boolean) => void }} */
+/** Un sí o no que así se queda. @type {(llave: string) => { recuerda: () => boolean, guarda: (si: boolean) => void }} */
 const apagado = (llave) => ({
   recuerda() {
     try {
@@ -101,3 +102,5 @@ const apagado = (llave) => ({
 /** El sonido y la vibración, si los apagó. */
 export const mudo = apagado(MUDO);
 export const quieto = apagado(QUIETO);
+/** Si ya se le invitó a instalar. */
+export const invitado = apagado(INVITADO);

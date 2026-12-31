@@ -1,0 +1,71 @@
+/* La invitación a instalar (ADR 0028): una estampa pegada con cinta. */
+#invita {
+  position: fixed;
+  inset: auto 14px calc(env(safe-area-inset-bottom) + 94px);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px 12px;
+  max-width: 340px;
+  margin: auto;
+  padding: 16px 14px 14px;
+  border: 3px solid var(--tinta);
+  background: var(--papel);
+  box-shadow: 5px 6px 0 var(--tinta);
+  rotate: -1.5deg;
+  /* Como los botones: el último toque de la pelea no escoge por ti. */
+  animation: espera 0.5s step-end;
+}
+#invita::before {
+  content: "";
+  position: absolute;
+  top: -13px;
+  left: calc(50% - 40px);
+  width: 80px;
+  height: 22px;
+  border: 2px solid var(--tinta);
+  background: var(--oro);
+  rotate: 3deg;
+}
+#invita img {
+  width: 76px;
+  height: 76px;
+  border: 3px solid var(--tinta);
+  border-radius: 6px;
+}
+#invita h2 {
+  color: var(--rojo);
+}
+#invita p {
+  margin: 6px 0 0;
+  font-size: 18px;
+}
+#invita svg {
+  width: 20px;
+  height: 22px;
+  margin: 0 1px -4px;
+  fill: none;
+  stroke: var(--azul);
+  stroke-width: 2.4;
+}
+#invita .botones {
+  grid-column: 1 / -1;
+}
+#invita button {
+  min-height: 46px;
+}
+#me-lo-llevo {
+  background: var(--oro);
+}
+[data-como="aviso"] .pasos,
+[data-como="pasos"] .aviso {
+  display: none;
+}
+/* Acostado, arriba de los botones y del mismo ancho. */
+@media (min-aspect-ratio: 1/1) {
+  #invita {
+    right: calc(env(safe-area-inset-right) + 14px);
+    left: auto;
+    width: 310px;
+  }
+}

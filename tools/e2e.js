@@ -12,6 +12,8 @@ const TIPOS = {
   ".js": "text/javascript",
   ".css": "text/css",
   ".woff2": "font/woff2",
+  ".png": "image/png",
+  ".webmanifest": "application/manifest+json",
 };
 const partes = JSON.parse(
   fs.readFileSync(new URL("./ci-partes.json", import.meta.url), "utf8"),
