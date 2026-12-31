@@ -5,13 +5,13 @@ import { esquinas } from "./estuche.js";
 export const FOV = 34;
 const MIRA = {
   // Elevación (rad), parado y acostado.
-  sube: [1.13, 1.08],
+  sube: [1.13, 0.98],
   // Lo que ocupa de la pantalla (de -1 a 1): a los lados, abajo y arriba.
   lados: 0.9,
-  abajo: [-0.93, -0.92],
-  arriba: [0.97, 0.94],
+  abajo: [-0.93, -1.02],
+  arriba: [0.97, 0.99],
   // Cuánto de la tapa se tiene que ver.
-  tapa: [0.55, 0.22],
+  tapa: [0.55, 0.3],
   vueltas: 24,
   // Entre estas distancias se busca (cm).
   entre: [30, 260],

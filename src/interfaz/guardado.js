@@ -10,6 +10,7 @@ const LLAVE = "trompo.mio";
 const CAJA = "trompo.tesoros.1";
 const PISTAS = "trompo.pistas";
 const VECES = "trompo.tesoros.veces";
+const CIERRA = "trompo.tesoros.cierra";
 
 /** @type {() => Ficha | null} */
 export function recuerda() {
@@ -42,6 +43,19 @@ export function vecesEnCaja() {
   } catch {
     return 1;
   }
+}
+/** Si ya cerró la caja con la mano alguna vez. @type {() => boolean} */
+export function sabeCerrar() {
+  try {
+    return !!localStorage.getItem(CIERRA);
+  } catch {
+    return false;
+  }
+}
+export function aprendeACerrar() {
+  try {
+    localStorage.setItem(CIERRA, "1");
+  } catch {}
 }
 /** → si se pudo guardar. @type {(orden: number[]) => boolean} */
 export function guardaCaja(orden) {
