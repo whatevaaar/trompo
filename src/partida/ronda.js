@@ -4,14 +4,17 @@ import { detenido, mundo, paso } from "../fisica/mundo.js";
 import { armar } from "../piezas/catalogo.js";
 import { AGUANTE, desgasta, marcas, sanas } from "./dano.js";
 import { sigueEmbestida } from "./embestida.js";
-import { estabiliza, suelta } from "./habilidades.js";
 import { lanza, zonaDe } from "./lanzar.js";
+import { siguePicada } from "./picada.js";
+import { alcanza, siguePlantado } from "./plantarse.js";
 /** @import { Vec } from "../base/vec.js" */
 /** @import { Trompo } from "../fisica/cuerpo.js" */
 /** @import { Mundo, Golpe } from "../fisica/mundo.js" */
 /** @import { Armado, Lugar } from "../piezas/catalogo.js" */
 /** @import { Piezas } from "./dano.js" */
 /** @import { Embiste } from "./embestida.js" */
+/** @import { Pica } from "./picada.js" */
+/** @import { Encajo } from "./plantarse.js" */
 /** @import { Tiro, Zona } from "./lanzar.js" */
 
 /**
@@ -21,17 +24,24 @@ import { lanza, zonaDe } from "./lanzar.js";
  * @property {Trompo} trompo
  * @property {boolean} lanzado
  * @property {Zona} zona  cómo salió el jalón
- * @property {boolean} aprieta  tiene apretado el estabilizador
- * @property {{ mano: boolean }} puede
+ * @property {boolean} aprieta  quiere plantarse
+ * @property {number} planta   0 a 1: qué tan clavado está
+ * @property {Encajo | null} encajo  la última embestida que recibió
  * @property {Embiste | null} embiste  la que está haciendo
- * @property {{ x: number, z: number, hasta: number } | null} enMano
+ * @property {Pica | null} pica  la que está haciendo
+ * @property {boolean} pico   ya gastó la de esta ronda
+ * @property {Mente} mente
  * @property {number} respiro   hasta cuándo no recibe otra marca
+ *
+ * @typedef {object} Mente  lo que trae en la cabeza una mano simulada
+ * @property {object | null} visto  el último aviso del otro que notó
+ * @property {number} actua   cuándo alcanza a contestarlo
  *
  * @typedef {{ que: "golpe", golpe: Golpe }
  *   | { que: "marca" | "rompe", lado: number, lugar: Lugar }
- *   | { que: "embestida", lado: number, como: "avisa" | "sale" | "acierta" | "falla" }
- *   | { que: "bordo", lado: number, donde: Vec, fuerza: number }
- *   | { que: "suelta", lado: number }} Suceso
+ *   | { que: "embestida", lado: number, como: "avisa" | "sale" | "acierta" | "rebota" | "falla" }
+ *   | { que: "picada", lado: number, como: "avisa" | "sale" | "acierta" | "falla" }
+ *   | { que: "bordo", lado: number, donde: Vec, fuerza: number }} Suceso
  *
  * @typedef {object} Ronda
  * @property {Mundo} mundo
@@ -51,9 +61,12 @@ function lado(armado, piezas = sanas()) {
     lanzado: false,
     zona: "bueno",
     aprieta: false,
-    puede: { mano: true },
+    planta: 0,
+    encajo: null,
     embiste: null,
-    enMano: null,
+    pica: null,
+    pico: false,
+    mente: { visto: null, actua: Infinity },
     respiro: 0,
   };
 }
@@ -102,15 +115,19 @@ function castiga(r, golpe, pasa) {
 /** Un paso de la ronda. `pasa` recibe lo que sucedió, para dibujar y sonar.
  * @type {(r: Ronda, pasa?: (s: Suceso) => void) => void} */
 export function avanza(r, pasa = () => {}) {
-  for (const l of r.lados) if (l.aprieta && l.trompo.dentro) estabiliza(l);
+  r.lados.forEach((l, i) => {
+    if (l.lanzado) siguePlantado(l);
+    if (alcanza(r, i)) pasa({ que: "embestida", lado: 1 - i, como: "rebota" });
+  });
   paso(r.mundo);
   for (const g of r.mundo.golpes) castiga(r, g, pasa);
   for (const { i, donde, fuerza } of r.mundo.topes)
     pasa({ que: "bordo", lado: i, donde, fuerza });
-  r.lados.forEach((l, i) => {
+  r.lados.forEach((_, i) => {
     const como = sigueEmbestida(r, i);
     if (como) pasa({ que: "embestida", lado: i, como });
-    if (suelta(r, l)) pasa({ que: "suelta", lado: i });
+    const cae = siguePicada(r, i);
+    if (cae) pasa({ que: "picada", lado: i, como: cae });
   });
   if (r.gana !== null || !r.lados.every((l) => l.lanzado)) return;
   const [a, b] = r.lados.map((l) => detenido(l.trompo));

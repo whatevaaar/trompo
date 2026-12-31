@@ -26,7 +26,8 @@ import {
  * @property {Vec} L     momento angular, en el centro de masa
  * @property {number} fase  ángulo del dibujo alrededor del eje
  * @property {number} gasta  cuánto más raspa su punta: 1, lo normal
- * @property {boolean} dentro  está en la mesa (no en la mano)
+ * @property {number} ancla  cuántas veces más pesa si otro le pega de lado
+ * @property {boolean} dentro  ya está en la mesa
  */
 
 /** @type {(forma: Forma) => Trompo} */
@@ -38,6 +39,7 @@ export const trompo = (forma) => ({
   L: vec(),
   fase: 0,
   gasta: 1,
+  ancla: 1,
   dentro: true,
 });
 

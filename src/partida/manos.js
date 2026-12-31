@@ -2,12 +2,12 @@
 // Deciden con lo mismo que ve una persona y su error es el de la mano.
 import { normal } from "../base/rng.js";
 import { entre } from "../base/num.js";
-import { giro, inclina } from "../fisica/cuerpo.js";
-import { PISO, alturaPiso } from "../fisica/mundo.js";
-import { ROTA } from "./dano.js";
+import { inclina } from "../fisica/cuerpo.js";
+import { PISO, alturaPiso, mundo, paso } from "../fisica/mundo.js";
 import { EMBESTIDA, embiste } from "./embestida.js";
-import { MANO, recoge, sePuedeRecoger } from "./habilidades.js";
-import { JALON, giroNominal } from "./lanzar.js";
+import { JALON } from "./lanzar.js";
+import { PICADA, pica } from "./picada.js";
+/** @import { Vec } from "../base/vec.js" */
 /** @import { Azar } from "../base/rng.js" */
 /** @import { Ronda } from "./ronda.js" */
 /** @import { Tiro } from "./lanzar.js" */
@@ -19,13 +19,21 @@ import { JALON, giroNominal } from "./lanzar.js";
  * @property {number} madre   qué tan seguido escoge jalar con madre
  * @property {[number, number]} fuerza  entre cuánto y cuánto
  * @property {number} adelanta  0 a 1: cuánto prevé a dónde irá el rival
- * @property {"nunca" | "azar" | "bien"} usa  cómo cuida a su trompo
- * @property {"nunca" | "siempre" | "bien"} embiste
+ * @property {"nunca" | "siempre" | "azar" | "bien"} embiste
+ * @property {"nunca" | "siempre" | "azar" | "bien"} planta
+ * @property {"nunca" | "huye" | "azar" | "bien"} pica
  * @property {number} pulso   error del latigazo (rad, una desviación)
  * @property {number} reflejo   probabilidad de aprovechar una ocasión, cada vez
  *   que piensa
  * @property {number} osadia  con cuánta inclinación todavía embiste (rad)
  * @property {[number, number]} alcance  a qué distancias embiste (cm)
+ * @property {number} ojo   probabilidad de notar un aviso del otro
+ * @property {[number, number]} reaccion  cuánto tarda en contestarlo (s):
+ *   media y desviación
+ * @property {number} yerra   qué tanto falla al adivinar a dónde va el otro, en
+ *   partes de lo que se mueva
+ * @property {number} malicia  probabilidad de aprovechar una ocasión de picar,
+ *   cada vez que piensa
  */
 
 /** @type {Record<"novato" | "aprendiz" | "experto", Mano>} */
@@ -36,12 +44,17 @@ export const MANOS = {
     madre: 0,
     fuerza: [0, 1],
     adelanta: 0,
-    usa: "nunca",
     embiste: "nunca",
+    planta: "nunca",
+    pica: "nunca",
     pulso: 0.6,
     reflejo: 0,
     osadia: 0,
     alcance: [0, 0],
+    ojo: 0,
+    reaccion: [1, 0],
+    yerra: 1,
+    malicia: 0,
   },
   aprendiz: {
     tino: 3,
@@ -49,12 +62,17 @@ export const MANOS = {
     madre: 0.2,
     fuerza: [0.3, 0.9],
     adelanta: 0.4,
-    usa: "bien",
     embiste: "bien",
+    planta: "bien",
+    pica: "bien",
     pulso: 0.3,
     reflejo: 0.06,
     osadia: 0.2,
     alcance: [4, 24],
+    ojo: 0.4,
+    reaccion: [0.34, 0.08],
+    yerra: 0.4,
+    malicia: 0.05,
   },
   experto: {
     tino: 1.1,
@@ -62,12 +80,17 @@ export const MANOS = {
     madre: 0.3,
     fuerza: [0.75, 1],
     adelanta: 0.9,
-    usa: "bien",
     embiste: "bien",
+    planta: "bien",
+    pica: "bien",
     pulso: 0.1,
     reflejo: 0.08,
     osadia: 0.2,
     alcance: [5.5, 24],
+    ojo: 0.7,
+    reaccion: [0.27, 0.05],
+    yerra: 0.2,
+    malicia: 0.1,
   },
 };
 /** Cada cuánto decide una mano (s). */
@@ -75,19 +98,18 @@ export const PIENSA = 0.1;
 export const JUICIO = {
   // Cuánto tarda un tiro en caer, para adelantarse (s).
   vuelo: 0.4,
-  // Endereza al pasar de `alta` y suelta al bajar de `baja` (rad), mientras
-  // le quede esta parte del giro.
-  alta: 0.3,
-  baja: 0.15,
-  giro: 0.6,
-  // A qué distancia del rival lo suelta (cm).
-  aparta: 8,
-  // Recoge si se inclina más que esto (rad); antes, si el otro trae algo
-  // rajado y se le puede dejar caer encima.
-  recoge: 0.45,
-  remata: 0.2,
-  // Qué tan seguido aprieta algo quien usa las habilidades al azar.
-  azar: { aprieta: 0.12, suelta: 0.3, embiste: 0.03, mano: 0.03 },
+  // Lo más pronto que alguien contesta un aviso (s).
+  minimo: 0.2,
+  // Cree que la embestida va contra él si el rumbo pasa a menos de esto (rad).
+  viene: 0.6,
+  // Se quita de una picada que va a caerle a menos de esto (cm).
+  encima: 5,
+  // Pica si cree que el otro no va a moverse más que esto (cm); huye si se
+  // inclina más que esto (rad).
+  lejos: 6,
+  huye: 0.35,
+  // Qué tan seguido hace algo quien juega al azar.
+  azar: { aprieta: 0.12, suelta: 0.3, embiste: 0.03, pica: 0.03 },
   // Más arriba que esto (cm) el otro va volando: no hay a quién embestir.
   vuela: 3,
   // La rapidez de un jalón con madre.
@@ -123,41 +145,81 @@ export function tiroDe(r, i, m, rand) {
 /** Lo que hace la mano cada PIENSA segundos.
  * @type {(r: Ronda, i: number, m: Mano, rand: Azar) => void} */
 export function piensa(r, i, m, rand) {
+  if (m.embiste === "azar") return alAzar(r, i, m, rand);
   const l = r.lados[i];
-  if (!l.trompo.dentro) return;
-  cuida(r, i, m, rand);
+  contesta(r, i, m, rand);
+  if (m.planta === "siempre") l.aprieta = true;
+  if (l.aprieta) return;
+  if (!l.pico && quierePicar(r, i, m) && rand() < m.malicia)
+    return picaCon(r, i, m, rand);
   if (m.embiste === "siempre") embisteCon(r, i, m, rand);
   else if (m.embiste === "bien" && conviene(r, i, m) && rand() < m.reflejo)
     embisteCon(r, i, m, rand);
 }
-/** Enderezar y a la mano. @type {(r: Ronda, i: number, m: Mano, rand: Azar) => void} */
-function cuida(r, i, m, rand) {
-  const l = r.lados[i];
-  if (m.usa === "nunca") return;
-  if (m.usa === "azar") return alAzar(r, i, m, rand);
-  const a = inclina(l.trompo);
-  // Mientras pueda recogerlo, enderezar es tirar giro.
-  if (queda(r, i) < JUICIO.giro || l.puede.mano) l.aprieta = false;
-  else if (a > JUICIO.alta) l.aprieta = true;
-  else if (a < JUICIO.baja) l.aprieta = false;
-  const cuando = rajado(r, 1 - i) ? JUICIO.remata : JUICIO.recoge;
-  if (!l.embiste && a > cuando && sePuedeRecoger(l)) recogeCon(r, i, m, rand);
+/** Ve el aviso del otro y, cuando le da el reflejo, se planta o se quita.
+ * @type {(r: Ronda, i: number, m: Mano, rand: Azar) => void} */
+function contesta(r, i, m, rand) {
+  const [l, o] = [r.lados[i], r.lados[1 - i]];
+  const { mente } = l;
+  const aviso = o.embiste ?? o.pica;
+  if (aviso && aviso !== mente.visto) {
+    const tarda = m.reaccion[0] + normal(rand) * m.reaccion[1];
+    const nota = rand() < m.ojo;
+    mente.visto = aviso;
+    mente.actua = nota ? r.mundo.t + Math.max(JUICIO.minimo, tarda) : Infinity;
+  }
+  const ya = r.mundo.t >= mente.actua;
+  // Ya pasó el golpe: suelta.
+  if (!aviso && ya) mente.actua = Infinity;
+  l.aprieta = ya && m.planta === "bien" && vieneA(r, i);
+  if (!ya || !o.pica || m.embiste === "nunca" || !leCae(r, i, o.pica)) return;
+  l.aprieta = false;
+  mente.actua = Infinity;
+  const a = rand() * 2 * Math.PI;
+  embiste(r, i, { x: Math.cos(a), z: Math.sin(a) }, 1);
 }
-/** @type {(r: Ronda, i: number) => boolean} */
-const rajado = (r, i) => Object.values(r.lados[i].piezas).includes(ROTA - 1);
-/** La parte del giro que le queda. @type {(r: Ronda, i: number) => number} */
-const queda = (r, i) => {
-  const t = r.lados[i].trompo;
-  return Math.abs(giro(t)) / giroNominal(t);
-};
-/** @type {(r: Ronda, i: number, m: Mano, rand: Azar) => void} */
-function recogeCon(r, i, m, rand) {
-  const { x, z } = meta(r, i, m, rand, MANO.tarda);
-  // Junto al rival y del lado del centro: listo para embestir hacia afuera.
-  // Si el otro trae algo rajado, encima: un picotazo lo acaba.
-  const aparta = rajado(r, 1 - i) ? 0 : JUICIO.aparta;
-  const k = 1 - Math.min(1, aparta / (Math.hypot(x, z) || 1));
-  recoge(r, i, x * k, z * k);
+/** Si la embestida del otro parece ir contra él.
+ * @type {(r: Ronda, i: number) => boolean} */
+function vieneA(r, i) {
+  const e = r.lados[1 - i].embiste;
+  // Acaba de pasar: todavía aprieta.
+  if (!e) return true;
+  const { x, z, d } = hacia(r, 1 - i);
+  return (e.rumbo.x * x + e.rumbo.z * z) / (d || 1) > Math.cos(JUICIO.viene);
+}
+/** @type {(r: Ronda, i: number, p: { x: number, z: number }) => boolean} */
+function leCae(r, i, p) {
+  const { pos } = r.lados[i].trompo;
+  return Math.hypot(pos.x - p.x, pos.z - p.z) < JUICIO.encima;
+}
+/** Si quiere picar: para pegarle o, quien huye, para salvarse.
+ * @type {(r: Ronda, i: number, m: Mano) => boolean} */
+function quierePicar(r, i, m) {
+  if (m.pica === "huye") return inclina(r.lados[i].trompo) > JUICIO.huye;
+  return m.pica === "bien" && r.lados[1 - i].lanzado && !vuela(r, 1 - i);
+}
+/** A dónde va a dar el otro si nadie lo toca. @type {(r: Ronda, i: number) => Vec} */
+function adivina(r, i) {
+  const { trompo: t, planta } = r.lados[i];
+  if (planta) return t.pos;
+  const m = mundo([{ ...t }]);
+  while (m.t < PICADA.aviso + PICADA.vuela) paso(m);
+  return m.trompos[0].pos;
+}
+/** Pica a donde cree que va a estar el otro, si no se mueve mucho.
+ * @type {(r: Ronda, i: number, m: Mano, rand: Azar) => void} */
+function picaCon(r, i, m, rand) {
+  const { pos } = r.lados[1 - i].trompo;
+  const va = adivina(r, 1 - i);
+  const d = Math.hypot(va.x - pos.x, va.z - pos.z);
+  if (m.pica === "bien" && d > JUICIO.lejos) return;
+  const falla = m.tino + m.yerra * d;
+  // Huir es caer del otro lado del patio.
+  const k = m.pica === "huye" ? -1 : 1;
+  const x = k * va.x + normal(rand) * falla;
+  const z = k * va.z + normal(rand) * falla;
+  const cabe = Math.min(1, PISO.circulo / (Math.hypot(x, z) || 1));
+  pica(r, i, x * cabe, z * cabe);
 }
 /** @type {(r: Ronda, i: number) => { x: number, z: number, d: number }} */
 function hacia(r, i) {
@@ -199,5 +261,5 @@ function alAzar(r, i, m, rand) {
     const a = rand() * 2 * Math.PI;
     embiste(r, i, { x: Math.cos(a), z: Math.sin(a) }, rand());
   }
-  if (rand() < p.mano) recogeCon(r, i, m, rand);
+  if (rand() < p.pica) picaCon(r, i, m, rand);
 }
