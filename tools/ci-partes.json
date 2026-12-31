@@ -5,6 +5,7 @@
   },
   "balance": {
     "duelos": ["piso", "duelos"],
+    "embestida": ["embestida"],
     "mesa": ["mesa"]
   },
   "campo": {

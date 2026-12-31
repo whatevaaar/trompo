@@ -20,7 +20,10 @@ import { diana } from "./vinetas.js";
  * @property {(m: { x: number, z: number } | null) => void} meta
  * @property {(x: number, y: number) => { x: number, z: number }} enPiso  qué
  *   punto del círculo está en ese pixel
+ * @property {(desde: Vec, dx: number, dy: number) => { x: number, z: number }} rumbo
+ *   hacia dónde del piso va un trazo del dedo (px), visto desde ese punto
  * @property {(donde: Vec, fuerza: number) => void} golpe
+ * @property {(donde: Vec) => void} arranca  la tierra que levanta quien se avienta
  * @property {(lado: number, p: Vec | null) => void} rastro  la punta en el piso
  * @property {() => void} limpia
  * @property {(p: Vec[]) => void} sigue  acerca la cámara a estos puntos
@@ -29,6 +32,8 @@ import { diana } from "./vinetas.js";
 const DPR = 2;
 // Vueltas para dar con el hoyito, que no es plano.
 const BUSCA = 4;
+// Cuánto se avanza en la pantalla para saber el rumbo de un trazo (px).
+const PASO = 20;
 const ARRIBA = new THREE.Vector3(0, 1, 0);
 const META = { tam: 7, alza: 0.2, gira: 0.8 };
 
@@ -56,7 +61,7 @@ export function creaEscena(canvas) {
   const mira = camara();
   const marca = apuntador();
   escena.add(...suelo, portada, mesa, marca);
-  const { avanza, golpe, rastro, limpia } = efectos(escena);
+  const { avanza, golpe, arranca, rastro, limpia } = efectos(escena);
   const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const rayo = new THREE.Raycaster();
@@ -78,6 +83,7 @@ export function creaEscena(canvas) {
   return {
     escena,
     golpe,
+    arranca,
     rastro,
     limpia,
     sigue: mira.sigue,
@@ -116,6 +122,21 @@ export function creaEscena(canvas) {
       }
       const k = Math.min(1, PISO.circulo / (Math.hypot(toca.x, toca.z) || 1));
       return { x: toca.x * k, z: toca.z * k };
+    },
+    rumbo(desde, dx, dy) {
+      // Solo importa la dirección: con un paso corto basta y nunca pasa del
+      // horizonte.
+      const { clientWidth: w, clientHeight: h } = canvas;
+      const paso = PASO / Math.hypot(dx, dy);
+      plano.set(ARRIBA, -desde.y);
+      const p = new THREE.Vector3(desde.x, desde.y, desde.z).project(mira.cam);
+      const en = new THREE.Vector2(
+        p.x + (2 * dx * paso) / w,
+        p.y - (2 * dy * paso) / h,
+      );
+      rayo.setFromCamera(en, mira.cam);
+      rayo.ray.intersectPlane(plano, toca);
+      return { x: toca.x - desde.x, z: toca.z - desde.z };
     },
     meta(m) {
       marca.visible = !!m;

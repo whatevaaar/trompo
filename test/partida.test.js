@@ -1,15 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { giro, inclina, ponGiro } from "../src/fisica/cuerpo.js";
-import { DT } from "../src/fisica/mundo.js";
+import { vec } from "../src/base/vec.js";
+import { giro, inclina, ponGiro, trompo } from "../src/fisica/cuerpo.js";
+import { DT, alturaPiso, detenido, mundo, paso } from "../src/fisica/mundo.js";
 import { AGUANTE, ROTA, desgasta, marcas, sanas } from "../src/partida/dano.js";
-import { recoge, respinga } from "../src/partida/habilidades.js";
+import { EMBESTIDA, embiste } from "../src/partida/embestida.js";
+import { recoge } from "../src/partida/habilidades.js";
+import { giroNominal, lanza, zonaDe } from "../src/partida/lanzar.js";
 import { anota, partida } from "../src/partida/partida.js";
 import { avanza, ronda, tira } from "../src/partida/ronda.js";
+import { armar } from "../src/piezas/catalogo.js";
 import { juega } from "../tools/juega.js";
 
 const A = { punta: "bola", cuerpo: "panzon", cabeza: "plana" };
-const TIRO = { x: 0, z: 0, fuerza: 0.5, jalon: 1, mano: 1, ladeo: 0 };
+const TIRO = { x: 0, z: 0, fuerza: 0.5, jalon: 0.6, mano: 1, ladeo: 0 };
 const corre = (r, s, pasa) => {
   for (let i = 0; i < s / DT; i++) avanza(r, pasa);
 };
@@ -76,22 +80,122 @@ test("solo pica la punta, y picar fuerte también le cuesta a ella", () => {
   assert.deepEqual(marcas(q), [{ lado: 1, lugar: "cabeza" }]);
 });
 
-test("respingo al aire: una vez, y cuesta estabilidad", () => {
+// Uno quieto en el centro y el otro a `d` cm, los dos ya girando.
+const cerca = (d, x = 0) => {
   const r = lejos();
-  const antes = inclina(r.lados[0].trompo);
-  const sucesos = [];
-  assert.ok(respinga(r, 0));
-  assert.ok(!respinga(r, 0));
-  corre(r, 0.2, (s) => sucesos.push(s.que));
-  assert.deepEqual(sucesos, ["respingo"]);
-  assert.ok(inclina(r.lados[0].trompo) > antes + 0.15);
+  r.lados.forEach((l, i) => {
+    const q = x + i * d;
+    l.trompo.pos = vec(q, alturaPiso(q, 0) + l.trompo.forma.cm, 0);
+    l.trompo.vel = vec();
+    l.trompo.eje = vec(0, 1, 0);
+    l.trompo.L = vec(0, giroNominal(l.trompo) * l.trompo.forma.giro, 0);
+  });
+  return r;
+};
+const DERECHA = { x: 1, z: 0 };
+const embestidas = (r, s) => {
+  const como = [];
+  corre(r, s, (q) => q.que === "embestida" && como.push(q.como));
+  return como;
+};
+
+test("embestida: reacciona luego luego, avisa y sale hacia donde se pidió", () => {
+  const r = cerca(18);
+  const { trompo: t } = r.lados[0];
+  assert.ok(embiste(r, 0, { x: 0, z: -3 }, 1));
+  corre(r, 0.05);
+  assert.ok(inclina(t) > 0.1, "ya se ladeó");
+  assert.ok(t.eje.z < -0.1, "hacia allá");
+  assert.ok(Math.hypot(t.vel.x, t.vel.z) < 20, "todavía no sale");
+  corre(r, EMBESTIDA.aviso);
+  assert.ok(t.vel.z < -100, `${t.vel.z}`);
+});
+test("embestida: fallar es posible y cuesta más que acertar", () => {
+  const [falla, pega] = [cerca(12), cerca(12)];
+  embiste(falla, 0, { x: 0, z: 1 }, 1);
+  embiste(pega, 0, DERECHA, 1);
+  assert.deepEqual(embestidas(falla, 0.7), ["avisa", "sale", "falla"]);
+  assert.deepEqual(embestidas(pega, 0.7), ["avisa", "sale", "acierta"]);
+  const [a, b] = [falla, pega].map((r) => inclina(r.lados[0].trompo));
+  assert.ok(a > b + 0.08, `${a} contra ${b}`);
+});
+test("embestida: el golpe avienta y ladea al otro más que a quien lo da", () => {
+  const r = cerca(10);
+  embiste(r, 0, DERECHA, 1);
+  corre(r, 0.35);
+  const [a, b] = r.lados.map((l) => l.trompo);
+  assert.ok(b.pos.x > 14, `${b.pos.x}`);
+  assert.ok(inclina(b) > inclina(a) + 0.1);
+});
+test("embestida: más potencia, más golpe; sin tocarse no hay empujón", () => {
+  const golpe = (potencia, d) => {
+    const r = cerca(d);
+    embiste(r, 0, DERECHA, potencia);
+    corre(r, 0.35);
+    return r.lados[1].trompo.pos.x - d;
+  };
+  assert.ok(golpe(1, 10) > golpe(0, 10) + 1);
+  const r = cerca(12);
+  embiste(r, 0, { x: -1, z: 0 }, 1);
+  const quieto = r.lados[1].trompo.vel;
+  corre(r, 0.4);
+  assert.ok(Math.hypot(quieto.x, quieto.z) < 30);
+});
+test("embestida: dos fallas seguidas dejan en peligro, también con ventaja de giro", () => {
+  const falla = (veces, jalon) => {
+    const r = cerca(20);
+    const { trompo: t } = r.lados[0];
+    ponGiro(t, giroNominal(t) * jalon);
+    for (let i = 0; i < veces; i++) {
+      assert.ok(embiste(r, 0, { x: -t.pos.x, z: 5 }, 1), "sin límite de usos");
+      assert.ok(!embiste(r, 0, DERECHA, 1), "una a la vez");
+      corre(r, 0.6);
+    }
+    return inclina(t);
+  };
+  for (const giro of [1, 1.15]) {
+    const [una, dos] = [falla(1, giro), falla(2, giro)];
+    assert.ok(una > 0.15 && una < 0.5, `una: ${una}`);
+    assert.ok(dos > una + 0.1, `dos: ${dos}`);
+  }
+});
+
+test("estrellarlo contra el bordo le cuesta más que en campo abierto", () => {
+  const queda = (x) => {
+    const r = cerca(10, x);
+    let topa = 0;
+    embiste(r, 0, DERECHA, 1);
+    corre(r, 2, (s) => {
+      if (s.que === "bordo" && s.lado) topa = Math.max(topa, s.fuerza);
+    });
+    return { giro: giro(r.lados[1].trompo), topa };
+  };
+  const [orilla, centro] = [queda(8), queda(-14)];
+  assert.ok(orilla.topa > 3000, `${orilla.topa}`);
+  assert.ok(orilla.giro < centro.giro * 0.95, "pierde más giro");
+});
+
+test("el jalón tiene tres zonas y el de más giro no es el que más dura", () => {
+  const dura = (jalon) => {
+    const t = trompo(armar(A));
+    lanza(t, { ...TIRO, jalon }, 1);
+    const [w, ladeo] = [giro(t), inclina(t)];
+    const m = mundo([t]);
+    while (!detenido(t)) paso(m);
+    return { w, ladeo, t: m.t };
+  };
+  assert.deepEqual([0.1, 0.5, 0.9].map(zonaDe), ["corto", "bueno", "madre"]);
+  const [corto, bueno, madre] = [0.1, 0.5, 0.9].map(dura);
+  assert.ok(corto.w < bueno.w && bueno.w < madre.w);
+  assert.ok(madre.ladeo > 5 * bueno.ladeo && corto.ladeo <= bueno.ladeo);
+  assert.ok(bueno.t > corto.t && bueno.t > madre.t);
 });
 
 test("estabilizar endereza y gasta giro", () => {
   const prueba = (aprieta) => {
     const r = lejos();
-    respinga(r, 0);
-    corre(r, 0.2);
+    embiste(r, 0, { x: 1, z: 0 }, 0);
+    corre(r, 0.6);
     r.lados[0].aprieta = aprieta;
     corre(r, 1);
     return r.lados[0].trompo;

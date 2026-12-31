@@ -1,10 +1,11 @@
 // El patio armado: piso, piedras, barda y cerillos. En la portada se ve la
-// barda; en la mesa, el círculo con cosas alrededor.
+// barda; en la mesa, el círculo con su bordo y cosas alrededor.
 import * as THREE from "three";
 import { azar, rango } from "../base/rng.js";
 import { alturaPiso } from "../fisica/mundo.js";
 import { TINTAS } from "../piezas/tintas.js";
 import { barda, etiqueta } from "./barda.js";
+import { bordo } from "./bordo.js";
 import { polar, textura, VUELTA } from "./lienzo.js";
 import { piso } from "./piso.js";
 import { delinea, entinta, GRUESO, UMBRAL } from "./tinta.js";
@@ -158,6 +159,7 @@ export function patio() {
   const cara = mate("white", textura(etiqueta()));
   portada.add(barda());
   utileria(portada, EN_PORTADA, cara);
+  bordo(mesa);
   piedras(mesa);
   utileria(mesa, EN_MESA, cara);
   return { suelo: piso(), portada, mesa };
