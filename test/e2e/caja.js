@@ -384,7 +384,11 @@ function cuenta() {
 
 /** La tapa sigue al dedo, y se cierra bajándola o tocando la tierra. */
 async function cierra(page) {
-  await page.evaluate(() => localStorage.removeItem("trompo.tesoros.cierra"));
+  // Como la primera vez: a las ocho visitas la pista ya no sale.
+  await page.evaluate(() => {
+    localStorage.removeItem("trompo.tesoros.cierra");
+    localStorage.removeItem("trompo.tesoros.veces");
+  });
   const abre = async () => {
     await boton(page, "Tesoros").click();
     await lista(page);

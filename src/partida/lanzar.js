@@ -27,7 +27,7 @@ export const CUERDA = {
 export const JALON = {
   corto: { hasta: 0.35, giro: [0.68, 0.86], ladeo: 0.02, gasta: 1, pega: 1 },
   bueno: { hasta: 0.72, giro: [1, 1], ladeo: 0.03, gasta: 1, pega: 1 },
-  madre: { hasta: 1, giro: [1.2, 1.2], ladeo: 0.2, gasta: 1.6, pega: 1.35 },
+  madre: { hasta: 1, giro: [1.5, 1.5], ladeo: 0.12, gasta: 1.7, pega: 1.35 },
 };
 /** @type {(jalon: number) => Zona} */
 export const zonaDe = (jalon) =>

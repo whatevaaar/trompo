@@ -1,10 +1,11 @@
-// El dedo: sobre la mesa dice si tocó, mantuvo o soltó un latigazo; desde un
-// recuadro, a dónde lo arrastró. Qué hacer con eso lo decide quien lo usa.
+// El dedo: sobre la mesa dice si tocó, mantiene o soltó un latigazo; desde un
+// botón, a dónde lo arrastró. Qué hacer con eso lo decide quien lo usa.
 import { latigazo } from "../entrada/gesto.js";
 /** @import { Latigazo, Muestra } from "../entrada/gesto.js" */
 
 const DEDO = {
-  // Menos de esto (ms) es un toque; más, sin moverse, es mantener.
+  // Mantener vale desde que baja; hasta aquí (ms) puede volverse latigazo, y
+  // si no se movió, fue un toque.
   toque: 170,
   // Moverse esto (px) ya es latigazo.
   mueve: 12,
@@ -38,14 +39,12 @@ export function escucha(lienzo, on) {
   let dedo = -1;
   /** @type {"nada" | "mantiene" | "latiga" | "apunta"} */
   let hace = "nada";
-  let reloj = 0;
   /** @type {(e: PointerEvent) => void} */
   const junta = (e) => {
     trazo.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
   };
   const acaba = () => {
     if (dedo < 0) return;
-    clearTimeout(reloj);
     if (hace === "mantiene") on.mantiene(false);
     on.arrastra(null);
     dedo = -1;
@@ -62,23 +61,19 @@ export function escucha(lienzo, on) {
       on.arrastra(marca(e));
       return;
     }
-    reloj = window.setTimeout(() => {
-      hace = "mantiene";
-      on.mantiene(true);
-    }, DEDO.toque);
+    hace = "mantiene";
+    on.mantiene(true);
   });
   lienzo.addEventListener("pointermove", (e) => {
     if (e.pointerId !== dedo) return;
     if (hace === "apunta") return on.arrastra(marca(e));
-    // Si el navegador se atora, el reloj suena antes de que llegue el dedo:
-    // manda la hora en que se movió.
+    // Ya se quedó plantado: moverse no lo suelta.
     if (hace === "mantiene" && e.timeStamp - trazo[0].t > DEDO.toque) return;
     // Un latigazo cabe en dos cuadros: hacen falta los puntos de en medio.
     for (const q of e.getCoalescedEvents?.() ?? []) junta(q);
     junta(e);
     const [a] = trazo;
     if (Math.hypot(e.clientX - a.x, e.clientY - a.y) < DEDO.mueve) return;
-    clearTimeout(reloj);
     if (hace === "mantiene") on.mantiene(false);
     hace = "latiga";
   });
@@ -89,10 +84,10 @@ export function escucha(lienzo, on) {
     const rapido = e.timeStamp - trazo[0].t < DEDO.toque;
     acaba();
     if (hizo === "apunta") return on.suelta(marca(e));
-    if (hizo === "mantiene") return;
+    if (hizo === "mantiene" && !rapido) return;
     const l = latigazo(trazo, innerHeight);
     if (l) on.latiga(l);
-    else if (hizo === "nada" && rapido) on.toca();
+    else if (hizo === "mantiene") on.toca();
   });
   lienzo.addEventListener("pointercancel", (e) => {
     if (e.pointerId === dedo) acaba();
@@ -100,10 +95,10 @@ export function escucha(lienzo, on) {
   return acaba;
 }
 
-/** Arrastrar algo desde su recuadro hasta la mesa; regresarlo es arrepentirse.
+/** Arrastrar algo desde su botón hasta la mesa; regresarlo es arrepentirse.
  * → cómo olvidar el gesto a medias.
- * @type {(recuadro: HTMLElement, on: Arrastre) => () => void} */
-export function saca(recuadro, on) {
+ * @type {(boton: HTMLElement, on: Arrastre) => () => void} */
+export function saca(boton, on) {
   /** @type {Punto | null} */
   let baja = null;
   let dedo = -1;
@@ -113,25 +108,25 @@ export function saca(recuadro, on) {
   const acaba = () => {
     if (dedo < 0) return;
     dedo = -1;
-    recuadro.classList.remove("sacando");
+    boton.classList.remove("sacando");
     on.arrastra(null);
   };
-  recuadro.addEventListener("pointerdown", (e) => {
+  boton.addEventListener("pointerdown", (e) => {
     if (dedo >= 0) return;
-    recuadro.setPointerCapture(e.pointerId);
-    recuadro.classList.add("sacando");
+    boton.setPointerCapture(e.pointerId);
+    boton.classList.add("sacando");
     dedo = e.pointerId;
     baja = { x: e.clientX, y: e.clientY };
   });
-  recuadro.addEventListener("pointermove", (e) => {
+  boton.addEventListener("pointermove", (e) => {
     if (e.pointerId === dedo) on.arrastra(lejos(e) ? marca(e) : null);
   });
-  recuadro.addEventListener("pointerup", (e) => {
+  boton.addEventListener("pointerup", (e) => {
     if (e.pointerId !== dedo) return;
     acaba();
     if (lejos(e)) on.suelta(marca(e));
   });
-  recuadro.addEventListener("pointercancel", (e) => {
+  boton.addEventListener("pointercancel", (e) => {
     if (e.pointerId === dedo) acaba();
   });
   return acaba;

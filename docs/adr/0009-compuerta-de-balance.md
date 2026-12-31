@@ -13,18 +13,32 @@ Queremos piso (cualquiera echa a andar un trompo), techo (quien sabe, gana) y va
 | Control | Rango | Hoy |
 |---|---|---|
 | Tiros de novato que bailan 8 s o más | ≥ 98 % | 100.0 % |
-| Experto contra novato, por ronda | 75–90 % | 81.4 % |
-| Aprendiz contra novato | 55–75 % | 68.2 % |
-| Experto contra aprendiz | 60–80 % | 66.4 % |
-| Experto que cuida a su trompo contra uno que solo embiste | 55–65 % | 60.8 % |
-| Experto que embiste contra uno que no | 55–65 % | 59.9 % |
-| Embestir sin parar contra usarla bien | ≤ 35 % | 15.1 % |
-| Jalar con madre contra un buen jalón | 45–55 % | 52.7 % |
-| Encuentros por ronda entre expertos | 3.5–6 | 4.5 |
-| Final sin contacto entre expertos, mediana | ≤ 3 s | 0.6 s |
-| Habilidades al azar contra ninguna | ≤ 45 % | 2.0 % |
-| Gana quien abre | 45–55 % | 49.8 % |
-| Mejor y peor de los 27 armados contra el resto | 40–60 % | 42.9–55.3 % |
+| Experto contra novato, por ronda | 75–90 % | 86.8 % |
+| Aprendiz contra novato | 55–75 % | 61.8 % |
+| Experto contra aprendiz | 60–80 % | 68.8 % |
+| Experto que embiste contra uno que no | 55–65 % | 58.2 % |
+| Experto que se planta a tiempo contra uno que no | 55–65 % | 56.9 % |
+| Experto que pica bien contra uno que no | 55–65 % | 57.6 % |
+| Mantener siempre contra usarlo bien | ≤ 25 % | 1.2 % |
+| Picar para huir contra no picar | ≤ 45 % | 26.0 % |
+| Embestir sin parar contra usarla bien | ≤ 35 % | 16.0 % |
+| Jalar con madre contra un buen jalón | 45–55 % | 47.5 % |
+| Encuentros por ronda entre expertos | 3.5–6 | 3.7 |
+| Lo que dura la ronda entre expertos, mediana | 8–15 s | 11.1 s |
+| Final sin contacto entre expertos, mediana | ≤ 3 s | 0.9 s |
+| Todo al azar contra nada | ≤ 45 % | 18.6 % |
+| Gana quien abre | 45–55 % | 50.1 % |
+| Mejor y peor de los 27 armados contra el resto | 40–60 % | 46.7–54.7 % |
+
+Quién le gana a quién se mide aparte, en la situación concreta: dos trompos cerca y una sola jugada (`tools/contras.js`). La persona simulada contesta entre 0.24 y 0.34 s después del aviso.
+
+| Situación | Gana quien ataca | Hoy |
+|---|---|---|
+| Embestir a un distraído | 60–80 % | 72.3 % |
+| Embestir a quien ya estaba plantado | ≤ 35 % | 15.6 % |
+| Embestir a quien se planta al ver el aviso | ≤ 45 % | 19.2 % |
+| Picar a un plantado | ≥ 75 % | 99.9 % |
+| Picar a quien se quita | ≤ 45 % | 39.1 % |
 
 Las cifras vigentes, con muestra y error, están en `tools/balance-controles.json`.
 

@@ -82,6 +82,14 @@ export const afuera = (p) => Math.hypot(p.x, p.z) > PISO.circulo;
 /** @type {(t: Trompo) => boolean} */
 export const detenido = (t) => Math.abs(giro(t)) < DETENIDO;
 
+// Desde qué altura de la punta (cm) ya no toca el piso.
+const DESPEGA = 0.5;
+/** @type {(t: Trompo) => boolean} */
+export function enElAire(t) {
+  const p = enEje(t, 0);
+  return p.y - alturaPiso(p.x, p.z) > DESPEGA;
+}
+
 /** @type {(t: Trompo) => void} */
 function pisa(t) {
   for (const { z, r, lugar } of t.forma.esferas) {

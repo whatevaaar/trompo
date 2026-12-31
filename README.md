@@ -12,9 +12,9 @@ Con Node 24: `npm ci`, `npm run dev` y abre http://localhost:5173.
 
 - **Apuntar:** arrastra la marca a donde quieres que caiga.
 - **Jalar:** baja la argolla y suelta. Largo da fuerza. Rápido da giro, hasta donde conviene: con madre sale bravo, pero ladeado y se cansa antes.
-- **Mantener:** endereza, a cambio de giro.
 - **Latigazo:** embiste hacia donde va el dedo, las veces que quieras. Cuesta estabilidad, y más si no le pegas a nadie.
-- **Arrastrar «a la mano» desde su recuadro:** una vez por ronda. Recoge tu trompo y lo suelta donde apuntes.
+- **Mantener:** te plantas. Quien te embista rebota y se ladea. Quema giro mientras aprietas.
+- **Picada, arrastrando su botón:** una vez por ronda. Tu trompo salta y cae de punta donde apuntes. A un plantado lo acaba; quien se mueve la esquiva.
 
 Alrededor hay un bordo: estrellar al otro contra él lo desestabiliza. Pierdes la ronda si tu trompo se detiene o se le rompe una pieza. Gana quien llega a dos.
 
