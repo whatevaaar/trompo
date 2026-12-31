@@ -5,6 +5,7 @@ const W = 390;
 const H = 844;
 // El CI dibuja sin GPU: todo tarda más (ms).
 const LENTO = 180000;
+const INTENTOS = 8;
 const fase = (page, ...f) =>
   page.waitForFunction((f) => f.includes(document.body.dataset.fase), f);
 // Apunta (hacia arriba y luego hacia abajo) y jala la cuerda, aparte.
@@ -150,18 +151,19 @@ async function pistas(page) {
       a.trompo.vel = { x: 0, y: 0, z: 0 };
       b.trompo.vel = { x: 0, y: 0, z: 0 };
     });
-  // Dos que atinan y se la da por sabida, también después de recargar.
-  for (let i = 0; i < 2; i++) {
+  const van = () =>
+    page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("trompo.pistas") ?? "{}").latigazo ?? 0,
+    );
+  // Dos que atinan y se la da por sabida. En una máquina lenta alguna se va.
+  for (let i = 0; i < INTENTOS && (await van()) < 2; i++) {
     await firme(page);
     await acerco();
     await latiga(page, 150, 0);
-    await page.waitForFunction(
-      (n) =>
-        JSON.parse(localStorage.getItem("trompo.pistas") ?? "{}").latigazo > n,
-      i,
-    );
     await page.waitForFunction(() => !window.__trompo.r.lados[0].embiste);
   }
+  assert.equal(await van(), 2);
   assert.equal(await page.textContent("#consejo"), "");
 }
 

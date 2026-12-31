@@ -12,7 +12,7 @@ Más rápido era siempre mejor. El jalón, solo, le daba a un novato 87 % contra
 |---|---|---|
 | Corto | Poco giro, derecho | Sale firme; es lo que da no jalar |
 | Bueno | Giro completo, derecho | El que más dura |
-| Con madre | 20 % más de giro, ladeado; su punta raspa más y su embestida sale 35 % más rápida | Acabar pronto |
+| Con madre | 50 % más de giro, un poco ladeado; su punta raspa más y su embestida sale 35 % más rápida | Acabar pronto |
 
 - **Dentro de «bueno» todo vale lo mismo.** Es una zona ancha y no un punto exacto: el jalón es muy rápido para corregirlo a medio camino.
 - **«Con madre» es otra forma de jugar:** parejo contra un buen jalón, y si nadie lo toca se cansa antes y pega más en el bordo.

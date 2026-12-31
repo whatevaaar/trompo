@@ -77,7 +77,7 @@ export const MANOS = {
     malicia: 0.03,
   },
   experto: {
-    tino: 1.1,
+    tino: 0.8,
     jalon: [0.55, 0.06],
     madre: 0.3,
     fuerza: [0.75, 1],
@@ -91,7 +91,7 @@ export const MANOS = {
     alcance: [5.5, 24],
     ojo: 0.9,
     reaccion: [0.14, 0.04],
-    yerra: 0.15,
+    yerra: 0.1,
     malicia: 0.06,
   },
 };
@@ -103,7 +103,7 @@ export const JUICIO = {
   // Lo más pronto que alguien contesta un aviso (s).
   minimo: 0.1,
   // Lo que se tarda de más en ver dónde cae una picada y quitarse (s).
-  lee: 0.35,
+  lee: 0.4,
   // Cree que la embestida va contra él si va a pasarle a menos de esto (cm).
   viene: 6,
   // Se quita de una picada que va a caerle a menos de esto (cm).
@@ -116,7 +116,7 @@ export const JUICIO = {
   gana: 0.4,
   pierde: 2,
   // Y si trae algo rajado, cuántas veces más ganas.
-  remata: 3,
+  remata: 4,
   // Pica si cree que el otro no va a moverse más que esto (cm); huye si se
   // inclina más que esto (rad).
   lejos: 4,
