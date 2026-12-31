@@ -6,6 +6,7 @@ import { camara } from "./camara.js";
 import { efectos } from "./efectos.js";
 import { ACABADOS } from "./escenarios.js";
 import { marcas } from "./marcas.js";
+import { remate } from "./remate.js";
 import { sitio } from "./sitio.js";
 import { tarde } from "./tarde.js";
 import { EN, tesoros } from "./tesoros.js";
@@ -14,6 +15,7 @@ import { late, ponPunto } from "./tinta.js";
 /** @import { Escenario } from "../piezas/escenarios.js" */
 /** @import { Sitio } from "./sitio.js" */
 /** @import { Marcas } from "./marcas.js" */
+/** @import { Remate } from "./remate.js" */
 /** @import { Tesoros } from "./tesoros.js" */
 
 /**
@@ -41,6 +43,8 @@ import { late, ponPunto } from "./tinta.js";
  *   lleva la cámara a ella, y cerrarla la regresa a la portada
  * @property {() => void} limpia
  * @property {(p: Vec[]) => void} sigue  acerca la cámara a estos puntos
+ * @property {(p: Vec) => void} mira  de cerca, al que se cae
+ * @property {Pick<Remate, "prepara" | "sale">} remate  la caja que cae al acabar
  */
 
 const DPR = 2;
@@ -48,6 +52,8 @@ const DPR = 2;
 const BUSCA = 4;
 // Cuánto se avanza en la pantalla para saber el rumbo de un trazo (px).
 const PASO = 20;
+// Qué tan de cerca se mira al que se cae (medio ancho, cm) y qué tan rápido va.
+const CAE = { ancho: 9.5, ritmo: 5 };
 const ARRIBA = new THREE.Vector3(0, 1, 0);
 // De qué parte del viaje a la caja en adelante la alumbra a ella.
 const MUDA = 0.3;
@@ -71,6 +77,13 @@ export function creaEscena(canvas, donde) {
   escena.add(lugar.suelo, portada, mesa);
   const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const mira = camara(calma);
+  const cierre = remate(calma, {
+    aterriza: deja.aterriza,
+    enfoca: mira.enfoca,
+    acostado: mira.acostado,
+    prepara: (o) => void render.compileAsync(o, mira.cam, escena),
+  });
+  escena.add(cierre.grupo);
   /** Dibuja algo donde nadie lo ve, para que sus programas ya estén listos: si
    * se compilan al abrir la caja, la congelan. Va sin la portada, porque el de
    * la sombra depende de quién se dibuja primero.
@@ -143,7 +156,13 @@ export function creaEscena(canvas, donde) {
     limpia() {
       deja.limpia();
       marca.limpia();
+      cierre.quita();
     },
+    // Con menos movimiento, la cámara se queda donde estaba.
+    mira(p) {
+      if (!calma) mira.enfoca(p, CAE.ancho, CAE.ritmo);
+    },
+    remate: cierre,
     sigue: mira.sigue,
     mide(tapa) {
       resuelve();
@@ -184,6 +203,7 @@ export function creaEscena(canvas, donde) {
       if (caja.avanza(dt, mira.llego())) reloj.olvida();
       if (lugar.avanza()) reloj.olvida();
       marca.avanza(dt, t);
+      cierre.avanza(dt, t);
       render.render(escena, mira.cam);
     },
     linea,

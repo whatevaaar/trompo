@@ -13,6 +13,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "balance": "node tools/balance.js",
+    "sonido": "node tools/sonido.js",
     "build": "node tools/build.js",
     "dev": "node tools/build.js --servir"
   },

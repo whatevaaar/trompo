@@ -2,7 +2,7 @@
 // esta misma puerta.
 import { rampa } from "../base/num.js";
 
-const GOLPE = { desde: 1200, hasta: 14000, ms: [6, 38] };
+const GOLPE = { desde: 1200, hasta: 14000, ms: [6, 38], bordo: [18, 6] };
 const PATRON = {
   marca: [18, 30, 18],
   rompe: [60, 40, 90],
@@ -13,6 +13,15 @@ const PATRON = {
   embiste: [10],
   rebota: [45, 30, 70],
   pica: [70, 25, 40],
+  // Lo del rival que se puede contestar: la matraca y el chiflido.
+  aviso: [12, 22, 12, 14, 12],
+  chifla: [8, 50, 14, 40, 22],
+  planta: [14],
+  // El final: tres arriba, un redoble, y dos que se caen.
+  gana: [18, 70, 18, 70, 50],
+  ganaTodo: [18, 60, 18, 60, 40, 80, 18, 40, 18, 40, 18, 40, 90],
+  pierde: [45, 90, 20],
+  pierdeTodo: [30, 110, 30, 110, 60],
   // En la caja: al levantar un trompo, al caer en su lugar y al pegar la tapa.
   toma: [6],
   cae: [16],
@@ -23,10 +32,13 @@ const PATRON = {
 const vibra = (p) => {
   navigator.vibrate?.(p);
 };
-/** @type {(fuerza: number) => void} */
-export function golpea(fuerza) {
+/** Contra el bordo son dos toques: el golpe y la tierra que le cae.
+ * @type {(fuerza: number, bordo?: boolean) => void} */
+export function golpea(fuerza, bordo = false) {
   const k = rampa(fuerza, GOLPE.desde, GOLPE.hasta);
-  if (k > 0) vibra(GOLPE.ms[0] + (GOLPE.ms[1] - GOLPE.ms[0]) * k);
+  if (k <= 0) return;
+  const ms = GOLPE.ms[0] + (GOLPE.ms[1] - GOLPE.ms[0]) * k;
+  vibra(bordo ? [ms, ...GOLPE.bordo] : ms);
 }
 /** @type {(cual: keyof typeof PATRON) => void} */
 export const siente = (cual) => vibra(PATRON[cual]);

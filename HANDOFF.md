@@ -2,9 +2,9 @@
 
 > La referencia viva: solo lo vigente. El porqué de cada decisión está en `docs/adr/`.
 
-## Estado (30 dic 2026)
+## Estado (31 dic 2026)
 
-Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón en tres zonas, embestida, plantarse y picada, que se contestan entre sí (ADR 0017 y 0018), desgaste dentro de la partida, 27 armados y pinta por semilla, con el estilo «Patio dibujado» (ADR 0011). Los gestos se enseñan con pistas mientras juegas (ADR 0019). Tu trompo tiene el nombre que le pongas y se guarda en el aparato (ADR 0013). Desde Inicio se abre la caja de Tesoros, un objeto 3D puesto en el patio: tu trompo y siete muestras, que se tocan para mirarlos de cerca y se arrastran para acomodarlos; se cierra bajando la tapa (ADR 0021). Se juega en el Patio, la Carpintería, la Cancha o la Azotea: se escoge por su estampa en La reta y solo cambia el aspecto (ADR 0022). Sin sonido, colección ni apuestas.
+Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón en tres zonas, embestida, plantarse y picada, que se contestan entre sí (ADR 0017 y 0018), desgaste dentro de la partida, 27 armados y pinta por semilla, con el estilo «Patio dibujado» (ADR 0011). Los gestos se enseñan con pistas mientras juegas (ADR 0019). Tu trompo tiene el nombre que le pongas y se guarda en el aparato (ADR 0013). Desde Inicio se abre la caja de Tesoros, un objeto 3D puesto en el patio: tu trompo y siete muestras, que se tocan para mirarlos de cerca y se arrastran para acomodarlos; se cierra bajando la tapa (ADR 0021). Se juega en el Patio, la Carpintería, la Cancha o la Azotea: se escoge por su estampa en La reta y solo cambia el aspecto (ADR 0022). Suena: cada trompo zumba según su giro, los golpes y las jugadas tienen su voz, y se silencia en la portada o en la pausa. La ronda acaba en cámara lenta y con una caja de cerillos que prende si ganaste (ADR 0023). Sin colección ni apuestas.
 
 ## Visión
 
@@ -16,7 +16,7 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 ## Qué sigue
 
 1. **Que la ronda se pelee:** ya están la embestida, plantarse y la picada. Falta probarlas con dedos reales y afinar cuánto tiempo da para contestar.
-2. **Que se sienta:** el zumbido que baja de tono, golpes con sonido y háptico, grietas de tinta (ADR 0010).
+2. **Que se sienta:** ya hay sonido y remate. Falta escucharlos y afinarlos en teléfonos, y las grietas de tinta (ADR 0010).
 3. **Relieve de los escenarios:** los lugares ya se ven distintos, pero se juegan igual. Faltan montículos, y zona mediana rodeada de barranco. Caerse al barranco pierde la ronda; el patio normal conserva el bordo y ahí salirse sigue sin eliminar (ADR 0007).
 4. **Rivales con nombre y maña:** una estrategia por punta y, con ella, el triángulo de estilos (ADR 0009).
 5. **Prueba con cinco personas ajenas**, en su teléfono. Si no piden otra partida, se vuelve al 1.
@@ -28,6 +28,7 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 
 - Protección de `main` en GitHub.
 - El estilo corre a 60 cuadros en computadora; falta medirlo en un teléfono de gama media, también al cambiar de lugar.
+- El sonido se midió, pero nadie lo ha escuchado. Falta oírlo en iPhone y Android: timbre, volumen, si cansa, y que regrese después de una llamada.
 - El gesto solo se ha probado con mouse simulado: sus umbrales (`GESTO` y `LATIGO`, en `src/entrada/gesto.js`) piden dedos reales. Sobre todo, dónde empieza «con madre» y qué tan rápido hay que ir para despegarse estando plantado (`ultimo`).
 - Pruebas propias para `tools/check-*.js`. En Volteazo las tienen; aquí se portó el código sin ellas.
 - Los nombres de piezas y acciones son provisionales.
@@ -37,5 +38,6 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 - Una rama y un PR por fase, y se integra solo en verde (ADR 0003).
 - Cada función trae sus pruebas. Al tocar física, piezas, acciones o manos, corre `npm run balance`.
 - El tuning vive en tablas con nombre: `PISO`, `BORDO` y `CHOQUE` (`src/fisica/mundo.js`), `CUERDA` y `JALON` (`src/partida/lanzar.js`), `EMBESTIDA` (`src/partida/embestida.js`), `PLANTARSE` (`src/partida/plantarse.js`), `PICADA` (`src/partida/picada.js`), `AGUANTE` (`src/partida/dano.js`) y el catálogo (`src/piezas/catalogo.js`).
+- Para cambiar un sonido, edita su receta (`src/efectos/recetas.js`) y corre `npm run sonido`: lo mide y deja los WAV en `artifacts/sonido/`.
 - Un lugar es un `Acabado` (`src/dibujo/escenarios.js`): su suelo, bordo, barda, fondo y utilería. Para verlo sin pasar por el menú, `/?escenario=carpinteria`, `cancha`, `azotea` o `patio`.
 - Este archivo se actualiza reemplazando lo que dejó de ser cierto.
