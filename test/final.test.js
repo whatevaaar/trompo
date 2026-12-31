@@ -89,6 +89,9 @@ test("la caja no cae sobre tu trompo ni se sale del bordo", () => {
         const dx = Math.abs(p.x - mio.x) - w / 2;
         const dz = Math.abs(p.z - mio.z) - d / 2;
         assert.ok(Math.max(dx, dz) > 1.5, donde);
+        // Ni atrás de ella, donde no se vería.
+        const tapado = mio.z < p.z && p.z - mio.z < 9 && dx < -1;
+        assert.ok(!tapado, `tapado: ${donde}`);
         const lejos = Math.hypot(Math.abs(p.x) + w / 2, Math.abs(p.z) + d / 2);
         assert.ok(lejos < BORDO.radio + 1, donde);
       }

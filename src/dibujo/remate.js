@@ -66,18 +66,25 @@ const DONDE = {
       [0, -11],
       [-12, -1],
       [12, -1],
+      [-13, 6],
+      [13, 6],
     ],
     [
       [-12, -1],
       [12, -1],
       [0, -11],
+      [-13, 6],
+      [13, 6],
     ],
   ],
-  // Lo que le deja libre al bordo y a los trompos (cm); por delante, más: ahí
-  // taparían lo escrito.
+  // Lo que le deja libre al bordo y a los trompos (cm). Por delante, más: ahí
+  // taparían lo escrito. Y por detrás, lo que tapa la caja.
   orilla: 0.5,
   aire: 2.4,
   delante: 11.5,
+  detras: 11,
+  // El tuyo es el que se tiene que ver: estorbarle a él pesa más.
+  tuyo: 3,
   gira: -0.09,
 };
 // Parado y acostado: medio ancho (cm), a qué altura se mira y cuánto se corre a
@@ -99,12 +106,12 @@ const ARRIMA = 1.15;
  * @type {(mio: Lugar, otro: Lugar, como: number, escala?: number) => Lugar} */
 export function dondeCae(mio, otro, como, escala = 1) {
   const [w, , d] = CAJA.cm.map((cm) => cm * escala);
-  const { orilla, aire, delante, lugares } = DONDE;
+  const { orilla, aire, delante, detras, tuyo, lugares } = DONDE;
   const tope = BORDO.radio - orilla;
   /** Qué tanto estorba un trompo, de 0 a 1.
    * @type {(p: Lugar, q: Lugar) => number} */
   const estorba = (p, q) => {
-    const hondo = q.z > p.z ? delante : d / 2 + aire;
+    const hondo = q.z > p.z ? delante : detras;
     return (
       Math.max(0, 1 - Math.abs(q.x - p.x) / (w / 2 + aire)) *
       Math.max(0, 1 - Math.abs(q.z - p.z) / hondo)
@@ -119,7 +126,7 @@ export function dondeCae(mio, otro, como, escala = 1) {
     const q = Math.hypot(p.x, p.z) || 1;
     const k = Math.max(0, 1 - (sobra * ARRIMA) / q);
     const cabe = { x: p.x * k, z: p.z * k };
-    const mal = estorba(cabe, mio) + estorba(cabe, otro);
+    const mal = tuyo * estorba(cabe, mio) + estorba(cabe, otro);
     if (mal < mejor.mal) mejor = { ...cabe, mal };
   }
   return { x: mejor.x, z: mejor.z };
