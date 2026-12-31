@@ -1,11 +1,27 @@
 // Compila el patio a dist/. `--servir`: además lo sirve y recompila.
 import fs from "node:fs";
 import * as esbuild from "esbuild";
+import * as tintas from "../src/piezas/tintas.js";
 
 const PUERTO = 5173;
 fs.rmSync("dist", { recursive: true, force: true });
 fs.mkdirSync("dist", { recursive: true });
-fs.copyFileSync("index.html", "dist/index.html");
+
+// Los colores de la página salen de la paleta (ADR 0024): `--rojo`,
+// `--rojo-sombra`, `--rojo-luz`… y uno por oficio, `--juega`, `--peligro`…
+const { OFICIOS, LEJOS } = tintas;
+/** @type {[string, string][]} */
+const variables = [["lejos", LEJOS], ...Object.entries(OFICIOS)];
+for (const [nombre, t] of Object.entries(tintas))
+  if (typeof t === "object" && "base" in t)
+    variables.push(
+      [nombre, t.base],
+      [`${nombre}-sombra`, t.sombra],
+      [`${nombre}-luz`, t.luz],
+    );
+const css = variables.map(([n, color]) => `--${n}:${color}`).join(";");
+const pagina = fs.readFileSync("index.html", "utf8");
+fs.writeFileSync("dist/index.html", pagina.replace("%lejos%", LEJOS));
 
 const opciones = {
   bundle: true,
@@ -17,7 +33,12 @@ const opciones = {
   loader: { ".woff2": /** @type {const} */ ("file") },
   logLevel: "info",
 };
-await esbuild.build({ ...opciones, entryPoints: { patio: "src/estilo.css" } });
+await esbuild.build({
+  ...opciones,
+  entryPoints: { patio: "src/estilo.css" },
+  // El fondo de un diálogo no hereda de :root en navegadores de antes de 2024.
+  banner: { css: `:root,::backdrop{${css}}` },
+});
 const juego = { ...opciones, entryPoints: { patio: "src/main.js" } };
 if (process.argv.includes("--servir")) {
   const c = await esbuild.context(juego);

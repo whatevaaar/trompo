@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { lista } from "../base/num.js";
 import { azar, rango, una } from "../base/rng.js";
-import { TINTA, TINTAS } from "../piezas/tintas.js";
+import { MADERA, TINTA, TINTAS, aguada, rojo } from "../piezas/tintas.js";
 import { rotula } from "./letras.js";
 import {
   disco,
@@ -21,10 +21,10 @@ import { entinta, UMBRAL } from "./tinta.js";
 
 /** Cómo es la barda de un lugar: los dos colores de sus rayos, los de abajo de
  * la pintura, si ahí se ven ladrillos, y lo que se pinta antes del letrero.
- * @typedef {{ claro: string, oscuro: string, pelado: string[], ladrillo: boolean, encima?: (g: G, w: number, h: number) => void }} Barda */
+ * @typedef {{ rayos: { claro: string, oscuro: string }, pelado: string[], ladrillo: boolean, encima?: (g: G, w: number, h: number) => void }} Barda */
 
 const TITULO = "Trompo";
-const RAYOS = { n: 28, claro: TINTAS.oro, oscuro: "#d62a2c" };
+const RAYOS = { n: 28, claro: TINTAS.oro, oscuro: rojo.base };
 // Tamaño (cm), lienzo (px), dónde va y a qué altura están el centro de los
 // rayos y el letrero.
 const BARDA = {
@@ -64,14 +64,21 @@ const PELADO = {
   sombra: 21,
   tinta: [3.5, 8],
 };
-const LADRILLO = { color: "#7c3f1c", ancho: 52, alto: 24, junta: 3, filas: 9 };
+const LADRILLO = {
+  color: MADERA.honda,
+  ancho: 52,
+  alto: 24,
+  junta: 3,
+  filas: 9,
+};
 const SOMBRA = { corre: 0.9, a: 0.7, n: 7, largo: 33, paso: 9, w: 3.5 };
 const GRIETAS = { n: 16, y: [0.17, 0.95], largo: [114, 285], w: 6 };
 const MUGRE = {
   n: 400,
   ancho: [2, 20],
   alto: [1, 5],
-  color: "rgb(110 50 18 / 9%)",
+  color: MADERA.vieja,
+  cubre: 9,
 };
 
 /** El sol de la etiqueta, con sus puntos de imprenta.
@@ -119,8 +126,8 @@ function pelado(g, r, x, y, q, b) {
   pts.forEach((a, i) => {
     const b = pts[(i + 1) % n];
     /** @type {P} */
-    const medio = [(a[0] + b[0]) / 2 + 1, (a[1] + b[1]) / 2];
-    trazo(g, [a, medio, b], rango(r, PELADO.tinta), TINTA, 1 / 2);
+    const mitad = [(a[0] + b[0]) / 2 + 1, (a[1] + b[1]) / 2];
+    trazo(g, [a, mitad, b], rango(r, PELADO.tinta), TINTA, 1 / 2);
   });
   const { corre, ...rayas } = SOMBRA;
   if (q > PELADO.sombra)
@@ -133,8 +140,8 @@ function* pintada(b) {
   const r = azar(w);
   g.save();
   g.translate(w / 2, h * BARDA.centro);
-  rayos(g, w, b.claro, b.oscuro, RAYOS.n);
-  sol(g, 1, b.oscuro);
+  rayos(g, w, b.rayos.claro, b.rayos.oscuro, RAYOS.n);
+  sol(g, 1, b.rayos.oscuro);
   g.restore();
   yield;
   const { cuantos, tam, curva } = PELADO;
@@ -150,7 +157,7 @@ function* pintada(b) {
     const largo = rango(r, GRIETAS.largo);
     grieta(g, r, { ...raja, largo, w: GRIETAS.w }, TINTA);
   }
-  g.fillStyle = MUGRE.color;
+  g.fillStyle = aguada(MUGRE.color, MUGRE.cubre);
   for (let i = 0; i < MUGRE.n; i++) {
     const [a, b] = [rango(r, MUGRE.ancho), rango(r, MUGRE.alto)];
     g.fillRect(r() * w, r() * h, a, b);

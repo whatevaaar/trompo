@@ -1,7 +1,7 @@
 // El fondo de la carpintería: la pared con su herramienta colgada y el banco,
 // con los trompos que ya están pintados.
 import { lista } from "../base/num.js";
-import { TINTA, TINTAS } from "../piezas/tintas.js";
+import { MADERA, TINTA, TINTAS } from "../piezas/tintas.js";
 import { TONO } from "./bulto.js";
 import { trazo } from "./plumilla.js";
 import { en, puntos, sello, TELON, TINTERO } from "./telon.js";
@@ -10,11 +10,17 @@ import { en, puntos, sello, TELON, TINTERO } from "./telon.js";
 
 const PARED = {
   tablas: 37,
-  tonos: ["#8a4a22", "#7b401b", "#945228", "#82451e"],
+  tonos: [MADERA.honda, MADERA.honda, MADERA.oscura, MADERA.honda],
   salta: 3,
   junta: 0.45,
-  sombra: "#4f2512",
-  vetas: { n: 4, largo: 11, panza: 0.4, w: 0.35, color: "#5f2e12" },
+  sombra: MADERA.quemada,
+  vetas: {
+    n: 4,
+    largo: 11,
+    panza: 0.4,
+    w: 0.35,
+    color: MADERA.vieja,
+  },
 };
 // Serrucho, escuadra, martillo, berbiquí y formón, cada uno de su clavo.
 const COLGADO = [

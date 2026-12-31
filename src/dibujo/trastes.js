@@ -4,9 +4,22 @@ import { lista } from "../base/num.js";
 import { FLOR } from "./bugambilia.js";
 import { TONO } from "./bulto.js";
 import { polar, VUELTA } from "./lienzo.js";
+import {
+  MADERA,
+  medio,
+  nopal,
+  papel,
+  rosa,
+  tinta,
+  turquesa,
+} from "../piezas/tintas.js";
 /** @import { Pieza } from "./bulto.js" */
 
-const CANTERA = { cuerpo: "#b99b83", claro: "#e3cfae", hondo: "#7d5f52" };
+const CANTERA = {
+  cuerpo: medio(MADERA.media, tinta.luz),
+  claro: medio(papel.sombra, papel.base),
+  hondo: medio(papel.sombra, tinta.sombra),
+};
 const ESTRIAS = [-3, -1.8, -0.6, 0.6, 1.8, 3];
 const TALLA = { gira: 0.2, x: 4.7, y: 11.4 };
 /** El lavadero de piedra: la pileta con agua, donde se talla y su llave.
@@ -18,7 +31,7 @@ export const LAVADERO = [
   {
     caja: [7.2, 0.3, 6.6],
     en: [-4.7, 10.4, 0],
-    color: "#8fc3d8",
+    color: turquesa.luz,
     sinFilo: true,
   },
   {
@@ -46,7 +59,7 @@ export const LAVADERO = [
     caja: [2.6, 1.3, 1.7],
     en: [8, 12, -2.6],
     gira: [TALLA.gira, 0.4, 0],
-    color: "#f3a2b8",
+    color: rosa.luz,
   },
 ];
 
@@ -153,13 +166,17 @@ export const maceta = (lata, faja) => [
     color: faja,
   },
   { palo: [3.95, 3.95, 0.6, 22], en: [0, 8, 0], color: TONO.lamina },
-  { palo: [3.3, 3.3, 0.3, 22], en: [0, 8.3, 0], color: "#6d381c" },
+  {
+    palo: [3.3, 3.3, 0.3, 22],
+    en: [0, 8.3, 0],
+    color: MADERA.vieja,
+  },
   ...HOJAS.map(([a, cae, k], i) => ({
     recorte: HOJA.map(([x, y]) => [x * k, y * k]),
     grueso: 0.4,
     en: [Math.sin(a) * TALLO.abre, TALLO.y, Math.cos(a) * TALLO.abre],
     gira: inclina(a, cae),
-    color: i % 2 ? TONO.hoja : "#58ab7c",
+    color: i % 2 ? TONO.hoja : medio(nopal.base, nopal.luz),
   })),
 ];
 
@@ -213,9 +230,13 @@ export const PETALO = [
 ];
 /** @type {Pieza[]} */
 export const PIEDRA = [
-  { roca: [1.2, 0.9, 1], en: [0, 0.3, 0], color: "#a5714c" },
+  {
+    roca: [1.2, 0.9, 1],
+    en: [0, 0.3, 0],
+    color: MADERA.parda,
+  },
 ];
 /** @type {Pieza[]} */
 export const LAJA = [
-  { roca: [1.5, 0.7, 1.1], en: [0, 0.2, 0], color: "#c99a72" },
+  { roca: [1.5, 0.7, 1.1], en: [0, 0.2, 0], color: MADERA.media },
 ];

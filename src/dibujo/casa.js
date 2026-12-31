@@ -2,7 +2,20 @@
 // puerta, sus ventanas de herrería, la sombra de un árbol y la bugambilia.
 import { lista } from "../base/num.js";
 import { rango } from "../base/rng.js";
-import { TINTA, TINTAS } from "../piezas/tintas.js";
+import {
+  BARRO,
+  CIELO,
+  MADERA,
+  TINTA,
+  TINTAS,
+  cuarto,
+  medio,
+  azul,
+  nopal,
+  oro,
+  rojo,
+  tinta,
+} from "../piezas/tintas.js";
 import { bugambilia } from "./bugambilia.js";
 import { disco, lienzo, polar, traza, VUELTA } from "./lienzo.js";
 import { achura, mancha, trazo } from "./plumilla.js";
@@ -15,16 +28,15 @@ const PARED = {
   alto: 37,
   zoclo: 13,
   arriba: TINTAS.oro,
-  abajo: "#a9222b",
+  abajo: medio(rojo.sombra, rojo.base),
   // El sol pega arriba: hacia abajo la pintura se ensucia.
-  mugre: { alto: 9, paso: 1.5, color: "#e08f26" },
-  salpica: { alto: 6, paso: 1.4, color: "#7e1620" },
+  mugre: { alto: 9, paso: 1.5, color: cuarto(oro.base, MADERA.oscura) },
+  salpica: { alto: 6, paso: 1.4, color: cuarto(rojo.sombra, tinta.sombra) },
   raya: { w: 0.9, tiembla: [-0.16, 0.16], paso: 5 },
 };
-const CIELO = {
-  color: "#f9c777",
-  copa: "#2f7350",
-  copa2: "#3f8f5c",
+const ARBOL = {
+  copa: nopal.base,
+  copa2: cuarto(nopal.base, nopal.luz),
   brillo: 0.33,
 };
 /** Copas que asoman detrás: x, y y radio. */
@@ -40,8 +52,8 @@ const TEJA = {
   ancho: 5,
   sale: 1.6,
   alto: 3.4,
-  color: "#c4552f",
-  luz: "#d9704a",
+  color: BARRO.vivo,
+  luz: BARRO.claro,
   hueco: 2.6,
 };
 /** Por dónde se cayó la pintura: x, y y tamaño. */
@@ -63,12 +75,12 @@ const PELON = {
   puntas: 15,
   radio: [0.68, 1.2],
   ancho: 1.35,
-  revoque: "#e9cfa0",
+  revoque: MADERA.palida,
   orilla: 0.9,
-  ladrillo: "#c2583a",
+  ladrillo: BARRO.vivo,
   // Dónde cae su sombra, en partes del tamaño.
   cae: [0.5, 0.25],
-  junta: "#7c2f22",
+  junta: rojo.sombra,
   hilada: 1.9,
   largo: 4.2,
   w: 0.3,
@@ -79,7 +91,7 @@ const PUERTA = {
   lugares: [3, 114, -108],
   marco: "M-9.4 0 V-31 H9.4 V0Z",
   hoja: "M-7.6 0 V-29.2 H7.6 V0Z",
-  hondo: "#18336f",
+  hondo: cuarto(tinta.base, tinta.luz),
   tableros:
     "M-6 -2 H-1 V-12.6 H-6Z M1 -2 H6 V-12.6 H1Z M-6 -14.6 H-1 V-27.4 H-6Z M1 -14.6 H6 V-27.4 H1Z",
   mitad: "M0 0 V-29.2",
@@ -153,7 +165,7 @@ const SOMBRA = {
   ],
   w: 2.6,
   copa: { n: 15, x: [-17, 15], y: [-37, -22], q: [1.8, 4.2] },
-  color: "#8a4a2c",
+  color: MADERA.honda,
   paso: 0.95,
   punto: 0.4,
   px: 32,
@@ -220,20 +232,20 @@ function pelon(g, r, x, y, q) {
 function puerta(g) {
   sello(g, PUERTA.marco, TINTAS.papel);
   sello(g, PUERTA.hoja, TINTAS.azul);
-  sello(g, PUERTA.tableros, "#3563bd", TINTERO.fino);
+  sello(g, PUERTA.tableros, azul.base, TINTERO.fino);
   sello(g, PUERTA.vidrio, PUERTA.hondo, TINTERO.fino);
   sello(g, PUERTA.reja, null, TINTERO.medio, TINTAS.papel);
   sello(g, PUERTA.mitad, null, TINTERO.grueso);
   const [x, y, q] = PUERTA.chapa;
   disco(g, x, y, q + TINTERO.hilo, TINTA);
   disco(g, x, y, q, TINTAS.oro);
-  sello(g, PUERTA.escalon, "#d9a468");
+  sello(g, PUERTA.escalon, MADERA.media);
 }
 /** @type {(g: G) => void} */
 function ventana(g) {
   sello(g, VENTANA.marco, TINTAS.papel);
   sello(g, VENTANA.hueco, PUERTA.hondo);
-  sello(g, VENTANA.cortina, "#f7d9b0", TINTERO.fino);
+  sello(g, VENTANA.cortina, MADERA.crema, TINTERO.fino);
   for (const d of [VENTANA.reja, VENTANA.voluta]) {
     sello(g, d, null, 2 * TINTERO.medio);
     sello(g, d, null, TINTERO.fino, TINTAS.azul);
@@ -294,13 +306,13 @@ function tejas(g) {
 export function* casa(g, r) {
   const { ancho, alto } = TELON;
   const lado = ancho / 2;
-  const { brillo } = CIELO;
-  g.fillStyle = CIELO.color;
+  const { brillo } = ARBOL;
+  g.fillStyle = CIELO.patio.mesa;
   g.fillRect(-lado, -alto, ancho, alto);
   for (const [x, y, q] of COPAS) {
     mancha(g, r, x, y, q + TINTERO.medio, TINTA, 1);
-    mancha(g, r, x, y, q, CIELO.copa, 1);
-    mancha(g, r, x - q * brillo, y - q * brillo, q / 2, CIELO.copa2, 1);
+    mancha(g, r, x, y, q, ARBOL.copa, 1);
+    mancha(g, r, x - q * brillo, y - q * brillo, q / 2, ARBOL.copa2, 1);
   }
   const { zoclo, arriba, abajo, mugre, salpica } = PARED;
   g.fillStyle = arriba;

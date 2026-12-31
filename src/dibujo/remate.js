@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { lista, mezcla } from "../base/num.js";
 import { alturaPiso, BORDO } from "../fisica/mundo.js";
-import { TINTA, TINTAS } from "../piezas/tintas.js";
+import { SIN_TINTE, TINTA, TINTAS } from "../piezas/tintas.js";
 import { TONO } from "./bulto.js";
 import { ETIQUETA, etiqueta, humo, llamas } from "./etiqueta.js";
 import { lienzo, textura } from "./lienzo.js";
@@ -209,7 +209,7 @@ export function remate(calma, { aterriza, enfoca, acostado, prepara }) {
   const mapa = textura(g);
   const [w, h, d] = CAJA.cm;
   const [lija, carton] = [mate(CAJA.lija), mate(CAJA.carton)];
-  const cara = mate("white", mapa);
+  const cara = mate(SIN_TINTE, mapa);
   const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [
     lija,
     lija,

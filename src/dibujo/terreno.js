@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { azar } from "../base/rng.js";
 import { alturaPiso } from "../fisica/mundo.js";
+import { ALTURA } from "../piezas/tintas.js";
 import { lienzo, textura } from "./lienzo.js";
 import { entinta, UMBRAL } from "./tinta.js";
 /** @import { Azar } from "../base/rng.js" */
@@ -26,7 +27,6 @@ const DISCO = { radio: 49, px: 2048, lados: 128, anillos: 34 };
 // Lo de afuera empieza donde acaba el disco: debajo de él nadie lo vería y
 // costaría dibujarlo.
 const LEJOS = { dentro: 48.5, lados: 96, anillos: 24, baja: -0.12, px: 1024 };
-const PLANO = "#606060";
 
 /** Un lienzo de `px` que se dibuja en cm, desde el centro.
  * @type {(px: number, color: string) => G} */
@@ -64,7 +64,7 @@ export function* terreno({ repite, loseta, circulo }) {
   yield* loseta(afuera, azar(px));
   afuera.restore();
   yield;
-  const color = enCm(DISCO.px, PLANO);
+  const color = enCm(DISCO.px, ALTURA.plano);
   for (const x of [-1, 0, 1])
     for (const z of [-1, 0, 1])
       color.drawImage(

@@ -1,5 +1,6 @@
 // Reglas del repo (ADR 0001), forma de los ADR (ADR 0002), forma del CI
-// (ADR 0003, tools/check-ci.js) y capas (ADR 0005, tools/check-capas.js).
+// (ADR 0003, tools/check-ci.js), capas (ADR 0005, tools/check-capas.js) y
+// colores (ADR 0024, tools/check-colores.js).
 // Portado de Volteazo.
 //
 //   npm run check:repo                       revisa los archivos versionados
@@ -15,6 +16,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { checkCapas, ratchetCapas } from "./check-capas.js";
 import { checkCi } from "./check-ci.js";
+import { checkColores } from "./check-colores.js";
 
 export const RULES = "tools/repo-rules.json";
 const UPDATE = "npm run check:repo -- --update-baseline";
@@ -382,6 +384,7 @@ export function check(rules, entries) {
     ...checkAdrs(rules, entries),
     ...checkCapas(rules, entries),
     ...checkCi(rules, entries),
+    ...checkColores(rules, entries),
   ];
 }
 
@@ -499,6 +502,7 @@ const git = (args, cwd) => execFileSync("git", args, { ...GIT, cwd }); // NOSONA
 
 export function load(root, rules = {}) {
   const scan = rules.capas?.files ? new RegExp(rules.capas.files) : null;
+  const tintas = rules.colores?.files ? new RegExp(rules.colores.files) : null;
   const ci = rules.ci ?? {};
   const list = git(["ls-files", "-z"], root);
   const entries = [];
@@ -513,7 +517,8 @@ export function load(root, rules = {}) {
     const datos =
       [ci.workflow, ci.parts].includes(file) ||
       (ci.e2e && file.startsWith(ci.e2e));
-    if (doc || datos || (scan?.test(file) && entry.lines != null))
+    const lee = scan?.test(file) || tintas?.test(file);
+    if (doc || datos || (lee && entry.lines != null))
       entry.text = buf.toString("utf8").replace(/\r\n/g, "\n");
     if (firstMatch(rules.size?.waits, file))
       entry.waits = countWaits(buf.toString("utf8"));

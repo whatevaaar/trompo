@@ -1,7 +1,15 @@
 // El fondo de la cancha: la barda pintada, sus murales y la malla.
 import { lista } from "../base/num.js";
 import { rango } from "../base/rng.js";
-import { TINTA, TINTAS } from "../piezas/tintas.js";
+import {
+  CIELO,
+  TINTA,
+  TINTAS,
+  cuarto,
+  medio,
+  nopal,
+  rojo,
+} from "../piezas/tintas.js";
 import { VUELTA } from "./lienzo.js";
 import { mancha } from "./plumilla.js";
 import { en, puntos, sello, TELON, TINTERO } from "./telon.js";
@@ -11,7 +19,11 @@ import { en, puntos, sello, TELON, TINTERO } from "./telon.js";
 const MURO = {
   zoclo: 4,
   alto: 27,
-  colores: { muro: TINTAS.rojo, zoclo: "#2f7b60", sombra: "#a9161f" },
+  colores: {
+    muro: TINTAS.rojo,
+    zoclo: nopal.base,
+    sombra: medio(rojo.sombra, rojo.base),
+  },
   puntos: { alto: 13, paso: 1.7 },
   // Las rayas blancas de arriba y de abajo.
   raya: 1.4,
@@ -34,7 +46,10 @@ const MURAL = {
   costura:
     "M0 -3 V-8 M2.8 -.9 L7.6 -2.5 M1.8 2.4 L4.7 6.5 M-1.8 2.4 L-4.7 6.5 M-2.8 -.9 L-7.6 -2.5",
 };
-const TARDE = { lejos: "#f7b765", cerca: "#fbd08a", alto: 9 };
+const TARDE = {
+  ...CIELO.cancha.mesa,
+  alto: 9,
+};
 const ARBOLES = {
   cuantos: 16,
   paso: 23,
@@ -44,7 +59,7 @@ const ARBOLES = {
     [5, -31, 8],
     [0, -36, 7],
   ],
-  color: "#2f7350",
+  color: nopal.base,
 };
 const MALLA = {
   paso: 3.2,
@@ -57,7 +72,7 @@ const PASTO = {
   cuantos: 70,
   alto: [0.25, 0.85],
   mata: "M-1 0 Q-1 -4 -1.8 -4 Q0 -4 0 0 Q.4 -5.6 1.4 -5.2 Q.8 -1 1 0Z",
-  color: "#58ab7c",
+  color: medio(nopal.base, nopal.luz),
 };
 
 /** Rayos con su sol o su balón al centro.
@@ -70,7 +85,7 @@ function mural(g, x, balon) {
   g.clip();
   g.fillStyle = TINTAS.oro;
   g.fillRect(x - ancho / 2, -MURO.alto, ancho, MURO.alto);
-  g.fillStyle = balon ? "#3f9273" : TINTAS.azul;
+  g.fillStyle = balon ? cuarto(nopal.base, nopal.luz) : TINTAS.azul;
   for (let i = 0; i < rayos; i++) {
     g.beginPath();
     g.moveTo(x, y);
