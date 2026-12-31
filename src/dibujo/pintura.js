@@ -155,14 +155,25 @@ function* pinta(p, c, gris, parte) {
   g.scale(parte, parte);
   const r = azar(p.semilla);
   decora(g, p, c);
-  yield seca(g);
+  seca(g);
+  yield;
   if (!gris) semitono(g);
-  yield seca(g);
-  for (const _ of rotulado(g, p, c)) yield seca(g);
+  seca(g);
+  yield;
+  for (const _ of rotulado(g, p, c)) {
+    seca(g);
+    yield;
+  }
   // Los raspones van antes que la veta: así caen igual en color y en relieve.
   raspa(g, r, p.raspones, gris ? GRIS.hondo : p.madera, !gris);
-  yield seca(g);
-  if (!gris) for (const _ of veta(g, r)) yield seca(g);
+  seca(g);
+  yield;
+  if (!gris) {
+    for (const _ of veta(g, r)) {
+      seca(g);
+      yield;
+    }
+  }
   g.fillStyle = TORNO.color;
   for (let y = 0; y < TEX.alto; y += TORNO.paso)
     g.fillRect(0, y, TEX.ancho, TORNO.w);

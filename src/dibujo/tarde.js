@@ -21,6 +21,8 @@ const SOL = {
 const CIELO = { arriba: "#a4b8ff", abajo: "#a0603c", fuerza: 0.8 };
 const REFLEJO = { fuerza: 0.2, borroso: 0.03 };
 const EXPONE = 1.05;
+// El centro del patio.
+const PATIO = { x: 0, z: 0 };
 const HOJAS = {
   cuantas: 44,
   caja: [24, 18, 30],
@@ -104,7 +106,7 @@ export function tarde(render, escena) {
     new THREE.HemisphereLight(arriba, abajo, fuerza),
   );
   return {
-    modo(cual, en = { x: 0, z: 0 }) {
+    modo(cual, en = PATIO) {
       const a = SOL.alcance[cual];
       const c = luz.shadow.camera;
       [c.left, c.right, c.top, c.bottom] = [-a, a, a, -a];

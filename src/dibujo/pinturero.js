@@ -17,7 +17,10 @@ export function pinturero(pintas, otras, sube) {
   /** @type {(Pintura | null)[]} */
   const pieles = pintas.map(() => null);
   function* chicas() {
-    for (const t of otras) yield sube(t);
+    for (const t of otras) {
+      sube(t);
+      yield;
+    }
     for (const [i, p] of pintas.entries()) {
       const piel = yield* pinturaChica(p);
       yield;
@@ -30,7 +33,10 @@ export function pinturero(pintas, otras, sube) {
   function* deCerca(i, lista) {
     const dos = yield* pinturaFina(pintas[i]);
     fina = dos;
-    for (const t of dos) yield sube(t);
+    for (const t of dos) {
+      sube(t);
+      yield;
+    }
     lista(dos[0], dos[1]);
   }
   const reserva = chicas();
