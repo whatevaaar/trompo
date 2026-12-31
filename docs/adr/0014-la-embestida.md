@@ -28,10 +28,8 @@ Si se abre la pregunta de salida (ADR 0020), cualquier gesto a medias se olvida.
 
 - Las piezas se volvieron a emparejar: aguantar inclinación vale más que antes y la punta de clavo y el cuerpo ancho se quedaban atrás.
 - Falta la respuesta del otro lado del aviso. Es el siguiente paso.
-
 - El control de habilidades se partió en dos: uno mide cuidar al trompo y otro embestir. Juntas, contra no hacer nada, valen cerca de 70 %, más que el 55–65 % que tenían antes sin ataque.
 - Encadenar embestidas dura 3 s y pierde 85 % de las veces.
-
 
 ## Alternativas descartadas
 
