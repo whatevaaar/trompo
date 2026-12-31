@@ -193,18 +193,12 @@ async function contraataca(page) {
 }
 /** Las pistas: salen cuando sirven y se quitan cuando ya te sale. */
 async function pistas(page) {
-  // Sale si el rival anda cerca, y a ratos: se le acerca hasta que salga.
-  const dice = () =>
-    page.evaluate(() =>
-      document.getElementById("consejo").textContent.includes("latigazo"),
-    );
-  const tope = Date.now() + LENTO;
-  while (!(await dice())) {
-    assert.ok(Date.now() < tope, "no salió la pista del latigazo");
-    await firme(page);
-    await acerca(page);
-    await page.waitForTimeout(100);
-  }
+  // Sale si el rival anda cerca, y a ratos: en cada vuelta se le acerca.
+  await page.waitForFunction(() => {
+    const [a, b] = window.__trompo.r.lados.map((l) => l.trompo);
+    b.pos = { x: a.pos.x + (a.pos.x > 0 ? -9 : 9), y: b.pos.y, z: a.pos.z };
+    return document.getElementById("consejo").textContent.includes("latigazo");
+  });
   const van = () =>
     page.evaluate(
       () =>
