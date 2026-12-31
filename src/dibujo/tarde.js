@@ -79,8 +79,8 @@ function sol() {
 }
 /**
  * @typedef {object} Tarde
- * @property {(cual: "portada" | "mesa" | "caja", en?: { x: number, z: number }) => void} modo
- *   qué alumbra, y alrededor de dónde
+ * @property {(cual: "portada" | "mesa" | "caja", en?: { x: number, z: number }, alcance?: number) => void} modo
+ *   qué alumbra, alrededor de dónde y hasta dónde llegan las sombras (cm)
  * @property {(seg: number) => void} mece
  * @property {(lado: number) => void} sombra  lado del mapa (px); 0, sin sombra
  */
@@ -106,8 +106,7 @@ export function tarde(render, escena) {
     new THREE.HemisphereLight(arriba, abajo, fuerza),
   );
   return {
-    modo(cual, en = PATIO) {
-      const a = SOL.alcance[cual];
+    modo(cual, en = PATIO, a = SOL.alcance[cual]) {
       const c = luz.shadow.camera;
       [c.left, c.right, c.top, c.bottom] = [-a, a, a, -a];
       c.updateProjectionMatrix();

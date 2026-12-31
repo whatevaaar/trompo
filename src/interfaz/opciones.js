@@ -1,7 +1,10 @@
 // Lo que se escoge en el menú, como datos: cada pantalla pinta sus grupos
 // (ADR 0020). Agregar uno es agregar un renglón aquí.
 import { CABEZAS, CUERPOS, PUNTAS } from "../piezas/catalogo.js";
+import { ESCENARIOS } from "../piezas/escenarios.js";
 import { limpia } from "../piezas/ficha.js";
+import { dondeQuedo } from "./donde.js";
+import { estampa } from "./estampas.js";
 /** @import { Armado } from "../piezas/catalogo.js" */
 /** @import { Ficha } from "../piezas/ficha.js" */
 
@@ -11,6 +14,7 @@ import { limpia } from "../piezas/ficha.js";
  * @property {string} rotulo
  * @property {[string, string][]} opciones  lo que se guarda y lo que se lee
  * @property {string} inicial
+ * @property {(id: any) => SVGElement} [estampa]  se escoge por su dibujo
  */
 
 /** @type {(ids: string[]) => [string, string][]} */
@@ -53,6 +57,13 @@ export const GRUPOS = {
       opciones: iguales(["novato", "aprendiz", "experto"]),
       inicial: "aprendiz",
     },
+    {
+      id: "lugar",
+      rotulo: "Dónde",
+      opciones: Object.entries(ESCENARIOS).map(([k, e]) => [k, e.nombre]),
+      inicial: "patio",
+      estampa,
+    },
   ],
 };
 const TODOS = Object.values(GRUPOS).flat();
@@ -71,8 +82,9 @@ const nombre = () =>
   /** @type {HTMLInputElement} */ (document.getElementById("nombre"));
 
 /** @type {(g: Grupo, puesto: string) => HTMLFieldSetElement} */
-function renglon({ id, rotulo, opciones }, puesto) {
+function renglon({ id, rotulo, opciones, estampa }, puesto) {
   const grupo = document.createElement("fieldset");
+  if (estampa) grupo.className = "estampas";
   const legend = document.createElement("legend");
   legend.textContent = rotulo;
   grupo.append(legend);
@@ -83,6 +95,7 @@ function renglon({ id, rotulo, opciones }, puesto) {
     Object.assign(input, { type: "radio", name: id, value });
     input.checked = value === puesto;
     span.textContent = texto;
+    if (estampa) span.prepend(estampa(value));
     label.append(input, span);
     grupo.append(label);
   }
@@ -92,7 +105,8 @@ function renglon({ id, rotulo, opciones }, puesto) {
  * @type {(ficha: Ficha | null) => void} */
 export function llena(ficha) {
   nombre().value = ficha?.nombre ?? "";
-  const puesto = completa(ficha?.elige);
+  /** @type {Record<string, string>} */
+  const puesto = { ...completa(ficha?.elige), lugar: dondeQuedo(ficha) };
   for (const [pantalla, grupos] of Object.entries(GRUPOS))
     document
       .querySelector(`#${pantalla} .grupos`)

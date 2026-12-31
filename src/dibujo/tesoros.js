@@ -351,7 +351,7 @@ export function tesoros(escena, cam, calma, sube) {
     /** La delata con un cabeceo. */
     cabecea: () => tapa.cabecea(),
     /** Si ahí no hay ni caja ni tapa, solo tierra. @type {(x: number, y: number) => boolean} */
-    enTierra(x, y) {
+    afuera(x, y) {
       const r = mira(x, y);
       return !caja.toca(r) && !caja.tocaTapa(r);
     },

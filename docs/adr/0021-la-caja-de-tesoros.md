@@ -11,7 +11,7 @@ La colección todavía no existe (ADR 0007), pero hacía falta sentir cómo es t
 - **La caja está en el patio.** Es parte de la escena, en la tierra, atrás de donde se mira la portada, con la luz y las sombras de siempre. Al entrar, la cámara va hacia ella y la tapa se abre; al salir, al revés. Todo se puede interrumpir.
 - **Los trompos son los modelos de verdad**, recostados en el hueco de su paño. Cada uno persigue su sitio con un resorte: el lugar, la mano o la cámara. Cambiar de idea a medio camino no necesita nada especial.
 - **Lo que se hace con un gesto no lleva botón.** Es regla para todo el juego. Se toca para mirar, se arrastra para acomodar y se toca fuera para regresar. No se ve ningún botón. La pista sale las primeras tres veces.
-- **La caja se cierra con la mano.** Se baja la tapa y sigue al dedo; pasada la mitad, o con vuelo, cae, pega y la cámara regresa a Inicio. Si no, se vuelve a abrir. Tocar la tierra también la cierra, igual que tocar fuera regresa un trompo. Un hueco vacío, el marco y la tapa no la cierran.
+- **La caja se cierra con la mano.** Se baja la tapa y sigue al dedo; pasada la mitad, o con vuelo, cae, pega y la cámara regresa a Inicio. Si no, se vuelve a abrir. Tocar el piso, sea cual sea el lugar, también la cierra, igual que tocar fuera regresa un trompo. Un hueco vacío, el marco y la tapa no la cierran.
 - **Manda dónde empieza el dedo:** en un trompo, se lleva el trompo, aunque se asome sobre la tapa; en la tapa, la tapa. A menos de 20 px de la orilla no se agarra: ahí el gesto es del teléfono.
 - **Se descubre sola.** Mientras no la haya cerrado con la mano, a ratos la pista dice «Baja la tapa para cerrar» y la tapa cabecea. Deja de salir al aprenderlo (`trompo.tesoros.cierra`) o después de ocho veces.
 - **Sin arrastrar también se puede todo.** Sobre cada lugar hay un botón que no se ve, para el teclado y el lector de pantalla. «Cerrar la caja» y «Cambiar de lugar» aparecen solo cuando les llega el foco.
@@ -35,4 +35,4 @@ Ni colección ni inventario: no hay premios, cantidades, rarezas ni forma de esc
 
 ## Verificación
 
-`test/tesoros.test.js` prueba el acomodo, los lugares y la tapa; `test/menu.test.js`, el camino. El recorrido `test/e2e/caja.js` abre, mira, gira, acomoda con dedo y con teclado, baja la tapa, toca la tierra, recarga, regresa, quita el contexto WebGL y revisa que abrir y cerrar no junte texturas ni contextos.
+`test/tesoros.test.js` prueba el acomodo, los lugares y la tapa; `test/menu.test.js`, el camino. El recorrido `test/e2e/caja.js` abre, mira, gira, acomoda con dedo y con teclado, baja la tapa, toca el piso, recarga, regresa, quita el contexto WebGL y revisa que abrir y cerrar no junte texturas ni contextos.

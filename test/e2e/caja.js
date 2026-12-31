@@ -354,7 +354,7 @@ async function noJunta(page) {
   assert.deepEqual(await abre(), antes);
 }
 /** Cuenta lo que se le pide a WebGL. */
-function cuenta() {
+export function cuenta() {
   const gasta = { contextos: 0, texturas: 0, buferes: 0 };
   window.__gasta = gasta;
   const vistos = new WeakSet();
@@ -382,7 +382,7 @@ function cuenta() {
   }
 }
 
-/** La tapa sigue al dedo, y se cierra bajándola o tocando la tierra. */
+/** La tapa sigue al dedo, y se cierra bajándola o tocando el piso. */
 async function cierra(page) {
   // Como la primera vez: a las ocho visitas la pista ya no sale.
   await page.evaluate(() => {
@@ -448,10 +448,17 @@ async function cierra(page) {
   await jala(page, 0.6);
   await page.mouse.up();
   await cerrada();
-  // La tierra.
-  await abre();
-  await page.mouse.click(195, 830);
-  await cerrada();
+  // El piso, también en otro lugar.
+  for (const lugar of ["cancha", "patio"]) {
+    await page.evaluate((id) => window.__trompo.lugar.cambia(id), lugar);
+    await page.waitForFunction(
+      (id) => window.__trompo.lugar.cual() === id,
+      lugar,
+    );
+    await abre();
+    await page.mouse.click(195, 830);
+    await cerrada();
+  }
   // El teclado.
   await abre();
   await page.keyboard.press("Tab");

@@ -8,7 +8,7 @@ Nombre, piezas, cuerda, rival y jugar vivían en un solo formulario, ya sin espa
 
 ## Decisión
 
-- **Tres pantallas:** Inicio (la portada), Tu trompo (cómo es el tuyo) y La reta (contra quién y, después, cuántos y dónde). Lo que se queda contigo va en Tu trompo; lo que cambia de una partida a otra, en La reta.
+- **Tres pantallas:** Inicio (la portada), Tu trompo (cómo es el tuyo) y La reta (contra quién, dónde (ADR 0022) y, después, cuántos). Lo que se queda contigo va en Tu trompo; lo que cambia de una partida a otra, en La reta.
 - **De Inicio a jugar, dos toques.** La reta recuerda lo último que escogiste. Lo nuevo entra con un valor inicial y no agrega un paso.
 - **Un grupo de opciones es un dato** en `GRUPOS` (`src/interfaz/opciones.js`): se dibuja, se guarda en la ficha y se recuerda sin más código. Si no caben, los grupos se recorren y los botones se quedan a la vista. Lo que no existe no se anuncia.
 - **El camino es el historial del navegador** (`src/interfaz/camino.js`), porque «atrás» es un botón del teléfono y no nuestro. Cada pantalla apila una entrada. La partida apila dos: la de abajo recibe el «atrás» y da tiempo de preguntar sin haber salido.

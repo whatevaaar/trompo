@@ -1,14 +1,18 @@
-// El patio armado: piso, piedras, barda y cerillos. En la portada se ve la
-// barda; en la mesa, el círculo con su bordo y cosas alrededor.
+// El lugar armado: piso, barda, bordo y cosas alrededor. En la portada se ve la
+// barda; en la mesa, el círculo. El patio trae además piedras y cerillos.
 import * as THREE from "three";
 import { azar, rango } from "../base/rng.js";
 import { alturaPiso } from "../fisica/mundo.js";
 import { TINTAS } from "../piezas/tintas.js";
 import { barda, etiqueta } from "./barda.js";
 import { bordo } from "./bordo.js";
+import { bultos } from "./bulto.js";
 import { polar, textura, VUELTA } from "./lienzo.js";
-import { piso } from "./piso.js";
+import { lienzoTelon, telon } from "./telon.js";
+import { terreno } from "./terreno.js";
 import { delinea, entinta, GRUESO, UMBRAL } from "./tinta.js";
+/** @import { Acabado } from "./escenarios.js" */
+/** @import { Pausado } from "./terreno.js" */
 
 /** Dónde va cada cosa, desde el grupo. Cajas: posición (cm), giro y escala. Cerillos: x, z y
  * hacia dónde apuntan.
@@ -44,6 +48,8 @@ const CERILLO = {
   ],
   lados: 20,
 };
+// La semilla de lo que se pinta en el fondo.
+const TELAR = 11;
 const CAJA = { cm: [3.8, 5.2, 1.5], lija: "#4a2a22", carton: "#dcb98a" };
 /** @type {Lugar} */
 const EN_PORTADA = {
@@ -156,14 +162,32 @@ export function utileria(grupo, lugar) {
     grupo.add(caja);
   }
 }
-/** @type {() => { suelo: THREE.Mesh[], portada: THREE.Group, mesa: THREE.Group }} */
-export function patio() {
+/** @typedef {{ suelo: THREE.Mesh[], portada: THREE.Group, mesa: THREE.Group }} Armado */
+/** Lo que se ve desde la portada, a pasos. La mesa queda vacía.
+ * @type {(a: Acabado) => Pausado<Armado>} */
+export function* lugar(a) {
   const portada = new THREE.Group();
-  const mesa = new THREE.Group();
-  portada.add(barda());
-  utileria(portada, EN_PORTADA);
-  bordo(mesa);
-  piedras(mesa);
-  utileria(mesa, EN_MESA);
-  return { suelo: piso(), portada, mesa };
+  const suelo = yield* terreno(a.suelo);
+  yield;
+  portada.add(yield* barda(a.barda));
+  yield;
+  if (a.portada) portada.add(...(yield* bultos(a.portada)));
+  else utileria(portada, EN_PORTADA);
+  return { suelo, portada, mesa: new THREE.Group() };
+}
+/** Pone la mesa: bordo, cosas y fondo.
+ * @type {(a: Acabado, mesa: THREE.Group) => Pausado<void>} */
+export function* ponMesa(a, mesa) {
+  bordo(mesa, a.borde);
+  yield;
+  if (a.mesa) mesa.add(...(yield* bultos(a.mesa)));
+  else {
+    piedras(mesa);
+    utileria(mesa, EN_MESA);
+  }
+  yield;
+  if (!a.telon) return;
+  const g = lienzoTelon();
+  yield* a.telon(g, azar(TELAR));
+  mesa.add(telon(g));
 }

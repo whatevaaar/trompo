@@ -38,7 +38,7 @@ import { comoSeLeen } from "./opciones.js";
  *   no `cuenta`, se abre
  * @property {() => void} bajaTapa  se cierra con su peso
  * @property {() => void} cabecea
- * @property {(x: number, y: number) => boolean} enTierra  ni caja ni tapa
+ * @property {(x: number, y: number) => boolean} afuera  ni caja ni tapa
  * @property {(f: (paso: "golpe" | "cerrada") => void) => void} alCerrar
  * @property {(cual: "toma" | "cae" | "tapa") => void} siente
  */
@@ -238,7 +238,7 @@ export function caja(dibujo, va) {
       sueltaTapa();
       if (pantalla === "pieza") {
         if (!dibujo.sobre(x, y)) va.cierra();
-      } else if (pantalla === "tesoros" && dibujo.enTierra(x, y)) {
+      } else if (pantalla === "tesoros" && dibujo.afuera(x, y)) {
         calla();
         dibujo.bajaTapa();
       } else toca(dibujo.lugarEn(x, y));

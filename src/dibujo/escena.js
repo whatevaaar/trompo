@@ -4,12 +4,15 @@ import { alturaPiso, PISO } from "../fisica/mundo.js";
 import { calidad } from "./calidad.js";
 import { camara } from "./camara.js";
 import { efectos } from "./efectos.js";
+import { ACABADOS } from "./escenarios.js";
 import { marcas } from "./marcas.js";
-import { patio } from "./patio.js";
+import { sitio } from "./sitio.js";
 import { tarde } from "./tarde.js";
 import { EN, tesoros } from "./tesoros.js";
 import { late, ponPunto } from "./tinta.js";
 /** @import { Vec } from "../base/vec.js" */
+/** @import { Escenario } from "../piezas/escenarios.js" */
+/** @import { Sitio } from "./sitio.js" */
 /** @import { Marcas } from "./marcas.js" */
 /** @import { Tesoros } from "./tesoros.js" */
 
@@ -19,6 +22,7 @@ import { late, ponPunto } from "./tinta.js";
  * @property {(tapa: { abajo: number, lado: number }) => void} mide  ajusta a la
  *   ventana; `tapa`, lo que cubre el menú (px)
  * @property {(portada: boolean) => void} modo
+ * @property {Pick<Sitio, "cambia" | "listo" | "cual">} lugar  dónde se juega
  * @property {(dt: number, seg: number) => void} pinta
  * @property {(x: number, y: number) => { x: number, z: number }} enPiso  qué
  *   punto del círculo está en ese pixel
@@ -46,15 +50,23 @@ const ARRIBA = new THREE.Vector3(0, 1, 0);
 // De qué parte del viaje a la caja en adelante la alumbra a ella.
 const MUDA = 0.3;
 
-/** @type {(canvas: HTMLCanvasElement) => Escena} */
-export function creaEscena(canvas) {
+/** @type {(canvas: HTMLCanvasElement, donde: Escenario) => Escena} */
+export function creaEscena(canvas, donde) {
   const render = new THREE.WebGLRenderer({ canvas, antialias: true });
   const escena = new THREE.Scene();
   const luz = tarde(render, escena);
-  const { suelo, portada, mesa } = patio();
-  const marca = marcas(escena);
-  escena.add(...suelo, portada, mesa);
   const deja = efectos(escena);
+  const lugar = sitio(
+    donde,
+    {
+      sube: (t) => render.initTexture(t),
+      prepara: (o) => render.compileAsync(o, mira.cam, escena),
+    },
+    (id) => deja.raya(ACABADOS[id].surco),
+  );
+  const { portada, mesa } = lugar;
+  const marca = marcas(escena);
+  escena.add(lugar.suelo, portada, mesa);
   const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const mira = camara(calma);
   /** Dibuja algo donde nadie lo ve, para que sus programas ya estén listos: si
@@ -88,7 +100,9 @@ export function creaEscena(canvas) {
     const cual = !portada ? "mesa" : mira.llego() > MUDA ? "caja" : "portada";
     if (cual === alumbra) return;
     alumbra = cual;
-    luz.modo(cual, cual === "caja" ? EN : undefined);
+    const { alcance } = ACABADOS[lugar.cual()];
+    if (cual === "mesa") luz.modo(cual, undefined, alcance);
+    else luz.modo(cual, cual === "caja" ? EN : undefined);
   }
 
   const rayo = new THREE.Raycaster();
@@ -109,6 +123,7 @@ export function creaEscena(canvas) {
 
   return {
     escena,
+    lugar,
     golpe: deja.golpe,
     arranca: deja.arranca,
     rastro: deja.rastro,
@@ -158,6 +173,7 @@ export function creaEscena(canvas) {
       mira.cam.updateMatrixWorld();
       // Pintar la caja es una carga, no lentitud del aparato.
       if (caja.avanza(dt, mira.llego())) reloj.olvida();
+      if (lugar.avanza()) reloj.olvida();
       marca.avanza(dt, t);
       render.render(escena, mira.cam);
     },
