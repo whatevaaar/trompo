@@ -2,6 +2,8 @@
 
 Estado: aceptada (2026-12-31)
 
+Ajustada por el ADR 0026: la azotea tiene su propio relieve, con barranco. Los otros tres siguen siendo solo aspecto.
+
 ## Contexto
 
 Hacían falta más lugares además del patio. La primera versión cambiaba el color del piso y dibujaba cosas acostadas en él: se sentía el mismo patio con otra textura, y solo se llegaba por enlace. Los montículos y el barranco (ADR 0007) sí cambian el juego y vienen después.

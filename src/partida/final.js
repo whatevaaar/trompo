@@ -1,7 +1,7 @@
 // El final de la ronda (ADR 0023): ya se decidió quién ganó y aquí nada cambia
 // eso. Solo mueve a los trompos despacio mientras el que perdió se cae, y dice
 // a qué hora va cada cosa.
-import { rampa } from "../base/num.js";
+import { mezcla, rampa } from "../base/num.js";
 import {
   giro,
   haciaAfuera,
@@ -9,13 +9,16 @@ import {
   ladea,
   ponGiro,
 } from "../fisica/cuerpo.js";
-import { DT, paso } from "../fisica/mundo.js";
+import { DT, enElAire, paso } from "../fisica/mundo.js";
+import { cayo, sigueCayendo } from "./caida.js";
 /** @import { Ronda } from "./ronda.js" */
 
 export const FINAL = {
   // Cuánto dura la cámara lenta (s) y qué tan despacio va.
   lento: 0.75,
   corre: 0.38,
+  // Si se cayó, empieza así de despacio y acaba así: alcanza a llegar abajo.
+  vacio: [0.35, 0.95],
   // Cuánto se queda el ganador solo antes del remate (s).
   calla: 0.3,
   // Lo que se queda el remate antes de otra ronda (s).
@@ -63,15 +66,28 @@ export function final(r) {
 function cae(r) {
   if (r.gana === null) return;
   const [gano, t] = [r.gana, 1 - r.gana].map((i) => r.lados[i].trompo);
+  const { relieve } = r.mundo;
+  const alVacio = r.motivo === "caida";
   ladea(gano, haciaAfuera(gano), -Math.min(inclina(gano), CAE.derecho * DT));
-  [gano, t].forEach(({ vel }, i) => {
-    vel.x *= 1 - CAE.clava[i] * DT;
-    vel.z *= 1 - CAE.clava[i] * DT;
+  [gano, t].forEach((q, i) => {
+    // Al que va por el aire no hay de dónde agarrarlo.
+    if (relieve.filo && enElAire(q, relieve)) return;
+    q.vel.x *= 1 - CAE.clava[i] * DT;
+    q.vel.z *= 1 - CAE.clava[i] * DT;
   });
+  if (alVacio) sigueCayendo(t, relieve);
+  if (cayo(gano, relieve)) sigueCayendo(gano, relieve);
+  if (alVacio) return paso(r.mundo);
   ponGiro(t, giro(t) * (1 - CAE.frena * DT));
   if (inclina(t) < CAE.acostado) ladea(t, haciaAfuera(t), CAE.ladea * DT);
   paso(r.mundo);
 }
+
+/** @type {(r: Ronda, f: Final) => number} */
+const despacio = ({ motivo }, { t }) =>
+  motivo === "caida"
+    ? mezcla(FINAL.vacio[0], FINAL.vacio[1], t / FINAL.lento)
+    : FINAL.corre;
 
 /** Avanza el final. `partida`: si con esta se acabó todo, ya no sigue otra.
  * → lo que acaba de tocar.
@@ -79,7 +95,7 @@ function cae(r) {
 export function sigueFinal(r, f, dt, partida) {
   const antes = f.t;
   f.t += dt;
-  f.sobra += dt * (f.t < FINAL.lento ? FINAL.corre : 1);
+  f.sobra += dt * (f.t < FINAL.lento ? despacio(r, f) : 1);
   if (f.t < REMATE + FINAL.solo + FINAL.apaga)
     for (; f.sobra >= DT; f.sobra -= DT) cae(r);
   /** @type {(s: number) => boolean} */
@@ -99,7 +115,11 @@ export function adelanta(f) {
  * un momento y luego se queda raspando solo.
  * @type {(r: Ronda, f: Final, lado: number) => { fuerza: number, cae?: number, acabo: boolean }} */
 export function suenaEnFinal(r, f, lado) {
-  if (lado !== r.gana) return { fuerza: 0, cae: f.t, acabo: true };
+  if (lado !== r.gana) {
+    // En el aire no hay contra qué sonar.
+    if (r.motivo === "caida") return { fuerza: 0, acabo: true };
+    return { fuerza: 0, cae: f.t, acabo: true };
+  }
   const { lento, solo, apaga } = FINAL;
   const calla = 1 - rampa(f.t, lento / 2, lento);
   const vuelve = rampa(f.t, lento + FINAL.calla / 2, REMATE);

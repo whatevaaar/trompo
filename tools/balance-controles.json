@@ -200,6 +200,73 @@
       "muestra": 2900
     }
   },
+  "barranco": {
+    "experto": {
+      "que": "barranco: rondas entre expertos que acaban en caída",
+      "min": 0.25,
+      "max": 0.45,
+      "hoy": 0.29,
+      "error": 0.0091,
+      "muestra": 2500
+    },
+    "aprendiz": {
+      "que": "barranco: rondas entre aprendices que acaban en caída",
+      "min": 0.25,
+      "max": 0.45,
+      "hoy": 0.396,
+      "error": 0.0098,
+      "muestra": 2500
+    },
+    "solas": {
+      "que": "barranco: rondas que acaban en caída sin que nadie haya usado una habilidad",
+      "min": 0,
+      "max": 0.1,
+      "hoy": 0.017,
+      "error": 0.0026,
+      "muestra": 2500
+    },
+    "ataca": {
+      "que": "barranco: de las caídas por embestida, en cuántas se va el que embistió",
+      "min": 0.4,
+      "max": 0.65,
+      "hoy": 0.575,
+      "error": 0.0195,
+      "muestra": 650
+    },
+    "orilla": {
+      "que": "barranco: embestir a fondo al que está junto a la orilla lo tira",
+      "min": 0.8,
+      "max": 1,
+      "hoy": 0.941,
+      "error": 0.0075,
+      "muestra": 1000
+    },
+    "centro": {
+      "que": "barranco: la misma embestida con los dos al centro lo tira",
+      "min": 0,
+      "max": 0.3,
+      "hoy": 0.109,
+      "error": 0.0099,
+      "muestra": 1000
+    },
+    "abrir": {
+      "que": "barranco: rondas que gana quien abre",
+      "min": 0.45,
+      "max": 0.55,
+      "hoy": 0.496,
+      "error": 0.01,
+      "muestra": 2500
+    },
+    "dura": {
+      "que": "barranco: lo que dura una ronda entre expertos",
+      "min": 7,
+      "max": 16,
+      "hoy": 11.26,
+      "error": 0.15,
+      "muestra": 2500,
+      "unidad": "s"
+    }
+  },
   "campo": {
     "mejor": {
       "que": "el mejor armado contra el resto",

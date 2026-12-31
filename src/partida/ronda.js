@@ -3,7 +3,7 @@
 import { giro, trompo } from "../fisica/cuerpo.js";
 import { detenido, mundo, paso } from "../fisica/mundo.js";
 import { armar } from "../piezas/catalogo.js";
-import { quienCayo } from "./caida.js";
+import { quienCayo, seAsoma } from "./caida.js";
 import { AGUANTE, desgasta, marcas, sanas } from "./dano.js";
 import { sigueEmbestida } from "./embestida.js";
 import { lanza, zonaDe } from "./lanzar.js";
@@ -36,6 +36,7 @@ import { alcanza, siguePlantado } from "./plantarse.js";
  * @property {boolean} pico   ya gastó la de esta ronda
  * @property {Mente} mente
  * @property {number} respiro   hasta cuándo no recibe otra marca
+ * @property {boolean} asomado   anda en el filo, donde lo hay
  *
  * @typedef {object} Mente  lo que trae en la cabeza una mano simulada
  * @property {object | null} visto  el último aviso del otro que notó
@@ -45,7 +46,7 @@ import { alcanza, siguePlantado } from "./plantarse.js";
  *   | { que: "marca" | "rompe", lado: number, lugar: Lugar }
  *   | { que: "embestida", lado: number, como: "avisa" | "sale" | "acierta" | "rebota" | "falla" }
  *   | { que: "picada", lado: number, como: "avisa" | "sale" | "acierta" | "falla" }
- *   | { que: "caida", lado: number }
+ *   | { que: "asoma" | "caida", lado: number }
  *   | { que: "bordo", lado: number, donde: Vec, fuerza: number }} Suceso
  *
  * @typedef {"detenido" | "rotura" | "caida"} Motivo
@@ -76,6 +77,7 @@ function lado(armado, piezas = sanas()) {
     pico: false,
     mente: { visto: null, actua: Infinity },
     respiro: 0,
+    asomado: false,
   };
 }
 
@@ -135,11 +137,12 @@ export function avanza(r, pasa = () => {}) {
   for (const g of r.mundo.golpes) castiga(r, g, pasa);
   for (const { i, donde, fuerza } of r.mundo.topes)
     pasa({ que: "bordo", lado: i, donde, fuerza });
-  r.lados.forEach((_, i) => {
+  r.lados.forEach((l, i) => {
     const como = sigueEmbestida(r, i);
     if (como) pasa({ que: "embestida", lado: i, como });
     const cae = siguePicada(r, i);
     if (cae) pasa({ que: "picada", lado: i, como: cae });
+    if (seAsoma(l, r.mundo.relieve)) pasa({ que: "asoma", lado: i });
   });
   if (r.gana !== null) return;
   const fuera = quienCayo(r);

@@ -2,13 +2,13 @@
   "$comment": "Qué corre en cada parte de las matrices del CI (ADR 0003). campo: qué fracción de las parejas.",
   "e2e": {
     "a": ["patio", "menu", "caja"],
-    "b": ["lugares", "sonido", "portada"]
+    "b": ["lugares", "sonido", "portada", "barranco"]
   },
   "balance": {
     "duelos": ["piso", "duelos"],
     "embestida": ["embestida"],
     "acciones": ["acciones", "contras"],
-    "mesa": ["mesa"]
+    "mesa": ["mesa", "barranco"]
   },
   "campo": {
     "1": ["1/4"],

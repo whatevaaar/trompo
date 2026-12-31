@@ -14,6 +14,7 @@ import { GANA, anota, partida } from "../src/partida/partida.js";
 import { lanza } from "../src/partida/lanzar.js";
 import { MANOS, tiroDe } from "../src/partida/manos.js";
 import { ronda } from "../src/partida/ronda.js";
+import { SITIOS, embestida, rondas } from "./barranco.js";
 import { juegaCampo, resume } from "./campo.js";
 import { contra } from "./contras.js";
 import { juega } from "./juega.js";
@@ -106,6 +107,7 @@ export const N = {
   solo: 40,
   partidas: 1200,
   contra: 1000,
+  barranco: 2500,
   campo: 100,
 };
 const MS = 1000;
@@ -166,6 +168,24 @@ export const BLOQUES = {
     sanas: roturas(N.partidas, 0),
     rajadas: roturas(N.partidas, 2),
   }),
+  // La azotea sin bordo (ADR 0026). La tabla completa: node tools/barranco.js
+  barranco: async () => {
+    const casos = ["experto", "aprendiz"].map((nivel) => [nivel, "suya"]);
+    const [experto, aprendiz] = await rondas(casos, N.barranco);
+    const [orilla, centro] = [SITIOS.orillado, SITIOS.centro].map((s) =>
+      embestida(s, N.contra),
+    );
+    return {
+      experto: experto.cae,
+      aprendiz: aprendiz.cae,
+      solas: Math.max(experto.sola, aprendiz.sola),
+      ataca: experto.ataca / (experto.ataca + experto.recibe),
+      orilla: orilla.el,
+      centro: centro.el,
+      abrir: experto.abre,
+      dura: experto.dura,
+    };
+  },
   campo: async () => {
     const c = resume(await juegaCampo(N.campo, {}));
     return extremos(c);

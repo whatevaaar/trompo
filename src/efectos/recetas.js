@@ -270,6 +270,29 @@ export const RECETAS = {
       { hz: 900, q: 0.7, decae: 0.05, nivel: 0.5 },
     ],
   },
+  // Se va para abajo: puro aire que se aleja, sin silbido ni nota.
+  vacio: {
+    dura: 0.72,
+    capas: [
+      { hz: 2400, a: 620, en: 0.6, q: 0.8, decae: 0.3, nivel: 1, ataque: 0.05 },
+      { tac: [2100, 0.5], veces: [0.02, 0.06, 0.11] },
+    ],
+  },
+  // Y allá abajo, chiquito y con eco, le pega a un techo de lámina.
+  azota: {
+    dura: 0.85,
+    varias: 2,
+    capas: [
+      { madera: [270, 0.07, 1] },
+      { hz: 612, decae: 0.1, nivel: 0.5 },
+      { hz: 947, decae: 0.085, nivel: 0.42 },
+      { hz: 1486, decae: 0.06, nivel: 0.3 },
+      { hz: 1500, a: 600, en: 0.1, q: 0.6, decae: 0.06, nivel: 1.1 },
+      { madera: [330, 0.05, 0.45], veces: [0.19] },
+      { madera: [372, 0.04, 0.25], veces: [0.3, 0.37] },
+      { hz: 780, decae: 0.05, nivel: 0.14, veces: [0.19, 0.3] },
+    ],
+  },
   // Pega la caja, se prende el cerillo y tres teclas para arriba.
   gana: {
     dura: 1.42,

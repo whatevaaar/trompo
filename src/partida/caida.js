@@ -1,12 +1,18 @@
 // Caerse (ADR 0026): donde el piso se acaba, el que se va para abajo pierde la
 // ronda. Asomarse no cuesta: mientras su centro siga arriba, puede regresar.
-import { giro } from "../fisica/cuerpo.js";
-import { G } from "../fisica/mundo.js";
-import { alturaFilo, alturaPiso, faltaAlFilo } from "../fisica/relieve.js";
+import { vec } from "../base/vec.js";
+import { giro, ladea } from "../fisica/cuerpo.js";
+import { DT, G } from "../fisica/mundo.js";
+import {
+  alturaFilo,
+  alturaPintada,
+  alturaPiso,
+  faltaAlFilo,
+} from "../fisica/relieve.js";
 /** @import { Trompo } from "../fisica/cuerpo.js" */
 /** @typedef {{ x: number, z: number }} Lugar */
 /** @import { Filo, Relieve } from "../fisica/relieve.js" */
-/** @import { Ronda } from "./ronda.js" */
+/** @import { Lado, Ronda } from "./ronda.js" */
 
 export const CAIDA = {
   // Con el centro así de abajo del filo (cm) ya no hay cómo regresar.
@@ -15,6 +21,13 @@ export const CAIDA = {
   frena: 150,
   // Qué tanto cuenta la franja: ya viene más lento cuando la cruza.
   suelto: 0.6,
+  // Se asoma si le falta menos que esto (cm) y va para allá, o ya se salió; y
+  // deja de asomarse cuando le falta más que lo segundo.
+  asoma: [2.6, 5],
+  // A más de esto del piso (cm) no anda asomado: va volando.
+  vuela: 1,
+  // Ya en el aire, lo rápido que da la vuelta (rad/s).
+  voltea: 5,
 };
 
 /** Si ya se fue. @type {(t: Trompo, rel: Relieve) => boolean} */
@@ -39,6 +52,30 @@ export function aguanta(p, rumbo, rel) {
     ? CAIDA.suelto * rel.franja.frena * Math.min(d, radio - rel.franja.desde)
     : 0;
   return Math.sqrt(2 * (G * sube + CAIDA.frena * d)) + suelto;
+}
+
+/** Lleva la cuenta de quién anda asomado. → true si acaba de asomarse.
+ * @type {(l: Lado, rel: Relieve) => boolean} */
+export function seAsoma(l, rel) {
+  const { trompo: t } = l;
+  if (!rel.filo || !t.dentro) return false;
+  const alto = t.pos.y - t.forma.cm - alturaPintada(t.pos.x, t.pos.z, rel);
+  if (alto > CAIDA.vuela) return false;
+  const falta = faltaAlFilo(t.pos, rel);
+  const [entra, sale] = CAIDA.asoma;
+  if (falta > sale) l.asomado = false;
+  const va = t.pos.x * t.vel.x + t.pos.z * t.vel.z > 0;
+  if (l.asomado || falta > entra || (falta > 0 && !va)) return false;
+  l.asomado = true;
+  return true;
+}
+/** Un paso de quien ya va para abajo: da la vuelta hacia afuera, y al llegar
+ * abajo deja de estar. @type {(t: Trompo, rel: Relieve) => void} */
+export function sigueCayendo(t, { filo }) {
+  if (!filo || !t.dentro) return;
+  const lejos = Math.hypot(t.pos.x, t.pos.z) || 1;
+  ladea(t, vec(t.pos.z / lejos, 0, -t.pos.x / lejos), CAIDA.voltea * DT);
+  if (t.pos.y < -filo.hondo) t.dentro = false;
 }
 
 /** El lado que se cayó en este paso, o null. Si se fueron los dos a la vez, el

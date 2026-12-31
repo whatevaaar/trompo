@@ -17,6 +17,9 @@ const PATRON = {
   aviso: [12, 22, 12, 14, 12],
   chifla: [8, 50, 14, 40, 22],
   planta: [14],
+  // Asomarse son dos sustitos; caerse, el piso que falta y, luego, el golpe.
+  asoma: [9, 40, 9],
+  caida: [24, 700, 60],
   // El final: tres arriba, un redoble, y dos que se caen.
   gana: [18, 70, 18, 70, 50],
   ganaTodo: [18, 60, 18, 60, 40, 80, 18, 40, 18, 40, 18, 40, 90],

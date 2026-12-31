@@ -14,7 +14,9 @@ Un trompo golpeado se iba lejos, giraba solo y ya nadie lo alcanzaba. Aventar al
 - **La hondonada es más honda:** 100 cm de radio de curvatura en vez de 150. Los devuelve al centro y ahí se vuelven a encontrar. Fuera del bordo el piso es plano.
 - La cara de adentro de la guarnición está donde choca la física: el dibujo lee `BORDO.radio`. Es amarilla y papel, con tinta y sombra, como pide la guía de estilo.
 
-Los números viven en `BORDO` y `PISO` (`src/fisica/mundo.js`).
+La azotea no lleva bordo: tiene barranco (ADR 0026).
+
+Los números viven en `BORDO` y `PISO` (`src/fisica/relieve.js`).
 
 ## Consecuencias
 

@@ -43,6 +43,8 @@ test("cada jugada tiene su voz", () => {
     { que: "marca" },
     { que: "rompe" },
     { que: "tumba" },
+    { que: "caida" },
+    { que: "azota" },
     { que: "remate", como: "ronda" },
     { que: "remate", como: "partida" },
     { que: "remate", como: "perdida" },

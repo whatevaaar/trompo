@@ -78,6 +78,9 @@ export function alturaPiso(x, z, rel = CERCADO) {
   if (rel.filo && q2 > rel.filo.radio ** 2) return -rel.filo.hondo;
   return curva(q2, rel);
 }
+/** Lo mismo, pero sin caerse: lo pintado que se asoma sigue a la altura del filo.
+ * @type {(x: number, z: number, rel: Relieve) => number} */
+export const alturaPintada = (x, z, rel) => curva(x * x + z * z, rel);
 /** A qué altura está el filo. @type {(rel: Relieve) => number} */
 export const alturaFilo = (rel) => curva(Infinity, rel);
 /** Cuánto le falta a un punto para salirse (cm); sin filo, nunca se sale.

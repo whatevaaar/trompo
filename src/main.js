@@ -5,6 +5,7 @@ import { cargaLetras } from "./dibujo/letras.js";
 import { despinta, modelo, pintura } from "./dibujo/modelo.js";
 import { aplasta, pisa } from "./dibujo/marcas.js";
 import { vitrina } from "./dibujo/vitrina.js";
+import { relieveDe } from "./fisica/relieve.js";
 import { siente } from "./efectos/haptica.js";
 import { sonido } from "./efectos/sonido.js";
 import { bocina } from "./interfaz/bocina.js";
@@ -16,6 +17,7 @@ import { menu } from "./interfaz/menu.js";
 import { elegido, escogido, escrito, rotulo } from "./interfaz/opciones.js";
 import { embiste } from "./partida/embestida.js";
 import { MANOS } from "./partida/manos.js";
+import { riesgosa } from "./partida/orilla.js";
 import { pica } from "./partida/picada.js";
 import { apunta } from "./partida/punteria.js";
 import { pelea } from "./pelea.js";
@@ -30,6 +32,8 @@ import { contraria, pinta } from "./piezas/pinta.js";
 const CUADRO = 0.05;
 const MS = 1000;
 const SEMILLAS = 1e9;
+// Mientras la marca de tu picada está donde te irías para abajo.
+const VOLADO = "¡Aguas! De ahí te vas pa’ abajo";
 /** @type {(id: string) => HTMLElement} */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const lienzo = /** @type {HTMLCanvasElement} */ ($("mesa"));
@@ -80,6 +84,8 @@ function mio() {
     cabeza: elegido("cabeza"),
   };
 }
+/** El piso de donde se juega. */
+const relieve = () => relieveDe(vista.lugar.cual());
 const suMano = () =>
   MANOS[/** @type {keyof typeof MANOS} */ (elegido("rival"))];
 /** @type {(f: Fase) => void} */
@@ -122,6 +128,7 @@ const reto = pelea({
   equipo,
   suMano,
   zurda: () => elegido("mano") === "zurda",
+  relieve,
   escribe: (donde, texto) => ($(donde).textContent = texto),
   avisa,
   ponFase,
@@ -148,18 +155,34 @@ function ponModelos(dt, seg) {
       ? (r.mundo.t - pica.empieza) / (pica.cae - pica.empieza)
       : 0;
     vista.cae(i, pica, lleva);
-    if (lanzado) vista.rastro(i, pisa(trompo));
+    if (lanzado) vista.rastro(i, pisa(trompo, r.mundo.relieve));
   });
 }
-/** Dónde cae la picada con la marca ahí. @type {(p: Punto) => { x: number, z: number }} */
-const caeEn = ({ x, y }) =>
-  apunta(reto.ronda(), 0, vista.enPiso(x, y), vista.linea(x, y));
+/** Dónde cae la picada con la marca ahí, y si de ahí te irías al vacío.
+ * @type {(p: Punto) => { x: number, z: number, mal: boolean }} */
+function caeEn({ x, y }) {
+  const r = reto.ronda();
+  const p = vista.enPiso(x, y);
+  const en = apunta(r, 0, p, vista.linea(x, y));
+  return { ...en, mal: p.fuera || riesgosa(r, 0, en) };
+}
+/** Si se está avisando que de ahí te vas. */
+let volado = false;
 /** La marca sigue al dedo; al lanzar, se queda donde la dejaste. */
 function marcaMeta() {
   const lanza = fase() === "lanza";
-  if (lanza && dedo) reto.apunta(vista.enPiso(dedo.x, dedo.y));
+  let mal = false;
+  if (lanza && dedo) {
+    const p = vista.enPiso(dedo.x, dedo.y);
+    mal = p.fuera;
+    reto.apunta(p);
+  }
   const pica = fase() === "juega" && !reto.ronda().lados[0].pico;
-  vista.meta(lanza ? reto.meta() : pica && dedo ? caeEn(dedo) : null);
+  const cae = pica && dedo ? caeEn(dedo) : null;
+  vista.meta(lanza ? reto.meta() : cae, mal || cae?.mal);
+  if (volado === !!cae?.mal) return;
+  volado = !volado;
+  avisa(volado ? VOLADO : "");
 }
 let antes = performance.now();
 /** @type {(t: number) => void} */

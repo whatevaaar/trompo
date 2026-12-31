@@ -79,6 +79,8 @@ const VOCES = {
   planta: { cual: "planta", nivel: 1, tapa: 0 },
   cae: { cual: "entierra", nivel: 0.45, tapa: 0 },
   tumba: { cual: "tumba", nivel: 0.75, tapa: 0.2 },
+  caida: { cual: "vacio", nivel: 0.6, tapa: 0.8 },
+  azota: { cual: "azota", nivel: 0.8, tapa: 0.4 },
   "remate ronda": { cual: "gana", nivel: 0.8 },
   "remate partida": { cual: "ganaTodo", nivel: 1 },
   "remate perdida": { cual: "pierde", nivel: 0.5 },

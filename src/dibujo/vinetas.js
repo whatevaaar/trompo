@@ -68,6 +68,8 @@ const VOCES = ["¡Zas!", "¡Toma!", "¡Cuas!"];
 const JUGADAS = {
   rebota: { voz: "¡Nones!", color: TINTAS.azul },
   pica: { voz: "¡Picado!", color: TINTAS.rojo },
+  // Alguien se asomó al barranco.
+  asoma: { voz: "¡Aguas!", color: TINTAS.azul },
 };
 const ESTALLIDO = {
   px: [640, 512],
@@ -115,6 +117,7 @@ export const estallidos = () => VOCES.map((v, i) => estallido(v, i));
 export const jugadas = () => ({
   rebota: estallido(JUGADAS.rebota.voz, 0, JUGADAS.rebota.color),
   pica: estallido(JUGADAS.pica.voz, 1, JUGADAS.pica.color),
+  asoma: estallido(JUGADAS.asoma.voz, 2, JUGADAS.asoma.color),
 });
 
 const DIANA = {
@@ -153,6 +156,39 @@ export function diana() {
         1 / 2,
       );
   });
+  return textura(g);
+}
+
+const TACHE = {
+  px: 256,
+  // De afuera hacia adentro.
+  discos: [
+    [106, TINTA],
+    [96, TINTAS.papel],
+    [80, TINTAS.rojo],
+  ],
+  brazo: 42,
+  w: 28,
+};
+/** Donde no hay que caer: disco rojo con tache. @type {() => CanvasTexture} */
+export function tache() {
+  const g = lienzo(TACHE.px);
+  g.translate(TACHE.px / 2, TACHE.px / 2);
+  for (const [q, color] of TACHE.discos)
+    disco(g, 0, 0, Number(q), String(color));
+  const { brazo: b, w } = TACHE;
+  for (const s of [b, -b])
+    trazo(
+      g,
+      [
+        [-b, -s],
+        [0, 0],
+        [b, s],
+      ],
+      w,
+      TINTAS.papel,
+      1,
+    );
   return textura(g);
 }
 

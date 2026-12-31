@@ -1,5 +1,5 @@
 // Dónde se puede jugar. Con esta clave se guarda en la ficha y se pide por
-// enlace: no se cambia. No toca la física (ADR 0022).
+// enlace: no se cambia. Solo `barranco` toca la física (ADR 0022 y 0026).
 /** @typedef {"patio" | "carpinteria" | "cancha" | "azotea"} Escenario */
 
 /**

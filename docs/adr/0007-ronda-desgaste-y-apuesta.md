@@ -11,6 +11,7 @@ Queremos riesgo sin bola de nieve: perder no debe hacerte perder más. Lo decidi
 ### Hecho
 
 - **Pierde la ronda** el primer trompo que se detiene o al que se le rompe una pieza. Salirse del círculo no elimina.
+- **Barranco:** en los lugares que lo tienen, caerse pierde la ronda (ADR 0026). Los demás conservan el bordo, y ahí salirse sigue sin eliminar.
 - **Dos de tres.** Abre quien ganó la ronda anterior, porque abrir es quedar de blanco.
 - **El desgaste lo causan los golpes**, ganes o pierdas. Solo marca la punta: golpea la pieza ajena y, si el golpe es fuerte, también se marca ella.
 - **Estados:** sana, marcada, rajada, rota. Rinde igual hasta romperse. Un golpe baja un estado, como máximo.
@@ -24,7 +25,6 @@ Queremos riesgo sin bola de nieve: perder no debe hacerte perder más. Lo decidi
 - **El taller** acepta repetidas como pago: por ejemplo, tres puntas de plástico por reparar una de metal.
 - **El juego inicial** no se desgasta ni se pierde.
 - Ningún material es simplemente mejor que otro.
-- **Barranco** (2026-12-30): en los patios que lo tengan, caerse pierde la ronda. El patio normal conserva el bordo, y ahí salirse sigue sin eliminar.
 
 ## Consecuencias
 

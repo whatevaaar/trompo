@@ -3,7 +3,8 @@
 // todos. Es una cosa del patio, con su sombra y su tinta, no un letrero.
 import * as THREE from "three";
 import { lista, mezcla } from "../base/num.js";
-import { alturaPiso, BORDO } from "../fisica/mundo.js";
+import { alturaPiso, BORDO, CERCADO } from "../fisica/relieve.js";
+/** @import { Relieve } from "../fisica/relieve.js" */
 import { SIN_TINTE, TINTA, TINTAS } from "../piezas/tintas.js";
 import { TONO } from "./bulto.js";
 import { ETIQUETA, etiqueta, humo, llamas } from "./etiqueta.js";
@@ -86,6 +87,8 @@ const DONDE = {
   // El tuyo es el que se tiene que ver: estorbarle a él pesa más.
   tuyo: 3,
   gira: -0.09,
+  // Tan adentro de la orilla se mira por donde se fue (cm).
+  entra: 7,
 };
 // Parado y acostado: medio ancho (cm), a qué altura se mira y cuánto se corre a
 // un lado, para que el marcador no tape la lumbre.
@@ -103,11 +106,11 @@ const ARRIMA = 1.15;
 /** @typedef {{ x: number, z: number }} Lugar */
 /** Dónde cae la caja (cm) para que se vea tu trompo, sin caerle a nadie y sin
  * montarse en el bordo. `como`: 0, parado; 1, acostado.
- * @type {(mio: Lugar, otro: Lugar, como: number, escala?: number) => Lugar} */
-export function dondeCae(mio, otro, como, escala = 1) {
+ * @type {(mio: Lugar, otro: Lugar, como: number, escala?: number, rel?: Relieve) => Lugar} */
+export function dondeCae(mio, otro, como, escala = 1, rel = CERCADO) {
   const [w, , d] = CAJA.cm.map((cm) => cm * escala);
   const { orilla, aire, delante, detras, tuyo, lugares } = DONDE;
-  const tope = BORDO.radio - orilla;
+  const tope = (rel.filo ?? rel.bordo ?? BORDO).radio - orilla;
   /** Qué tanto estorba un trompo, de 0 a 1.
    * @type {(p: Lugar, q: Lugar) => number} */
   const estorba = (p, q) => {
@@ -130,6 +133,14 @@ export function dondeCae(mio, otro, como, escala = 1) {
     if (mal < mejor.mal) mejor = { ...cabe, mal };
   }
   return { x: mejor.x, z: mejor.z };
+}
+
+/** De quien se fue al vacío, la orilla por donde se fue: la caja se queda arriba.
+ * @type {(p: Lugar, rel: Relieve) => Lugar} */
+function arriba({ x, z }, { filo }) {
+  const q = Math.hypot(x, z);
+  const k = filo && q > filo.radio ? (filo.radio - DONDE.entra) / q : 1;
+  return { x: x * k, z: z * k };
 }
 
 /** @type {(color: string, map?: THREE.Texture) => THREE.MeshLambertMaterial} */
@@ -198,9 +209,10 @@ function cerillo() {
  * @property {(p: Vec, ancho: number, ritmo: number) => void} enfoca
  * @property {() => number} acostado  1 si la pantalla está acostada; 0, parada
  * @property {(o: THREE.Object3D) => void} prepara  que ya esté lista al salir
+ * @property {() => Relieve} piso
  */
 /** @type {(calma: boolean, on: Mundo) => Remate} */
-export function remate(calma, { aterriza, enfoca, acostado, prepara }) {
+export function remate(calma, { aterriza, enfoca, acostado, prepara, piso }) {
   const grupo = new THREE.Group();
   const caja = new THREE.Group();
   grupo.add(caja);
@@ -296,10 +308,12 @@ export function remate(calma, { aterriza, enfoca, acostado, prepara }) {
       acomoda();
       prepara(grupo);
     },
-    sale(mio, otro) {
+    sale(tuyo, otro) {
       const como = acostado();
-      const { x, z } = dondeCae(mio, otro, como, escala);
-      grupo.position.set(x, alturaPiso(x, z), z);
+      const rel = piso();
+      const mio = arriba(tuyo, rel);
+      const { x, z } = dondeCae(mio, otro, como, escala, rel);
+      grupo.position.set(x, alturaPiso(x, z, rel), z);
       grupo.visible = true;
       t = calma ? CAIDA.dura : 0;
       cayo = calma;
