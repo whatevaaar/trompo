@@ -15,7 +15,7 @@ El balance juega decenas de miles de rondas en Node con el mismo código que cor
 | `src/dibujo/` | Three.js | fisica, piezas, base |
 | `src/efectos/` | Hápticos y, después, sonido | base |
 | `src/entrada/` | Del trazo al tiro | base |
-| `src/partida/` | Ronda, habilidades, desgaste, manos | fisica, piezas, base |
+| `src/partida/` | Ronda, acciones, desgaste, manos | fisica, piezas, base |
 | `src/fisica/` | Cuerpo rígido y contactos | piezas, base |
 | `src/piezas/` | Catálogo y pinta | base |
 | `src/base/` | Vectores, números, azar | nada |

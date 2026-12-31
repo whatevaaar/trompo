@@ -17,7 +17,7 @@ Un motor propio en `src/fisica/`, sin dependencias:
 - **960 pasos por segundo**, en centímetros, gramos y segundos.
 - **Ninguna pieza tiene «ataque» ni «defensa».** Solo geometría, masa y fricción.
 
-Lo único que no es física pura son las habilidades (ADR 0008 y 0014).
+Lo único que no es física pura son las acciones (ADR 0014, 0017 y 0018).
 
 ## Consecuencias
 

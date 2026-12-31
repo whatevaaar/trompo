@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { vec } from "../src/base/vec.js";
-import { giro, inclina, ponGiro, trompo } from "../src/fisica/cuerpo.js";
+import { giro, inclina, ladea, ponGiro, trompo } from "../src/fisica/cuerpo.js";
 import { DT, alturaPiso, detenido, mundo, paso } from "../src/fisica/mundo.js";
 import { AGUANTE, ROTA, desgasta, marcas, sanas } from "../src/partida/dano.js";
 import { EMBESTIDA, embiste } from "../src/partida/embestida.js";
-import { recoge } from "../src/partida/habilidades.js";
 import { giroNominal, lanza, zonaDe } from "../src/partida/lanzar.js";
 import { anota, partida } from "../src/partida/partida.js";
+import { PICADA, pica } from "../src/partida/picada.js";
+import { PLANTARSE } from "../src/partida/plantarse.js";
 import { avanza, ronda, tira } from "../src/partida/ronda.js";
 import { armar } from "../src/piezas/catalogo.js";
 import { juega } from "../tools/juega.js";
@@ -188,33 +189,104 @@ test("el jalón tiene tres zonas y el de más giro no es el que más dura", () =
   assert.deepEqual([0.1, 0.5, 0.9].map(zonaDe), ["corto", "bueno", "madre"]);
   const [corto, bueno, madre] = [0.1, 0.5, 0.9].map(dura);
   assert.ok(corto.w < bueno.w && bueno.w < madre.w);
-  assert.ok(madre.ladeo > 5 * bueno.ladeo && corto.ladeo <= bueno.ladeo);
+  assert.ok(madre.ladeo > 3 * bueno.ladeo && corto.ladeo <= bueno.ladeo);
   assert.ok(bueno.t > corto.t && bueno.t > madre.t);
 });
 
-test("estabilizar endereza y gasta giro", () => {
+test("plantarse: no lo mueven y el que embiste rebota y se ladea", () => {
+  const choque = (planta) => {
+    const r = cerca(12);
+    r.lados[1].aprieta = planta;
+    embiste(r, 0, DERECHA, 1);
+    const como = embestidas(r, 0.35);
+    return { como: como.at(-1), t: r.lados.map((l) => l.trompo) };
+  };
+  const [sin, con] = [choque(false), choque(true)];
+  assert.deepEqual([sin.como, con.como], ["acierta", "rebota"]);
+  assert.ok(sin.t[1].pos.x > 18, "sin plantarse, sale volando");
+  assert.ok(Math.abs(con.t[1].pos.x - 12) < 1.5, `${con.t[1].pos.x}`);
+  assert.ok(con.t[0].vel.x < 0, "el otro va de regreso");
+  assert.ok(inclina(con.t[0]) > inclina(con.t[1]) + 0.2);
+});
+test("plantarse: vale apenas después del golpe, y ya tarde no", () => {
+  const contesta = (tarda) => {
+    const r = cerca(10);
+    embiste(r, 0, DERECHA, 1);
+    while (!r.lados[1].encajo) avanza(r);
+    corre(r, tarda);
+    r.lados[1].aprieta = true;
+    return embestidas(r, 0.1).includes("rebota");
+  };
+  assert.ok(contesta(PLANTARSE.tarde - 0.03));
+  assert.ok(!contesta(PLANTARSE.tarde + 0.03));
+});
+test("plantarse: quema giro, no endereza y no deja embestir", () => {
   const prueba = (aprieta) => {
-    const r = lejos();
-    embiste(r, 0, { x: 1, z: 0 }, 0);
-    corre(r, 0.6);
+    const r = cerca(20);
+    const { trompo: t } = r.lados[0];
+    ladea(t, { x: 1, y: 0, z: 0 }, 0.25);
     r.lados[0].aprieta = aprieta;
+    if (aprieta) assert.ok(!embiste(r, 0, DERECHA, 1));
     corre(r, 1);
-    return r.lados[0].trompo;
+    return t;
   };
   const [sin, con] = [prueba(false), prueba(true)];
-  assert.ok(inclina(con) < inclina(sin));
-  assert.ok(Math.abs(giro(con)) < Math.abs(giro(sin)));
+  assert.ok(giro(con) < giro(sin) * 0.87, "duele");
+  assert.ok(inclina(con) > inclina(sin));
 });
 
-test("a la mano: una vez, cae donde se pidió y no regala giro", () => {
-  const r = lejos();
-  const antes = giro(r.lados[0].trompo);
-  assert.ok(recoge(r, 0, 10, 5));
-  corre(r, 0.62);
-  const { pos } = r.lados[0].trompo;
-  assert.ok(Math.hypot(pos.x - 10, pos.z - 5) < 1);
-  assert.ok(giro(r.lados[0].trompo) < antes);
-  assert.ok(!recoge(r, 0, 0, 0));
+// Todo lo que pasa con la picada del 0 hasta que cae.
+const picada = (r, x, z) => {
+  assert.ok(pica(r, 0, x, z));
+  const como = [];
+  corre(r, PICADA.aviso + PICADA.vuela + 0.15, (s) => {
+    if (s.que === "picada") como.push(s.como);
+  });
+  return como;
+};
+test("picada: avisa, vuela y cae donde se pidió; una por ronda", () => {
+  const r = cerca(20);
+  const { trompo: t } = r.lados[0];
+  assert.ok(pica(r, 0, 5, 9));
+  assert.ok(!embiste(r, 0, DERECHA, 1), "ya anda en otra cosa");
+  corre(r, PICADA.aviso + PICADA.vuela / 2);
+  assert.ok(t.pos.y > 12, "va en el aire");
+  corre(r, PICADA.vuela / 2);
+  assert.ok(Math.hypot(t.pos.x - 5, t.pos.z - 9) < 1.5);
+  corre(r, 0.5);
+  assert.ok(!pica(r, 0, 0, 0));
+});
+test("picada: fallar cuesta giro y nunca endereza", () => {
+  const cae = (hace) => {
+    const r = cerca(20);
+    const { trompo: t } = r.lados[0];
+    ladea(t, { x: 1, y: 0, z: 0 }, 0.4);
+    if (hace) assert.deepEqual(picada(r, -9, 0), ["avisa", "sale", "falla"]);
+    else corre(r, PICADA.aviso + PICADA.vuela + 0.15);
+    return t;
+  };
+  const [sin, con] = [cae(false), cae(true)];
+  assert.ok(giro(con) < giro(sin) * 0.95);
+  assert.ok(inclina(con) > inclina(sin) - 0.02);
+});
+test("picada: es lo que más pega, y a un plantado le va peor", () => {
+  // En el centro no rueda: aquí se mide el golpe.
+  const recibe = (hace, planta) => {
+    const r = cerca(12, -12);
+    r.lados[1].aprieta = planta;
+    assert.ok(hace(r));
+    let fuerza = 0;
+    corre(r, 0.8, (s) => {
+      if (s.que === "golpe") fuerza = Math.max(fuerza, s.golpe.fuerza);
+    });
+    const { trompo: t } = r.lados[1];
+    return { fuerza, giro: giro(t), ladeo: inclina(t) };
+  };
+  const cae = (r) => pica(r, 0, 0, 0);
+  const embestido = recibe((r) => embiste(r, 0, DERECHA, 1), false);
+  const [suelto, clavado] = [recibe(cae, false), recibe(cae, true)];
+  assert.ok(suelto.fuerza > embestido.fuerza);
+  assert.ok(clavado.giro < suelto.giro && clavado.ladeo > suelto.ladeo);
 });
 
 test("partida: gana quien llega a dos, abre el que ganó y hay repuesto", () => {

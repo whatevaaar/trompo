@@ -1,0 +1,35 @@
+# ADR 0018 · La picada
+
+Estado: aceptada (2026-12-30)
+
+## Contexto
+
+Un plantado (ADR 0017) aguanta todo lo que llega de lado. Le faltaba quien le ganara. Picar a otro es además el techo del juego de verdad: caerle encima con la punta.
+
+## Decisión
+
+- **Se arrastra desde su botón hasta donde va a caer,** una vez por ronda. Regresar el dedo al botón es arrepentirse.
+- **El trompo salta y cae de punta ahí.** Avisa 0.3 s y vuela 0.42 s. La marca de dónde cae la ven los dos y se cierra conforme llega: da tiempo de quitarse.
+- **El golpe es de la física:** es la caída. Encima hay una ayuda, solo si hubo contacto: ladea al otro según el impulso y le quita giro; el doble si estaba plantado, porque no pudo ceder. Las piezas se marcan con las reglas de siempre (ADR 0007).
+- **Si falla, pierde una quinta parte del giro** y se queda donde cayó. Con 10 % se midió que quien se quitaba perdía 62 % de las veces: su propio latigazo lo ladea y al otro fallar casi no le costaba.
+- **No salva.** Nunca queda más derecho de lo que venía, y muy ladeado ya no puede saltar.
+- **Es lo único con forma de botón durante la partida,** porque es lo único que se agarra. Va abajo a la derecha, donde llega el pulgar, y gastado se queda en puro contorno.
+
+Los números viven en `PICADA` (`src/partida/picada.js`).
+
+Reemplaza al ADR 0008 junto con el 0017.
+
+## Consecuencias
+
+- Un trompo suelto se mueve más de 10 cm mientras llega la picada: atinarle pide adivinar a dónde va. A uno plantado, no.
+- A un plantado lo acaba casi siempre. Es a propósito: plantarse tiene que dar miedo si el otro no ha gastado la suya.
+- El botón va a la derecha también para quien juega con la zurda.
+
+## Alternativas descartadas
+
+- **Que persiga al rival:** sería un botón que siempre conviene.
+- **Avisar más:** se probó con 0.85 s en total. El otro ya andaba en otra parte y casi ninguna atinaba.
+
+## Verificación
+
+`test/partida.test.js`, el recorrido `test/e2e/patio.js` y los controles `acciones/picar`, `acciones/huir` y `contras/*` de `npm run balance`.

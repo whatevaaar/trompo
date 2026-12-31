@@ -6,6 +6,7 @@ import { entre, mezcla } from "../base/num.js";
 import { giro, inclina, haciaAfuera, ladea } from "../fisica/cuerpo.js";
 import { DT, detenido } from "../fisica/mundo.js";
 import { JALON, giroNominal } from "./lanzar.js";
+import { plantado, topa } from "./plantarse.js";
 /** @import { Vec } from "../base/vec.js" */
 /** @import { Trompo } from "../fisica/cuerpo.js" */
 /** @import { Ronda } from "./ronda.js" */
@@ -45,6 +46,8 @@ export const EMBESTIDA = {
  * @property {number} hasta     cuándo se da por fallada
  * @property {Vec | null} desde  el eje al empezar; null hasta el primer paso
  * @property {number} ang       la inclinación del aviso (rad)
+ * @property {{ gira: number, ladeo: number } | null} otro  cómo venía el otro
+ *   antes de tocarlo
  * @property {number} devuelve  la parte de esa inclinación que era puro aviso
  */
 
@@ -54,7 +57,8 @@ export function embiste(r, i, rumbo, potencia) {
   const l = r.lados[i];
   const t = l.trompo;
   const q = Math.hypot(rumbo.x, rumbo.z);
-  if (l.embiste || !q || !t.dentro || detenido(t)) return false;
+  if (l.embiste || l.pica || l.aprieta) return false;
+  if (!q || !t.dentro || detenido(t)) return false;
   const sale = r.mundo.t + EMBESTIDA.aviso;
   const { ladea: aviso, tope, cuesta } = EMBESTIDA;
   const debe = inclina(t) + cuesta;
@@ -65,6 +69,7 @@ export function embiste(r, i, rumbo, potencia) {
     sale,
     hasta: sale + EMBESTIDA.ventana,
     desde: null,
+    otro: null,
     ang,
     devuelve: ang - debe,
   };
@@ -106,25 +111,24 @@ function avienta(t, e, pega) {
  * @type {(r: Ronda, i: number, e: Embiste, golpe: number) => void} */
 function pega(r, i, e, golpe) {
   const [t, o] = [r.lados[i].trompo, r.lados[1 - i].trompo];
+  const antes = e.otro ?? { gira: giro(o), ladeo: inclina(o) };
   const sube = Math.min(inclina(t), EMBESTIDA.recupera + e.devuelve);
   ladea(t, haciaAfuera(t), -sube);
   const ang = (EMBESTIDA.vuelca * golpe) / o.forma.masa;
   ladea(o, vec(e.rumbo.z, 0, -e.rumbo.x), Math.min(EMBESTIDA.cae, ang));
+  // Todavía puede alcanzar a plantarse.
+  r.lados[1 - i].encajo = { t: r.mundo.t, rumbo: e.rumbo, golpe, ...antes };
 }
 
 /** Un paso de la embestida del lado i, después de la física.
  * → lo que acaba de pasar, o null.
- * @type {(r: Ronda, i: number) => "avisa" | "sale" | "acierta" | "falla" | null} */
+ * @type {(r: Ronda, i: number) => "avisa" | "sale" | "acierta" | "rebota" | "falla" | null} */
 export function sigueEmbestida(r, i) {
   const l = r.lados[i];
   const e = l.embiste;
   if (!e) return null;
   const { trompo: t } = l;
   const ahora = r.mundo.t;
-  if (!t.dentro) {
-    l.embiste = null;
-    return null;
-  }
   if (ahora < e.sale) {
     const empieza = !e.desde;
     e.desde ??= { ...t.eje };
@@ -139,12 +143,17 @@ export function sigueEmbestida(r, i) {
   e.devuelve -= baja;
   ladea(t, haciaAfuera(t), -Math.min(inclina(t), baja));
   const golpe = r.mundo.golpes.reduce((s, g) => s + g.fuerza, 0);
-  if (golpe) pega(r, i, e, golpe);
+  const clavado = golpe && plantado(r.lados[1 - i]);
+  if (clavado) topa(t);
+  else if (golpe) pega(r, i, e, golpe);
   else {
     const sube = (EMBESTIDA.falla * DT) / EMBESTIDA.ventana;
     if (inclina(t) < EMBESTIDA.cae) ladea(t, haciaAfuera(t), sube);
+    const o = r.lados[1 - i].trompo;
+    e.otro = { gira: giro(o), ladeo: inclina(o) };
     if (ahora < e.hasta) return null;
   }
   l.embiste = null;
+  if (clavado) return "rebota";
   return golpe ? "acierta" : "falla";
 }

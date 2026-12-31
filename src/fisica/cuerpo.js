@@ -26,7 +26,8 @@ import {
  * @property {Vec} L     momento angular, en el centro de masa
  * @property {number} fase  ángulo del dibujo alrededor del eje
  * @property {number} gasta  cuánto más raspa su punta: 1, lo normal
- * @property {boolean} dentro  está en la mesa (no en la mano)
+ * @property {number} ancla  cuántas veces más pesa si otro le pega de lado
+ * @property {boolean} dentro  ya está en la mesa
  */
 
 /** @type {(forma: Forma) => Trompo} */
@@ -38,6 +39,7 @@ export const trompo = (forma) => ({
   L: vec(),
   fase: 0,
   gasta: 1,
+  ancla: 1,
   dentro: true,
 });
 
@@ -72,6 +74,10 @@ export function ladea(t, k, ang) {
 }
 /** El eje de giro que lo inclina más. @type {(t: Trompo) => Vec} */
 export const haciaAfuera = (t) => unidad(cruz(ARRIBA, t.eje), vec(1, 0, 0));
+/** Que no quede más derecho que esto (rad): frenarlo lo endereza solo, porque
+ * le quita la vuelta que lo ladea. @type {(t: Trompo, ang: number) => void} */
+export const noEndereza = (t, ang) =>
+  ladea(t, haciaAfuera(t), Math.max(0, ang - inclina(t)));
 /** Impulso J en el punto a `r` del centro. @type {(t: Trompo, r: Vec, J: Vec) => void} */
 export function empuja(t, r, J) {
   t.vel = mas(t.vel, J, 1 / t.forma.masa);

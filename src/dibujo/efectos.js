@@ -4,7 +4,8 @@ import { lista, rampa } from "../base/num.js";
 import { rango } from "../base/rng.js";
 import { alturaPiso } from "../fisica/mundo.js";
 import { VUELTA } from "./lienzo.js";
-import { estallidos, nubes } from "./vinetas.js";
+import { estallidos, jugadas, nubes } from "./vinetas.js";
+/** @import { Jugada } from "./vinetas.js" */
 /** @import { Vec } from "../base/vec.js" */
 
 /** @typedef {(dt: number) => void} Avanza */
@@ -13,6 +14,7 @@ import { estallidos, nubes } from "./vinetas.js";
  * @property {(p: Vec, fuerza: number) => void} golpe
  * @property {(p: Vec) => void} arranca
  * @property {(lado: number, p: Vec | null) => void} rastro
+ * @property {(cual: Jugada, p: Vec) => void} jugada
  * @property {() => void} limpia
  * @property {(color: string) => void} raya  de qué color queda el surco
  * @property {Avanza} avanza
@@ -33,6 +35,7 @@ const POLVO = {
   // Cuánto, tamaño (cm) y rapidez hacia afuera (cm/s) según qué lo levanta.
   cae: { n: 4, tam: 3.4, rapidez: 13 },
   arranca: { n: 5, tam: 2.6, rapidez: 14 },
+  jugada: { n: 10, tam: 3.6, rapidez: 26 },
   punta: { veces: 0.3, tam: [1.5, 2.5], rapidez: 3 },
   golpe: { n: [2, 5], tam: [2, 2.4], rapidez: [8, 16] },
 };
@@ -161,19 +164,23 @@ function surcos(escena) {
     },
   };
 }
-/** @type {(escena: THREE.Object3D) => { grita: (p: Vec, k: number) => void, avanza: Avanza }} */
+/** @type {(escena: THREE.Object3D) => { grita: (p: Vec, k: number, cual?: Jugada) => void, avanza: Avanza }} */
 function gritos(escena) {
   const voces = estallidos().map((m) => vineta(m, 2, true));
-  escena.add(...voces);
+  const grandes = Object.fromEntries(
+    Object.entries(jugadas()).map(([k, m]) => [k, vineta(m, 2, true)]),
+  );
+  escena.add(...voces, ...Object.values(grandes));
   let t = VENCIDO;
   let k = 1;
   let sigue = 0;
   let s = voces[0];
   return {
-    grita(p, fuerza) {
-      if (t < VOZ.libre) return;
+    // Una gran jugada calla a las demás.
+    grita(p, fuerza, cual) {
+      if (t < VOZ.libre && !cual) return;
       s.visible = false;
-      s = voces[sigue++ % voces.length];
+      s = cual ? grandes[cual] : voces[sigue++ % voces.length];
       t = 0;
       k = fuerza;
       s.position.set(p.x, p.y + VOZ.sube, p.z);
@@ -240,12 +247,18 @@ export function efectos(escena) {
   /** @type {(Vec | null)[]} */
   const antes = [null, null];
   const { cae, punta, golpe } = POLVO;
+  /** @type {(p: Vec, nube: { n: number, tam: number, rapidez: number }) => void} */
+  const levanta = (p, { n, tam, rapidez }) => {
+    const piso = { x: p.x, y: alturaPiso(p.x, p.z), z: p.z };
+    for (let i = 0; i < n; i++) polvo.sale(piso, tam, rapidez);
+  };
   return {
     raya: surco.raya,
-    arranca(p) {
-      const { n, tam, rapidez } = POLVO.arranca;
-      const piso = { x: p.x, y: alturaPiso(p.x, p.z), z: p.z };
-      for (let i = 0; i < n; i++) polvo.sale(piso, tam, rapidez);
+    arranca: (p) => levanta(p, POLVO.arranca),
+    jugada(cual, p) {
+      levanta(p, POLVO.jugada);
+      astilla.salta(p, 1);
+      voz.grita(p, 1, cual);
     },
     golpe(p, fuerza) {
       const k = rampa(fuerza, 0, GOLPE.tope);
