@@ -192,7 +192,7 @@ export const quietaPorPasos = (p, parte = 1) =>
 /** @type {(p: Pinta) => Generator<void, G>} */
 export const relievePorPasos = (p) => pinta(p, EN_GRIS, true, 1);
 /** @template T @param {Generator<void, T>} pasos @returns {T} */
-function deCorrido(pasos) {
+export function deCorrido(pasos) {
   let r = pasos.next();
   while (!r.done) r = pasos.next();
   return r.value;

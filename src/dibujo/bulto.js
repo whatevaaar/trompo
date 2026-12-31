@@ -16,7 +16,8 @@ import { contorno, entinta, GRUESO, UMBRAL } from "./tinta.js";
 
 /** Una pieza, en cm. Lleva una sola figura:
  * `caja` ancho, alto y hondo; `palo` radio de arriba, de abajo y largo (y
- * lados); `torno` perfil (radio, altura); `bola` sus tres radios; `dona` radio,
+ * lados); `torno` perfil (radio, altura); `bola` sus tres radios; `roca`, lo mismo
+ * pero con bultos; `dona` radio,
  * grueso y arco (rad); `recorte` silueta con `grueso`; `rizo` radio de adentro,
  * de afuera, vueltas y ancho; `costuras`, las de un balón de ese radio.
  * @typedef {object} Pieza
@@ -28,6 +29,7 @@ import { contorno, entinta, GRUESO, UMBRAL } from "./tinta.js";
  * @property {number[]} [palo]
  * @property {number[][]} [torno]
  * @property {number[]} [bola]
+ * @property {number[]} [roca]
  * @property {number[]} [dona]
  * @property {number[][]} [recorte]
  * @property {number} [grueso]
@@ -39,6 +41,8 @@ import { contorno, entinta, GRUESO, UMBRAL } from "./tinta.js";
  * @typedef {{ que: Pieza[], en?: number[], lugares?: number[][], gira?: number[], escala?: number }} Puesta */
 
 const LADOS = { palo: 14, torno: 26, bola: 4, dona: [8, 20] };
+// Los bultos de una piedra: cuánto, y a qué ritmo en cada eje.
+const ROCA = { bulto: [0.82, 0.3], ritmo: [7, 5, 3] };
 const RIZO = { pasos: 30, lamina: 0.16 };
 // Los parches del balón, con radio 1: su tamaño, medio ancho de la costura y en
 // cuántas partes se doblan para seguir la curva.
@@ -79,6 +83,20 @@ function viruta([dentro, fuera, vueltas, ancho]) {
     );
   return lamina([...cara(grosor), ...cara(0).reverse()], ancho);
 }
+/** Una piedra con bultos. @type {(radios: number[]) => THREE.BufferGeometry} */
+function roca([a, b, c]) {
+  const g = new THREE.IcosahedronGeometry(1, 1);
+  const p = g.attributes.position;
+  const { ritmo, bulto } = ROCA;
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+    const onda = Math.sin(x * ritmo[0] + y * ritmo[1] + z * ritmo[2]);
+    const k = bulto[0] + bulto[1] * Math.abs(onda);
+    p.setXYZ(i, x * k * a, y * k * b, z * k * c);
+  }
+  g.computeVertexNormals();
+  return g;
+}
 /** @type {(p: Pieza) => THREE.BufferGeometry} */
 function figura(p) {
   if (p.caja) return new THREE.BoxGeometry(...p.caja);
@@ -97,6 +115,7 @@ function figura(p) {
   }
   if (p.recorte) return lamina(p.recorte, p.grueso ?? 1);
   if (p.rizo) return viruta(p.rizo);
+  if (p.roca) return roca(p.roca);
   if (p.costuras) return costuras(p.costuras);
   const [x, y, z] = p.bola ?? [1, 1, 1];
   return new THREE.IcosahedronGeometry(1, LADOS.bola).scale(x, y, z);

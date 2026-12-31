@@ -21,22 +21,29 @@ const RADIOS = [
   [21, 6.6],
 ];
 const [FUERA, BORDE, DENTRO] = RADIOS.map(ovalo);
-const RAYOS =
-  "M36 24 L-4 24 L-4 10Z M36 24 L-4 -4 L10 -8Z M36 24 L24 -8 L36 -8Z M36 24 L49 -8 L64 -8Z M36 24 L78 -2 L78 12Z";
 
 /** @type {Record<Escenario, { fondo: string, trazos: Trazo[], aro: string, bordo: string[], piso: string }>} */
 const ESTAMPAS = {
   patio: {
     fondo: "#ac6a3a",
     trazos: [
-      ["M0 0H72V26H0Z", oro, 0],
-      [RAYOS, rojo, 0],
-      ["M24 26 A12 12 0 0 1 48 26Z", papel],
-      ["M0 26H72", "none"],
-      ["M12 12 L23 10 L25 28 L14 30Z", rojo],
-      ["M14.6 18 L21.8 16.7 L22.8 25.6 L15.7 26.9Z", oro],
-      ["M44 29 L60 21 L61 23 L45 31Z", "#e6bd80"],
-      ["M59 20.4 A2.8 2.8 0 1 1 61.6 24.4Z", rojo],
+      ["M0 0H72V20H0Z", oro, 0],
+      ["M0 16H72V28H0Z", "#a9222b", 0],
+      ["M0 16H72 M0 28H72", "none"],
+      ["M28 28V3H44V28Z", papel],
+      ["M31 28V6H41V28Z", azul],
+      ["M36 28V6 M31 16H41", "none", 1],
+      ["M7 12 L18 10 L20 28 L9 30Z", rojo],
+      ["M9.6 18 L16.8 16.7 L17.8 25.6 L10.7 26.9Z", oro],
+      [
+        "M46 -2 Q46 7 52 7 Q51 14 57 14 Q58 23 63 21 Q68 20 67 13 Q74 12 74 -2Z",
+        "#d6337f",
+      ],
+      [
+        "M53 2h.1 M60 4h.1 M67 3h.1 M57 9h.1 M63 11h.1 M69 8h.1 M62 17h.1",
+        "none",
+        2.4,
+      ],
     ],
     aro: rojo,
     bordo: [oro, papel],
