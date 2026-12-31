@@ -14,8 +14,8 @@ export const estado = (l, n) =>
 export const AGUANTE = {
   // Impulso (g·cm/s) desde el que un golpe deja marca, según qué lo recibe.
   punta: 6000,
-  cuerpo: 3000,
-  cabeza: 3000,
+  cuerpo: 1800,
+  cabeza: 1800,
   // Un picotazo rebota varias veces: por este rato cuenta como uno (s).
   respiro: 0.3,
 };

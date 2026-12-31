@@ -13,11 +13,11 @@ Un motor propio en `src/fisica/`, sin dependencias:
 - **Cuerpo rígido simétrico en 3D.** Se guarda el momento angular, y el movimiento libre es exacto: el eje gira alrededor de él. La precesión, la nutación y el trompo dormido no están programados; aparecen.
 - **La forma** es una esfera por pieza más la cara de la cabeza (domo, plana o cuenco). Masa, centro de masa e inercias se calculan de las tres piezas.
 - **Contactos por impulso:** normal, fricción de Coulomb y roce al pivotar. Un contacto nunca agrega energía.
-- **Piso con hoyito** de 150 cm de radio de curvatura, que junta a los trompos. Fuera del círculo el roce que gasta giro es el triple.
+- **Piso con hoyito** de 100 cm de radio de curvatura, que junta a los trompos, y un bordo alrededor (ADR 0015). Fuera del círculo el roce que gasta giro es el triple.
 - **960 pasos por segundo**, en centímetros, gramos y segundos.
 - **Ninguna pieza tiene «ataque» ni «defensa».** Solo geometría, masa y fricción.
 
-Lo único que no es física pura son las habilidades (ADR 0008).
+Lo único que no es física pura son las habilidades (ADR 0008 y 0014).
 
 ## Consecuencias
 

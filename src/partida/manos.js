@@ -3,7 +3,8 @@
 import { normal } from "../base/rng.js";
 import { entre } from "../base/num.js";
 import { giro, inclina } from "../fisica/cuerpo.js";
-import { PISO } from "../fisica/mundo.js";
+import { PISO, alturaPiso } from "../fisica/mundo.js";
+import { ROTA } from "./dano.js";
 import { EMBESTIDA, embiste } from "./embestida.js";
 import { MANO, recoge, sePuedeRecoger } from "./habilidades.js";
 import { JALON, giroNominal } from "./lanzar.js";
@@ -44,15 +45,15 @@ export const MANOS = {
   },
   aprendiz: {
     tino: 3,
-    jalon: [0.42, 0.17],
+    jalon: [0.38, 0.17],
     madre: 0.2,
     fuerza: [0.3, 0.9],
     adelanta: 0.4,
     usa: "bien",
     embiste: "bien",
-    pulso: 0.38,
+    pulso: 0.3,
     reflejo: 0.06,
-    osadia: 0.28,
+    osadia: 0.2,
     alcance: [4, 24],
   },
   experto: {
@@ -73,7 +74,7 @@ export const MANOS = {
 export const PIENSA = 0.1;
 export const JUICIO = {
   // Cuánto tarda un tiro en caer, para adelantarse (s).
-  vuelo: 0.27,
+  vuelo: 0.38,
   // Endereza al pasar de `alta` y suelta al bajar de `baja` (rad), mientras
   // le quede esta parte del giro.
   alta: 0.3,
@@ -82,9 +83,11 @@ export const JUICIO = {
   // A qué distancia del rival lo suelta (cm).
   aparta: 8,
   // Recoge si se inclina más que esto (rad).
-  recoge: 0.42,
+  recoge: 0.45,
   // Qué tan seguido aprieta algo quien usa las habilidades al azar.
   azar: { aprieta: 0.12, suelta: 0.3, embiste: 0.03, mano: 0.03 },
+  // Más arriba que esto (cm) el otro va volando: no hay a quién embestir.
+  vuela: 3,
   // La rapidez de un jalón con madre.
   madre: (JALON.bueno.hasta + 1) / 2,
 };
@@ -147,7 +150,10 @@ const queda = (r, i) => {
 function recogeCon(r, i, m, rand) {
   const { x, z } = meta(r, i, m, rand, MANO.tarda);
   // Junto al rival y del lado del centro: listo para embestir hacia afuera.
-  const k = 1 - Math.min(1, JUICIO.aparta / (Math.hypot(x, z) || 1));
+  // Si el otro trae algo rajado, encima: un picotazo lo acaba.
+  const rajado = Object.values(r.lados[1 - i].piezas).includes(ROTA - 1);
+  const aparta = rajado ? 0 : JUICIO.aparta;
+  const k = 1 - Math.min(1, aparta / (Math.hypot(x, z) || 1));
   recoge(r, i, x * k, z * k);
 }
 /** @type {(r: Ronda, i: number) => { x: number, z: number, d: number }} */
@@ -156,10 +162,15 @@ function hacia(r, i) {
   const [x, z] = [b.pos.x - a.pos.x, b.pos.z - a.pos.z];
   return { x, z, d: Math.hypot(x, z) };
 }
-/** Si hay ocasión: el otro al alcance y el suyo firme.
+/** @type {(r: Ronda, i: number) => boolean} */
+function vuela(r, i) {
+  const { pos, forma } = r.lados[i].trompo;
+  return pos.y - forma.cm - alturaPiso(pos.x, pos.z) > JUICIO.vuela;
+}
+/** Si hay ocasión: el otro en el piso y al alcance, y el suyo firme.
  * @type {(r: Ronda, i: number, m: Mano) => boolean} */
 function conviene(r, i, m) {
-  if (!r.lados[1 - i].trompo.dentro) return false;
+  if (!r.lados[1 - i].trompo.dentro || vuela(r, 1 - i)) return false;
   const { d } = hacia(r, i);
   const [cerca, lejos] = m.alcance;
   return d > cerca && d < lejos && inclina(r.lados[i].trompo) < m.osadia;
