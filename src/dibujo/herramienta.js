@@ -1,6 +1,7 @@
 // Lo que hay en la carpintería. Todo en cm, con el origen en el piso.
 import { lista } from "../base/num.js";
 import { TONO } from "./bulto.js";
+import { MADERA } from "../piezas/tintas.js";
 /** @import { Pieza } from "./bulto.js" */
 
 const ACOSTADO = Math.PI / 2;
@@ -227,7 +228,7 @@ export const RIZO = [
   {
     rizo: [0.5, 2.1, 1.9, 2.2],
     en: [0, 2, 0],
-    color: "#f3cf8d",
+    color: MADERA.palida,
   },
 ];
 /** @type {Pieza[]} */
@@ -235,7 +236,7 @@ export const RIZO_LARGO = [
   {
     rizo: [0.9, 2.6, 1.35, 2.6],
     en: [0, 2.5, 0],
-    color: "#e9b566",
+    color: MADERA.clara,
   },
 ];
 /** @type {Pieza[]} */
@@ -266,7 +267,7 @@ const PILA = [
     caja: [30, 2.2, 6.4],
     en: [-1, 5.5, 0],
     gira: [0, -0.07, 0],
-    color: "#d99a4c",
+    color: MADERA.media,
   },
 ];
 /** Tablas apiladas. @type {Pieza[]} */

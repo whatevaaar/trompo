@@ -1,7 +1,14 @@
 // La pintura de un trompo: quieto, en relieve y girando. Girando no se
 // difumina: se dibuja el barrido, para que el nombre se siga leyendo.
 import { azar, rango } from "../base/rng.js";
-import { TINTA, TINTAS } from "../piezas/tintas.js";
+import {
+  ALTURA,
+  MADERA,
+  TINTA,
+  TINTAS,
+  aguada,
+  dePixel,
+} from "../piezas/tintas.js";
 import { adorna, dibujaCono } from "./adornos.js";
 import { rotula } from "./letras.js";
 import { disco, lienzo } from "./lienzo.js";
@@ -27,19 +34,22 @@ const PETALO = { cuantos: 36, ancho: 10, alto: 24 };
 const NOMBRES = 4;
 const NOMBRE = { px: 230, ancho: 630, grueso: 10, fondo: 15 };
 const SEMITONO = { filas: 5, paso: 16, sube: 14, radio: 6.4, baja: 1.25 };
-const VETA = { cuantas: 420, color: "rgb(92 44 14 / 11%)", w: [0.6, 3.6] };
-const TORNO = { paso: 6, color: "rgb(60 20 5 / 13%)", w: 0.8 };
+const VETA = {
+  cuantas: 420,
+  color: MADERA.vieja,
+  cubre: 11,
+  w: [0.6, 3.6],
+};
+const TORNO = {
+  paso: 6,
+  color: MADERA.quemada,
+  cubre: 13,
+  w: 0.8,
+};
 const RASPON = { y: [92, 437], largo: [6, 96], curva: 3, w: [1.5, 6.5] };
 const RASPON_TINTA = { desde: 16, extra: 5, corre: 2 };
 const INCLINA = 0.12;
 // El mismo dibujo en grises: lo claro queda levantado, como pintura gruesa.
-const GRIS = {
-  fondo: "#4a4a4a",
-  tinta: "#8a8a8a",
-  cara: "#ffffff",
-  filo: "#cfcfcf",
-  hondo: "#1c1c1c",
-};
 // El rastro del nombre: copias, separación y cuánto pesa cada una.
 const RASTRO = {
   copias: 46,
@@ -66,7 +76,7 @@ const tonos = ({ colores: c, madera }) => ({
 });
 // Cuántas vetas se pintan de una vez.
 const TANDA = 40;
-const EN_GRIS = { ...GRIS, base: GRIS.fondo, madera: GRIS.fondo };
+const EN_ALTURA = { ...ALTURA, base: ALTURA.fondo, madera: ALTURA.fondo };
 
 /** @type {(g: G, p: Pinta, c: Tonos) => void} */
 function decora(g, p, c) {
@@ -129,7 +139,7 @@ function* veta(g, r) {
       Math.PI / 2,
       TEX.alto,
       rango(r, VETA.w),
-      VETA.color,
+      aguada(VETA.color, VETA.cubre),
     );
   }
 }
@@ -165,7 +175,7 @@ function* pinta(p, c, gris, parte) {
     yield;
   }
   // Los raspones van antes que la veta: así caen igual en color y en relieve.
-  raspa(g, r, p.raspones, gris ? GRIS.hondo : p.madera, !gris);
+  raspa(g, r, p.raspones, gris ? ALTURA.hondo : p.madera, !gris);
   seca(g);
   yield;
   if (!gris) {
@@ -174,7 +184,7 @@ function* pinta(p, c, gris, parte) {
       yield;
     }
   }
-  g.fillStyle = TORNO.color;
+  g.fillStyle = aguada(TORNO.color, TORNO.cubre);
   for (let y = 0; y < TEX.alto; y += TORNO.paso)
     g.fillRect(0, y, TEX.ancho, TORNO.w);
   seca(g);
@@ -190,7 +200,7 @@ function seca(/** @type {G} */ g) {
 export const quietaPorPasos = (p, parte = 1) =>
   pinta(p, tonos(p), false, parte);
 /** @type {(p: Pinta) => Generator<void, G>} */
-export const relievePorPasos = (p) => pinta(p, EN_GRIS, true, 1);
+export const relievePorPasos = (p) => pinta(p, EN_ALTURA, true, 1);
 /** @template T @param {Generator<void, T>} pasos @returns {T} */
 export function deCorrido(pasos) {
   let r = pasos.next();
@@ -223,7 +233,7 @@ function renglon(datos, y) {
   if (!n) return TINTA;
   const [{ c }] = [...cuenta.values()].sort((a, b) => b.n - a.n);
   const { manda } = BARRE;
-  return `rgb(${c.map((v, k) => v * manda + (suma[k] / n) * (1 - manda)).join(" ")})`;
+  return dePixel(c.map((v, k) => v * manda + (suma[k] / n) * (1 - manda)));
 }
 /** Franjas de color, el nombre con su rastro y rayas de velocidad.
  * @type {(g: G, semilla: number) => G} */

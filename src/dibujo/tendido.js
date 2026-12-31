@@ -1,6 +1,7 @@
 // Lo que hay en la azotea. Todo en cm, con el origen en el piso.
 import { lista } from "../base/num.js";
 import { TONO } from "./bulto.js";
+import { BARRO, MADERA, medio, azul, turquesa } from "../piezas/tintas.js";
 /** @import { Pieza } from "./bulto.js" */
 
 const RESORTE = Math.PI / 2;
@@ -34,7 +35,7 @@ const ANILLOS = [7.6, 11.6, 15.6, 19.6];
 /** El tinaco, sobre su base de tabiques. @type {Pieza[]} */
 export const TINACO = [
   { caja: [19, 2.6, 19], en: [0, 1.3, 0], color: TONO.barro },
-  { caja: [17, 2.4, 17], en: [0, 3.7, 0], color: "#d9704a" },
+  { caja: [17, 2.4, 17], en: [0, 3.7, 0], color: BARRO.claro },
   {
     torno: [
       [0, 5],
@@ -50,7 +51,7 @@ export const TINACO = [
   ...ANILLOS.map((y) => ({
     palo: [9.6, 9.6, 1.3, 26],
     en: [0, y, 0],
-    color: "#33599f",
+    color: medio(azul.sombra, azul.base),
   })),
   { palo: [3.8, 4.2, 2], en: [0, 26, 0], color: TONO.oro },
   { palo: [0.7, 0.7, 24], en: [10.8, 12, 3], color: TONO.lamina },
@@ -75,7 +76,11 @@ export const NOPAL = [
   { palo: [LATA, LATA, 6.4, 22], en: [0, 3.2, 0], color: TONO.rojo },
   { palo: [3.5, 3.5, 2.6, 22], en: [0, 3.2, 0], color: TONO.papel },
   { palo: [3.65, 3.65, 0.5, 22], en: [0, 6.4, 0], color: TONO.lamina },
-  { palo: [3.1, 3.1, 0.3, 22], en: [0, 6.6, 0], color: "#6d381c" },
+  {
+    palo: [3.1, 3.1, 0.3, 22],
+    en: [0, 6.6, 0],
+    color: MADERA.vieja,
+  },
   ...PENCAS.map(({ en, tam: [w, h], ladea, color }) => ({
     bola: [w, h, 1],
     en,
@@ -97,7 +102,7 @@ const FLORES = [
 /** @type {Pieza[]} */
 export const GERANIO = [
   { palo: [4.2, 2.9, 5.6, 22], en: [0, 2.8, 0], color: TONO.barro },
-  { palo: [4.7, 4.6, 1.6, 22], en: [0, 6, 0], color: "#d9704a" },
+  { palo: [4.7, 4.6, 1.6, 22], en: [0, 6, 0], color: BARRO.claro },
   { bola: [4.4, 3.2, 4.2], en: [0, 8.8, 0], color: TONO.hoja },
   { bola: [2.6, 2, 2.6], en: [-3.2, 8, 1.6], color: TONO.hoja2 },
   ...FLORES.map((en) => ({ bola: [1.3, 1.1, 1.3], en, color: TONO.rojo })),
@@ -118,7 +123,12 @@ export const cubeta = (color) => [
     ],
     color,
   },
-  { palo: [4, 4, 0.2, 22], en: [0, 7.1, 0], color: "#8fc3d8", sinFilo: true },
+  {
+    palo: [4, 4, 0.2, 22],
+    en: [0, 7.1, 0],
+    color: turquesa.luz,
+    sinFilo: true,
+  },
   {
     dona: [4.6, 0.26, Math.PI],
     en: [0, 8, 0],
@@ -135,7 +145,11 @@ const VARILLA = [
 ];
 /** Varillas esperando el segundo piso, con su botella. @type {Pieza[]} */
 export const VARILLAS = [
-  { caja: [8, 7, 8], en: [0, 3.5, 0], color: "#d9b58a" },
+  {
+    caja: [8, 7, 8],
+    en: [0, 3.5, 0],
+    color: MADERA.clara,
+  },
   ...VARILLA.map(([x, z, alto]) => ({
     palo: [0.36, 0.36, alto, 8],
     en: [x, alto / 2, z],

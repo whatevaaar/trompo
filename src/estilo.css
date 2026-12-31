@@ -1,4 +1,5 @@
-/* Papel, tinta y dos colores: la caja de cerillos (docs/estetica/). */
+/* Papel, tinta y dos colores: la caja de cerillos (docs/estetica/). Los colores
+   son variables que pone tools/build.js desde src/piezas/tintas.js. */
 @import "./interfaz/menu.css";
 @import "./interfaz/caja.css";
 @font-face {
@@ -25,11 +26,6 @@
   src: url("../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2");
 }
 :root {
-  --fondo: #9c5426;
-  --papel: #f8e9cb;
-  --tinta: #14265c;
-  --rojo: #cf2430;
-  --oro: #f4b02c;
   --cartel: "Alfa Slab One", serif;
 }
 * {
@@ -41,7 +37,7 @@ body {
   margin: 0;
   overflow: hidden;
   overscroll-behavior: none;
-  background: var(--fondo);
+  background: var(--lejos);
   color: var(--tinta);
   font:
     700 18px/1.15 "Barlow Condensed",

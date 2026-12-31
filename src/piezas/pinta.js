@@ -1,6 +1,7 @@
 // La pinta: cómo se ve un trompo (ADR 0010). Sale de su semilla y nunca toca
 // la física: dos trompos con las mismas piezas juegan igual y se ven distintos.
 import { azar, rango, una } from "../base/rng.js";
+import { MADERA } from "./tintas.js";
 /** @import { TINTAS } from "./tintas.js" */
 
 /** @typedef {keyof typeof TINTAS} Tinta */
@@ -72,7 +73,7 @@ const LETRAS = ["rotulo", "manuscrita", "bloque", "gorda"];
 const ADORNOS = ["estrella", "flor", "ojo", "rayo", "sol"];
 /** @type {Cono[]} */
 const CONOS = ["gajos", "picos", "aros", "espiral"];
-const MADERAS = ["#d9a25e", "#c98b4a", "#e4b878"];
+const MADERAS = [MADERA.media, MADERA.tostada, MADERA.clara];
 const RASPONES = [24, 64];
 
 /** @type {(semilla: number) => Pinta} */

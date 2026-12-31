@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { lista, mezcla, rampa } from "../base/num.js";
 import { mas } from "../base/vec.js";
 import { alturaPiso, PISO } from "../fisica/mundo.js";
-import { TINTAS } from "../piezas/tintas.js";
+import { OFICIOS, SIN_TINTE, TINTAS } from "../piezas/tintas.js";
 import { trasluce } from "./tinta.js";
 import { diana, estacas } from "./vinetas.js";
 /** @import { Vec } from "../base/vec.js" */
@@ -29,7 +29,7 @@ const META = { tam: 9, alza: 0.2, gira: 0.8 };
 // orden, encima de lo demás que hay en el piso.
 const DIANA = { cuadros: 10, orden: 1 };
 // La de una picada llega grande y se cierra sobre el punto (cm).
-const CAE = { tam: [20, 9], color: [TINTAS.papel, "#ff5a4a"] };
+const CAE = { tam: [20, 9], color: [TINTAS.papel, OFICIOS.rival] };
 const PLANTA = {
   // Diámetro en partes del trompo, lo que se aplasta y lo rápido que sale (1/s).
   tam: 5.4,
@@ -40,7 +40,7 @@ const PLANTA = {
 };
 
 /** @type {(mapa: THREE.Texture, color?: string) => THREE.MeshBasicMaterial} */
-const calca = (mapa, color = "#fff") =>
+const calca = (mapa, color = SIN_TINTE) =>
   new THREE.MeshBasicMaterial({
     map: mapa,
     color,

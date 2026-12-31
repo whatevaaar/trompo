@@ -5,6 +5,7 @@ import { rango } from "../base/rng.js";
 import { alturaPiso } from "../fisica/mundo.js";
 import { VUELTA } from "./lienzo.js";
 import { estallidos, jugadas, nubes } from "./vinetas.js";
+import { oro } from "../piezas/tintas.js";
 /** @import { Jugada } from "./vinetas.js" */
 /** @import { Vec } from "../base/vec.js" */
 
@@ -68,7 +69,7 @@ const VOZ = {
 const ASTILLA = {
   cuantas: 48,
   tam: 0.2,
-  color: "#ffd27a",
+  color: oro.luz,
   n: [4, 18],
   rapidez: [20, 45],
   vida: [0.25, 0.6],

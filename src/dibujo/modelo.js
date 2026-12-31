@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { rampa } from "../base/num.js";
 import { giro } from "../fisica/cuerpo.js";
-import { TINTA, TINTAS } from "../piezas/tintas.js";
+import { TINTA, TINTAS, cuarto, oro, papel } from "../piezas/tintas.js";
 import { lienzo, relieve, textura } from "./lienzo.js";
 import {
   enRelieve,
@@ -31,8 +31,12 @@ import { silueta, tornea } from "./torno.js";
  * @property {() => void} libera
  */
 
-const MADERA = { roughness: 0.4, metalness: 0, envMapIntensity: 1.6 };
-const METAL = { color: "#d9c9ae", metalness: 1, roughness: 0.25 };
+const PALO = { roughness: 0.4, metalness: 0, envMapIntensity: 1.6 };
+const METAL = {
+  color: cuarto(papel.base, oro.sombra),
+  metalness: 1,
+  roughness: 0.25,
+};
 const BULTO = 5;
 // Lado de la pintura chica, en partes de la completa.
 const CHICA = 1 / 2;
@@ -109,7 +113,7 @@ export function modelo(f, p) {
   const forma = silueta(f);
   /** @type {(o: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial} */
   const material = (o) =>
-    entinta(new THREE.MeshStandardMaterial({ ...MADERA, ...o }));
+    entinta(new THREE.MeshStandardMaterial({ ...PALO, ...o }));
   const pintado = material({
     map: p.quieto,
     bumpMap: p.bulto,

@@ -40,7 +40,7 @@ test("cada lugar trae su propio suelo, bordo, barda y fondo", () => {
     circulo: (a) => a.suelo.circulo,
     borde: (a) => a.borde.join(),
     surco: (a) => a.surco,
-    barda: (a) => a.barda.oscuro,
+    barda: (a) => a.barda.rayos.oscuro,
     telon: (a) => a.telon,
   };
   for (const [cual, de] of Object.entries(que))
