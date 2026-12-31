@@ -252,7 +252,7 @@ export function creaEscena(canvas, puesto) {
       menu.mide(
         w / h,
         [scrollPaddingTop, scrollPaddingBottom].map(
-          (px) => (parseFloat(px) || 0) / h,
+          (px) => (Number.parseFloat(px) || 0) / h,
         ),
       );
       portada.visible = menu.acostado();

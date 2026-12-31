@@ -116,10 +116,10 @@ export function friccion(rand, calma) {
         rapidez = 0;
         return { corrio, saltos, prendio };
       }
-      const n = Math.max(1, Math.ceil(dt / GRANO.paso));
+      const n = Math.ceil(dt / GRANO.paso);
       const h = dt / n;
       // El dedo llega de a cuadros: aquí se reparte.
-      for (let i = 0; i < n && h > 0; i++) {
+      for (let i = 0; i < n; i++) {
         const antes = pegado;
         const d = resbala(h);
         if (antes && d) saltos++;
