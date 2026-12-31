@@ -22,13 +22,13 @@ export const PICADA = {
   // Más inclinado que esto (rad) ya no puede saltar.
   tope: 0.8,
   // Parte del giro que pierde si cae en el piso.
-  falla: 0.1,
+  falla: 0.2,
   // Si le cae encima: lo que ladea al otro (rad) por cada cm/s del golpe, y
   // cuántas veces más si está plantado.
   vuelca: 0.003,
   clavado: 2,
   // Parte del giro que pierde el otro con el golpe; también crece.
-  quita: 0.22,
+  quita: 0.25,
   // De aquí no pasa lo que se ladea (rad).
   cae: 1.2,
 };
