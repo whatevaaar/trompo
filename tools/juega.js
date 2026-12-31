@@ -7,6 +7,8 @@ import { avanza, ronda, tira } from "../src/partida/ronda.js";
 // Cuánto espera el segundo antes de lanzar, y el tope de una ronda (s).
 const ESPERA = [0.8, 2];
 const TOPE = 120;
+// Dos golpes a menos de esto (s) son el mismo encuentro.
+const JUNTOS = 0.3;
 const CADA = Math.round(PIENSA / DT);
 
 // a, b: { armado, mano, zurdo }. abre: 0 o 1.
@@ -17,7 +19,10 @@ export function juega(a, b, { semilla, abre = 0, piezas, mira } = {}) {
     typeof q.mano === "string" ? MANOS[q.mano] : q.mano,
   );
   const r = ronda(a.armado, b.armado, piezas);
-  const cuenta = { golpes: 0, picotazos: 0, marcas: 0, sucesos: [] };
+  const cuenta = { golpes: 0, picotazos: 0, encuentros: 0, sucesos: [] };
+  // Cuándo fue el último golpe y cuándo quedaron los dos en la mesa (s).
+  let ultimo = -Infinity;
+  let juntos = 0;
   const tiro = (i) => {
     const t = tiroDe(r, i, manos[i], rand);
     tira(r, i, { ...t, mano: quien[i].zurdo ? -1 : 1 });
@@ -28,17 +33,25 @@ export function juega(a, b, { semilla, abre = 0, piezas, mira } = {}) {
     avanza(r, (s) => {
       if (s.que === "golpe") {
         cuenta.golpes++;
+        if (r.mundo.t - ultimo > JUNTOS) cuenta.encuentros++;
+        ultimo = r.mundo.t;
         if (s.golpe.conA === "punta" || s.golpe.conB === "punta")
           cuenta.picotazos = Math.max(cuenta.picotazos, s.golpe.fuerza);
       } else cuenta.sucesos.push(s);
     });
-    if (!r.lados[1 - abre].lanzado && r.mundo.t >= espera) tiro(1 - abre);
+    if (!r.lados[1 - abre].lanzado && r.mundo.t >= espera) {
+      tiro(1 - abre);
+      juntos = r.mundo.t;
+    }
     if (n % CADA === 0)
       for (const i of [0, 1])
         if (r.lados[i].lanzado) piensa(r, i, manos[i], rand);
     mira?.(r);
   }
-  return { ronda: r, gana: r.gana, motivo: r.motivo, t: r.mundo.t, ...cuenta };
+  const { t } = r.mundo;
+  // Lo que dura con los dos en la mesa y lo que pasa al final sin que se toquen.
+  const tiempos = { dura: t - juntos, cola: t - Math.max(ultimo, juntos) };
+  return { ronda: r, gana: r.gana, motivo: r.motivo, t, ...tiempos, ...cuenta };
 }
 
 // Parte de rondas que gana `a`, alternando quién abre.

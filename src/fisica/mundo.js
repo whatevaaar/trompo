@@ -2,7 +2,7 @@
 // Sin azar ni reloj: el mismo estado da siempre el mismo resultado.
 import { largo, mas, menos, por, punto, unidad, vec } from "../base/vec.js";
 import { choca } from "./contacto.js";
-import { enEje, giro, inclina, libre } from "./cuerpo.js";
+import { enEje, giro, inclina, ladea, libre } from "./cuerpo.js";
 /** @import { Vec } from "../base/vec.js" */
 /** @import { Lugar } from "../piezas/catalogo.js" */
 /** @import { Toque } from "./contacto.js" */
@@ -18,12 +18,25 @@ export const PISO = {
   // Radio del círculo de gis (cm).
   circulo: 24,
   // Radio de curvatura del hoyito: se nota poco, pero los junta.
-  hondonada: 150,
+  hondonada: 100,
   rebote: 0.25,
   // Fuera del círculo el pavimento es rugoso: gasta más giro.
   rugoso: 3,
   // Lo que frena una panza que rueda en el piso (1/s) y su huella (cm).
   panza: { freno: 2.5, huella: 0.5, roce: 0.4 },
+};
+// El bordo: una guarnición alrededor de la tierra. Detiene a la panza.
+export const BORDO = {
+  // Hasta dónde llega el trompo (cm desde el centro).
+  radio: 28,
+  rebote: 0.6,
+  roce: 0.2,
+  huella: 0.06,
+  // Desde qué golpe (cm/s) lo ladea, cuánto por cada cm/s de más (rad) y hasta
+  // dónde (rad). Rodar hasta él no cuesta; estrellarse, sí.
+  desde: 40,
+  tropieza: 0.0025,
+  tope: 0.5,
 };
 // Trompo contra trompo.
 export const CHOQUE = { roce: 0.12, rebote: 0.55, huella: 0.06 };
@@ -46,13 +59,21 @@ export const DETENIDO = 14;
  * @property {Trompo[]} trompos
  * @property {number} t
  * @property {Golpe[]} golpes  los del último paso
+ * @property {Tope[]} topes  contra el bordo, en el último paso
+ *
+ * @typedef {object} Tope
+ * @property {number} i
+ * @property {number} fuerza  impulso normal (g·cm/s)
+ * @property {Vec} donde
  */
 
 /** @type {(trompos: Trompo[]) => Mundo} */
-export const mundo = (trompos) => ({ trompos, t: 0, golpes: [] });
+export const mundo = (trompos) => ({ trompos, t: 0, golpes: [], topes: [] });
 
-/** Altura del piso. @type {(x: number, z: number) => number} */
-export const alturaPiso = (x, z) => (x * x + z * z) / (2 * PISO.hondonada);
+/** Altura del piso: una hondonada hasta el bordo; de ahí en fuera, plano.
+ * @type {(x: number, z: number) => number} */
+export const alturaPiso = (x, z) =>
+  Math.min(x * x + z * z, BORDO.radio ** 2) / (2 * PISO.hondonada);
 /** @type {(x: number, z: number) => Vec} */
 const normalPiso = (x, z) =>
   unidad(vec(-x / PISO.hondonada, 1, -z / PISO.hondonada));
@@ -76,9 +97,29 @@ function pisa(t) {
       hondo,
       roce,
       rebote: PISO.rebote,
-      huella: huella * (afuera(c) ? PISO.rugoso : 1),
+      huella: huella * (afuera(c) ? PISO.rugoso : 1) * (punta ? t.gasta : 1),
     });
     if (jn && !punta) t.L = por(t.L, 1 - PISO.panza.freno * DT);
+  }
+}
+
+/** Contra el bordo: rebota, y el golpe lo ladea hacia afuera.
+ * @type {(m: Mundo, i: number) => void} */
+function topa(m, i) {
+  const t = m.trompos[i];
+  for (const { z, r } of t.forma.esferas) {
+    const c = enEje(t, z);
+    const lejos = Math.hypot(c.x, c.z);
+    const hondo = lejos + r - BORDO.radio;
+    if (hondo < 0) continue;
+    const n = vec(-c.x / lejos, 0, -c.z / lejos);
+    const donde = mas(c, n, -r);
+    const fuerza = choca(t, null, { donde, n, hondo, ...BORDO });
+    if (!fuerza) continue;
+    m.topes.push({ i, fuerza, donde });
+    const sobra = Math.max(0, fuerza / t.forma.masa - BORDO.desde);
+    const ang = Math.min(BORDO.tope, sobra * BORDO.tropieza);
+    ladea(t, vec(-n.z, 0, n.x), ang);
   }
 }
 
@@ -138,6 +179,7 @@ function entreDos(m, i, j) {
 /** Avanza un paso. @type {(m: Mundo) => void} */
 export function paso(m) {
   m.golpes = [];
+  m.topes = [];
   const vivos = m.trompos.filter((t) => t.dentro);
   for (const t of vivos) {
     t.vel.y -= G * DT;
@@ -147,6 +189,7 @@ export function paso(m) {
   for (let i = 0; i < m.trompos.length; i++)
     for (let j = i + 1; j < m.trompos.length; j++)
       if (m.trompos[i].dentro && m.trompos[j].dentro) entreDos(m, i, j);
+  m.trompos.forEach((t, i) => t.dentro && topa(m, i));
   for (const t of vivos) {
     pisa(t);
     libre(t, DT);

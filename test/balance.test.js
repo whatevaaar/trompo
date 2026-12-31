@@ -21,7 +21,7 @@ test("cada control tiene margen, o dice por qué está en el filo", () => {
   for (const [id, grupo] of Object.entries(CONTROLES))
     for (const [k, c] of Object.entries(grupo)) {
       const abajo = c.min > 0 ? c.hoy - c.min : Infinity;
-      const arriba = c.max < 1 ? c.max - c.hoy : Infinity;
+      const arriba = c.unidad || c.max < 1 ? c.max - c.hoy : Infinity;
       const holgado = Math.min(abajo, arriba) >= MARGEN * c.error;
       assert.notEqual(holgado, !!c.filo, `${id}/${k}`);
     }

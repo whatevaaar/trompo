@@ -20,11 +20,18 @@ import { juega } from "./juega.js";
 // Una pieza de cada una: el trompo de los duelos entre manos.
 const COMUN = { punta: "bola", cuerpo: "panzon", cabeza: "plana" };
 const EXPERTO = MANOS.experto;
-const SIN = { ...EXPERTO, usa: "nunca" };
-const AZAR = { ...EXPERTO, usa: "azar" };
-const SEMILLAS = { duelo: 1e6, solo: 2e6, partida: 3e6 };
+// Lo que no se mide lo hacen igual los dos.
+const DESCUIDADO = { ...EXPERTO, usa: "nunca" };
+const QUIETO = { ...DESCUIDADO, embiste: "nunca" };
+const AZAR = { ...QUIETO, usa: "azar" };
+const MANSO = { ...EXPERTO, embiste: "nunca" };
+const TERCO = { ...EXPERTO, embiste: "siempre" };
+const BUENO = { ...EXPERTO, madre: 0 };
+const MADRE = { ...EXPERTO, madre: 1 };
+const SEMILLAS = { duelo: 1e6, solo: 2e6, partida: 3e6, ritmo: 4e6 };
 
 const media = (l) => l.reduce((s, x) => s + x, 0) / l.length;
+const mediana = (l) => l.toSorted((a, b) => a - b)[Math.floor(l.length / 2)];
 const serie = (n, f) => Array.from({ length: n }, (_, k) => f(k));
 // a contra b con el mismo trompo; se alterna quién abre.
 const gana = (n, a, b) =>
@@ -35,6 +42,13 @@ const gana = (n, a, b) =>
       return Number(j.gana === 0);
     }),
   );
+// Rondas entre expertos, para medir el ritmo: cuánto se tocan y cuánto dura el
+// final en que ya no pasa nada.
+const ritmo = (n) =>
+  serie(n, (k) => {
+    const lado = { armado: COMUN, mano: EXPERTO };
+    return juega(lado, lado, { semilla: SEMILLAS.ritmo + k, abre: k % 2 });
+  });
 // Cuánto baila (s) un trompo solo, lanzado por esta mano.
 function solo(mano, armado, semilla) {
   const rand = azar(semilla);
@@ -64,7 +78,13 @@ function roturas(n, llega) {
   return media(motivos.flat());
 }
 
-export const N = { duelos: 3000, solo: 40, partidas: 1200, campo: 100 };
+export const N = {
+  duelos: 3000,
+  ritmo: 1500,
+  solo: 40,
+  partidas: 1200,
+  campo: 100,
+};
 const MS = 1000;
 // Lo mínimo que debe bailar el tiro de un novato (s).
 const BAILA = 8;
@@ -82,9 +102,20 @@ export const BLOQUES = {
   duelos: async () => ({
     maestria: gana(N.duelos, EXPERTO, MANOS.novato),
     escalon: gana(N.duelos, MANOS.aprendiz, MANOS.novato),
-    habilidades: gana(N.duelos, EXPERTO, SIN),
-    aporrear: gana(N.duelos, AZAR, SIN),
+    veterania: gana(N.duelos, EXPERTO, MANOS.aprendiz),
+    habilidades: gana(N.duelos, EXPERTO, DESCUIDADO),
+    aporrear: gana(N.duelos, AZAR, QUIETO),
   }),
+  embestida: async () => {
+    const rondas = ritmo(N.ritmo);
+    return {
+      embestir: gana(N.duelos, EXPERTO, MANSO),
+      terquear: gana(N.duelos, TERCO, EXPERTO),
+      madre: gana(N.duelos, MADRE, BUENO),
+      encuentros: media(rondas.map((j) => j.encuentros)),
+      cola: mediana(rondas.map((j) => j.cola)),
+    };
+  },
   mesa: async () => ({
     abrir: media(
       serie(N.duelos, (k) => {
@@ -112,17 +143,19 @@ export const CONTROLES = JSON.parse(
   fs.readFileSync(new URL("./balance-controles.json", import.meta.url), "utf8"),
 );
 
-const pct = (x) => `${(100 * x).toFixed(1)}%`;
+// Las cifras son partes de cien, o llevan su unidad.
+const escribe = (x, unidad) =>
+  unidad ? `${x.toFixed(2)} ${unidad}` : `${(100 * x).toFixed(1)}%`;
 
 function revisa(id, cifras) {
   let mal = 0;
   for (const [nombre, v] of Object.entries(cifras)) {
-    const { min, max, que } = CONTROLES[id][nombre];
+    const { min, max, que, unidad } = CONTROLES[id][nombre];
     const bien = v >= min && v <= max;
     if (!bien) mal++;
     console.log(
-      `${bien ? "ok  " : "MAL "} ${id}/${nombre}: ${pct(v)} ` +
-        `(de ${pct(min)} a ${pct(max)}) · ${que}`,
+      `${bien ? "ok  " : "MAL "} ${id}/${nombre}: ${escribe(v, unidad)} ` +
+        `(de ${escribe(min, unidad)} a ${escribe(max, unidad)}) · ${que}`,
     );
   }
   return mal;

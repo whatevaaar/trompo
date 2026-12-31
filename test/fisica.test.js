@@ -10,7 +10,16 @@ import {
   ponGiro,
   trompo,
 } from "../src/fisica/cuerpo.js";
-import { DT, G, PISO, detenido, mundo, paso } from "../src/fisica/mundo.js";
+import {
+  BORDO,
+  DT,
+  G,
+  PISO,
+  alturaPiso,
+  detenido,
+  mundo,
+  paso,
+} from "../src/fisica/mundo.js";
 import { armados, armar, nombre } from "../src/piezas/catalogo.js";
 
 const BOLA = { punta: "bola", cuerpo: "panzon", cabeza: "plana" };
@@ -49,8 +58,9 @@ test("precede a la velocidad de la teoría: Ω = m·g·l / (I·ω)", () => {
     antes = a;
     w += giro(t);
   }
-  const { masa, cm, giro: I } = t.forma;
-  const teoria = (masa * G * cm) / (I * (w / n));
+  const { masa, cm, giro: I, esferas } = t.forma;
+  // La punta es una bolita: la palanca llega a su centro, no al piso.
+  const teoria = (masa * G * (cm - esferas[0].r)) / (I * (w / n));
   // El par actúa en la mesa hundida y con la punta deslizando: 20 %.
   assert.ok(Math.abs(gira / teoria - 1) < 0.2, `${gira} contra ${teoria}`);
 });
@@ -129,6 +139,38 @@ test("fuera del círculo se gasta más giro", () => {
     return giro(t);
   };
   assert.ok(dura(PISO.circulo + 6) < dura(PISO.circulo - 6));
+});
+
+test("el bordo detiene, rebota y ladea; más fuerte, más", () => {
+  const pega = (v) => {
+    const t = puesto(BOLA, 380, 0, BORDO.radio - 5);
+    t.pos.y = alturaPiso(t.pos.x, 0) + t.forma.cm;
+    t.vel = vec(v, 0, 0);
+    const m = mundo([t]);
+    let [tope, lejos] = [0, 0];
+    for (let i = 0; i < 0.15 / DT; i++) {
+      paso(m);
+      for (const q of m.topes) tope = Math.max(tope, q.fuerza);
+      lejos = Math.max(lejos, t.pos.x + t.forma.radio);
+    }
+    return { tope, lejos, ang: inclina(t), vx: t.vel.x };
+  };
+  const [suave, fuerte] = [pega(50), pega(150)];
+  assert.ok(fuerte.lejos < BORDO.radio + 0.5, `${fuerte.lejos}`);
+  assert.ok(fuerte.vx < 0, "rebota");
+  assert.ok(fuerte.tope > 2 * suave.tope);
+  assert.ok(fuerte.ang > suave.ang + 0.1, `${fuerte.ang}`);
+});
+test("nada se sale del bordo, venga como venga", () => {
+  const r = azar(3);
+  for (let k = 0; k < 40; k++) {
+    const t = puesto(BOLA, 60 + 340 * r(), r(), 20 * r());
+    t.pos.y += 3;
+    t.vel = vec(400 * (r() - 0.5), 0, 400 * (r() - 0.5));
+    const m = mundo([t]);
+    for (let i = 0; i < 2 / DT; i++) paso(m);
+    assert.ok(Math.hypot(t.pos.x, t.pos.z) < BORDO.radio, `tiro ${k}`);
+  }
 });
 
 test("todo armado baila, se detiene y nada se vuelve NaN", () => {

@@ -3,7 +3,15 @@
 import { rampa } from "../base/num.js";
 
 const GOLPE = { desde: 1200, hasta: 14000, ms: [6, 38] };
-const PATRON = { marca: [18, 30, 18], rompe: [60, 40, 90], jalon: [12] };
+const PATRON = {
+  marca: [18, 30, 18],
+  rompe: [60, 40, 90],
+  // El jalón se distingue sin ver: uno flojo, uno firme y uno que tiembla.
+  corto: [8],
+  bueno: [26],
+  madre: [30, 25, 30, 25, 45],
+  embiste: [10],
+};
 
 /** @type {(p: number | number[]) => void} */
 const vibra = (p) => {

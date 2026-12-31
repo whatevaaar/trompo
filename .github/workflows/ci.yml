@@ -81,7 +81,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [duelos, mesa]
+        parte: [duelos, embestida, mesa]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -11,11 +11,11 @@ Con Node 24: `npm ci`, `npm run dev` y abre http://localhost:5173.
 ## Cómo se juega
 
 - **Apuntar:** arrastra la marca a donde quieres que caiga.
-- **Jalar:** baja la argolla y suelta. Rápido da giro; largo, fuerza.
+- **Jalar:** baja la argolla y suelta. Largo da fuerza. Rápido da giro, hasta donde conviene: con madre sale bravo, pero ladeado y se cansa antes.
 - **Mantener:** endereza, a cambio de giro.
-- **Tocar:** respingo, una vez por ronda. Solo empuja si hay contacto en ese instante.
-- **Arrastrar:** a la mano, una vez por ronda. Recoge tu trompo y lo suelta donde apuntes.
+- **Latigazo:** embiste hacia donde va el dedo, las veces que quieras. Cuesta estabilidad, y más si no le pegas a nadie.
+- **Arrastrar «a la mano» desde su recuadro:** una vez por ronda. Recoge tu trompo y lo suelta donde apuntes.
 
-Pierdes la ronda si tu trompo se detiene o se le rompe una pieza. Gana quien llega a dos.
+Alrededor hay un bordo: estrellar al otro contra él lo desestabiliza. Pierdes la ronda si tu trompo se detiene o se le rompe una pieza. Gana quien llega a dos.
 
 El estilo está en `docs/estetica/patio-dibujado.md`, las decisiones en `docs/adr/`; el estado y lo que sigue, en `HANDOFF.md`.
