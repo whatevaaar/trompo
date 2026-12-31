@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { lista } from "../../base/num.js";
 import { azar, rango, una } from "../../base/rng.js";
-import { azul, cuarto, papel, tinta } from "../../piezas/tintas.js";
+import { CIELO, papel, tinta } from "../../piezas/tintas.js";
 import { rotula } from "../letras.js";
 import {
   disco,
@@ -22,22 +22,9 @@ import { cara } from "./cosas.js";
 /** @import { G, P } from "../lienzo.js" */
 /** @import { Pausado } from "../terreno.js" */
 
-// Azul y papel, siempre: es la firma del menú, y lo que deja a los rojos, los oros
-// y las maderas sin ahogarse. No cambia con el lugar.
-const CIELO = {
-  // Claro y oscuro.
-  rayos: [papel.luz, cuarto(azul.base, azul.luz)],
-  // El papel del sol y sus puntos; si tu trompo es de papel, otro, para que no se
-  // pierda contra él.
-  sol: [papel.luz, azul.base],
-  solDePapel: [azul.luz, azul.base],
-  // Lo que asoma donde se descarapeló, y en cuántas partes.
-  pelado: [cuarto(azul.luz, papel.base), azul.luz],
-  pelados: 70,
-  // Lo que se ve más allá de la barda.
-  lejos: azul.sombra,
-};
-
+const { menu: AZUL } = CIELO;
+// En cuántas partes se descarapeló.
+const PELADOS = 70;
 const BARDA = {
   cm: [64, 40],
   px: [2048, 1280],
@@ -111,17 +98,17 @@ function* pinta(g, delSol) {
   const r = azar(w);
   g.save();
   g.translate(w / 2, h * BARDA.centro);
-  rayos(g, w, CIELO.rayos[0], CIELO.rayos[1], BARDA.rayos);
+  rayos(g, w, AZUL.rayos.claro, AZUL.rayos.oscuro, BARDA.rayos);
   sol(g, delSol[0], delSol[1]);
   g.restore();
   yield;
   const { tam, curva } = PELADO;
-  for (let i = 0; i < CIELO.pelados; i++) {
+  for (let i = 0; i < PELADOS; i++) {
     const y = h * (PELADO.y + (1 - PELADO.y) * Math.sqrt(r()));
     const x = r();
     const q = tam[0] + tam[1] * r() ** curva;
     if (Math.abs(x - 1 / 2) < PELADO.libre) continue;
-    pelado(g, r, x * w, y, q, CIELO.pelado);
+    pelado(g, r, x * w, y, q, AZUL.pelado);
   }
   yield;
   for (let i = 0; i < GRIETAS.n; i++) {
@@ -169,7 +156,7 @@ export function cielo(base) {
   let puesto = "";
   /** @type {(base: Tinta) => void} */
   function pon(base) {
-    const suyo = base === "papel" ? CIELO.solDePapel : CIELO.sol;
+    const suyo = base === "papel" ? AZUL.solDePapel : AZUL.sol;
     if (suyo.join() === puesto) return;
     puesto = suyo.join();
     for (const _ of pinta(g, suyo));
@@ -178,7 +165,7 @@ export function cielo(base) {
   pon(base);
   return {
     grupo: new THREE.Group().add(barda, letrero),
-    lejos: new THREE.Color(CIELO.lejos),
+    lejos: new THREE.Color(AZUL.lejos),
     pon,
     /** A qué altura va el letrero (cm). */
     letrero: () => letrero.position.y,

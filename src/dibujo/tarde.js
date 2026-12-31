@@ -3,12 +3,12 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { azar, rango } from "../base/rng.js";
+import { LEJOS, LUZ } from "../piezas/tintas.js";
 
-const FONDO = "#9c5426";
 const SOL = {
   // Sobre la caja va más alto: si no, sus paredes tapan todo el paño.
   alto: { portada: 34, mesa: 34, caja: 66 },
-  color: "#ffd09a",
+  color: LUZ.sol,
   fuerza: 4.3,
   de: [-50, 34, 36],
   sombra: 2048,
@@ -18,7 +18,7 @@ const SOL = {
   // Medio lado (cm) de lo que alcanza a tener sombra.
   alcance: { portada: 22, mesa: 46, caja: 29 },
 };
-const CIELO = { arriba: "#a4b8ff", abajo: "#a0603c", fuerza: 0.8 };
+const CIELO = { arriba: LUZ.cielo, abajo: LUZ.suelo, fuerza: 0.8 };
 const REFLEJO = { fuerza: 0.2, borroso: 0.03 };
 const EXPONE = 1.05;
 // El centro del patio.
@@ -95,7 +95,7 @@ export function tarde(render, escena) {
   refleja.dispose();
   escena.environment = cuarto.texture;
   escena.environmentIntensity = REFLEJO.fuerza;
-  escena.background = new THREE.Color(FONDO);
+  escena.background = new THREE.Color(LEJOS);
   const luz = sol();
   const arbol = hojas();
   const { arriba, abajo, fuerza } = CIELO;

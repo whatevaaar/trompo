@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { lista } from "../base/num.js";
-import { TINTAS } from "../piezas/tintas.js";
+import { MADERA, TINTAS, cuarto, medio, oro, rojo } from "../piezas/tintas.js";
 import { fieltro, estampa, sello, tabla } from "./madera.js";
 import { textura } from "./lienzo.js";
 import { contorno, entinta, GRUESO, redonda, UMBRAL } from "./tinta.js";
@@ -50,10 +50,10 @@ export const COJIN = {
  * la caja hacia la izquierda). */
 export const RECUESTA = 0.66;
 const COLOR = {
-  pano: "#d8242f",
-  division: "#ed4a33",
-  laton: "#ffc93a",
-  laton2: "#c98318",
+  pano: rojo.base,
+  division: cuarto(rojo.luz, rojo.base),
+  laton: medio(oro.base, oro.luz),
+  laton2: medio(MADERA.oscura, oro.base),
   marco: TINTAS.oro,
 };
 const BISAGRA = { x: 7.4, ancho: 3.6, radio: 0.42, lados: 12, placa: 1.5 };

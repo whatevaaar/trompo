@@ -8,7 +8,17 @@ import {
 } from "three/addons/utils/BufferGeometryUtils.js";
 import { lista } from "../base/num.js";
 import { alturaPiso } from "../fisica/mundo.js";
-import { TINTA, TINTAS } from "../piezas/tintas.js";
+import {
+  BARRO,
+  MADERA,
+  TINTA,
+  TINTAS,
+  cuarto,
+  medio,
+  azul,
+  nopal,
+  papel,
+} from "../piezas/tintas.js";
 import { polar, VUELTA } from "./lienzo.js";
 import { contorno, entinta, GRUESO, UMBRAL } from "./tinta.js";
 /** @import { P } from "./lienzo.js" */
@@ -250,7 +260,7 @@ export function* bultos(cosas) {
     yield;
   }
   const material = entinta(
-    new THREE.MeshLambertMaterial({ vertexColors: true, color: "white" }),
+    new THREE.MeshLambertMaterial({ vertexColors: true }),
     UMBRAL.mate,
   );
   const m = new THREE.Mesh(mergeGeometries(cuerpos), material);
@@ -262,12 +272,12 @@ export function* bultos(cosas) {
 export const TONO = {
   ...TINTAS,
   tinta: TINTA,
-  palo: "#e6bd80",
-  madera: "#c98238",
-  tabla: "#a9622c",
-  barro: "#c4552f",
-  lamina: "#c9d5e2",
-  hoja: "#3f8f5c",
-  hoja2: "#2f7350",
-  vidrio: "#5fae8a",
+  palo: MADERA.clara,
+  madera: MADERA.tostada,
+  tabla: MADERA.parda,
+  barro: BARRO.vivo,
+  lamina: medio(azul.luz, papel.luz),
+  hoja: cuarto(nopal.base, nopal.luz),
+  hoja2: nopal.base,
+  vidrio: medio(nopal.base, nopal.luz),
 };

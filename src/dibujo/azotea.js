@@ -1,7 +1,7 @@
 // La azotea: tabique, un círculo de azulejo, la ropa tendida, el tinaco y la
 // ciudad con sus volcanes al fondo.
 import { rango, una } from "../base/rng.js";
-import { TINTA, TINTAS } from "../piezas/tintas.js";
+import { BARRO, MADERA, TINTA, TINTAS, rojo } from "../piezas/tintas.js";
 import { TONO } from "./bulto.js";
 import { disco, polar, VUELTA } from "./lienzo.js";
 import { ciudad } from "./ciudad.js";
@@ -28,9 +28,9 @@ const TABIQUE = {
   largo: 11,
   alto: 5.5,
   junta: 0.55,
-  mezcla: "#d98d6c",
-  tonos: ["#b5432c", "#a83a28", "#c04f33", "#9d3526", "#ba4a34"],
-  luz: "#d9704a",
+  mezcla: BARRO.junta,
+  tonos: [BARRO.base, BARRO.hondo, BARRO.vivo, BARRO.hondo, BARRO.base],
+  luz: BARRO.claro,
   chueco: [-0.12, 0.12],
   brillo: { en: 0.5, largo: 0.62, w: 0.34 },
   picado: { n: 6, tam: [0.1, 0.4], hasta: 0.4 },
@@ -64,7 +64,7 @@ function* tabiques(g, r) {
           x + r() * w * picado.hasta,
           y + r() * h,
           rango(r, picado.tam),
-          "#7c2a1e",
+          rojo.sombra,
         );
     }
   }
@@ -120,19 +120,30 @@ function talavera(g, claro) {
 }
 
 const LOSA = {
-  color: "#f2b59a",
+  color: BARRO.rosado,
   cuadro: { lado: 7.6, veces: 9, chueco: 0.15 },
-  junta: { w: 0.3, color: "#d98a70" },
-  manchas: { n: 24, q: 20, tam: [1.4, 4], tonos: ["#eba88b", "#f8c6ad"] },
+  junta: { w: 0.3, color: BARRO.junta },
+  manchas: {
+    n: 24,
+    q: 20,
+    tam: [1.4, 4],
+    tonos: [BARRO.rosa, BARRO.palido],
+  },
   grietas: [
     [16, 0.8, 9],
     [18, 2.9, 8],
     [12, 5, 8],
   ],
-  grieta: { gira: 2.5, w: 0.24, color: "#a8503a" },
+  grieta: { gira: 2.5, w: 0.24, color: BARRO.base },
   // Hasta dónde se pinta la losa (cm).
   recorte: 29.3,
-  cal: { n: 80, q: [24, 24.8], d: 0.04, w: 0.16, color: "#e3cda0" },
+  cal: {
+    n: 80,
+    q: [24, 24.8],
+    d: 0.04,
+    w: 0.16,
+    color: MADERA.palida,
+  },
 };
 /** @type {Suelo["circulo"]} */
 function* patiecito(g, r) {
@@ -229,7 +240,7 @@ const PARAPETO = [
 export const AZOTEA = {
   suelo: { repite: 7, loseta: tabiques, circulo: patiecito },
   borde: [TONO.barro, TINTAS.papel],
-  surco: "#a8503a",
+  surco: BARRO.base,
   telon: ciudad,
   alcance: 60,
   mesa: [

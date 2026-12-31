@@ -2,7 +2,19 @@
 // sus rayos de aserrín. El círculo se dibuja en centímetros, desde el centro.
 import { lista } from "../base/num.js";
 import { rango, una } from "../base/rng.js";
-import { TINTA, TINTAS } from "../piezas/tintas.js";
+import {
+  MADERA,
+  ARENA,
+  TINTA,
+  TINTAS,
+  cuarto,
+  medio,
+  azul,
+  oro,
+  papel,
+  rojo,
+  tinta,
+} from "../piezas/tintas.js";
 import { polar, traza, VUELTA } from "./lienzo.js";
 import { arco, aro, FILO, filo, orillas } from "./orillas.js";
 import { achura, grieta, mancha, piedrita, trazo } from "./plumilla.js";
@@ -12,12 +24,19 @@ import { LOSETA } from "./terreno.js";
 /** @import { Orilla } from "./orillas.js" */
 /** @import { Pausado, Suelo } from "./terreno.js" */
 
-const SUELO = { color: "#ac6a3a", hondo: "#6d381c" };
+const SUELO = {
+  color: ARENA.suelo,
+  hondo: MADERA.vieja,
+};
 const VIRUTA = {
-  rojo: ["#d7282e", "#a9161f", "#f0524c"],
-  oro: ["#f6b02c", "#d98a17", "#ffd062"],
-  azul: ["#21407f", "#14265c", "#3c62ad"],
-  cal: ["#fff3d8", "#e3cda0"],
+  rojo: [rojo.base, medio(rojo.sombra, rojo.base), rojo.luz],
+  oro: [oro.base, cuarto(oro.base, MADERA.oscura), cuarto(oro.luz, oro.base)],
+  azul: [
+    cuarto(azul.sombra, tinta.sombra),
+    tinta.base,
+    cuarto(azul.base, azul.sombra),
+  ],
+  cal: [cuarto(papel.luz, papel.base), MADERA.palida],
 };
 // Radio (cm) de cada orilla, de fuera hacia dentro, y cuánto tiembla la
 // mano. El aro de cal va sobre la orilla del círculo (`PISO.circulo`, 24).
@@ -141,13 +160,18 @@ function* aserrin(g, r, o) {
 
 // Dentro va claro y limpio: ahí se pelea.
 const DENTRO = {
-  color: "#edbd82",
-  sombra: "#cf955b",
-  manchas: { n: 26, q: 21, tam: [1, 3.6], colores: ["#e2ac6f", "#f6cf98"] },
+  color: ARENA.ruedo,
+  sombra: MADERA.media,
+  manchas: {
+    n: 26,
+    q: 21,
+    tam: [1, 3.6],
+    colores: [MADERA.clara, ARENA.clara],
+  },
   escoba: { n: 24, q: [6, 20], cerdas: 4, abre: 0.42, d: [0.12, 0.24] },
-  cerda: { w: 0.12, color: "#bf8048" },
+  cerda: { w: 0.12, color: MADERA.tostada },
   grietas: { n: 6, q: [15, 21], abre: [2, 3], largo: [3, 6], w: 0.24 },
-  grieta: "#6b3216",
+  grieta: MADERA.vieja,
   piedras: { n: 46, q: 22, tam: [0.12, 0.42], curva: 4 },
 };
 /** @type {(g: G, r: Azar, o: Orillas) => void} */
@@ -178,7 +202,7 @@ function cancha(g, r, o) {
     const va = a + rango(r, grietas.abre);
     grieta(g, r, { ...raja, a: va }, DENTRO.grieta);
   }
-  const colores = [VIRUTA.rojo[0], VIRUTA.oro[0], TINTAS.papel, "#c98d55"];
+  const colores = [VIRUTA.rojo[0], VIRUTA.oro[0], TINTAS.papel, MADERA.media];
   const [min, max] = piedras.tam;
   for (let i = 0; i < piedras.n; i++) {
     const [x, y] = donde(piedras.q);
@@ -227,11 +251,15 @@ function* circulo(g, r) {
 const TIERRA = {
   px: 1024,
   libre: [0.14, 0.86],
-  manchas: { n: 9, tam: [51, 136], colores: ["#9b5b30", "#bb7845"] },
+  manchas: {
+    n: 9,
+    tam: [51, 136],
+    colores: [MADERA.oscura, MADERA.tostada],
+  },
   grietas: { n: 7, largo: [85, 204], w: 5 },
   sombras: { n: 10, a: [0.5, 0.8], rayas: 6, largo: 32, paso: 7, w: 2.7 },
   piedras: { n: 16, tam: [3.4, 17], curva: 4 },
-  colores: ["#d49a62", "#c08050", "#e3b27c"],
+  colores: [MADERA.media, MADERA.tostada, MADERA.clara],
 };
 /** @type {Suelo["loseta"]} */
 function* tierra(g, r) {

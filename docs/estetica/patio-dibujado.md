@@ -4,15 +4,20 @@ Una caja de cerillos que cobró vida a las cinco de la tarde. El porqué está e
 
 ## Colores
 
-| Nombre | Color | Para qué |
-|---|---|---|
-| Papel | `#f8e9cb` | Fondos de la interfaz, letras claras |
-| Rojo | `#cf2430` | Lo que se aprieta, el marcador |
-| Oro | `#f4b02c` | Filetes, rayos |
-| Azul | `#244a9c` | Pintura de los trompos |
-| Tinta | `#14265c` | Todo contorno, toda sombra de letra |
+Ocho tintas, la paleta «Lotería» (ADR 0024). Cada una tiene sombra, base y luz.
 
-Más los cafés de la tierra y la madera. No hay negro ni gris: lo oscuro es tinta azul. Viven en `src/piezas/tintas.js` y en `src/estilo.css`.
+| Tinta | Para qué, en la interfaz y las señales | En el dibujo |
+|---|---|---|
+| Rojo | Lo que se aprieta; en sombra, peligro | Trompos, tapetes, tabique con oro |
+| Azul | Lo tuyo | Trompos, puertas, azulejo |
+| Oro | Lo escogido | Filetes, rayos, madera |
+| Papel | Fondos y letras claras | Cal, tierra clara |
+| Tinta | Texto | Todo contorno, toda sombra de letra |
+| Nopal | Lugares | Plantas, la cancha |
+| Rosa | El rival | Bugambilia |
+| Turquesa | Tesoros | Agua |
+
+No hay negro ni gris: lo oscuro es tinta azul. Viven en `src/piezas/tintas.js` y en ningún otro lado. Si falta un tono, se mezcla con `cuarto` o `medio`; antes, busca en `MADERA`, `ARENA` y `BARRO`.
 
 Las combinaciones de un trompo se escogen a mano (`COLORES`, en `src/piezas/pinta.js`) para que el nombre resalte. El rojo no va sobre tinta: en chico no se lee.
 
@@ -34,7 +39,7 @@ Patio, Carpintería, Cancha y Azotea (ADR 0022). Cada uno se reconoce en tres co
 - El centro sigue claro y limpio. La orilla del círculo siempre lleva su raya: de cal, de gis o de lápiz rojo.
 - La utilería es sólida, con contorno y sombra de verdad, y va fuera del bordo. Pintado en el piso, solo lo que en la vida va pintado: rayas de cancha, azulejo, un gato con gis.
 - Lo más reconocible va atrás y al centro, entre el bordo y la pared: es lo que se ve en un teléfono parado.
-- Aparte de las cuatro tintas, cada lugar trae un color propio y no más: bugambilia, madera, verde cancha, rosa y tabique.
+- Cada lugar tiene un color que manda: la tierra y la bugambilia en el Patio, la madera en la Carpintería, el nopal en la Cancha, y el barro rosado en la Azotea.
 - El Patio es el de una casa: barda oro y almagre descarapelada, puerta azul, lavadero y silla de lámina. El ruedo va cercado con ladrillo enterrado en diagonal. Los cerillos y su cajita salen siempre: son la firma.
 - Un objeto es de un solo lugar. La ropa tendida y el nopal son de la Azotea.
 

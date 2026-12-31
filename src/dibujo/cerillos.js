@@ -7,6 +7,7 @@ import { TONO } from "./bulto.js";
 import { rotula } from "./letras.js";
 import { disco, lienzo, rayos, textura } from "./lienzo.js";
 import { entinta, UMBRAL } from "./tinta.js";
+import { MADERA, rojo } from "../piezas/tintas.js";
 /** @import { G } from "./lienzo.js" */
 /** @import { Pieza, Puesta } from "./bulto.js" */
 
@@ -38,10 +39,17 @@ export const cerillo = ([x, z, a]) => ({
 const CAJA = { ancho: 3.8, alto: 5.2, fondo: 1.5, encima: 0.02, lija: 3.88 };
 /** Se pone desde su centro. @type {Pieza[]} */
 export const CAJITA = [
-  { caja: [CAJA.ancho, CAJA.alto, CAJA.fondo], color: "#dcb98a" },
-  { caja: [CAJA.lija, 5, 1.3], color: "#4a2a22", sinFilo: true },
+  {
+    caja: [CAJA.ancho, CAJA.alto, CAJA.fondo],
+    color: MADERA.clara,
+  },
+  {
+    caja: [CAJA.lija, 5, 1.3],
+    color: MADERA.quemada,
+    sinFilo: true,
+  },
 ];
-const RAYOS = { n: 28, claro: TONO.oro, oscuro: "#d62a2c" };
+const RAYOS = { n: 28, claro: TONO.oro, oscuro: rojo.base };
 const SOL = { radio: 270, papel: 252, puntos: 20, paso: 22, borde: 0.45 };
 /** El sol de la etiqueta, con sus puntos de imprenta.
  * @type {(g: G, k: number, color: string) => void} */

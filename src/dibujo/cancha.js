@@ -2,7 +2,16 @@
 // llantas de colores.
 import { lista } from "../base/num.js";
 import { rango, una } from "../base/rng.js";
-import { TINTA, TINTAS } from "../piezas/tintas.js";
+import {
+  MADERA,
+  TINTA,
+  TINTAS,
+  cuarto,
+  medio,
+  azul,
+  nopal,
+  papel,
+} from "../piezas/tintas.js";
 import {
   BALON,
   CONO,
@@ -25,9 +34,13 @@ import { LOSETA } from "./terreno.js";
 /** @import { Suelo } from "./terreno.js" */
 
 const PINTURA = {
-  verde: "#3f9273",
-  tonos: ["#368465", "#4b9f7f", "#419777"],
-  cemento: "#d8b98a",
+  verde: cuarto(nopal.base, nopal.luz),
+  tonos: [
+    cuarto(nopal.base, nopal.luz),
+    medio(nopal.base, nopal.luz),
+    cuarto(nopal.base, nopal.luz),
+  ],
+  cemento: MADERA.clara,
   libre: [0.11, 0.89],
   manchas: { n: 16, tam: [2.4, 6], aplasta: 0.8 },
   // Donde ya se despintó.
@@ -66,12 +79,25 @@ function* cemento(g, r) {
   yield;
   for (let i = 0; i < grietas.n; i++) {
     const raja = { x: donde(), y: donde(), a: r() * VUELTA, w: grietas.w };
-    grieta(g, r, { ...raja, largo: rango(r, grietas.largo) }, "#1f5a4a", 1);
+    grieta(
+      g,
+      r,
+      { ...raja, largo: rango(r, grietas.largo) },
+      cuarto(nopal.sombra, nopal.base),
+      1,
+    );
   }
   for (let i = 0; i < gastado.n; i++) {
     const [x, y, q] = [donde(), donde(), rango(r, gastado.tam)];
     const { corre, filo } = gastado;
-    mancha(g, r, x + corre, y + corre, q * filo, "#286a54");
+    mancha(
+      g,
+      r,
+      x + corre,
+      y + corre,
+      q * filo,
+      cuarto(nopal.base, nopal.sombra),
+    );
     mancha(g, r, x, y, q, PINTURA.cemento);
   }
   for (let i = 0; i < piedras.n; i++)
@@ -81,7 +107,7 @@ function* cemento(g, r) {
       donde(),
       donde(),
       rango(r, piedras.tam),
-      i % 2 ? TINTA : "#a7d3b0",
+      i % 2 ? TINTA : nopal.luz,
     );
 }
 
@@ -95,16 +121,25 @@ const o = orillas({
   sombra: [22.8, 0.5],
 });
 const AZUL = {
-  color: "#2b57a8",
-  tonos: ["#244a9c", "#3a68ba"],
+  color: medio(azul.sombra, azul.base),
+  tonos: [azul.base, azul.base],
   hebras: { n: 260, q: [26, 38.4], d: [0.05, 0.16], w: 0.26 },
   gastado: { n: 34, q: [30.5, 38], tam: [0.3, 1.5] },
-  bajo: ["#7f9fce", "#7f9fce", PINTURA.cemento],
+  bajo: [
+    cuarto(azul.luz, azul.base),
+    cuarto(azul.luz, azul.base),
+    PINTURA.cemento,
+  ],
 };
 const DENTRO = {
-  color: "#93cda4",
-  sombra: "#74b58d",
-  manchas: { n: 24, q: 20, tam: [1.4, 4.4], tonos: ["#86c399", "#a5d9b1"] },
+  color: nopal.luz,
+  sombra: cuarto(nopal.luz, nopal.base),
+  manchas: {
+    n: 24,
+    q: 20,
+    tam: [1.4, 4.4],
+    tonos: [cuarto(nopal.luz, nopal.base), cuarto(nopal.luz, papel.luz)],
+  },
   // Hasta dónde se pinta (cm) y cuánto se nota la raya, ya gastada.
   recorte: 23.6,
   gastada: 0.6,
@@ -114,7 +149,7 @@ const DENTRO = {
     [18, 2.5, 7],
     [13, 4.3, 8],
   ],
-  grieta: { gira: 2.4, w: 0.24, color: "#2f7350" },
+  grieta: { gira: 2.4, w: 0.24, color: nopal.base },
   centro: 1.7,
   raya: 1.3,
 };
@@ -169,7 +204,14 @@ function* central(g, r) {
   for (let i = 0; i < escoba.n; i++) {
     const [a, q] = [r() * VUELTA, rango(r, escoba.q)];
     for (let k = 0; k < escoba.cerdas; k++)
-      arco(g, q + k * escoba.abre, a, rango(r, escoba.d), escoba.w, "#5fa17c");
+      arco(
+        g,
+        q + k * escoba.abre,
+        a,
+        rango(r, escoba.d),
+        escoba.w,
+        medio(nopal.base, nopal.luz),
+      );
   }
   for (const [q, a, largo] of grietas) {
     const [x, y] = polar(q, a);
@@ -227,7 +269,7 @@ const fila = (lado) =>
 export const CANCHA = {
   suelo: { repite: 7, loseta: cemento, circulo: central },
   borde: [TINTAS.rojo, TINTAS.papel],
-  surco: "#2f7350",
+  surco: nopal.base,
   telon: muro,
   alcance: 60,
   mesa: [

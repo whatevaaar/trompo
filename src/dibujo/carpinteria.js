@@ -2,7 +2,7 @@
 // del taller donde se tornean los trompos.
 import { lista } from "../base/num.js";
 import { rango, una } from "../base/rng.js";
-import { TINTA, TINTAS } from "../piezas/tintas.js";
+import { MADERA, TINTA, TINTAS } from "../piezas/tintas.js";
 import {
   bote,
   brocha,
@@ -30,13 +30,23 @@ import { LOSETA } from "./terreno.js";
 
 const DUELA = {
   cuantas: 5,
-  tonos: ["#b06a30", "#a05c28", "#bb7639", "#96531f", "#ab6630"],
+  tonos: [
+    MADERA.parda,
+    MADERA.oscura,
+    MADERA.tostada,
+    MADERA.oscura,
+    MADERA.parda,
+  ],
   vetas: { n: 15, largo: [9, 30], w: [0.12, 0.42], onda: 0.35, pasos: 7 },
-  veta: ["#7a3f17", "#8b4b1e", "#cf8d4c"],
+  veta: [MADERA.honda, MADERA.honda, MADERA.media],
   junta: 0.42,
   corte: [9, 41, 22, 50, 31],
   clavo: { q: 0.42, orilla: 1.7 },
-  aserrin: { n: 90, tam: [0.12, 0.5], color: "#e8b56a" },
+  aserrin: {
+    n: 90,
+    tam: [0.12, 0.5],
+    color: MADERA.clara,
+  },
 };
 /** @type {Suelo["loseta"]} */
 function* duela(g, r) {
@@ -101,7 +111,7 @@ function* duela(g, r) {
 
 const TRONCO = {
   corteza: {
-    tonos: ["#6b3518", "#4f2512", "#8a4a22"],
+    tonos: [MADERA.vieja, MADERA.quemada, MADERA.honda],
     n: 260,
     q: [
       [32, 34],
@@ -109,13 +119,18 @@ const TRONCO = {
     ],
     w: [0.3, 0.8],
   },
-  albura: "#d99a4c",
-  cara: "#f3cd8b",
+  albura: MADERA.media,
+  cara: MADERA.palida,
   anillos: { n: 21, desde: 1.4, hasta: 28.4, w: [0.14, 0.36], tiembla: 0.2 },
-  tonos: ["#dca75d", "#e3b26a", "#d0954a"],
+  tonos: [MADERA.media, MADERA.clara, MADERA.media],
   // El corazón no queda al centro, y los anillos se van emparejando.
   corazon: [-3.2, 2.4],
-  manchas: { n: 22, q: 22, tam: [1.2, 3.8], color: "#f8dba4" },
+  manchas: {
+    n: 22,
+    q: 22,
+    tam: [1.2, 3.8],
+    color: MADERA.crema,
+  },
   // Ángulo, de dónde a dónde y grueso.
   rajas: [
     [0.5, 11, 27.6, 0.8],
@@ -123,7 +138,7 @@ const TRONCO = {
     [3.9, 9, 27.6, 0.9],
     [5.2, 17, 27.6, 0.55],
   ],
-  raja: { pasos: 7, color: "#8a4a22" },
+  raja: { pasos: 7, color: MADERA.honda },
   quiebra: 0.035,
   filo: { corteza: 0.5, albura: 0.34 },
 };
@@ -148,7 +163,7 @@ const TRAZADO = {
 };
 const REGADO = {
   montones: { n: 90, q: [35.5, 45], tam: [0.7, 2.6] },
-  tonos: ["#f3cf8d", "#e3ad5e", "#f8dda8"],
+  tonos: [MADERA.palida, MADERA.clara, MADERA.crema],
   pelos: { n: 210, q: [35, 48], largo: [0.5, 1.7], w: 0.24 },
 };
 /** @type {(g: G, r: Azar) => void} */
@@ -167,7 +182,7 @@ function aserrin(g, r) {
       [x + dx / 2 + pelos.w, y + dy / 2],
       [x + dx, y + dy],
     ];
-    trazo(g, pts, pelos.w, i % 2 ? tonos[1] : "#7a3f17");
+    trazo(g, pts, pelos.w, i % 2 ? tonos[1] : MADERA.honda);
   }
 }
 /** @type {Suelo["circulo"]} */
@@ -256,8 +271,8 @@ function* rodaja(g, r) {
 /** @type {Acabado} */
 export const CARPINTERIA = {
   suelo: { repite: 7, loseta: duela, circulo: rodaja },
-  borde: ["#8a4a22", "#e9b566", "#b56a30", "#f0c987"],
-  surco: "#8a4a22",
+  borde: [MADERA.honda, MADERA.clara, MADERA.parda, MADERA.palida],
+  surco: MADERA.oscura,
   telon: taller,
   alcance: 60,
   mesa: [

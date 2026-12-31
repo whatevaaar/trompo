@@ -2,12 +2,12 @@
 // piedritas. Todo recibe su azar, para que el dibujo salga siempre igual.
 import { lista } from "../base/num.js";
 import { rango } from "../base/rng.js";
-import { TINTA } from "../piezas/tintas.js";
+import { MADERA, TINTA, aguada, papel } from "../piezas/tintas.js";
 import { traza, VUELTA } from "./lienzo.js";
 /** @import { Azar } from "../base/rng.js" */
 /** @import { G, P } from "./lienzo.js" */
 
-export const SEPIA = "#3a1a12";
+export const SEPIA = MADERA.quemada;
 // El trazo arranca y acaba en punta; `curva` dice qué tan rápido engorda.
 const PLUMA = { desde: 0.06, corre: 0.88, curva: 0.7, punta: 0.08 };
 const GRIETA = {
@@ -18,7 +18,7 @@ const GRIETA = {
   largo: 0.4,
   fina: 0.6,
   // La raya clara que le da hondura.
-  luz: "rgb(255 226 170 / 55%)",
+  luz: { color: papel.base, cubre: 55 },
   corre: 0.55,
 };
 const RAYA = { largo: [0.55, 1], orilla: 0.7, abre: 0.9 };
@@ -28,8 +28,15 @@ const PIEDRA = {
   radio: [0.8, 1.15],
   aplasta: 0.75,
   filo: 0.3,
-  sombra: { color: "rgb(70 28 14 / 45%)", x: 0.45, y: 0.4, rx: 1.15, ry: 0.8 },
-  luz: { color: "rgb(255 246 220 / 70%)", x: -0.25, y: -0.22, rx: 0.3 },
+  sombra: {
+    color: SEPIA,
+    cubre: 45,
+    x: 0.45,
+    y: 0.4,
+    rx: 1.15,
+    ry: 0.8,
+  },
+  luz: { color: papel.luz, cubre: 70, x: -0.25, y: -0.22, rx: 0.3 },
 };
 
 /** Trazo de plumilla: grueso a la mitad y en punta en los extremos.
@@ -89,7 +96,7 @@ export function grieta(g, r, raja, color = SEPIA, hijas = 2) {
   const luz = pts.map(
     ([px, py]) => /** @type {P} */ ([px + corre, py + corre]),
   );
-  trazo(g, luz, w * GRIETA.fina, GRIETA.luz);
+  trazo(g, luz, w * GRIETA.fina, aguada(GRIETA.luz.color, GRIETA.luz.cubre));
   trazo(g, pts, w, color);
 }
 /** Rayitas paralelas: la sombra a tinta.
@@ -130,7 +137,7 @@ export function mancha(g, r, x, y, q, color, aplasta = 0.6) {
 /** @type {(g: G, r: Azar, x: number, y: number, q: number, color: string) => void} */
 export function piedrita(g, r, x, y, q, color) {
   const { sombra, luz } = PIEDRA;
-  g.fillStyle = sombra.color;
+  g.fillStyle = aguada(sombra.color, sombra.cubre);
   g.beginPath();
   const [sx, sy] = [x + q * sombra.x, y + q * sombra.y];
   g.ellipse(sx, sy, q * sombra.rx, q * sombra.ry, 0, 0, VUELTA);
@@ -141,7 +148,7 @@ export function piedrita(g, r, x, y, q, color) {
   g.lineWidth = q * PIEDRA.filo;
   g.strokeStyle = TINTA;
   g.stroke();
-  g.fillStyle = luz.color;
+  g.fillStyle = aguada(luz.color, luz.cubre);
   g.beginPath();
   const rx = q * luz.rx;
   g.ellipse(x + q * luz.x, y + q * luz.y, rx, rx / 2, -1 / 2, 0, VUELTA);

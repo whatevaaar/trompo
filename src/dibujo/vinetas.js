@@ -2,7 +2,7 @@
 // voz y la marca de dónde vas a tirar.
 import { lista } from "../base/num.js";
 import { azar, rango } from "../base/rng.js";
-import { TINTA, TINTAS } from "../piezas/tintas.js";
+import { MADERA, TINTA, TINTAS, papel } from "../piezas/tintas.js";
 import { rotula } from "./letras.js";
 import { disco, lienzo, polar, textura, traza, VUELTA } from "./lienzo.js";
 import { trazo } from "./plumilla.js";
@@ -32,9 +32,9 @@ const NUBE = {
   // Cuánto se abren los huecos en cada cuadro.
   abre: [0, 0, 0.75, 1.9],
   varia: [0.9, 1.1],
-  tinta: { color: "#6b3514", w: 6 },
-  color: "#d99a5c",
-  luz: { color: "#f2c68d", w: -6, corre: [-5, -7] },
+  tinta: { color: MADERA.vieja, w: 6 },
+  color: MADERA.media,
+  luz: { color: MADERA.palida, w: -6, corre: [-5, -7] },
 };
 /** @type {(k: number, cuadro: number) => CanvasTexture} */
 function nube(k, cuadro) {
@@ -78,7 +78,7 @@ const ESTALLIDO = {
   dentro: 0.76,
   tinta: 18,
   ladea: -0.1,
-  papel: "#fff6e0",
+  papel: papel.luz,
   voz: { px: 150, ancho: 385, grueso: 12, fondo: 9 },
 };
 /** @type {(texto: string, i: number, color?: string) => CanvasTexture} */

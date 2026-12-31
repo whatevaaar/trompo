@@ -3,15 +3,19 @@
 import { rango, una } from "../base/rng.js";
 import { disco, VUELTA } from "./lienzo.js";
 import { mancha, trazo } from "./plumilla.js";
-import { TINTA, TINTAS } from "../piezas/tintas.js";
+import { TINTA, TINTAS, cuarto, medio, nopal, rosa } from "../piezas/tintas.js";
 /** @import { Azar } from "../base/rng.js" */
 /** @import { G, P } from "./lienzo.js" */
 
 /** El color propio del patio. */
-export const FLOR = ["#d6337f", "#e8579a", "#b31f66"];
-const HOJA = ["#3f8f5c", "#2f7350"];
+export const FLOR = [
+  rosa.base,
+  medio(rosa.base, rosa.luz),
+  cuarto(rosa.base, rosa.sombra),
+];
+const HOJA = [cuarto(nopal.base, nopal.luz), nopal.base];
 const MATA = {
-  hondo: "#1f5a45",
+  hondo: cuarto(nopal.sombra, nopal.base),
   filo: 0.35,
   // Por cada cm de radio: cuántas hojas y cuántas flores.
   hojas: 2.4,

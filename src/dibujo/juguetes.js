@@ -2,6 +2,7 @@
 import { lista } from "../base/num.js";
 import { TONO } from "./bulto.js";
 import { polar, VUELTA } from "./lienzo.js";
+import { BARRO, rojo } from "../piezas/tintas.js";
 /** @import { Pieza } from "./bulto.js" */
 
 /** @type {Pieza[]} */
@@ -43,9 +44,9 @@ export const corcholata = (color, encima) => [
 /** @type {Pieza[]} */
 export const CONO = [
   { caja: [9, 1, 9], en: [0, 0.5, 0], color: TONO.rojo },
-  { palo: [2.5, 3.5, 4.4], en: [0, 3, 0], color: "#f0672b" },
+  { palo: [2.5, 3.5, 4.4], en: [0, 3, 0], color: rojo.luz },
   { palo: [1.75, 2.5, 3.4], en: [0, 6.8, 0], color: TONO.papel },
-  { palo: [0.8, 1.75, 4.4], en: [0, 10.6, 0], color: "#f0672b" },
+  { palo: [0.8, 1.75, 4.4], en: [0, 10.6, 0], color: rojo.luz },
 ];
 
 /** Un refresco de vidrio, a medias. @type {Pieza[]} */
@@ -58,7 +59,7 @@ export const REFRESCO = [
       [2.5, 4],
       [2.7, 7.4],
     ],
-    color: "#9c3f1e",
+    color: BARRO.hondo,
   },
   { palo: [2.74, 2.6, 3], en: [0, 5.4, 0], color: TONO.papel },
   { palo: [2.8, 2.7, 1.2], en: [0, 5.4, 0], color: TONO.rojo, sinFilo: true },

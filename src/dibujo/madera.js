@@ -2,19 +2,40 @@
 // estampa de la tapa.
 import { lista } from "../base/num.js";
 import { azar, rango, una } from "../base/rng.js";
-import { TINTA, TINTAS } from "../piezas/tintas.js";
+import {
+  MADERA,
+  TINTA,
+  TINTAS,
+  aguada,
+  cuarto,
+  medio,
+  azul,
+  rojo,
+  tinta,
+} from "../piezas/tintas.js";
 import { adorna } from "./adornos.js";
 import { rotula } from "./letras.js";
 import { disco, lienzo, rayos, VUELTA } from "./lienzo.js";
 import { mancha, raya, trazo } from "./plumilla.js";
 /** @import { G, P } from "./lienzo.js" */
 
+/** La veta clarita, cuánto cubre (%). */
+const VETA = 56;
 const TABLA = {
   px: 1024,
-  color: "#dd9a44",
-  bandas: { n: 26, alto: [10, 60], colores: ["#e8ad59", "#cd8433", "#d68f3b"] },
+  color: MADERA.media,
+  bandas: {
+    n: 26,
+    alto: [10, 60],
+    colores: [MADERA.clara, MADERA.tostada, MADERA.media],
+  },
   vetas: { n: 120, largo: [140, 620], w: [2, 6], onda: 5, pasos: 8, riza: 0.7 },
-  tonos: ["#a5602190", "#a56021", "#8a4a18", "#f3c57a"],
+  tonos: [
+    aguada(MADERA.oscura, VETA),
+    MADERA.oscura,
+    MADERA.honda,
+    MADERA.palida,
+  ],
   nudos: {
     n: 5,
     r: [10, 20],
@@ -81,7 +102,11 @@ const FIELTRO = {
   px: 512,
   manchas: { n: 26, tam: [16, 60] },
   pelos: { n: 900, largo: 7, w: 1.6 },
-  tonos: ["#c41c2a", "#e5303a", "#a51327"],
+  tonos: [
+    rojo.base,
+    medio(rojo.base, rojo.luz),
+    cuarto(rojo.sombra, rojo.base),
+  ],
 };
 /** @type {(color: string) => G} */
 export function fieltro(color) {
@@ -106,7 +131,7 @@ export function fieltro(color) {
 
 const ESTAMPA = {
   px: [896, 1168],
-  rayos: { n: 28, claro: TINTAS.oro, oscuro: "#d62a2c", centro: 0.7 },
+  rayos: { n: 28, claro: TINTAS.oro, oscuro: rojo.base, centro: 0.7 },
   // El título va junto a la bisagra: acostado es lo único que se alcanza a ver.
   titulo: { px: 168, ancho: 720, grueso: 15, fondo: 20, y: 0.83 },
   adornos: { y: 0.61, x: [0.25, 0.5, 0.75] },
@@ -149,19 +174,27 @@ export function estampa() {
 
 const SELLO = {
   px: [896, 1168],
-  fondo: "#1b4aa3",
-  brochazos: { n: 60, w: [10, 34], tonos: ["#1f52b2", "#17408f", "#2259bd"] },
+  fondo: azul.sombra,
+  brochazos: {
+    n: 60,
+    w: [10, 34],
+    tonos: [
+      medio(azul.sombra, azul.base),
+      cuarto(azul.sombra, tinta.sombra),
+      cuarto(azul.base, azul.sombra),
+    ],
+  },
   filete: [
     { orilla: 40, w: 10, color: TINTAS.oro },
     { orilla: 58, w: 5, color: TINTAS.papel },
   ],
   // El disco: su centro, sus rayos y los puntos que lo van llenando.
-  sol: { y: 0.39, r: 300, filo: 16, n: 26, oscuro: "#d62a2c" },
+  sol: { y: 0.39, r: 300, filo: 16, n: 26, oscuro: rojo.base },
   trompo: { alto: 1.32, tinta: 20 },
   titulo: { px: 190, ancho: 760, grueso: 17, fondo: 22, y: 0.775 },
   estrellas: { y: 0.905, x: [0.27, 0.5, 0.73] },
   // Lo gastado: por las orillas y por donde la agarran se ve el palo.
-  palo: ["#dd9a44", "#c9822f"],
+  palo: [MADERA.media, MADERA.tostada],
   orillas: { n: 90, tam: [6, 26], mete: 26 },
   raspones: { n: 34, largo: [30, 190], w: [3, 9], gira: 0.5 },
   uso: { n: 46, tam: [5, 24], ancho: 190, alto: 46 },

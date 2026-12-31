@@ -4,7 +4,7 @@
 
 ## Estado (31 dic 2026)
 
-Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón en tres zonas, embestida, plantarse y picada, que se contestan entre sí (ADR 0017 y 0018), desgaste dentro de la partida, 27 armados y pinta por semilla, con el estilo «Patio dibujado» (ADR 0011). Los gestos se enseñan con pistas mientras juegas (ADR 0019). Tu trompo tiene el nombre que le pongas y se guarda en el aparato (ADR 0013). El menú es una caja de cerillos 3D: la funda corre a un lado para armar tu trompo y al otro para la reta, y raspar el cerillo es jugar (ADR 0025). Junto a ella está la caja de Tesoros: tu trompo y siete muestras, que se tocan para mirarlos de cerca y se arrastran para acomodarlos; se cierra bajando la tapa (ADR 0021). Se juega en el Patio, la Carpintería, la Cancha o la Azotea: se escoge por su estampa en la caja y solo cambia el aspecto (ADR 0022). Suena: cada trompo raspa la tierra según su giro y toca madera cuando se tambalea, los golpes y las jugadas tienen su voz, y se silencia en el menú o en la pausa. La ronda acaba en cámara lenta y con una caja de cerillos que prende si ganaste (ADR 0023). Sin colección ni apuestas.
+Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón en tres zonas, embestida, plantarse y picada, que se contestan entre sí (ADR 0017 y 0018), desgaste dentro de la partida, 27 armados y pinta por semilla, con el estilo «Patio dibujado» (ADR 0011) y una sola paleta, «Lotería» (ADR 0024). Los gestos se enseñan con pistas mientras juegas (ADR 0019). Tu trompo tiene el nombre que le pongas y se guarda en el aparato (ADR 0013). El menú es una caja de cerillos 3D: la funda corre a un lado para armar tu trompo y al otro para la reta, y raspar el cerillo es jugar (ADR 0025). Junto a ella está la caja de Tesoros: tu trompo y siete muestras, que se tocan para mirarlos de cerca y se arrastran para acomodarlos; se cierra bajando la tapa (ADR 0021). Se juega en el Patio, la Carpintería, la Cancha o la Azotea: se escoge por su estampa en la caja y solo cambia el aspecto (ADR 0022). Suena: cada trompo raspa la tierra según su giro y toca madera cuando se tambalea, los golpes y las jugadas tienen su voz, y se silencia en el menú o en la pausa. La ronda acaba en cámara lenta y con una caja de cerillos que prende si ganaste (ADR 0023). Sin colección ni apuestas.
 
 ## Visión
 
@@ -37,6 +37,7 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 
 ## Cómo se trabaja
 
+- Ningún color se escribe fuera de `src/piezas/tintas.js`; lo revisa `npm run check:repo` (ADR 0024). Los oficios de cada tinta ya están, pero el menú todavía no los usa todos.
 - Una rama y un PR por fase, y se integra solo en verde (ADR 0003).
 - Cada función trae sus pruebas. Al tocar física, piezas, acciones o manos, corre `npm run balance`.
 - El tuning vive en tablas con nombre: `PISO`, `BORDO` y `CHOQUE` (`src/fisica/mundo.js`), `CUERDA` y `JALON` (`src/partida/lanzar.js`), `EMBESTIDA` (`src/partida/embestida.js`), `PLANTARSE` (`src/partida/plantarse.js`), `PICADA` (`src/partida/picada.js`), `AGUANTE` (`src/partida/dano.js`) y el catálogo (`src/piezas/catalogo.js`).

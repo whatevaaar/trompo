@@ -171,7 +171,7 @@ fieldset {
   text-align: center;
 }
 #bautizo::backdrop {
-  background: rgb(20 38 92 / 45%);
+  background: color-mix(in srgb, var(--tinta) 45%, transparent);
 }
 #bautizo form {
   display: grid;
@@ -234,7 +234,7 @@ body:not([data-fase="fin"]) #fin {
   text-align: center;
 }
 #salida::backdrop {
-  background: rgb(20 38 92 / 55%);
+  background: color-mix(in srgb, var(--tinta) 55%, transparent);
 }
 #salida h2 {
   color: var(--rojo);

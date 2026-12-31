@@ -1,7 +1,7 @@
 // El patio de la casa a las cinco de la tarde: los niños trazaron su ruedo en la
 // tierra, entre el lavadero y la silla de lámina.
 import { lista } from "../base/num.js";
-import { TINTAS } from "../piezas/tintas.js";
+import { BARRO, MADERA, TINTAS, medio, nopal } from "../piezas/tintas.js";
 import { TONO } from "./bulto.js";
 import { casa } from "./casa.js";
 import { CAJITA, cerillo } from "./cerillos.js";
@@ -23,7 +23,7 @@ import {
 /** @import { Puesta } from "./bulto.js" */
 /** @import { Acabado } from "./escenarios.js" */
 
-const CERCO = { cuantos: 78, q: 40.9, colores: [TONO.barro, "#d9704a"] };
+const CERCO = { cuantos: 78, q: 40.9, colores: [TONO.barro, BARRO.claro] };
 /** El ruedo va cercado con ladrillo enterrado en diagonal. @type {Puesta[]} */
 const cerco = CERCO.colores.map((color, k) => ({
   que: ladrillo(color),
@@ -76,7 +76,7 @@ const ACOSTADA = -Math.PI / 2;
 export const PATIO = {
   suelo: PISO_PATIO,
   borde: [TINTAS.oro, TINTAS.papel],
-  surco: "#7d431d",
+  surco: MADERA.honda,
   telon: casa,
   alcance: 60,
   mesa: [
@@ -97,10 +97,16 @@ export const PATIO = {
     { que: corcholata(TINTAS.rojo, TINTAS.papel), en: [-17, 43] },
     { que: corcholata(TINTAS.oro, TINTAS.rojo), en: [-23, 41] },
     { que: corcholata(TINTAS.azul, TINTAS.papel), en: [44, -14] },
-    { que: canica("#5fae8a", TINTAS.papel), en: [20, 42] },
+    {
+      que: canica(medio(nopal.base, nopal.luz), TINTAS.papel),
+      en: [20, 42],
+    },
     { que: canica(TINTAS.azul, TINTAS.oro), en: [24, 41] },
     { que: canica(TINTAS.rojo, TINTAS.papel), en: [22, 45] },
-    { que: canica("#5fae8a", TINTAS.papel), en: [-46, -6] },
+    {
+      que: canica(medio(nopal.base, nopal.luz), TINTAS.papel),
+      en: [-46, -6],
+    },
     {
       que: PETALO,
       lugares: [

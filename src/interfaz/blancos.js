@@ -66,18 +66,20 @@ export function blancos(marco) {
   return () => {
     for (const b of todos) {
       // Los de otra pantalla no están: ni se miden.
-      if (b.closest("[hidden]")) continue;
+      if (b.parentElement?.closest("[hidden]")) continue;
       const m = marco(b.dataset.de ?? b.id);
       const r = m && aDedo(m, innerWidth, innerHeight);
-      const [x, y, w, h] = r
-        ? [r.x, r.y, r.w, r.h].map(Math.round)
-        : [0, 0, 0, 0];
-      const donde = r
-        ? `translate:${x}px ${y}px;width:${w}px;height:${h}px`
-        : "visibility:hidden";
+      b.hidden = !r;
+      if (!r) continue;
+      const [x, y, w, h] = [r.x, r.y, r.w, r.h].map(
+        (v) => `${Math.round(v)}px`,
+      );
+      const donde = `${x} ${y} ${w} ${h}`;
       if (puestos.get(b) === donde) continue;
       puestos.set(b, donde);
-      b.style.cssText = donde;
+      b.style.translate = `${x} ${y}`;
+      b.style.width = w;
+      b.style.height = h;
     }
   };
 }

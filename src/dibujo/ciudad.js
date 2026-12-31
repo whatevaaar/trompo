@@ -1,20 +1,25 @@
 // El fondo de la azotea: el sol de la tarde, los volcanes y la ciudad.
 import { rango, una } from "../base/rng.js";
-import { TINTA, TINTAS } from "../piezas/tintas.js";
+import {
+  BARRO,
+  CIELO,
+  TINTA,
+  TINTAS,
+  cuarto,
+  medio,
+  azul,
+  papel,
+  rojo,
+} from "../piezas/tintas.js";
 import { disco, VUELTA } from "./lienzo.js";
 import { en, puntos, sello, TELON, TINTERO } from "./telon.js";
 /** @import { Azar } from "../base/rng.js" */
 /** @import { G } from "./lienzo.js" */
 /** @import { PintaTelon } from "./telon.js" */
 
-/** Franjas de cielo: hasta dónde suben (cm) y su color. */
-const CIELO = [
-  { alto: 48, color: "#e8735a" },
-  { alto: 38, color: "#f08f5e" },
-  { alto: 30, color: "#f7b066" },
-  { alto: 23, color: "#fccb84" },
-];
-const BRUMA = { y: -23, alto: 14, paso: 1.7, color: "#fbd99c" };
+/** Hasta dónde sube cada franja del cielo (cm). */
+const FRANJAS = [48, 38, 30, 23];
+const BRUMA = { y: -23, alto: 14, paso: 1.7 };
 const SOL = { x: 21, y: -24, radio: 10.1, borde: 0.5, puntos: 1.5 };
 const VOLCANES = {
   y: -7,
@@ -24,7 +29,7 @@ const VOLCANES = {
     [140, -0.9],
     [-150, 0.8],
   ],
-  color: "#7f86b8",
+  color: medio(azul.base, azul.luz),
   cuerpo:
     "M-60 0 L-18 -20 Q-12 -23 -7 -19 L-3 -20.4 L4 -15 L24 -4 L40 -9 L52 -15 L60 -13 L72 -15.6 L84 -9 L112 0Z",
   nieve:
@@ -43,12 +48,12 @@ const CASAS = {
   alto: [6, 15],
   entre: [-0.6, 1.4],
   colores: [
-    "#e8836a",
+    cuarto(rojo.luz, papel.base),
     TINTAS.oro,
     TINTAS.papel,
-    "#6f8fc4",
-    "#d9563f",
-    "#f3b48c",
+    medio(azul.base, azul.luz),
+    BARRO.claro,
+    BARRO.rosado,
   ],
   // El remate se sale tantito a cada lado (cm).
   remate: 0.4,
@@ -101,11 +106,12 @@ function sol(g) {
 export function* ciudad(g, r) {
   const { ancho } = TELON;
   const lado = ancho / 2;
-  for (const { alto, color } of CIELO) {
-    g.fillStyle = color;
+  const { franjas, bruma } = CIELO.azotea.mesa;
+  for (const [i, alto] of FRANJAS.entries()) {
+    g.fillStyle = franjas[i];
     g.fillRect(-lado, -alto, ancho, alto);
   }
-  puntos(g, [-lado, BRUMA.y, ancho, BRUMA.alto], BRUMA.paso, BRUMA.color);
+  puntos(g, [-lado, BRUMA.y, ancho, BRUMA.alto], BRUMA.paso, bruma);
   sol(g);
   yield;
   for (const [x, k] of VOLCANES.lugares)
@@ -129,7 +135,7 @@ export function* ciudad(g, r) {
     if (i) continue;
     for (const donde of IGLESIA.lugares)
       en(g, donde, IGLESIA.y, 1, () => {
-        sello(g, IGLESIA.cuerpo, "#f3b48c");
+        sello(g, IGLESIA.cuerpo, BARRO.rosado);
         sello(g, IGLESIA.cupula, TINTAS.azul, TINTERO.fino);
         sello(g, IGLESIA.cruz, null, TINTERO.fino);
       });
