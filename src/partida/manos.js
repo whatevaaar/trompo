@@ -3,10 +3,11 @@
 import { normal } from "../base/rng.js";
 import { entre } from "../base/num.js";
 import { giro, inclina } from "../fisica/cuerpo.js";
-import { PISO, alturaPiso, mundo, paso } from "../fisica/mundo.js";
+import { alturaPiso, mundo, paso } from "../fisica/mundo.js";
 import { ROTA } from "./dano.js";
 import { EMBESTIDA, embiste } from "./embestida.js";
 import { JALON } from "./lanzar.js";
+import { ORILLA, loTira, medida, sePasa } from "./orilla.js";
 import { PICADA, pica } from "./picada.js";
 /** @import { Vec } from "../base/vec.js" */
 /** @import { Azar } from "../base/rng.js" */
@@ -34,6 +35,8 @@ import { PICADA, pica } from "./picada.js";
  *   media y desviación. Con lo que espera a pensar (PIENSA) es 0.1 s más
  * @property {number} yerra   qué tanto falla al adivinar a dónde va el otro, en
  *   partes de lo que se mueva
+ * @property {number} orilla  qué tanto le falla al medir la orilla, donde hay (en
+ *   partes, una desviación)
  * @property {number} malicia  probabilidad de aprovechar una ocasión de picar,
  *   cada vez que piensa
  */
@@ -56,6 +59,7 @@ export const MANOS = {
     ojo: 0,
     reaccion: [1, 0],
     yerra: 1,
+    orilla: 0.6,
     malicia: 0,
   },
   aprendiz: {
@@ -74,6 +78,7 @@ export const MANOS = {
     ojo: 0.4,
     reaccion: [0.22, 0.08],
     yerra: 0.4,
+    orilla: 0.25,
     malicia: 0.03,
   },
   experto: {
@@ -92,6 +97,7 @@ export const MANOS = {
     ojo: 0.9,
     reaccion: [0.14, 0.04],
     yerra: 0.1,
+    orilla: 0.08,
     malicia: 0.06,
   },
 };
@@ -138,7 +144,7 @@ function meta(r, i, m, rand) {
   const s = JUICIO.vuelo * m.adelanta;
   const x = (hay ? pos.x + vel.x * s : 0) + normal(rand) * m.tino;
   const z = (hay ? pos.z + vel.z * s : 0) + normal(rand) * m.tino;
-  const k = Math.min(1, PISO.circulo / (Math.hypot(x, z) || 1));
+  const k = Math.min(1, r.mundo.relieve.circulo / (Math.hypot(x, z) || 1));
   return { x: x * k, z: z * k };
 }
 
@@ -193,7 +199,9 @@ function contesta(r, i, m, rand) {
   l.aprieta = false;
   mente.actua = Infinity;
   const a = rand() * 2 * Math.PI;
-  embiste(r, i, { x: Math.cos(a), z: Math.sin(a) }, 1);
+  const lejos = { x: Math.cos(a), z: Math.sin(a) };
+  const fuerza = medida(r, i, lejos, m, rand);
+  if (fuerza !== null) embiste(r, i, lejos, fuerza);
 }
 /** Si la embestida del otro parece ir contra él.
  * @type {(r: Ronda, i: number) => boolean} */
@@ -221,7 +229,7 @@ function quierePicar(r, i, m) {
 function adivina(r, i) {
   const { trompo: t, planta } = r.lados[i];
   if (planta) return t.pos;
-  const m = mundo([{ ...t }]);
+  const m = mundo([{ ...t }], r.mundo.relieve);
   while (m.t < PICADA.aviso + PICADA.vuela) paso(m);
   return m.trompos[0].pos;
 }
@@ -247,8 +255,9 @@ function picaCon(r, i, m, rand) {
   const k = m.pica === "huye" ? -1 : 1;
   const x = k * va.x + normal(rand) * falla;
   const z = k * va.z + normal(rand) * falla;
-  const cabe = Math.min(1, PISO.circulo / (Math.hypot(x, z) || 1));
-  pica(r, i, x * cabe, z * cabe);
+  const cabe = Math.min(1, r.mundo.relieve.circulo / (Math.hypot(x, z) || 1));
+  const p = { x: x * cabe, z: z * cabe };
+  if (!sePasa(r, i, p, m, rand)) pica(r, i, p.x, p.z);
 }
 /** @type {(r: Ronda, i: number) => { x: number, z: number, d: number }} */
 function hacia(r, i) {
@@ -259,7 +268,9 @@ function hacia(r, i) {
 /** @type {(r: Ronda, i: number) => boolean} */
 function vuela(r, i) {
   const { pos, forma } = r.lados[i].trompo;
-  return pos.y - forma.cm - alturaPiso(pos.x, pos.z) > JUICIO.vuela;
+  return (
+    pos.y - forma.cm - alturaPiso(pos.x, pos.z, r.mundo.relieve) > JUICIO.vuela
+  );
 }
 /** Si hay ocasión: el otro en el piso y al alcance, y el suyo firme.
  * @type {(r: Ronda, i: number, m: Mano) => boolean} */
@@ -274,8 +285,11 @@ function conviene(r, i, m) {
  * @type {(r: Ronda, i: number, m: Mano) => number} */
 function ocasion(r, i, m) {
   const { embiste, pica, trompo } = r.lados[1 - i];
-  const facil = embiste || pica || inclina(trompo) > JUICIO.tambalea;
-  return m.reflejo * (facil ? JUICIO.facil : 1);
+  // Al que ya va saliendo casi nunca se le atina: junto al vacío, ni intentarlo.
+  const ocupado = !r.mundo.relieve.filo && (embiste || pica);
+  const facil = ocupado || inclina(trompo) > JUICIO.tambalea;
+  if (facil) return m.reflejo * JUICIO.facil;
+  return loTira(r, i) ? m.malicia * ORILLA.tienta : m.reflejo;
 }
 /** Latigazo hacia donde va a estar el rival, con el error de su mano.
  * @type {(r: Ronda, i: number, m: Mano, rand: Azar) => void} */
@@ -287,7 +301,9 @@ function embisteCon(r, i, m, rand) {
   const s = tarda * m.adelanta;
   const a =
     Math.atan2(z + o.vel.z * s, x + o.vel.x * s) + normal(rand) * m.pulso;
-  embiste(r, i, { x: Math.cos(a), z: Math.sin(a) }, 1);
+  const rumbo = { x: Math.cos(a), z: Math.sin(a) };
+  const fuerza = medida(r, i, rumbo, m, rand);
+  if (fuerza !== null) embiste(r, i, rumbo, fuerza);
 }
 /** @type {(r: Ronda, i: number, m: Mano, rand: Azar) => void} */
 function alAzar(r, i, m, rand) {

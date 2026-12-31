@@ -5,6 +5,7 @@ import { gira, por, unidad, vec } from "../base/vec.js";
 import { ponGiro } from "../fisica/cuerpo.js";
 import { G, alturaPiso } from "../fisica/mundo.js";
 /** @import { Trompo } from "../fisica/cuerpo.js" */
+/** @import { Relieve } from "../fisica/relieve.js" */
 
 /**
  * @typedef {object} Tiro
@@ -55,14 +56,14 @@ export function giroDeSalida(t, jalon) {
 }
 
 /** Suelta el trompo hacia su meta. `lado`: 1 cerca de la cámara, -1 enfrente.
- * @type {(t: Trompo, tiro: Tiro, lado: 1 | -1) => void} */
-export function lanza(t, tiro, lado) {
+ * @type {(t: Trompo, tiro: Tiro, lado: 1 | -1, relieve?: Relieve) => void} */
+export function lanza(t, tiro, lado, relieve) {
   const [bajo, alto] = VUELO.alto;
   const [lento, veloz] = VUELO.dura;
   const s = mezcla(lento, veloz, tiro.fuerza);
   const z0 = lado * VUELO.atras;
   const y0 = mezcla(bajo, alto, tiro.fuerza);
-  const y1 = alturaPiso(tiro.x, tiro.z) + t.forma.cm;
+  const y1 = alturaPiso(tiro.x, tiro.z, relieve) + t.forma.cm;
   t.pos = vec(0, y0, z0);
   t.vel = vec(tiro.x / s, (y1 - y0) / s + (G * s) / 2, (tiro.z - z0) / s);
   const eje = vec(Math.cos(tiro.ladeo), 0, Math.sin(tiro.ladeo));

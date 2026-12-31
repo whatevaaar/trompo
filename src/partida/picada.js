@@ -48,8 +48,8 @@ export const PICADA = {
 export function pica(r, i, x, z) {
   const l = r.lados[i];
   const t = l.trompo;
-  if (l.pico || l.embiste || !t.dentro || detenido(t) || enElAire(t))
-    return false;
+  if (l.pico || l.embiste || !t.dentro || detenido(t)) return false;
+  if (enElAire(t, r.mundo.relieve)) return false;
   if (inclina(t) > PICADA.tope) return false;
   const empieza = r.mundo.t;
   const sale = empieza + PICADA.aviso;
@@ -76,7 +76,7 @@ export function siguePicada(r, i) {
   }
   if (ahora - p.sale < DT) {
     const s = PICADA.vuela;
-    const y = alturaPiso(p.x, p.z) + t.forma.cm;
+    const y = alturaPiso(p.x, p.z, r.mundo.relieve) + t.forma.cm;
     t.vel = vec(
       (p.x - t.pos.x) / s,
       (y - t.pos.y) / s + (G * s) / 2,
@@ -88,7 +88,7 @@ export function siguePicada(r, i) {
   if (ahora < p.cae - PICADA.vuela / 2) return null;
   const golpe = r.mundo.golpes.reduce((s, g) => s + g.fuerza, 0);
   if (golpe) encaja(r, 1 - i, golpe);
-  else if (enElAire(t)) return null;
+  else if (enElAire(t, r.mundo.relieve)) return null;
   else ponGiro(t, giro(t) * (1 - PICADA.falla));
   l.pica = null;
   return golpe ? "acierta" : "falla";

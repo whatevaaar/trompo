@@ -9,7 +9,7 @@ import { JALON, giroNominal } from "./lanzar.js";
 import { plantado, topa } from "./plantarse.js";
 /** @import { Vec } from "../base/vec.js" */
 /** @import { Trompo } from "../fisica/cuerpo.js" */
-/** @import { Ronda } from "./ronda.js" */
+/** @import { Lado, Ronda } from "./ronda.js" */
 
 export const EMBESTIDA = {
   // Cuánto dura el aviso (s). El trompo se ladea desde el primer instante.
@@ -95,14 +95,21 @@ function avisa(t, e, desde, k) {
   t.vel.x *= queda;
   t.vel.z *= queda;
 }
-/** @type {(t: Trompo, e: Embiste, pega: number) => void} */
-function avienta(t, e, pega) {
+/** A qué rapidez sale (cm/s) con esa potencia, tal como está ahora.
+ * @type {(l: Lado, potencia: number) => number} */
+export function rapidezDe({ trompo: t, zona }, potencia) {
   const vigor = Math.min(1, Math.abs(giro(t)) / giroNominal(t));
   const [lento, veloz] = EMBESTIDA.rapidez;
-  const v =
-    mezcla(lento, veloz, e.potencia) *
+  return (
+    mezcla(lento, veloz, potencia) *
     mezcla(EMBESTIDA.cansado, 1, vigor) *
-    pega;
+    JALON[zona].pega
+  );
+}
+/** @type {(l: Lado, e: Embiste) => void} */
+function avienta(l, e) {
+  const { trompo: t } = l;
+  const v = rapidezDe(l, e.potencia);
   t.vel = vec(e.rumbo.x * v, t.vel.y, e.rumbo.z * v);
 }
 
@@ -136,7 +143,7 @@ export function sigueEmbestida(r, i) {
     return empieza ? "avisa" : null;
   }
   if (ahora - e.sale < DT) {
-    avienta(t, e, JALON[l.zona].pega);
+    avienta(l, e);
     return "sale";
   }
   const baja = Math.min(e.devuelve, (EMBESTIDA.ladea * DT) / EMBESTIDA.repone);

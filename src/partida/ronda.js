@@ -1,7 +1,9 @@
-// Una ronda: dos trompos, y pierde el primero que se detiene o se rompe.
+// Una ronda: dos trompos, y pierde el primero que se detiene, se rompe o se
+// cae (ADR 0026).
 import { giro, trompo } from "../fisica/cuerpo.js";
 import { detenido, mundo, paso } from "../fisica/mundo.js";
 import { armar } from "../piezas/catalogo.js";
+import { quienCayo } from "./caida.js";
 import { AGUANTE, desgasta, marcas, sanas } from "./dano.js";
 import { sigueEmbestida } from "./embestida.js";
 import { lanza, zonaDe } from "./lanzar.js";
@@ -10,6 +12,7 @@ import { alcanza, siguePlantado } from "./plantarse.js";
 /** @import { Vec } from "../base/vec.js" */
 /** @import { Trompo } from "../fisica/cuerpo.js" */
 /** @import { Mundo, Golpe } from "../fisica/mundo.js" */
+/** @import { Relieve } from "../fisica/relieve.js" */
 /** @import { Armado, Lugar } from "../piezas/catalogo.js" */
 /** @import { Piezas } from "./dano.js" */
 /** @import { Embiste } from "./embestida.js" */
@@ -42,13 +45,16 @@ import { alcanza, siguePlantado } from "./plantarse.js";
  *   | { que: "marca" | "rompe", lado: number, lugar: Lugar }
  *   | { que: "embestida", lado: number, como: "avisa" | "sale" | "acierta" | "rebota" | "falla" }
  *   | { que: "picada", lado: number, como: "avisa" | "sale" | "acierta" | "falla" }
+ *   | { que: "caida", lado: number }
  *   | { que: "bordo", lado: number, donde: Vec, fuerza: number }} Suceso
+ *
+ * @typedef {"detenido" | "rotura" | "caida"} Motivo
  *
  * @typedef {object} Ronda
  * @property {Mundo} mundo
  * @property {[Lado, Lado]} lados
  * @property {number | null} gana
- * @property {"detenido" | "rotura" | null} motivo
+ * @property {Motivo | null} motivo
  */
 
 /** @type {(armado: Armado, piezas?: Piezas) => Lado} */
@@ -73,14 +79,18 @@ function lado(armado, piezas = sanas()) {
   };
 }
 
-/** @type {(a: Armado, b: Armado, piezas?: [Piezas, Piezas]) => Ronda} */
-export function ronda(a, b, piezas) {
+/** Sin relieve, en la hondonada con bordo.
+ * @type {(a: Armado, b: Armado, piezas?: [Piezas, Piezas], relieve?: Relieve) => Ronda} */
+export function ronda(a, b, piezas, relieve) {
   const lados = /** @type {[Lado, Lado]} */ ([
     lado(a, piezas?.[0]),
     lado(b, piezas?.[1]),
   ]);
   return {
-    mundo: mundo(lados.map((l) => l.trompo)),
+    mundo: mundo(
+      lados.map((l) => l.trompo),
+      relieve,
+    ),
     lados,
     gana: null,
     motivo: null,
@@ -90,12 +100,12 @@ export function ronda(a, b, piezas) {
 /** Lanza el lado i: el 0 desde la cámara, el 1 desde enfrente.
  * @type {(r: Ronda, i: number, tiro: Tiro) => void} */
 export function tira(r, i, tiro) {
-  lanza(r.lados[i].trompo, tiro, i ? -1 : 1);
+  lanza(r.lados[i].trompo, tiro, i ? -1 : 1, r.mundo.relieve);
   r.lados[i].zona = zonaDe(tiro.jalon);
   r.lados[i].lanzado = true;
 }
 
-/** @type {(r: Ronda, gana: number, motivo: "detenido" | "rotura") => void} */
+/** @type {(r: Ronda, gana: number, motivo: Motivo) => void} */
 function acaba(r, gana, motivo) {
   r.gana ??= gana;
   r.motivo ??= motivo;
@@ -118,7 +128,7 @@ function castiga(r, golpe, pasa) {
  * @type {(r: Ronda, pasa?: (s: Suceso) => void) => void} */
 export function avanza(r, pasa = () => {}) {
   r.lados.forEach((l, i) => {
-    if (l.lanzado) siguePlantado(l);
+    if (l.lanzado) siguePlantado(l, r.mundo.relieve);
     if (alcanza(r, i)) pasa({ que: "embestida", lado: 1 - i, como: "rebota" });
   });
   paso(r.mundo);
@@ -131,7 +141,13 @@ export function avanza(r, pasa = () => {}) {
     const cae = siguePicada(r, i);
     if (cae) pasa({ que: "picada", lado: i, como: cae });
   });
-  if (r.gana !== null || !r.lados.every((l) => l.lanzado)) return;
+  if (r.gana !== null) return;
+  const fuera = quienCayo(r);
+  if (fuera !== null) {
+    pasa({ que: "caida", lado: fuera });
+    return acaba(r, 1 - fuera, "caida");
+  }
+  if (!r.lados.every((l) => l.lanzado)) return;
   const [a, b] = r.lados.map((l) => detenido(l.trompo));
   if (!a && !b) return;
   const lento =
