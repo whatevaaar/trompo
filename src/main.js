@@ -1,3 +1,5 @@
+import { retratos } from "./dibujo/retratos.js";
+import { caja } from "./interfaz/caja.js";
 // El patio de pruebas: une la partida, el gesto y el dibujo. No decide reglas.
 import { azar } from "./base/rng.js";
 import { mas } from "./base/vec.js";
@@ -251,6 +253,11 @@ function marcaMeta() {
 let antes = performance.now();
 /** @type {(t: number) => void} */
 function cuadro(t) {
+  if (enCaja()) {
+    antes = t;
+    requestAnimationFrame(cuadro);
+    return;
+  }
   // Mientras pregunta si sales, todo espera.
   const va = elMenu.pausa() ? 0 : t - antes;
   const dt = Math.min(CUADRO, Math.max(0, va) / MS);
@@ -348,6 +355,7 @@ function sale() {
   ponFase("arma");
   escaparate.echa();
 }
+const enCaja = caja(() => retratos(pintas[0].pinta, mio()));
 viste();
 ponFase("arma");
 elMenu.arranca();
