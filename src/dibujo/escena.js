@@ -1,4 +1,5 @@
 // La escena en Three.js: junta el patio, la tarde, la cámara y los efectos.
+import { retrato } from "./rivales/retrato.js";
 import * as THREE from "three";
 import { alturaPiso, PISO } from "../fisica/mundo.js";
 import { calidad } from "./calidad.js";
@@ -22,6 +23,7 @@ import { late, ponPunto } from "./tinta.js";
 
 /**
  * @typedef {object} Escena
+ * @property {ReturnType<typeof retrato>} retrato
  * @property {THREE.Scene} escena
  * @property {(tapa: { abajo: number, lado: number }) => void} mide  ajusta a la
  *   ventana; `tapa`, lo que cubre el menú (px)
@@ -150,6 +152,7 @@ export function creaEscena(canvas, donde) {
 
   return {
     escena,
+    retrato: retrato(render, calma),
     lugar,
     golpe: deja.golpe,
     arranca: deja.arranca,

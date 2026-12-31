@@ -20,6 +20,7 @@ import { pica } from "./partida/picada.js";
 import { apunta } from "./partida/punteria.js";
 import { pelea } from "./pelea.js";
 import { armados, armar } from "./piezas/catalogo.js";
+import { vecino } from "./dibujo/rivales/vecinos.js";
 import { contraria, pinta } from "./piezas/pinta.js";
 /** @import { Modelo, Pintura } from "./dibujo/modelo.js" */
 /** @import { Punto } from "./interfaz/dedo.js" */
@@ -38,6 +39,7 @@ const rand = azar(Date.now());
 const semilla = () => Math.floor(rand() * SEMILLAS);
 
 const ficha = recuerda();
+const marco = $("retrato");
 const vista = creaEscena(lienzo, dondeQuedo(ficha));
 const oido = sonido(recuerdaMudo());
 bocina(recuerdaMudo(), oido.calla);
@@ -188,6 +190,8 @@ function cuadro(t) {
   $("picada").classList.toggle("gastada", r.lados[0].pico);
   marcaMeta();
   vista.pinta(dt, t / MS);
+  if (!marco.hidden)
+    vista.retrato.pinta(dt, r.gana, marco.getBoundingClientRect());
   requestAnimationFrame(cuadro);
 }
 
@@ -275,13 +279,24 @@ function otraPinta() {
 function reta() {
   const todos = armados();
   equipo[1] = todos[Math.floor(rand() * todos.length)];
-  repinta(1, contraria(pintas[0].pinta, semilla));
+  const quien = vecino(dondeJuegas());
+  vista.retrato.elige(quien);
+  marco.hidden = !quien;
+  const otra = contraria(pintas[0].pinta, semilla);
+  repinta(
+    1,
+    quien && quien.nombre !== pintas[0].pinta.nombre
+      ? { ...otra, nombre: quien.nombre }
+      : otra,
+  );
   viste();
   reto.otraVez();
 }
 /** A la portada, sin nada de la partida. */
 function sale() {
   avisa("");
+  vista.retrato.elige(null);
+  marco.hidden = true;
   vista.limpia();
   ponFase("arma");
   escaparate.echa();

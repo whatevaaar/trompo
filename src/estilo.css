@@ -218,3 +218,18 @@ body[data-fase="arma"] header,
 body[data-fase="carga"] header {
   display: none;
 }
+/* Debajo del nombre, al otro extremo de la salida. El marco sólo mide. */
+#retrato {
+  border: 3px solid var(--tinta);
+  box-shadow: 0 3px var(--tinta);
+  box-sizing: border-box;
+  position: absolute;
+  right: 0;
+  top: calc(100% - 42px);
+  width: clamp(54px, 20vw, 88px);
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+header:has(#retrato:not([hidden])) + #aviso {
+  margin-inline: clamp(8px, 8vw, 44px);
+}
