@@ -1,3 +1,5 @@
+import { acabado } from "./escenarios.js";
+/** @import { Acabado } from "./escenarios.js" */
 // El piso del patio: tierra entintada y, encima, el círculo con su aro de cal y
 // sus rayos de aserrín. El círculo se dibuja en centímetros, desde el centro.
 import * as THREE from "three";
@@ -352,25 +354,29 @@ function suelo(g, o) {
   m.receiveShadow = true;
   return m;
 }
-/** @type {() => THREE.Mesh[]} */
-export function piso() {
-  const { color, bulto } = circulo();
+/** @type {(lugar?:Acabado) => THREE.Mesh[]} */
+export function piso(lugar) {
+  const { color, bulto } = lugar
+    ? { color: enCm(DISCO.px, lugar.base), bulto: null }
+    : circulo();
+  if (lugar) acabado(color, azar(DISCO.px), lugar, DISCO.radio);
   const { radio, lados, anillos } = DISCO;
   const { baja, repite } = LEJOS;
   const afuera = new THREE.RingGeometry(
     LEJOS.dentro,
-    LEJOS.fuera,
+    lugar ? 2 * LEJOS.fuera : LEJOS.fuera,
     LEJOS.lados,
     LEJOS.anillos,
   );
   return [
     suelo(amolda(new THREE.RingGeometry(0, radio, lados, anillos)), {
       map: textura(color),
-      bumpMap: relieve(bulto),
+      bumpMap: bulto ? relieve(bulto) : null,
       bumpScale: SUELO.bulto,
     }),
     suelo(amolda(afuera, baja), {
-      map: textura(tierra(), repite),
+      map: lugar ? null : textura(tierra(), repite),
+      color: lugar?.base ?? "white",
     }),
   ];
 }

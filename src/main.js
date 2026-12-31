@@ -59,7 +59,10 @@ const RAYA = 0.5;
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const lienzo = /** @type {HTMLCanvasElement} */ ($("mesa"));
 await cargaLetras();
-const vista = creaEscena(lienzo);
+const vista = creaEscena(
+  lienzo,
+  new URLSearchParams(location.search).get("escenario"),
+);
 const rand = azar(Date.now());
 const semilla = () => Math.floor(rand() * SEMILLAS);
 

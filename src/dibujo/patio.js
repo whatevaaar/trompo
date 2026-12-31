@@ -1,3 +1,4 @@
+import { escenario } from "./escenarios.js";
 // El patio armado: piso, piedras, barda y cerillos. En la portada se ve la
 // barda; en la mesa, el círculo con su bordo y cosas alrededor.
 import * as THREE from "three";
@@ -152,15 +153,18 @@ function utileria(grupo, lugar, cara) {
     grupo.add(caja);
   }
 }
-/** @type {() => { suelo: THREE.Mesh[], portada: THREE.Group, mesa: THREE.Group }} */
-export function patio() {
+/** @type {(id?:string|null) => { suelo: THREE.Mesh[], portada: THREE.Group, mesa: THREE.Group }} */
+export function patio(id = null) {
+  const lugar = escenario(id);
   const portada = new THREE.Group();
   const mesa = new THREE.Group();
   const cara = mate("white", textura(etiqueta()));
   portada.add(barda());
   utileria(portada, EN_PORTADA, cara);
-  bordo(mesa);
-  piedras(mesa);
-  utileria(mesa, EN_MESA, cara);
-  return { suelo: piso(), portada, mesa };
+  bordo(mesa, lugar?.borde);
+  if (!lugar) {
+    piedras(mesa);
+    utileria(mesa, EN_MESA, cara);
+  }
+  return { suelo: piso(lugar), portada, mesa };
 }

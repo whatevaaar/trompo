@@ -20,9 +20,9 @@ const PIEDRA = {
   colores: [TINTAS.oro, TINTAS.papel],
 };
 
-/** @type {(grupo: THREE.Group) => void} */
-export function bordo(grupo) {
-  const { cuantas, fondo, alto, hunde, llena, colores } = PIEDRA;
+/** @type {(grupo: THREE.Group,colores?:string[]) => void} */
+export function bordo(grupo, colores = PIEDRA.colores) {
+  const { cuantas, fondo, alto, hunde, llena } = PIEDRA;
   const r = azar(cuantas);
   const ancho = ((BORDO.radio * VUELTA) / cuantas) * llena;
   const m = new THREE.InstancedMesh(

@@ -55,12 +55,12 @@ function apuntador() {
   return m;
 }
 
-/** @type {(canvas: HTMLCanvasElement) => Escena} */
-export function creaEscena(canvas) {
+/** @type {(canvas: HTMLCanvasElement,id?:string|null) => Escena} */
+export function creaEscena(canvas, id = null) {
   const render = new THREE.WebGLRenderer({ canvas, antialias: true });
   const escena = new THREE.Scene();
   const luz = tarde(render, escena);
-  const { suelo, portada, mesa } = patio();
+  const { suelo, portada, mesa } = patio(id);
   const marca = apuntador();
   escena.add(...suelo, portada, mesa, marca);
   const { avanza, golpe, arranca, rastro, limpia } = efectos(escena);
