@@ -37,11 +37,12 @@ export const zonaDe = (jalon) =>
       ? "bueno"
       : "madre";
 const VUELO = {
-  // De dónde sale (cm): atrás del círculo; más alto con más fuerza.
+  // De dónde sale (cm): atrás del círculo; más alto con más fuerza, y
+  // sin salirse de la pantalla en el camino.
   atras: 24,
-  alto: [22, 70],
+  alto: [4, 16],
   // Cuánto tarda en caer (s).
-  dura: [0.62, 0.62],
+  dura: [0.6, 0.6],
 };
 
 /** El giro (rad/s) que da un buen jalón. @type {(t: Trompo) => number} */
