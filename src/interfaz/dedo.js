@@ -68,14 +68,18 @@ export function escucha(lienzo, on) {
     }, DEDO.toque);
   });
   lienzo.addEventListener("pointermove", (e) => {
-    if (e.pointerId !== dedo || hace === "mantiene") return;
+    if (e.pointerId !== dedo) return;
     if (hace === "apunta") return on.arrastra(marca(e));
+    // Si el navegador se atora, el reloj suena antes de que llegue el dedo:
+    // manda la hora en que se movió.
+    if (hace === "mantiene" && e.timeStamp - trazo[0].t > DEDO.toque) return;
     // Un latigazo cabe en dos cuadros: hacen falta los puntos de en medio.
     for (const q of e.getCoalescedEvents?.() ?? []) junta(q);
     junta(e);
     const [a] = trazo;
     if (Math.hypot(e.clientX - a.x, e.clientY - a.y) < DEDO.mueve) return;
     clearTimeout(reloj);
+    if (hace === "mantiene") on.mantiene(false);
     hace = "latiga";
   });
   lienzo.addEventListener("pointerup", (e) => {

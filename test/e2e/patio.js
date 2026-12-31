@@ -48,13 +48,27 @@ const mio = (page) =>
       aprieta,
     };
   });
-/** Un latigazo desde el centro. Con `pregunta`, a medio camino pica «atrás». */
+/** Un latigazo desde el centro. Cada evento lleva su hora (ms), así que dura lo
+ * mismo en un CI lento. Con `pregunta`, a medio camino pica «atrás». */
 async function latiga(page, dx, dy, pregunta) {
-  await page.mouse.move(W / 2, H * 0.6);
-  await page.mouse.down();
-  await page.mouse.move(W / 2 + dx, H * 0.6 + dy, { steps: 2 });
+  const cdp = await page.context().newCDPSession(page);
+  const empieza = Date.now();
+  const manda = (type, k, ms) =>
+    cdp.send("Input.dispatchMouseEvent", {
+      type,
+      x: W / 2 + dx * k,
+      y: H * 0.6 + dy * k,
+      button: "left",
+      buttons: type === "mouseReleased" ? 0 : 1,
+      clickCount: 1,
+      timestamp: (empieza + ms) / 1000,
+    });
+  await manda("mousePressed", 0, 0);
+  await manda("mouseMoved", 0.5, 30);
+  await manda("mouseMoved", 1, 60);
   await pregunta?.();
-  await page.mouse.up();
+  await manda("mouseReleased", 1, 65);
+  await cdp.detach();
 }
 /** Abre «¿Te rajas?» como el botón del teléfono, y espera a que se pinte. */
 async function atras(page) {
@@ -88,17 +102,11 @@ async function seOlvida(page) {
   await sigue(page);
   assert.ok((await mio(page)).mano, "a la mano sigue sin gastarse");
 }
-// Muy lento, el dedo puede llegar como «mantener»: se repite, como cualquiera.
 async function embiste(page) {
-  for (let i = 0; i < 8; i++) {
-    await latiga(page, 150, 0);
-    const { embiste } = await mio(page);
-    if (!embiste) continue;
-    assert.ok(embiste.x > 0.9, "va hacia donde fue el dedo");
-    await page.screenshot({ path: "artifacts/embestida.png" });
-    return;
-  }
-  assert.fail("ningún latigazo embistió");
+  await latiga(page, 150, 0);
+  const { embiste } = await mio(page);
+  assert.ok(embiste?.x > 0.9, "va hacia donde fue el dedo");
+  await page.screenshot({ path: "artifacts/embestida.png" });
 }
 /** De su recuadro a la mesa. */
 async function aLaMano(page) {
