@@ -231,6 +231,7 @@
   }
   #pista {
     min-height: 4lh;
+    text-wrap: balance;
   }
   #pieza[open] {
     display: grid;

@@ -5,11 +5,19 @@ import { completa, GRUPOS } from "../src/interfaz/opciones.js";
 import { escribe, lee } from "../src/piezas/ficha.js";
 
 /** Un historial de navegador, sin navegador: `sal` cuenta las veces que «atrás»
- * se fue de la página. */
-function historial() {
+ * se fue de la página. `lento` no se mueve hasta que `llega`, como los de
+ * verdad. */
+function historial(lento = false) {
   const pila = [null];
   let i = 0;
   let alMover = () => {};
+  const espera = [];
+  function mueve(n) {
+    if (i + n < 0) h.sal++;
+    if (!n || !(i + n in pila)) return;
+    i += n;
+    alMover();
+  }
   const h = {
     sal: 0,
     get state() {
@@ -22,10 +30,11 @@ function historial() {
       pila[i] = s;
     },
     go(n) {
-      if (i + n < 0) h.sal++;
-      if (!n || !(i + n in pila)) return;
-      i += n;
-      alMover();
+      if (lento) espera.push(n);
+      else mueve(n);
+    },
+    llega() {
+      while (espera.length) mueve(espera.shift());
     },
     oye: (f) => (alMover = f),
   };
@@ -51,7 +60,7 @@ function arma(h = historial()) {
     va.juega();
     v.partida = true;
   };
-  return { h, v, va, juega, atras: () => h.go(-1) };
+  return { h, v, va, juega, atras: () => h.go(-1), llega: h.llega };
 }
 
 test("atrás regresa una pantalla, y solo desde Inicio sale del juego", () => {
@@ -107,6 +116,51 @@ test("recargar deja la misma pantalla; a media partida, Inicio", () => {
   const { h, v } = arma(otro.h);
   assert.equal(v.pantalla, "inicio");
   assert.equal(h.state.hondo, 0);
+});
+test("en la caja, atrás deshace un paso a la vez", () => {
+  const { h, v, va, atras } = arma();
+  va.abre("tesoros");
+  va.abre("pieza");
+  atras();
+  assert.equal(v.pantalla, "tesoros");
+  // Acomodar toma el lugar de la pieza: cancelar da a la caja.
+  va.abre("pieza");
+  va.cambia("acomoda");
+  assert.equal(h.state.hondo, 2);
+  va.cierra();
+  assert.deepEqual([v.pantalla, h.state.hondo], ["tesoros", 1]);
+  va.cierra();
+  assert.deepEqual([v.pantalla, h.state.hondo], ["inicio", 0]);
+  assert.equal(h.sal, 0);
+});
+test("recargar con una pieza abierta deja la caja", () => {
+  for (const encima of ["pieza", "acomoda"]) {
+    const { h, va } = arma();
+    va.abre("tesoros");
+    va.abre(encima);
+    const otra = arma(h);
+    assert.deepEqual([otra.v.pantalla, h.state.hondo], ["tesoros", 1]);
+    // Adelante tampoco la revive.
+    h.go(1);
+    assert.deepEqual([otra.v.pantalla, h.state.hondo], ["tesoros", 1]);
+  }
+});
+test("si el navegador tarda en regresar, manda la pantalla que se ve", () => {
+  const { h, v, va, llega } = arma(historial(true));
+  va.abre("tesoros");
+  // Se cierra y se vuelve a abrir antes de que llegue el regreso.
+  va.cierra();
+  va.abre("tesoros");
+  llega();
+  assert.deepEqual([v.pantalla, h.state.hondo], ["tesoros", 1]);
+  // Se cierran las dos de un jalón: no sale del juego.
+  va.abre("pieza");
+  va.cierra();
+  va.cierra();
+  llega();
+  assert.deepEqual([v.pantalla, h.state.hondo], ["inicio", 0]);
+  assert.equal(h.state.pantalla, "inicio");
+  assert.equal(h.sal, 0);
 });
 
 test("la ficha de la versión anterior carga completa", () => {

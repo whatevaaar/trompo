@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { acomodo } from "../src/interfaz/acomodo.js";
+import { acomodo, cambia, HUECO } from "../src/interfaz/acomodo.js";
+import { comoSeLeen } from "../src/interfaz/opciones.js";
+import { armados } from "../src/piezas/catalogo.js";
+
 test("Tesoros conserva huecos y ejemplares al reabrir", () => {
   const a = acomodo(null);
   assert.equal(a.length, 12);
@@ -16,6 +19,26 @@ test("Un acomodo corrupto no duplica ni borra el trompo propio", () => {
     "[]",
     JSON.stringify(a.with(0, 1)),
     JSON.stringify(a.with(0, "0")),
+    JSON.stringify([...a, HUECO]),
+    JSON.stringify(a.slice(1)),
   ])
     assert.deepEqual(acomodo(raw), a);
+});
+test("acomodar cambia dos lugares y no toca el acomodo anterior", () => {
+  const a = acomodo(null);
+  const b = cambia(a, 0, 1);
+  assert.deepEqual(b.slice(0, 2), [1, 0]);
+  assert.deepEqual(b.slice(2), a.slice(2));
+  assert.deepEqual(a, acomodo(null));
+  // Lo que sale de acomodar siempre se puede volver a leer.
+  assert.deepEqual(acomodo(JSON.stringify(b)), b);
+  assert.deepEqual(cambia(a, 4, 4), a);
+});
+test("las piezas de cada armado se leen como en el taller", () => {
+  for (const a of armados())
+    assert.equal(comoSeLeen(a).split(" · ").length, 3, comoSeLeen(a));
+  assert.equal(
+    comoSeLeen({ punta: "chata", cuerpo: "panzon", cabeza: "plana" }),
+    "chata · panzón · plana",
+  );
 });
