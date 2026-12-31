@@ -21,6 +21,7 @@ import { apunta } from "./partida/punteria.js";
 import { pelea } from "./pelea.js";
 import { armados, armar } from "./piezas/catalogo.js";
 import { contraria, pinta } from "./piezas/pinta.js";
+import { seCae } from "./sucesos.js";
 /** @import { Puesto } from "./dibujo/cerillera/cerillera.js" */
 /** @import { Modelo, Pintura } from "./dibujo/modelo.js" */
 /** @import { Punto } from "./interfaz/dedo.js" */
@@ -226,7 +227,8 @@ function cuadro(t) {
   const dt = Math.min(CUADRO, Math.max(0, va) / MS);
   antes = t;
   const f = fase();
-  reto.avanza(f, dt);
+  const { gana, lados } = reto.ronda();
+  if (!vista.careo.avanza(dt, gana, seCae(lados[1]))) reto.avanza(f, dt);
   oido.espera(espera);
   oido.cuadro();
   reto.zumba(fase());
@@ -286,9 +288,9 @@ const argolla = cuerda($("cuerda"), (jalon) => {
 const suelten = () => [mesa, picada, argolla].forEach((olvida) => olvida());
 addEventListener("resize", vista.mide);
 // Solo para mirar desde la consola y los recorridos.
-const { caja, lugar, linea, menu: cerillera } = vista;
+const { caja, careo, lugar, linea, menu: cerillera } = vista;
 const portada = () => vista.encuadre(modelos[0].grupo);
-const asoma = { caja, cerillera, lugar, linea, oido, portada };
+const asoma = { caja, careo, cerillera, lugar, linea, oido, portada };
 Object.defineProperty(window, "__trompo", {
   get: () => ({
     ...asoma,
@@ -346,13 +348,15 @@ function otraPinta() {
 function reta() {
   const todos = armados();
   equipo[1] = todos[Math.floor(rand() * todos.length)];
-  repinta(1, contraria(pintas[0].pinta, semilla));
+  const nombre = vista.careo.llega(vista.lugar.cual());
+  repinta(1, { ...contraria(pintas[0].pinta, semilla), nombre });
   viste();
   reto.otraVez();
 }
 /** Al menú, sin nada de la partida. */
 function sale() {
   avisa("");
+  vista.careo.quita();
   vista.limpia();
   ponFase("arma");
   escaparate.echa();

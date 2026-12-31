@@ -222,3 +222,39 @@ body[data-fase="arma"] header,
 body[data-fase="carga"] header {
   display: none;
 }
+/* El rival, en su timbre: colgado de su nombre y, al presentarse, en grande. */
+#retrato {
+  grid-area: 2 / 3;
+  justify-self: end;
+  width: clamp(72px, 20vw, 92px);
+  aspect-ratio: 5 / 6;
+  margin: -14px -4px 0 0;
+  rotate: 2deg;
+  transform-origin: 0 0;
+}
+#retrato.grande {
+  position: fixed;
+  /* Arriba de la cuerda. */
+  inset: 64px 0 40vh;
+  width: min(68vw, 44vh);
+  margin: auto;
+  rotate: -2deg;
+  transform-origin: center;
+}
+@media (orientation: landscape) {
+  #retrato.grande {
+    inset: 0;
+    width: 64vh;
+  }
+}
+/* Mientras se presenta, va encima de todo y nadie más habla. */
+header:has(#retrato.grande) {
+  z-index: 1;
+}
+header:has(#retrato.grande) ~ :is(#aviso, #consejo) {
+  opacity: 0;
+}
+/* El aviso le deja su carril. */
+header:has(#retrato:not([hidden])) ~ #aviso {
+  right: calc(clamp(72px, 20vw, 92px) + 12px);
+}

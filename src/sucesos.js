@@ -1,6 +1,7 @@
 // Lo que se ve, se oye, se siente y se lee de la ronda. No decide reglas.
 import { largo, menos } from "./base/vec.js";
 import { golpea, siente } from "./efectos/haptica.js";
+import { apuro } from "./efectos/tierra.js";
 import { giro, inclina } from "./fisica/cuerpo.js";
 import { BORDO, enElAire } from "./fisica/mundo.js";
 import { estado } from "./partida/dano.js";
@@ -29,6 +30,8 @@ const PAUSA = { desde: 2700, tope: 9000, dura: 0.07, jugada: 0.13 };
 const BORDAZO = 3000;
 // A esta distancia (cm) el rival está para un latigazo.
 const CERCA = 13;
+// Desde aquí, de 0 a 1, ya se le ve en la cara que se cae.
+const APURO = 0.5;
 const QUIEN = ["Tu", "Su"];
 // Cada quien cuenta la suya: lo que hiciste tú y lo que te hizo el rival.
 const DICE = {
@@ -101,6 +104,7 @@ export function relata({ vista, oido, avisa, marcador, pausa, toca, salio }) {
   }
   return (r, piezas, s) => {
     oye(r, s);
+    vista.careo.siente(s);
     if (s.que === "golpe") {
       const { donde, fuerza } = s.golpe;
       vista.golpe(donde, fuerza);
@@ -119,6 +123,10 @@ export function relata({ vista, oido, avisa, marcador, pausa, toca, salio }) {
     else if (s.que === "picada") picada(r, s.lado, s.como);
   };
 }
+
+/** Si ya se bambolea: lo mismo que se oye. @type {(l: Ronda["lados"][number]) => boolean} */
+export const seCae = ({ lanzado, trompo: t }) =>
+  lanzado && apuro(Math.abs(giro(t)), inclina(t)) > APURO;
 
 /** Lo tienes cerca y nadie anda en otra cosa: buen momento para un latigazo.
  * @type {(r: Ronda) => boolean} */

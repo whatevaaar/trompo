@@ -108,6 +108,34 @@ export const BARRO = {
   rosa: medio(papel.base, rojo.luz),
   palido: cuarto(papel.base, rojo.luz),
 };
+/** La piel de los vecinos (ADR 0027), de la más clara a la más honda: cada una
+ * con su sombra. Ninguna baja tanto que se pierda contra la tinta. */
+export const PIEL = {
+  trigo: { base: medio(papel.sombra, papel.base), sombra: papel.sombra },
+  durazno: {
+    base: cuarto(papel.sombra, rojo.luz),
+    sombra: medio(papel.sombra, rojo.base),
+  },
+  miel: { base: papel.sombra, sombra: medio(papel.sombra, oro.sombra) },
+  canela: {
+    base: cuarto(papel.sombra, rojo.sombra),
+    sombra: medio(papel.sombra, rojo.sombra),
+  },
+  cobre: {
+    base: medio(papel.sombra, oro.sombra),
+    sombra: cuarto(oro.sombra, tinta.luz),
+  },
+  nuez: {
+    base: cuarto(oro.sombra, papel.sombra),
+    sombra: cuarto(oro.sombra, rojo.sombra),
+  },
+  cacao: {
+    base: cuarto(oro.sombra, tinta.luz),
+    sombra: cuarto(oro.sombra, tinta.sombra),
+  },
+};
+/** Las canas. */
+export const PLATA = medio(papel.luz, tinta.luz);
 /** El fondo de todo, detrás de la mesa y de la página. */
 export const LEJOS = oro.sombra;
 /** Lo de arriba: el cielo del menú, que es el mismo en todos los lugares
