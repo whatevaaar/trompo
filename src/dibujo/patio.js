@@ -11,7 +11,7 @@ import { polar, textura, VUELTA } from "./lienzo.js";
 import { piso } from "./piso.js";
 import { delinea, entinta, GRUESO, UMBRAL } from "./tinta.js";
 
-/** Dónde va cada cosa. Cajas: posición (cm), giro y escala. Cerillos: x, z y
+/** Dónde va cada cosa, desde el grupo. Cajas: posición (cm), giro y escala. Cerillos: x, z y
  * hacia dónde apuntan.
  * @typedef {{ cajas: { en: number[], gira: number[], escala: number }[], cerillos: number[][] }} Lugar */
 
@@ -117,7 +117,7 @@ function piedras(grupo) {
   }
   mete(grupo, malla, GRUESO.piedra, "piedra");
 }
-/** @type {(grupo: THREE.Group, cerillos: number[][]) => void} */
+/** @type {(grupo: THREE.Object3D, cerillos: number[][]) => void} */
 function palitos(grupo, cerillos) {
   const { largo, ancho, cabeza, lados, escala } = CERILLO;
   const palo = new THREE.BoxGeometry(ancho, largo, ancho);
@@ -137,8 +137,12 @@ function palitos(grupo, cerillos) {
     grupo.add(uno);
   }
 }
-/** @type {(grupo: THREE.Group, lugar: Lugar, cara: THREE.Material) => void} */
-function utileria(grupo, lugar, cara) {
+/** @type {THREE.Material | undefined} */
+let cara;
+/** Cerillos y cajitas, a la altura del piso si el grupo está en el origen.
+ * @type {(grupo: THREE.Object3D, lugar: Lugar) => void} */
+export function utileria(grupo, lugar) {
+  cara ??= mate("white", textura(etiqueta()));
   palitos(grupo, lugar.cerillos);
   const [lija, carton] = [mate(CAJA.lija), mate(CAJA.carton)];
   const lados = [lija, lija, carton, carton, cara, cara];
@@ -158,13 +162,12 @@ export function patio(id = null) {
   const lugar = escenario(id);
   const portada = new THREE.Group();
   const mesa = new THREE.Group();
-  const cara = mate("white", textura(etiqueta()));
   portada.add(barda());
-  utileria(portada, EN_PORTADA, cara);
+  utileria(portada, EN_PORTADA);
   bordo(mesa, lugar?.borde);
   if (!lugar) {
     piedras(mesa);
-    utileria(mesa, EN_MESA, cara);
+    utileria(mesa, EN_MESA);
   }
   return { suelo: piso(lugar), portada, mesa };
 }

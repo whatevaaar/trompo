@@ -68,7 +68,7 @@ export function entinta(m, umbral = UMBRAL.trompo) {
 
 /** El mismo cuerpo, inflado y al revés; el grueso cambia como a mano.
  * @type {(grueso: number) => THREE.ShaderMaterial} */
-const contorno = (grueso) =>
+export const contorno = (grueso) =>
   new THREE.ShaderMaterial({
     side: THREE.BackSide,
     uniforms: { t: U.t, tinta: U.tinta, grueso: { value: grueso } },
@@ -97,7 +97,7 @@ const contorno = (grueso) =>
   });
 /** Las aristas vivas romperían el contorno: aquí la normal sale del centro.
  * @type {(g: THREE.BufferGeometry, esquinas: boolean) => THREE.BufferGeometry} */
-function redonda(g, esquinas) {
+export function redonda(g, esquinas) {
   const otra = g.clone();
   const { position: p, normal } = otra.attributes;
   /** @type {(v: number) => number} */

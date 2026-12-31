@@ -60,6 +60,20 @@
           <button type="button" id="a-reta" class="principal">Al patio</button>
         </div>
       </section>
+      <section id="tesoros" aria-labelledby="tesoros-titulo" hidden>
+        <h2 id="tesoros-titulo" class="oculto" tabindex="-1">Tesoros</h2>
+        <button type="button" id="volver" class="icono">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M3 5 5 3 12 10 20 3 21 4 14 12 21 19 19 21 12 14 4 21 3 20 10 12Z"
+            />
+          </svg>
+        </button>
+        <div id="lugares"></div>
+        <p id="rotulo" tabindex="-1" hidden><b></b><span></span></p>
+        <button type="button" id="mudar">Cambiar de lugar</button>
+        <p id="pista" role="status"></p>
+      </section>
       <form id="taller" class="hoja" hidden>
         <h2 tabindex="-1">
           <label for="nombre">Tu trompo</label>
@@ -101,84 +115,6 @@
           <button value="" class="principal" autofocus>Seguir</button>
         </div>
       </form>
-    </dialog>
-    <dialog id="joyero" aria-labelledby="joyero-titulo">
-      <div class="coleccion">
-        <div class="cab">
-          <h2 id="joyero-titulo" tabindex="-1" autofocus>Tesoros</h2>
-          <button type="button" id="volver">Volver</button>
-        </div>
-        <div class="estuche">
-          <div class="madera">
-            <div class="paño" id="lugares"></div>
-            <div class="pie" aria-hidden="true">
-              <svg viewBox="0 0 1980 242">
-                <g fill="var(--papel)">
-                  <path
-                    d="M120 61 128 112H180L128 147 132 198 93 168 39 199 60 140Z"
-                  />
-                  <path
-                    d="M1668 97 1695 92 1694 95Q1682 99 1680 112L1671 190 1661 200 1650 190ZM1731 87 1757 81 1756 84Q1744 89 1742 103L1733 182 1723 190 1712 178ZM1790 74 1819 69 1818 73Q1806 77 1804 88L1795 178 1780 172Z"
-                  />
-                  <path
-                    d="M1628 222 1629 218 1641 208 1685 200V207ZM1690 212V205L1747 195V202ZM1752 200V193L1810 187 1809 191ZM1817 224 1827 233 2023 11 2012-1Z"
-                  />
-                </g>
-                <g fill="var(--tinta)">
-                  <path
-                    d="M110 40 116 97H178L119 136 123 192 81 159 20 194 54 134 17 97H76Z"
-                  />
-                  <rect
-                    x="210"
-                    y="34"
-                    width="120"
-                    height="176"
-                    rx="30"
-                    ry="44"
-                    transform="rotate(10 270 122)"
-                  />
-                  <path
-                    fill-rule="evenodd"
-                    d="M1622 90 1809 57 1807 66Q1798 67 1796 75L1783 168Q1783 176 1799 174L1798 183 1611 215 1612 207Q1625 206 1628 197L1642 105Q1642 97 1622 98ZM1700 87 1685 89Q1670 91 1669 105L1660 190Q1661 198 1675 196T1691 180L1699 100ZM1760 76 1747 78Q1733 80 1731 95L1721 177Q1722 187 1737 184T1754 168L1761 89ZM1798 211 1814 226 2012 3 1996-12Z"
-                  />
-                </g>
-                <path
-                  fill="var(--rojo)"
-                  d="M102 75 106 109H140L107 131 110 167 83 146 51 163 68 132 45 109H82Z"
-                />
-                <path
-                  fill="var(--oro)"
-                  d="M270 65 273 67 249 108 307 118 271 178 268 177 293 134 235 124Z"
-                />
-                <path
-                  fill="var(--papel)"
-                  d="M279 75 289 78 271 106 260 103ZM243 132 284 139 279 148 240 141ZM310 128 320 130 284 195 273 193 298 152 296 149Z"
-                />
-                <path
-                  fill="var(--fondo)"
-                  d="M1638 93 1668 88 1664 100 1654 190 1658 201 1628 207 1633 197 1644 105ZM1700 82 1731 77 1726 88 1715 180 1720 190 1690 196 1694 187 1705 95ZM1762 71 1792 66 1788 75 1777 170 1781 180 1751 185 1755 176 1767 82Z"
-                />
-              </svg>
-              <span></span>
-            </div>
-          </div>
-        </div>
-        <div id="pista" role="status">
-          Toca para ver · Arrastra para acomodar
-        </div>
-      </div>
-    </dialog>
-    <dialog
-      id="pieza"
-      aria-labelledby="pieza-nombre"
-      aria-describedby="pieza-que"
-    >
-      <h2 id="pieza-nombre" tabindex="-1" autofocus>Trompo</h2>
-      <p id="pieza-que"></p>
-      <canvas width="512" height="512"></canvas>
-      <div>Desliza para girar</div>
-      <button type="button" id="acomodar">Acomodar</button>
-      <button type="button" id="guardar">Guardar</button>
     </dialog>
     <script type="module" src="patio.js"></script>
   </body>

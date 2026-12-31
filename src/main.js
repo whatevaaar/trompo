@@ -4,7 +4,6 @@ import { mas } from "./base/vec.js";
 import { creaEscena } from "./dibujo/escena.js";
 import { cargaLetras } from "./dibujo/letras.js";
 import { despinta, modelo, pintura } from "./dibujo/modelo.js";
-import { retratos } from "./dibujo/retratos.js";
 import { vitrina } from "./dibujo/vitrina.js";
 import { golpea, siente } from "./efectos/haptica.js";
 import { SIN_JALAR } from "./entrada/gesto.js";
@@ -75,7 +74,11 @@ const elMenu = menu(ficha, {
   juega: reta,
   otraVez,
   sale,
-  retrata: () => retratos(vista.retrata, pintas[0], mio()),
+  caja: {
+    ...vista.caja,
+    abre: (orden) => vista.caja.abre({ piel: pintas[0], armado: mio() }, orden),
+    siente,
+  },
 });
 /** Tu pinta, con el nombre que le pusiste. @type {(semilla: number) => ReturnType<typeof pinta>} */
 function miPinta(semilla) {
@@ -270,12 +273,6 @@ function marcaMeta() {
 let antes = performance.now();
 /** @type {(t: number) => void} */
 function cuadro(t) {
-  // La caja tapa la mesa y usa su render.
-  if (elMenu.enCaja()) {
-    antes = t;
-    requestAnimationFrame(cuadro);
-    return;
-  }
   // Mientras pregunta si sales, todo espera.
   const espera = elMenu.pausa();
   if (espera) suelten();
@@ -340,7 +337,7 @@ const suelten = () => [mesa, mano, argolla].forEach((olvida) => olvida());
 addEventListener("resize", mide);
 // Solo para mirar desde la consola y los recorridos.
 Object.defineProperty(window, "__trompo", {
-  get: () => ({ r, p, meta, pinta: pintas[0].pinta }),
+  get: () => ({ r, p, meta, pinta: pintas[0].pinta, caja: vista.caja }),
 });
 
 // --- Lo que pide el menú ----------------------------------------------------
