@@ -69,7 +69,7 @@ export const PUNTAS = {
     masa: 12,
     largo: 0.9,
     radio: 1.1,
-    huella: 0.072,
+    huella: 0.068,
     roce: 0.45,
   },
 };
@@ -98,7 +98,7 @@ export const CUERPOS = {
     masa: 62,
     radio: 3,
     centro: 2.65,
-    cm: 1.4,
+    cm: 1.5,
     giro: 0.45,
     vuelco: 0.34,
   },

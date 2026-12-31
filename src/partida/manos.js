@@ -74,7 +74,7 @@ export const MANOS = {
 export const PIENSA = 0.1;
 export const JUICIO = {
   // Cuánto tarda un tiro en caer, para adelantarse (s).
-  vuelo: 0.38,
+  vuelo: 0.4,
   // Endereza al pasar de `alta` y suelta al bajar de `baja` (rad), mientras
   // le quede esta parte del giro.
   alta: 0.3,
@@ -82,8 +82,10 @@ export const JUICIO = {
   giro: 0.6,
   // A qué distancia del rival lo suelta (cm).
   aparta: 8,
-  // Recoge si se inclina más que esto (rad).
+  // Recoge si se inclina más que esto (rad); antes, si el otro trae algo
+  // rajado y se le puede dejar caer encima.
   recoge: 0.45,
+  remata: 0.2,
   // Qué tan seguido aprieta algo quien usa las habilidades al azar.
   azar: { aprieta: 0.12, suelta: 0.3, embiste: 0.03, mano: 0.03 },
   // Más arriba que esto (cm) el otro va volando: no hay a quién embestir.
@@ -138,9 +140,11 @@ function cuida(r, i, m, rand) {
   if (queda(r, i) < JUICIO.giro || l.puede.mano) l.aprieta = false;
   else if (a > JUICIO.alta) l.aprieta = true;
   else if (a < JUICIO.baja) l.aprieta = false;
-  if (!l.embiste && a > JUICIO.recoge && sePuedeRecoger(l))
-    recogeCon(r, i, m, rand);
+  const cuando = rajado(r, 1 - i) ? JUICIO.remata : JUICIO.recoge;
+  if (!l.embiste && a > cuando && sePuedeRecoger(l)) recogeCon(r, i, m, rand);
 }
+/** @type {(r: Ronda, i: number) => boolean} */
+const rajado = (r, i) => Object.values(r.lados[i].piezas).includes(ROTA - 1);
 /** La parte del giro que le queda. @type {(r: Ronda, i: number) => number} */
 const queda = (r, i) => {
   const t = r.lados[i].trompo;
@@ -151,8 +155,7 @@ function recogeCon(r, i, m, rand) {
   const { x, z } = meta(r, i, m, rand, MANO.tarda);
   // Junto al rival y del lado del centro: listo para embestir hacia afuera.
   // Si el otro trae algo rajado, encima: un picotazo lo acaba.
-  const rajado = Object.values(r.lados[1 - i].piezas).includes(ROTA - 1);
-  const aparta = rajado ? 0 : JUICIO.aparta;
+  const aparta = rajado(r, 1 - i) ? 0 : JUICIO.aparta;
   const k = 1 - Math.min(1, aparta / (Math.hypot(x, z) || 1));
   recoge(r, i, x * k, z * k);
 }
