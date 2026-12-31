@@ -13,8 +13,9 @@ La colección todavía no existe (ADR 0007), pero hacía falta sentir cómo es t
 - **Lo que se hace con un gesto no lleva botón.** Es regla para todo el juego. Se toca para mirar, se arrastra para acomodar y se toca fuera para regresar. No se ve ningún botón. La pista sale las primeras tres veces.
 - **La caja se cierra con la mano.** Se baja la tapa y sigue al dedo; pasada la mitad, o con vuelo, cae, pega y la cámara regresa a Inicio. Si no, se vuelve a abrir. Tocar el piso, sea cual sea el lugar, también la cierra, igual que tocar fuera regresa un trompo. Un hueco vacío, el marco y la tapa no la cierran.
 - **Manda dónde empieza el dedo:** en un trompo, se lleva el trompo, aunque se asome sobre la tapa; en la tapa, la tapa. A menos de 20 px de la orilla no se agarra: ahí el gesto es del teléfono.
+- **Un trompo que se ve se puede tocar.** También mientras la tapa se abre o él viene en camino: el toque se atiende ahí mismo, sin esperar. Lo que la tapa todavía cubre no cuenta, y tocar la tapa mientras se abre no la cierra.
 - **Se descubre sola.** Mientras no la haya cerrado con la mano, a ratos la pista dice «Baja la tapa para cerrar» y la tapa cabecea. Deja de salir al aprenderlo (`trompo.tesoros.cierra`) o después de ocho veces.
-- **Sin arrastrar también se puede todo.** Sobre cada lugar hay un botón que no se ve, para el teclado y el lector de pantalla. «Cerrar la caja» y «Cambiar de lugar» aparecen solo cuando les llega el foco.
+- **Sin arrastrar también se puede todo.** Sobre cada lugar hay un botón que no se ve, para el teclado y el lector de pantalla. Va con su lugar en cada cuadro, no por un rato: con un cuadro largo al recargar, se quedaba donde estaba antes de llegar la cámara. «Cerrar la caja» y «Cambiar de lugar» aparecen solo cuando les llega el foco.
 - **Guarda el acomodo y nada más:** doce números en `trompo.tesoros.1`. El 0 es tu trompo, del 1 al 7 las muestras y -1 un hueco. Si falta, sobra o se repite uno, se empieza con el acomodo inicial. Aparte, `trompo.tesoros.veces` cuenta las aperturas para la pista.
 - **Tu trompo es el del taller:** se lee al abrir. La caja no lo copia ni lo cambia.
 - **Las muestras son siete semillas fijas** (`MUESTRAS`, en `src/dibujo/tesoros.js`), iguales para todos. No se ganan, no se pierden y no se juega con ellas. Su orden es el número que se guarda: no se cambia.
@@ -35,4 +36,4 @@ Ni colección ni inventario: no hay premios, cantidades, rarezas ni forma de esc
 
 ## Verificación
 
-`test/tesoros.test.js` prueba el acomodo, los lugares y la tapa; `test/menu.test.js`, el camino. El recorrido `test/e2e/caja.js` abre, mira, gira, acomoda con dedo y con teclado, baja la tapa, toca el piso, recarga, regresa, quita el contexto WebGL y revisa que abrir y cerrar no junte texturas ni contextos.
+`test/tesoros.test.js` prueba el acomodo, los lugares, la tapa y qué trompo se toca; `test/menu.test.js`, el camino. El recorrido `test/e2e/caja.js` abre, mira, gira, acomoda con dedo y con teclado, baja la tapa, toca el piso, saca un trompo con la tapa abriéndose, recarga con un cuadro largo, regresa, quita el contexto WebGL y revisa que abrir y cerrar no junte texturas ni contextos.

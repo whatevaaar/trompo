@@ -42,6 +42,8 @@ export function tapa(caja, cam, calma) {
   let k = 0;
   let v = 0;
   let mano = false;
+  /** Si ya venía cayendo o la mano la movió: solo así se cierra al soltarla. */
+  let baja = false;
   /** La están cerrando a propósito: al acabar hay que avisar. */
   let cierra = false;
   let pego = false;
@@ -118,6 +120,7 @@ export function tapa(caja, cam, calma) {
       agarre.z = Math.max(agarre.z, MANO.brazo);
       corre = alto(k) - y;
       mano = true;
+      baja = cierra;
       cierra = pego = false;
       v = 0;
       antes = k;
@@ -125,6 +128,7 @@ export function tapa(caja, cam, calma) {
     },
     /** La lleva a donde va el dedo (de -1 a 1). @type {(y: number) => void} */
     lleva(y) {
+      baja = true;
       let [abajo, arriba] = [0, MANO.tope];
       for (let i = 0; i < TANTEOS; i++) {
         const m = (abajo + arriba) / 2;
@@ -133,11 +137,12 @@ export function tapa(caja, cam, calma) {
       }
       k = (abajo + arriba) / 2;
     },
-    /** → si se va a cerrar. Si no `cuenta`, se abre.
+    /** → si se va a cerrar. Si no `cuenta`, o solo la tocaron abriéndose, se abre.
      * @type {(cuenta: boolean) => boolean} */
     suelta(cuenta) {
       mano = false;
-      cierra = cuenta && (Math.abs(v) > MANO.vuelo ? v < 0 : k < MANO.mitad);
+      const cae = Math.abs(v) > MANO.vuelo ? v < 0 : k < MANO.mitad;
+      cierra = cuenta && baja && cae;
       return cierra;
     },
     /** Se cierra sola, con su peso. */
