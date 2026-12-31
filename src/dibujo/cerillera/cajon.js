@@ -7,7 +7,7 @@ import { mezcla, rampa } from "../../base/num.js";
 import { cara, CARTON, cosa, en, escribe, traza } from "./cosas.js";
 import { lija } from "./fosforo.js";
 import { tuTrompo } from "./piezas.js";
-import { laReta } from "./reta.js";
+import { advertencia, laReta } from "./reta.js";
 /** @import { Blanco, Casilla } from "./casilla.js" */
 /** @import { Dibuja } from "./cosas.js" */
 /** @import { Puesto } from "./cerillera.js" */
@@ -93,6 +93,9 @@ export function cajon(calma) {
     m.position.set(0, -h / 2, pega / 2);
     solapa.add(m);
   }
+  const ojo = advertencia();
+  ojo.malla.position.set(0, -h, pega);
+  solapa.add(ojo.malla);
   grupo.add(solapa);
 
   /** @type {{ trompo: Lado & { cuerda: (mano: string) => void }, reta: Lado } | null} */
@@ -123,6 +126,7 @@ export function cajon(calma) {
     if (escrito !== puesto.nombre) nombre.pinta(placa(puesto.nombre));
     escrito = puesto.nombre;
     lados?.trompo.cuerda(puesto.mano);
+    ojo.dice(puesto.lugar);
     for (const c of casillas()) {
       const [grupo, id] = c.clave.split(":");
       if (id) c.marca(/** @type {any} */ (puesto)[grupo] === id);
@@ -134,6 +138,7 @@ export function cajon(calma) {
       de: solapa,
       caja: [-W / 2, -h, 0, W / 2, 0, 0],
     }),
+    aviso: ojo.blanco,
     /** Arma otra pieza de lo de adentro. → si falta algo. */
     arma() {
       hecho ||= !!obra.next().done;
@@ -155,6 +160,7 @@ export function cajon(calma) {
       }
       nombre.malla.visible = tuyo;
       juega.visible = !tuyo;
+      ojo.malla.visible = !tuyo && ojo.hay();
       const [desde, hasta] = APLASTA.sale;
       const k = smoothstep(rampa(Math.abs(x), desde, hasta), 0, 1);
       grupo.scale.y = mezcla(APLASTA.cajon, 1, k);

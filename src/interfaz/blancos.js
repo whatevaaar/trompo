@@ -30,7 +30,7 @@ function grupo({ id, rotulo, opciones }, elige) {
   nombre.className = "oculto";
   nombre.textContent = rotulo;
   caja.append(nombre);
-  for (const [value, texto] of opciones) {
+  for (const [value, texto, aviso] of opciones) {
     const o = document.createElement("input");
     Object.assign(o, { type: "radio", name: id, value, ariaLabel: texto });
     o.id = `${id}-${value}`;
@@ -38,6 +38,16 @@ function grupo({ id, rotulo, opciones }, elige) {
     o.dataset.de = `${id}:${value}`;
     o.checked = value === elige.de(id);
     caja.append(o);
+    if (!aviso) continue;
+    // Se ve pintado en la caja; aquí es para quien lo oye.
+    const dice = document.createElement("span");
+    Object.assign(dice, {
+      id: `${o.id}-aviso`,
+      className: "oculto",
+      textContent: aviso,
+    });
+    o.setAttribute("aria-describedby", dice.id);
+    caja.append(dice);
   }
   return caja;
 }

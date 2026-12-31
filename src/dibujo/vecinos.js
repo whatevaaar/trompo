@@ -57,7 +57,7 @@ function casa(w, h, d, color) {
 // x, z, ancho, alto, hondo y color. Las de atrás asoman sobre la losa.
 /** @type {[number, number, number, number, number, string][]} */
 const CASAS = [
-  [-6, -86, 74, 70, 30, BARRO.rosado],
+  [-6, -86, 74, 65, 30, BARRO.rosado],
   [-66, -74, 34, 52, 40, TINTAS.oro],
   [64, -78, 38, 60, 36, medio(TINTAS.rojo, BARRO.claro)],
   [-82, -20, 34, 38, 44, medio(TINTAS.papel, azul.luz)],
@@ -72,8 +72,8 @@ const CASAS = [
 ];
 /** Encima de cuál va cada cosa, corrida cuánto, y a qué tamaño. */
 const ENCIMA = [
-  { casa: 0, que: ROPA, corre: [4, 6], escala: 0.8 },
-  { casa: 0, que: TINACO, corre: [-26, -4], escala: 0.72 },
+  { casa: 0, que: ROPA, corre: [4, 6], escala: 0.72 },
+  { casa: 0, que: TINACO, corre: [-29, -4], escala: 0.6 },
   { casa: 0, que: NOPAL, corre: [30, 8], escala: 0.7 },
   { casa: 0, que: GERANIO, corre: [-14, 11], escala: 0.6 },
   { casa: 0, que: cubeta(TINTAS.oro), corre: [20, 10], escala: 0.6 },

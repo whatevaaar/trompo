@@ -1,4 +1,4 @@
-// La azotea sin bordo (ADR 0026): la marca no se queda en el vacío sin avisar,
+// La azotea sin bordo (ADR 0026): se avisa al escogerla, la marca no se queda en el vacío sin avisar,
 // una caída se ve completa y pierde la ronda, y sigue la que sigue.
 import assert from "node:assert/strict";
 
@@ -11,6 +11,36 @@ const fase = (page, ...f) =>
 const foto = (page, que) =>
   page.screenshot({ path: `artifacts/barranco-${que}.png` });
 
+/** Al escogerla se lee que no hay bordo, y también se oye. */
+async function escoge(page) {
+  await page.click("#a-reta");
+  await page.waitForSelector("#reta.lista");
+  const marco = () =>
+    page.evaluate(() => window.__trompo.cerillera.marco("aviso"));
+  assert.equal(await marco(), null);
+  const azotea = page.getByRole("radio", { name: "Azotea", exact: true });
+  await azotea.click();
+  const dice = await azotea.getAttribute("aria-describedby");
+  assert.equal(
+    await page.textContent(`#${dice}`),
+    "Sin bordo: si te caes, pierdes",
+  );
+  // Quieto, ya abierta la caja: cabe, y no le quita el dedo a nada.
+  await page.waitForFunction(() => {
+    const m = window.__trompo.cerillera.marco("aviso");
+    const antes = window.__antes;
+    window.__antes = m?.y;
+    return m && Math.abs(m.y - antes) < 0.01;
+  });
+  await foto(page, "reta");
+  const m = await marco();
+  assert.ok(m.x >= 0 && m.x + m.w <= W && m.y + m.h <= H, JSON.stringify(m));
+  const encima = await page.evaluate(({ x, y, w, h }) => {
+    const e = document.elementFromPoint(x + w / 2, y + (h * 3) / 4);
+    return e?.closest("button, input")?.id ?? "";
+  }, m);
+  assert.equal(encima, "");
+}
 /** Con el dedo fuera de la losa, la marca se queda en la orilla. */
 async function apunta(page) {
   await page.waitForFunction(() =>
@@ -72,9 +102,9 @@ export default async function barranco({ browser, url }) {
   const errores = [];
   page.on("pageerror", (e) => errores.push(e.message));
   page.on("console", (m) => m.type() === "error" && errores.push(m.text()));
-  await page.goto(`${url}?escenario=azotea`);
-  await page.getByRole("button", { name: "A la azotea" }).click();
-  await page.getByText("novato", { exact: true }).click();
+  await page.goto(url);
+  await escoge(page);
+  await page.getByRole("radio", { name: "novato", exact: true }).click();
   await page.getByRole("button", { name: "Éntrale" }).click();
   await fase(page, "lanza");
   await apunta(page);

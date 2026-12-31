@@ -69,7 +69,12 @@ const JUGADAS = {
   rebota: { voz: "¡Nones!", color: TINTAS.azul },
   pica: { voz: "¡Picado!", color: TINTAS.rojo },
   // Alguien se asomó al barranco.
-  asoma: { voz: "¡Aguas!", color: TINTAS.azul },
+  asoma: {
+    voz: "¡Aguas!",
+    color: TINTAS.oro,
+    papel: TINTAS.azul,
+    cara: papel.luz,
+  },
 };
 const ESTALLIDO = {
   px: [640, 512],
@@ -83,8 +88,9 @@ const ESTALLIDO = {
   papel: papel.luz,
   voz: { px: 150, ancho: 385, grueso: 12, fondo: 9 },
 };
-/** @type {(texto: string, i: number, color?: string) => CanvasTexture} */
-function estallido(texto, i, color = TINTAS.oro) {
+/** @type {(texto: string, i: number, tintas?: { color?: string, papel?: string, cara?: string }) => CanvasTexture} */
+function estallido(texto, i, tintas = {}) {
+  const { color = TINTAS.oro, cara = TINTAS.rojo } = tintas;
   const [w, h] = ESTALLIDO.px;
   const g = lienzo(w, h);
   const r = azar(i);
@@ -105,19 +111,19 @@ function estallido(texto, i, color = TINTAS.oro) {
     g,
     pts.map(([x, y]) => [x * dentro, y * dentro]),
   );
-  g.fillStyle = ESTALLIDO.papel;
+  g.fillStyle = tintas.papel ?? ESTALLIDO.papel;
   g.fill();
   g.rotate(ESTALLIDO.ladea);
   const letra = /** @type {const} */ ("bloque");
-  rotula(g, texto, 0, 0, { ...ESTALLIDO.voz, letra, cara: TINTAS.rojo });
+  rotula(g, texto, 0, 0, { ...ESTALLIDO.voz, letra, cara });
   return textura(g);
 }
 export const estallidos = () => VOCES.map((v, i) => estallido(v, i));
 /** @typedef {keyof typeof JUGADAS} Jugada */
 export const jugadas = () => ({
-  rebota: estallido(JUGADAS.rebota.voz, 0, JUGADAS.rebota.color),
-  pica: estallido(JUGADAS.pica.voz, 1, JUGADAS.pica.color),
-  asoma: estallido(JUGADAS.asoma.voz, 2, JUGADAS.asoma.color),
+  rebota: estallido(JUGADAS.rebota.voz, 0, JUGADAS.rebota),
+  pica: estallido(JUGADAS.pica.voz, 1, JUGADAS.pica),
+  asoma: estallido(JUGADAS.asoma.voz, 2, JUGADAS.asoma),
 });
 
 const DIANA = {

@@ -71,6 +71,8 @@ const VOZ = {
   tam: [5.5, 5],
   alto: 0.8,
   sube: 4.5,
+  // El que se asoma se sigue viendo debajo del grito.
+  asoma: { sube: 7, k: 0.6 },
   ladea: [-0.15, 0.15],
 };
 const ASTILLA = {
@@ -193,7 +195,11 @@ function gritos(escena) {
       s = cual ? grandes[cual] : voces[sigue++ % voces.length];
       t = 0;
       k = fuerza;
-      s.position.set(p.x, p.y + VOZ.sube, p.z);
+      s.position.set(
+        p.x,
+        p.y + (cual === "asoma" ? VOZ.asoma.sube : VOZ.sube),
+        p.z,
+      );
       s.material.rotation = rango(Math.random, VOZ.ladea);
     },
     avanza(dt) {
@@ -282,7 +288,7 @@ export function efectos(escena, piso) {
       astilla.salta(p, 0);
       for (let i = 0; i < orilla.n; i++)
         polvo.sale(p, orilla.tam, orilla.rapidez);
-      voz().grita(p, 1 / 2, "asoma");
+      voz().grita(p, VOZ.asoma.k, "asoma");
     },
     azota: (p) => levanta(p, POLVO.azota),
     golpe(p, fuerza) {

@@ -159,6 +159,7 @@ export function cerillera(inicial, caja, calma) {
     "cierra-reta": deFunda(-w / 2, 0, -d / 2, w / 2, h, d / 2),
     nombrar: dentro.solapa,
     entrale: dentro.solapa,
+    aviso: dentro.aviso,
     sonido: fichas.sonido.blanco,
     vibra: fichas.vibra.blanco,
   };

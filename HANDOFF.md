@@ -34,7 +34,6 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 - El gesto solo se ha probado con mouse simulado: sus umbrales (`GESTO` y `LATIGO`, en `src/entrada/gesto.js`) piden dedos reales. Sobre todo, dónde empieza «con madre» y qué tan rápido hay que ir para despegarse estando plantado (`ultimo`).
 - Pruebas propias para `tools/check-*.js`. En Volteazo las tienen; aquí se portó el código sin ellas.
 - El barranco solo lo han jugado manos simuladas. Falta sentirlo en un teléfono: si la orilla da miedo, si la cámara de la caída marea y si «con madre» ahí es demasiado (ADR 0026).
-- La frase que avisa del barranco antes de escoger la Azotea ya está en `src/piezas/escenarios.js`; falta que el menú la muestre.
 - Los nombres de piezas y acciones son provisionales.
 
 ## Cómo se trabaja

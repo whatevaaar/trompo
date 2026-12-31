@@ -18,7 +18,7 @@ Con el piso de siempre y sin bordo no servía: 97 % de las rondas entre expertos
 - **Las manos miden la orilla** (`src/partida/orilla.js`) con lo que se ve: su lugar, su rumbo y su inclinación. Bajan la potencia si al fallar se irían, no embisten en el aire, no pican donde seguirían de largo, y se la juegan a fondo con quien esté orillado. Cada nivel se equivoca distinto al calcular.
 - **Se avisa.** Antes de lanzar, una pista dice que no hay bordo. Quien llega al filo levanta un «¡Aguas!». La marca de tu tiro y de tu picada nunca sale de la losa, y se vuelve un tache rojo si tu dedo está en el vacío o si de ahí te seguirías de largo.
 - **La caída se ve completa:** la cámara se asoma sin bajar con él, y más desde arriba mientras más atrás se fue, para que la losa no lo tape. Con menos movimiento la cámara se queda quieta. Suena el aire y, abajo, un golpe en lámina. La caja dice «Se fue pa’ abajo».
-- **Un lugar dice si tiene barranco** en `src/piezas/escenarios.js`, con una frase corta para antes de escogerlo.
+- **Un lugar dice si tiene barranco** en `src/piezas/escenarios.js`, con una frase corta. La reta la cuelga de la solapa al escogerlo, y el lector de pantalla la dice con el lugar. Su estampa es la losa en alto, sin bordo.
 
 ## Consecuencias
 
@@ -40,4 +40,4 @@ Entre manos iguales, 2500 rondas en los controles y 1500 en lo demás:
 
 ## Verificación
 
-`test/barranco.test.js`: sin relieve sale idéntico a antes, volcarse, asomarse y regresar, empates, que toda ronda acabe, el final completo y las manos. El recorrido `test/e2e/barranco.js` ve una caída y juega la ronda siguiente. El bloque `barranco` de `npm run balance` cuida la tabla; completa, por nivel y zona, `node tools/barranco.js`.
+`test/barranco.test.js`: sin relieve sale idéntico a antes, volcarse, asomarse y regresar, empates, que toda ronda acabe, el final completo y las manos. El recorrido `test/e2e/barranco.js` revisa el aviso en La reta, ve una caída y juega la ronda siguiente. El bloque `barranco` de `npm run balance` cuida la tabla; completa, por nivel y zona, `node tools/barranco.js`.

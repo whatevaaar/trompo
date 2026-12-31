@@ -11,11 +11,11 @@ import { dondeQuedo } from "./donde.js";
  * @typedef {object} Grupo
  * @property {string} id  con él se guarda en la ficha: no se cambia
  * @property {string} rotulo
- * @property {[string, string][]} opciones  lo que se guarda y lo que se lee
+ * @property {[string, string, string?][]} opciones  lo que se guarda y lo que se lee
  * @property {string} inicial
  */
 
-/** @type {(ids: string[]) => [string, string][]} */
+/** @type {(ids: string[]) => [string, string, string?][]} */
 const iguales = (ids) => ids.map((id) => [id, id]);
 const MANOS = ["derecha", "zurda"];
 /** @type {Record<"taller" | "reta", Grupo[]>} */
@@ -53,7 +53,11 @@ export const GRUPOS = {
     {
       id: "lugar",
       rotulo: "Dónde",
-      opciones: Object.entries(ESCENARIOS).map(([k, e]) => [k, e.nombre]),
+      opciones: Object.entries(ESCENARIOS).map(([k, e]) => [
+        k,
+        e.nombre,
+        e.aviso,
+      ]),
       inicial: "patio",
     },
     {
