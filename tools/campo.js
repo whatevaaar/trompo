@@ -83,4 +83,6 @@ export function resume(juegos) {
   };
 }
 
-if (!isMainThread) parentPort.postMessage(juegaParejas(workerData));
+// También lo importan los hilos de balance.js, que no traen parejas.
+if (!isMainThread && workerData.hilos)
+  parentPort.postMessage(juegaParejas(workerData));

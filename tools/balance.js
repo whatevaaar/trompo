@@ -3,9 +3,15 @@
 //
 //   npm run balance                  todo
 //   npm run balance -- --parte duelos  una parte (tools/ci-partes.json)
-//   npm run balance -- --campo 1/4     un cuarto de las parejas del campo, a
+//   npm run balance -- --campo 1/2     la mitad de las parejas del campo, a
 //                                      artifacts/campo/; --campo junta las une
 import fs from "node:fs";
+import {
+  isMainThread,
+  parentPort,
+  Worker,
+  workerData,
+} from "node:worker_threads";
 import { azar } from "../src/base/rng.js";
 import { trompo } from "../src/fisica/cuerpo.js";
 import { detenido, mundo, paso } from "../src/fisica/mundo.js";
@@ -227,14 +233,27 @@ async function main(argv) {
     ? partes[valor("--parte")]
     : Object.keys(BLOQUES);
   if (!ids) throw new Error(`No hay parte «${valor("--parte")}».`);
-  let mal = 0;
-  for (const id of ids) {
-    const ini = performance.now();
-    mal += revisa(id, await BLOQUES[id]());
-    console.log(`  ${id}: ${((performance.now() - ini) / MS).toFixed(1)} s`);
-  }
-  return mal;
+  // Todos a la vez: cada bloque tiene sus semillas y no depende de los demás.
+  const listos = await Promise.all(ids.map(enHilo));
+  return listos.reduce((mal, { id, cifras, tarda }) => {
+    const suyos = revisa(id, cifras);
+    console.log(`  ${id}: ${tarda.toFixed(1)} s`);
+    return mal + suyos;
+  }, 0);
+}
+/** Mide un bloque en su propio hilo. */
+const enHilo = (id) =>
+  new Promise((ok, mal) => {
+    const w = new Worker(new URL(import.meta.url), { workerData: { id } });
+    w.once("message", ok);
+    w.once("error", mal);
+  });
+async function mide(id) {
+  const ini = performance.now();
+  const cifras = await BLOQUES[id]();
+  return { id, cifras, tarda: (performance.now() - ini) / MS };
 }
 
-if (process.argv[1]?.endsWith("balance.js"))
+if (!isMainThread) parentPort.postMessage(await mide(workerData.id));
+else if (process.argv[1]?.endsWith("balance.js"))
   process.exitCode = (await main(process.argv.slice(2))) ? 1 : 0;

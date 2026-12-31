@@ -1,19 +1,15 @@
 {
-  "$comment": "Qué corre en cada parte de las matrices del CI (ADR 0003). campo: qué fracción de las parejas.",
+  "$comment": "Qué corre en cada parte de las matrices del CI (ADR 0003). balance: los bloques de una parte van a la vez, uno por hilo. campo: qué fracción de las parejas.",
   "e2e": {
     "a": ["patio", "menu", "caja"],
     "b": ["lugares", "sonido"]
   },
   "balance": {
-    "duelos": ["piso", "duelos"],
-    "embestida": ["embestida"],
-    "acciones": ["acciones", "contras"],
-    "mesa": ["mesa"]
+    "a": ["duelos", "piso", "mesa"],
+    "b": ["embestida", "acciones", "contras"]
   },
   "campo": {
-    "1": ["1/4"],
-    "2": ["2/4"],
-    "3": ["3/4"],
-    "4": ["4/4"]
+    "1": ["1/2"],
+    "2": ["2/2"]
   }
 }

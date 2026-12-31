@@ -35,7 +35,7 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 
 ## Cómo se trabaja
 
-- Una rama y un PR por fase, y se integra solo en verde (ADR 0003).
+- Una rama y un PR por fase, y se integra solo en verde (ADR 0003). En borrador el CI solo corre lo barato: márcalo como listo y espera la corrida completa.
 - Cada función trae sus pruebas. Al tocar física, piezas, acciones o manos, corre `npm run balance`.
 - El tuning vive en tablas con nombre: `PISO`, `BORDO` y `CHOQUE` (`src/fisica/mundo.js`), `CUERDA` y `JALON` (`src/partida/lanzar.js`), `EMBESTIDA` (`src/partida/embestida.js`), `PLANTARSE` (`src/partida/plantarse.js`), `PICADA` (`src/partida/picada.js`), `AGUANTE` (`src/partida/dano.js`) y el catálogo (`src/piezas/catalogo.js`).
 - Para cambiar un sonido, edita su receta (`src/efectos/recetas.js`) y corre `npm run sonido`: lo mide y deja los WAV en `artifacts/sonido/`.

@@ -46,7 +46,26 @@
     "workflow": ".github/workflows/ci.yml",
     "required": "regression",
     "parts": "tools/ci-partes.json",
-    "e2e": "test/e2e/"
+    "e2e": "test/e2e/",
+    "plan": {
+      "$comment": [
+        "Qué pide cada cambio (tools/ci-plan.js). `raices`: de ahí salen, por sus imports, los archivos de cada grupo.",
+        "`todo`: lo que pide todo. `nada`: lo que solo revisa `basico`. Lo que no está en ningún lado pide todo."
+      ],
+      "trabajo": "basico",
+      "grupos": {
+        "e2e": {
+          "trabajos": ["e2e"],
+          "raices": ["tools/e2e.js", "tools/build.js", "index.html", "src/estilo.css", "src/main.js"]
+        },
+        "balance": {
+          "trabajos": ["balance", "campo", "campo-junto"],
+          "raices": ["tools/balance.js"]
+        }
+      },
+      "todo": ["^\\.github/", "^package(-lock)?\\.json$", "^tools/(ci|ci-plan|lexer)\\.js$", "^tools/(ci-partes|repo-rules)\\.json$"],
+      "nada": ["\\.md$", "^test/[^/]+\\.test\\.js$", "^tools/(check|eslint)-[a-z]+\\.js$", "^(eslint\\.config\\.js|tsconfig\\.json|\\.prettier(rc\\.json|ignore)|\\.gitignore)$"]
+    }
   },
   "capas": {
     "adr": "0005",
