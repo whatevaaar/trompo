@@ -31,14 +31,99 @@ async function lanza(page, dx = 0) {
   await page.mouse.up();
 }
 
-// Muy lento, un toque puede llegar como «mantener»: se repite, como cualquiera.
-async function respinga(page) {
-  const gastada = page.locator("#h-respingo.gastada");
-  for (let i = 0; i < 8 && !(await gastada.count()); i++) {
-    await page.mouse.click(W / 2, H * 0.8);
-    await gastada.waitFor({ timeout: 3000 }).catch(() => {});
-  }
-  assert.equal(await gastada.count(), 1, "el respingo se gasta");
+/** Los pone de pie y girando: aquí se prueba el dedo, no el aguante. */
+const firme = (page) =>
+  page.evaluate(() => {
+    for (const { trompo: t } of window.__trompo.r.lados) {
+      t.eje = { x: 0, y: 1, z: 0 };
+      t.L = { x: 0, y: 380 * t.forma.giro, z: 0 };
+    }
+  });
+const mio = (page) =>
+  page.evaluate(() => {
+    const { embiste, puede, enMano, aprieta } = window.__trompo.r.lados[0];
+    return {
+      embiste: embiste?.rumbo ?? null,
+      mano: puede.mano,
+      enMano,
+      aprieta,
+    };
+  });
+/** Un latigazo desde el centro. Cada evento lleva su hora (ms), así que dura lo
+ * mismo en un CI lento. `antes` y
+ * `enMedio` son lo que pasa mientras el dedo está abajo. */
+async function latiga(page, dx, dy, { antes, enMedio } = {}) {
+  const cdp = await page.context().newCDPSession(page);
+  const empieza = Date.now();
+  const manda = (type, k, ms) =>
+    cdp.send("Input.dispatchMouseEvent", {
+      type,
+      x: W / 2 + dx * k,
+      y: H * 0.6 + dy * k,
+      button: "left",
+      buttons: type === "mouseReleased" ? 0 : 1,
+      clickCount: 1,
+      timestamp: (empieza + ms) / 1000,
+    });
+  await manda("mousePressed", 0, 0);
+  await antes?.();
+  await manda("mouseMoved", 0.5, 30);
+  await manda("mouseMoved", 1, 60);
+  await enMedio?.();
+  await manda("mouseReleased", 1, 65);
+  await cdp.detach();
+}
+/** Abre «¿Te rajas?» como el botón del teléfono, y espera a que se pinte. */
+async function atras(page) {
+  await page.evaluate(() => history.back());
+  await page.waitForFunction(() => document.getElementById("salida").open);
+  await page.evaluate(
+    () =>
+      new Promise((ok) =>
+        requestAnimationFrame(() => requestAnimationFrame(ok)),
+      ),
+  );
+}
+const sigue = async (page) => {
+  await page.getByRole("button", { name: "Seguir" }).click();
+  await page.waitForFunction(() => !document.getElementById("salida").open);
+};
+
+/** Lo que se quedó a medias al preguntar si sales no pasa al regresar. */
+async function seOlvida(page) {
+  await latiga(page, 150, 0, { enMedio: () => atras(page) });
+  await sigue(page);
+  assert.equal((await mio(page)).embiste, null, "el latigazo se olvida");
+  const { x, y } = await page.locator("#h-mano").boundingBox();
+  await page.mouse.move(x + 20, y + 20);
+  await page.mouse.down();
+  await page.mouse.move(W / 2, H * 0.55, { steps: 3 });
+  await page.waitForSelector("#h-mano.sacando");
+  await atras(page);
+  assert.equal(await page.locator("#h-mano.sacando").count(), 0);
+  await page.mouse.up();
+  await sigue(page);
+  assert.ok((await mio(page)).mano, "a la mano sigue sin gastarse");
+}
+async function embiste(page) {
+  // Atorado: el reloj de «mantener» suena antes de que llegue el movimiento.
+  const antes = () =>
+    page.waitForFunction(() => window.__trompo.r.lados[0].aprieta);
+  await latiga(page, 150, 0, { antes });
+  const { embiste, aprieta } = await mio(page);
+  assert.ok(embiste?.x > 0.9, "va hacia donde fue el dedo");
+  assert.ok(!aprieta, "y ya no endereza");
+  await page.screenshot({ path: "artifacts/embestida.png" });
+}
+/** De su recuadro a la mesa. */
+async function aLaMano(page) {
+  const { x, y } = await page.locator("#h-mano").boundingBox();
+  await page.mouse.move(x + 20, y + 20);
+  await page.mouse.down();
+  await page.mouse.move(W / 2, H * 0.55, { steps: 3 });
+  await page.mouse.up();
+  await page.waitForSelector("#h-mano.gastada");
+  await page.waitForFunction(() => window.__trompo.r.lados[0].trompo.dentro);
 }
 
 export default async function patio({ browser, url }) {
@@ -78,13 +163,18 @@ export default async function patio({ browser, url }) {
       );
       await page.waitForFunction(() =>
         window.__trompo.r.lados.every(
-          // Ya cayó: la punta anda cerca del hoyito, que en la orilla sube 2 cm.
-          (l) => l.lanzado && l.trompo.pos.y - l.trompo.forma.cm < 2.5,
+          // Ya cayó: la punta anda cerca del piso, que en la orilla sube 4 cm.
+          (l) => l.lanzado && l.trompo.pos.y - l.trompo.forma.cm < 4.5,
         ),
       );
       await page.screenshot({ path: "artifacts/ronda.png" });
-      // Un toque es el respingo: queda gastado.
-      await respinga(page);
+      await firme(page);
+      await seOlvida(page);
+      await firme(page);
+      await aLaMano(page);
+      await firme(page);
+      // Al final: puede acabar la ronda.
+      await embiste(page);
     }
     await fase(page, "acabo", "fin");
   }

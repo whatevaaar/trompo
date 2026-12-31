@@ -4,7 +4,7 @@
 
 ## Estado (30 dic 2026)
 
-Patio de pruebas jugable contra una mano simulada: física 3D, gesto, tres habilidades, desgaste dentro de la partida, 27 armados y pinta por semilla, con el estilo «Patio dibujado» (ADR 0011). Tu trompo tiene el nombre que le pongas y se guarda en el aparato (ADR 0013). Sin sonido, colección ni apuestas.
+Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón en tres zonas, embestida, enderezar y «a la mano», desgaste dentro de la partida, 27 armados y pinta por semilla, con el estilo «Patio dibujado» (ADR 0011). Tu trompo tiene el nombre que le pongas y se guarda en el aparato (ADR 0013). Sin sonido, colección ni apuestas.
 
 ## Visión
 
@@ -28,8 +28,7 @@ Patio de pruebas jugable contra una mano simulada: física 3D, gesto, tres habil
 
 - Protección de `main` en GitHub.
 - El estilo corre a 60 cuadros en computadora; falta medirlo en un teléfono de gama media.
-- El control `piso/bailan` está en el filo (`tools/balance-controles.json`).
-- El gesto solo se ha probado con mouse simulado: sus umbrales (`src/entrada/gesto.js`) piden dedos reales.
+- El gesto solo se ha probado con mouse simulado: sus umbrales (`GESTO` y `LATIGO`, en `src/entrada/gesto.js`) piden dedos reales. Sobre todo, dónde empieza «con madre».
 - Pruebas propias para `tools/check-*.js`. En Volteazo las tienen; aquí se portó el código sin ellas.
 - Los nombres de piezas y acciones son provisionales.
 
@@ -37,5 +36,5 @@ Patio de pruebas jugable contra una mano simulada: física 3D, gesto, tres habil
 
 - Una rama y un PR por fase, y se integra solo en verde (ADR 0003).
 - Cada función trae sus pruebas. Al tocar física, piezas, habilidades o manos, corre `npm run balance`.
-- El tuning vive en tablas con nombre: `PISO` y `CHOQUE` (`src/fisica/mundo.js`), `CUERDA` (`src/partida/lanzar.js`), `AGUANTE` (`src/partida/dano.js`), `ESTABILIZA`, `RESPINGO` y `MANO` (`src/partida/habilidades.js`) y el catálogo (`src/piezas/catalogo.js`).
+- El tuning vive en tablas con nombre: `PISO`, `BORDO` y `CHOQUE` (`src/fisica/mundo.js`), `CUERDA` y `JALON` (`src/partida/lanzar.js`), `EMBESTIDA` (`src/partida/embestida.js`), `AGUANTE` (`src/partida/dano.js`), `ESTABILIZA` y `MANO` (`src/partida/habilidades.js`) y el catálogo (`src/piezas/catalogo.js`).
 - Este archivo se actualiza reemplazando lo que dejó de ser cierto.

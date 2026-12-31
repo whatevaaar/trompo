@@ -1,0 +1,150 @@
+// La embestida (ADR 0014): el trompo se ladea hacia un rumbo, avisa y se
+// avienta. No busca a nadie: fallar es posible. Se paga con inclinación, y
+// cada instante sin tocar al otro la sube. El choque lo resuelve la física.
+import { cruz, largo, punto, unidad, vec } from "../base/vec.js";
+import { entre, mezcla } from "../base/num.js";
+import { giro, inclina, haciaAfuera, ladea } from "../fisica/cuerpo.js";
+import { DT, detenido } from "../fisica/mundo.js";
+import { JALON, giroNominal } from "./lanzar.js";
+/** @import { Vec } from "../base/vec.js" */
+/** @import { Trompo } from "../fisica/cuerpo.js" */
+/** @import { Ronda } from "./ronda.js" */
+
+export const EMBESTIDA = {
+  // Cuánto dura el aviso (s). El trompo se ladea desde el primer instante.
+  aviso: 0.18,
+  // Cuánto se ladea para avisar (rad), hasta dónde, y en cuánto se repone de
+  // eso al salir (s): se ve más de lo que cuesta.
+  ladea: 0.26,
+  tope: 0.55,
+  repone: 0.1,
+  // Lo que frena lo que traía mientras avisa (1/s).
+  planta: 10,
+  // A qué rapidez sale (cm/s), sin potencia y con toda.
+  rapidez: [80, 170],
+  // Lo que pega un trompo ya cansado, en partes de uno fresco.
+  cansado: 0.7,
+  // Lo que se inclina siempre (rad) y lo que suma si no toca a nadie.
+  cuesta: 0.07,
+  falla: 0.11,
+  // Si toca: la inclinación que recupera (rad) y la que le da al otro, por
+  // cada cm/s que lo movió el golpe.
+  recupera: 0.05,
+  vuelca: 0.0055,
+  // Cuánto tiene para tocar al otro (s), desde que sale.
+  ventana: 0.4,
+  // De aquí no pasa lo que se ladea alguien por una embestida (rad).
+  cae: 1.2,
+};
+
+/**
+ * @typedef {object} Embiste
+ * @property {{ x: number, z: number }} rumbo  unitario
+ * @property {number} potencia  0 a 1
+ * @property {number} sale      cuándo se avienta
+ * @property {number} hasta     cuándo se da por fallada
+ * @property {Vec | null} desde  el eje al empezar; null hasta el primer paso
+ * @property {number} ang       la inclinación del aviso (rad)
+ * @property {number} devuelve  la parte de esa inclinación que era puro aviso
+ */
+
+/** Empieza una embestida. → false si no puede.
+ * @type {(r: Ronda, i: number, rumbo: { x: number, z: number }, potencia: number) => boolean} */
+export function embiste(r, i, rumbo, potencia) {
+  const l = r.lados[i];
+  const t = l.trompo;
+  const q = Math.hypot(rumbo.x, rumbo.z);
+  if (l.embiste || !q || !t.dentro || detenido(t)) return false;
+  const sale = r.mundo.t + EMBESTIDA.aviso;
+  const { ladea: aviso, tope, cuesta } = EMBESTIDA;
+  const debe = inclina(t) + cuesta;
+  const ang = Math.max(debe, Math.min(tope, inclina(t) + aviso));
+  l.embiste = {
+    rumbo: { x: rumbo.x / q, z: rumbo.z / q },
+    potencia: entre(potencia, 0, 1),
+    sale,
+    hasta: sale + EMBESTIDA.ventana,
+    desde: null,
+    ang,
+    devuelve: ang - debe,
+  };
+  return true;
+}
+
+/** Lleva el eje a donde se pide, con todo y su momento.
+ * @type {(t: Trompo, eje: Vec) => void} */
+function inclinaHacia(t, eje) {
+  const k = cruz(t.eje, eje);
+  const s = largo(k);
+  if (s) ladea(t, unidad(k), Math.atan2(s, punto(t.eje, eje)));
+}
+/** Un paso del aviso: se planta y se ladea; rápido al principio.
+ * @type {(t: Trompo, e: Embiste, desde: Vec, k: number) => void} */
+function avisa(t, e, desde, k) {
+  const va = 1 - (1 - k) ** 2;
+  const h = Math.sin(e.ang);
+  const x = mezcla(desde.x, e.rumbo.x * h, va);
+  const z = mezcla(desde.z, e.rumbo.z * h, va);
+  inclinaHacia(t, vec(x, Math.sqrt(Math.max(0, 1 - x * x - z * z)), z));
+  const queda = 1 - EMBESTIDA.planta * DT;
+  t.vel.x *= queda;
+  t.vel.z *= queda;
+}
+/** @type {(t: Trompo, e: Embiste, pega: number) => void} */
+function avienta(t, e, pega) {
+  const vigor = Math.min(1, Math.abs(giro(t)) / giroNominal(t));
+  const [lento, veloz] = EMBESTIDA.rapidez;
+  const v =
+    mezcla(lento, veloz, e.potencia) *
+    mezcla(EMBESTIDA.cansado, 1, vigor) *
+    pega;
+  t.vel = vec(e.rumbo.x * v, t.vel.y, e.rumbo.z * v);
+}
+
+/** Tocó: él se endereza un poco y el otro se ladea hacia donde lo empujan,
+ * según lo fuerte que salió el choque.
+ * @type {(r: Ronda, i: number, e: Embiste, golpe: number) => void} */
+function pega(r, i, e, golpe) {
+  const [t, o] = [r.lados[i].trompo, r.lados[1 - i].trompo];
+  const sube = Math.min(inclina(t), EMBESTIDA.recupera + e.devuelve);
+  ladea(t, haciaAfuera(t), -sube);
+  const ang = (EMBESTIDA.vuelca * golpe) / o.forma.masa;
+  ladea(o, vec(e.rumbo.z, 0, -e.rumbo.x), Math.min(EMBESTIDA.cae, ang));
+}
+
+/** Un paso de la embestida del lado i, después de la física.
+ * → lo que acaba de pasar, o null.
+ * @type {(r: Ronda, i: number) => "avisa" | "sale" | "acierta" | "falla" | null} */
+export function sigueEmbestida(r, i) {
+  const l = r.lados[i];
+  const e = l.embiste;
+  if (!e) return null;
+  const { trompo: t } = l;
+  const ahora = r.mundo.t;
+  if (!t.dentro) {
+    l.embiste = null;
+    return null;
+  }
+  if (ahora < e.sale) {
+    const empieza = !e.desde;
+    e.desde ??= { ...t.eje };
+    avisa(t, e, e.desde, 1 - (e.sale - ahora) / EMBESTIDA.aviso);
+    return empieza ? "avisa" : null;
+  }
+  if (ahora - e.sale < DT) {
+    avienta(t, e, JALON[l.zona].pega);
+    return "sale";
+  }
+  const baja = Math.min(e.devuelve, (EMBESTIDA.ladea * DT) / EMBESTIDA.repone);
+  e.devuelve -= baja;
+  ladea(t, haciaAfuera(t), -Math.min(inclina(t), baja));
+  const golpe = r.mundo.golpes.reduce((s, g) => s + g.fuerza, 0);
+  if (golpe) pega(r, i, e, golpe);
+  else {
+    const sube = (EMBESTIDA.falla * DT) / EMBESTIDA.ventana;
+    if (inclina(t) < EMBESTIDA.cae) ladea(t, haciaAfuera(t), sube);
+    if (ahora < e.hasta) return null;
+  }
+  l.embiste = null;
+  return golpe ? "acierta" : "falla";
+}

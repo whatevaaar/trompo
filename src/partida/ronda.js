@@ -3,13 +3,16 @@ import { giro, trompo } from "../fisica/cuerpo.js";
 import { detenido, mundo, paso } from "../fisica/mundo.js";
 import { armar } from "../piezas/catalogo.js";
 import { AGUANTE, desgasta, marcas, sanas } from "./dano.js";
-import { estabiliza, resuelveRespingo, suelta } from "./habilidades.js";
-import { lanza } from "./lanzar.js";
+import { sigueEmbestida } from "./embestida.js";
+import { estabiliza, suelta } from "./habilidades.js";
+import { lanza, zonaDe } from "./lanzar.js";
+/** @import { Vec } from "../base/vec.js" */
 /** @import { Trompo } from "../fisica/cuerpo.js" */
 /** @import { Mundo, Golpe } from "../fisica/mundo.js" */
 /** @import { Armado, Lugar } from "../piezas/catalogo.js" */
 /** @import { Piezas } from "./dano.js" */
-/** @import { Tiro } from "./lanzar.js" */
+/** @import { Embiste } from "./embestida.js" */
+/** @import { Tiro, Zona } from "./lanzar.js" */
 
 /**
  * @typedef {object} Lado
@@ -17,15 +20,17 @@ import { lanza } from "./lanzar.js";
  * @property {Piezas} piezas
  * @property {Trompo} trompo
  * @property {boolean} lanzado
+ * @property {Zona} zona  cómo salió el jalón
  * @property {boolean} aprieta  tiene apretado el estabilizador
- * @property {{ respingo: boolean, mano: boolean }} puede
- * @property {number} ventana   hasta cuándo vale el respingo; 0, cerrada
+ * @property {{ mano: boolean }} puede
+ * @property {Embiste | null} embiste  la que está haciendo
  * @property {{ x: number, z: number, hasta: number } | null} enMano
  * @property {number} respiro   hasta cuándo no recibe otra marca
  *
  * @typedef {{ que: "golpe", golpe: Golpe }
  *   | { que: "marca" | "rompe", lado: number, lugar: Lugar }
- *   | { que: "respingo", lado: number, bien: boolean }
+ *   | { que: "embestida", lado: number, como: "avisa" | "sale" | "acierta" | "falla" }
+ *   | { que: "bordo", lado: number, donde: Vec, fuerza: number }
  *   | { que: "suelta", lado: number }} Suceso
  *
  * @typedef {object} Ronda
@@ -44,9 +49,10 @@ function lado(armado, piezas = sanas()) {
     piezas,
     trompo: t,
     lanzado: false,
+    zona: "bueno",
     aprieta: false,
-    puede: { respingo: true, mano: true },
-    ventana: 0,
+    puede: { mano: true },
+    embiste: null,
     enMano: null,
     respiro: 0,
   };
@@ -70,6 +76,7 @@ export function ronda(a, b, piezas) {
  * @type {(r: Ronda, i: number, tiro: Tiro) => void} */
 export function tira(r, i, tiro) {
   lanza(r.lados[i].trompo, tiro, i ? -1 : 1);
+  r.lados[i].zona = zonaDe(tiro.jalon);
   r.lados[i].lanzado = true;
 }
 
@@ -98,9 +105,11 @@ export function avanza(r, pasa = () => {}) {
   for (const l of r.lados) if (l.aprieta && l.trompo.dentro) estabiliza(l);
   paso(r.mundo);
   for (const g of r.mundo.golpes) castiga(r, g, pasa);
+  for (const { i, donde, fuerza } of r.mundo.topes)
+    pasa({ que: "bordo", lado: i, donde, fuerza });
   r.lados.forEach((l, i) => {
-    const como = resuelveRespingo(r, i);
-    if (como) pasa({ que: "respingo", lado: i, bien: como === "acierta" });
+    const como = sigueEmbestida(r, i);
+    if (como) pasa({ que: "embestida", lado: i, como });
     if (suelta(r, l)) pasa({ que: "suelta", lado: i });
   });
   if (r.gana !== null || !r.lados.every((l) => l.lanzado)) return;

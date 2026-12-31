@@ -10,13 +10,12 @@ Después de lanzar, una ronda sigue girando varios segundos. Sin nada que hacer,
 
 **Lanzar:** lo decide el ADR 0012.
 
-**Después de lanzar:**
+**Después de lanzar**, además de la embestida, que reemplazó al respingo (ADR 0014):
 
 | Acción | Dedo | Qué da | Qué cuesta |
 |---|---|---|---|
 | Enderezar | Mantener | Estabilidad | Giro mientras se aprieta; con poco giro rinde menos |
-| Respingo | Toque, una vez | Avienta al rival si hay contacto en 0.14 s | Estabilidad: poca si acierta, mucha si falla |
-| A la mano | Arrastrar, una vez | Recoger el trompo y soltarlo en otro lado | 10 % del giro; no lo recupera |
+| A la mano | Arrastrar desde su recuadro, una vez | Recoger el trompo y soltarlo en otro lado | 10 % del giro; no lo recupera |
 
 Se descartó una onda de repulsión sin contacto: anulaba picar y montarse, que son el techo, y siempre convenía en el mismo momento.
 
@@ -24,4 +23,4 @@ Se descartó una onda de repulsión sin contacto: anulaba picar y montarse, que 
 
 ## Verificación
 
-`test/gesto.test.js`, `test/partida.test.js` y los controles `duelos/habilidades` (usarlas bien debe ayudar, sin decidir) y `duelos/aporrear` (usarlas al azar debe ser peor que no usarlas).
+`test/gesto.test.js`, `test/partida.test.js` y los controles `duelos/habilidades` (cuidar bien al trompo debe ayudar, sin decidir) y `duelos/aporrear` (usarlas al azar debe ser peor que no usarlas).

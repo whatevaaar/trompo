@@ -11,6 +11,7 @@ import { estallidos, nubes } from "./vinetas.js";
 /**
  * @typedef {object} Efectos
  * @property {(p: Vec, fuerza: number) => void} golpe
+ * @property {(p: Vec) => void} arranca
  * @property {(lado: number, p: Vec | null) => void} rastro
  * @property {() => void} limpia
  * @property {Avanza} avanza
@@ -30,6 +31,7 @@ const POLVO = {
   ladea: [-0.25, 0.25],
   // Cuánto, tamaño (cm) y rapidez hacia afuera (cm/s) según qué lo levanta.
   cae: { n: 4, tam: 3.4, rapidez: 13 },
+  arranca: { n: 5, tam: 2.6, rapidez: 14 },
   punta: { veces: 0.3, tam: [1.5, 2.5], rapidez: 3 },
   golpe: { n: [2, 5], tam: [2, 2.4], rapidez: [8, 16] },
 };
@@ -237,6 +239,11 @@ export function efectos(escena) {
   const antes = [null, null];
   const { cae, punta, golpe } = POLVO;
   return {
+    arranca(p) {
+      const { n, tam, rapidez } = POLVO.arranca;
+      const piso = { x: p.x, y: alturaPiso(p.x, p.z), z: p.z };
+      for (let i = 0; i < n; i++) polvo.sale(piso, tam, rapidez);
+    },
     golpe(p, fuerza) {
       const k = rampa(fuerza, 0, GOLPE.tope);
       const piso = { x: p.x, y: alturaPiso(p.x, p.z), z: p.z };

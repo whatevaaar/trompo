@@ -4,6 +4,7 @@
 // movimiento libre es exacto (el eje gira alrededor de L), y la precesión, la
 // nutación y el trompo dormido salen solos, sin fuerzas inventadas.
 import {
+  ARRIBA,
   cruz,
   gira,
   largo,
@@ -24,6 +25,7 @@ import {
  * @property {Vec} eje   unitario, de la punta a la cabeza
  * @property {Vec} L     momento angular, en el centro de masa
  * @property {number} fase  ángulo del dibujo alrededor del eje
+ * @property {number} gasta  cuánto más raspa su punta: 1, lo normal
  * @property {boolean} dentro  está en la mesa (no en la mano)
  */
 
@@ -35,6 +37,7 @@ export const trompo = (forma) => ({
   eje: vec(0, 1, 0),
   L: vec(),
   fase: 0,
+  gasta: 1,
   dentro: true,
 });
 
@@ -61,6 +64,14 @@ export function ponGiro(t, w) {
   t.L = mas(t.L, t.eje, (w - giro(t)) * t.forma.giro);
 }
 
+/** Gira el eje y su momento juntos: lo inclina sin frenarlo.
+ * @type {(t: Trompo, k: Vec, ang: number) => void} */
+export function ladea(t, k, ang) {
+  t.eje = unidad(gira(t.eje, k, ang));
+  t.L = gira(t.L, k, ang);
+}
+/** El eje de giro que lo inclina más. @type {(t: Trompo) => Vec} */
+export const haciaAfuera = (t) => unidad(cruz(ARRIBA, t.eje), vec(1, 0, 0));
 /** Impulso J en el punto a `r` del centro. @type {(t: Trompo, r: Vec, J: Vec) => void} */
 export function empuja(t, r, J) {
   t.vel = mas(t.vel, J, 1 / t.forma.masa);

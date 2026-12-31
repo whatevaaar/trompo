@@ -10,12 +10,14 @@ import { golpea, siente } from "./efectos/haptica.js";
 import { SIN_JALAR } from "./entrada/gesto.js";
 import { alturaPiso, DT } from "./fisica/mundo.js";
 import { cuerda } from "./interfaz/cuerda.js";
-import { escucha } from "./interfaz/dedo.js";
+import { escucha, saca } from "./interfaz/dedo.js";
 import { guarda, recuerda } from "./interfaz/guardado.js";
 import { menu } from "./interfaz/menu.js";
 import { elegido, escogido, escrito, rotulo } from "./interfaz/opciones.js";
 import { estado } from "./partida/dano.js";
-import { recoge, respinga } from "./partida/habilidades.js";
+import { embiste } from "./partida/embestida.js";
+import { recoge } from "./partida/habilidades.js";
+import { zonaDe } from "./partida/lanzar.js";
 import { MANOS, PIENSA, piensa, tiroDe } from "./partida/manos.js";
 import { anota, partida } from "./partida/partida.js";
 import { avanza, ronda, tira } from "./partida/ronda.js";
@@ -43,6 +45,13 @@ const MS = 1000;
 const SEMILLAS = 1e9;
 // Un golpe así de fuerte detiene la acción un instante (s).
 const PAUSA = { desde: 2700, tope: 9000, dura: 0.07 };
+// Rodar hasta el bordo no se siente; estrellarse así de fuerte (g·cm/s), sí.
+const BORDAZO = 3000;
+const JALASTE = {
+  corto: "Jalón corto: firme, con poco giro",
+  bueno: "¡Buen jalón!",
+  madre: "¡Con madre! Sale bravo y ladeado",
+};
 // La punta raya la tierra si está a menos de esto (cm).
 const RAYA = 0.5;
 
@@ -158,12 +167,9 @@ function otraRonda() {
 function lanzoYo(t) {
   const mano = elegido("mano") === "zurda" ? -1 : 1;
   tira(r, 0, { ...meta, ...t, mano, ladeo: rand() * 2 * Math.PI });
-  siente("jalon");
-  const n = Math.round(t.jalon * 100);
-  avisa(
-    n ? `Jalón de ${n}%` : "Jala más rápido: sale con más giro",
-    ESPERA.aviso,
-  );
+  const zona = zonaDe(t.jalon);
+  siente(zona);
+  avisa(JALASTE[zona], ESPERA.aviso);
   ponFase("juega");
   const [a, b] = ESPERA.rival;
   falta = r.lados[1].lanzado ? Infinity : a + rand() * (b - a);
@@ -191,8 +197,16 @@ function sucede(s) {
     const como = estado(s.lugar, p.piezas[s.lado][s.lugar]);
     avisa(`${QUIEN[s.lado]} ${como}`, ESPERA.aviso);
     marcador();
-  } else if (s.que === "respingo" && !s.lado)
-    avisa(s.bien ? "¡Respingo!" : "Respingo al aire", ESPERA.aviso);
+  } else if (s.que === "bordo") {
+    if (s.fuerza < BORDAZO) return;
+    vista.golpe(s.donde, s.fuerza);
+    golpea(s.fuerza);
+  } else if (s.que === "embestida") {
+    if (s.como === "avisa" || s.como === "sale")
+      vista.arranca(r.lados[s.lado].trompo.pos);
+    else if (s.como === "falla" && !s.lado)
+      avisa("Embestida al aire", ESPERA.aviso);
+  }
 }
 function acaba() {
   const como = r.motivo === "rotura" ? "Se rompió" : "Se detuvo";
@@ -260,7 +274,9 @@ function cuadro(t) {
     return;
   }
   // Mientras pregunta si sales, todo espera.
-  const va = elMenu.pausa() ? 0 : t - antes;
+  const espera = elMenu.pausa();
+  if (espera) suelten();
+  const va = espera ? 0 : t - antes;
   const dt = Math.min(CUADRO, Math.max(0, va) / MS);
   antes = t;
   const f = fase();
@@ -276,7 +292,6 @@ function cuadro(t) {
     vista.sigue(juntos ? enMesa.map((l) => l.trompo.pos) : []);
   if (t > avisoHasta) avisa("");
   const { puede } = r.lados[0];
-  $("h-respingo").classList.toggle("gastada", !puede.respingo);
   $("h-mano").classList.toggle("gastada", !puede.mano);
   marcaMeta();
   vista.pinta(dt, t / MS);
@@ -285,27 +300,40 @@ function cuadro(t) {
 
 // --- Entrada ----------------------------------------------------------------
 
-escucha(lienzo, {
+/** @type {(p: Punto | null) => void} */
+const arrastra = (p) => {
+  dedo = p;
+};
+const mesa = escucha(lienzo, {
   apuntando: () => fase() === "lanza",
-  arrastra(p) {
-    dedo = p;
-  },
+  arrastra,
   suelta(p) {
-    const en = vista.enPiso(p.x, p.y);
-    if (fase() === "lanza") meta = en;
-    else if (fase() === "juega") recoge(r, 0, en.x, en.z);
+    if (fase() === "lanza") meta = vista.enPiso(p.x, p.y);
+  },
+  latiga({ dx, dy, potencia }) {
+    if (fase() !== "juega") return;
+    const { pos } = r.lados[0].trompo;
+    if (embiste(r, 0, vista.rumbo(pos, dx, dy), potencia)) siente("embiste");
   },
   mantiene(si) {
     r.lados[0].aprieta = si && fase() === "juega";
   },
   toca() {
     if (fase() === "arma") escaparate.echa();
-    else if (fase() === "juega") respinga(r, 0);
   },
 });
-cuerda($("cuerda"), (jalon) => {
+const mano = saca($("h-mano"), {
+  arrastra,
+  suelta(p) {
+    const { x, z } = vista.enPiso(p.x, p.y);
+    if (fase() === "juega") recoge(r, 0, x, z);
+  },
+});
+const argolla = cuerda($("cuerda"), (jalon) => {
   if (fase() === "lanza") lanzoYo(jalon);
 });
+/** Lo que cada dedo traía a medias, se olvida. */
+const suelten = () => [mesa, mano, argolla].forEach((olvida) => olvida());
 addEventListener("resize", mide);
 // Solo para mirar desde la consola y los recorridos.
 Object.defineProperty(window, "__trompo", {

@@ -178,6 +178,21 @@ header {
   display: block;
   color: #b01c27;
 }
+/* Este sí se agarra: se arrastra a la mesa. */
+#h-mano {
+  box-shadow: 0 4px 0 var(--tinta);
+  pointer-events: auto;
+  touch-action: none;
+}
+#h-mano.sacando {
+  background: var(--oro);
+  translate: 0 3px;
+  box-shadow: 0 1px 0 var(--tinta);
+}
+#h-mano.gastada {
+  box-shadow: none;
+  pointer-events: none;
+}
 #habilidades .gastada {
   opacity: 0.6;
   text-decoration: line-through;

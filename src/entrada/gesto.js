@@ -1,5 +1,6 @@
-// El jalón de la cuerda (ADR 0012): qué tan rápido decide el giro; qué tan
-// largo, la fuerza con la que cae. Apuntar es otro gesto.
+// Los dos gestos rápidos: el jalón de la cuerda (ADR 0012 y 0016), donde la
+// rapidez decide el giro y el largo, la fuerza con la que cae; y el latigazo de
+// la embestida (ADR 0014).
 // Puro: recibe los puntos del dedo con su hora y no toca la pantalla.
 import { rampa } from "../base/num.js";
 
@@ -14,8 +15,17 @@ export const GESTO = {
   tramo: 0.05,
   // Largo para fuerza 0 y 1.
   largo: [0.05, 0.15],
-  // Rapidez (altos por segundo) para giro 0 y 1.
-  baja: [0.3, 2.2],
+  // Rapidez (altos por segundo) para 0 y 1. Qué giro da cada una lo dicen las
+  // zonas del jalón (`JALON`, en src/partida/lanzar.js).
+  baja: [0.3, 3.2],
+};
+export const LATIGO = {
+  // Solo cuenta lo último antes de soltar (ms): detenerse es arrepentirse.
+  cuenta: 110,
+  // Lo menos que se mueve (partes del alto) y qué rapidez (altos por segundo)
+  // da potencia 0 y 1.
+  minimo: 0.025,
+  rapidez: [0.35, 1.8],
 };
 /** Si se acaba el tiempo, el juego lanza por ti: cae suave y con menos giro. */
 export const SIN_JALAR = { fuerza: 0, jalon: 0 };
@@ -44,4 +54,20 @@ export function lee(m, H) {
       rampa(rapidez, GESTO.baja[0], GESTO.baja[1]) *
       rampa(tramo, 0, GESTO.tramo),
   };
+}
+
+/** @typedef {{ dx: number, dy: number, potencia: number }} Latigazo  px; 0 a 1 */
+/** Lee un latigazo: hacia dónde iba el dedo al soltar y qué tan rápido.
+ * → null si iba despacio o ya se había detenido.
+ * @type {(m: Muestra[], H: number) => Latigazo | null} */
+export function latigazo(m, H) {
+  const b = m.at(-1);
+  if (!b) return null;
+  const a = m.find((q) => b.t - q.t <= LATIGO.cuenta) ?? b;
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  const largo = Math.hypot(dx, dy) / H;
+  const rapidez = (largo / Math.max(1, b.t - a.t)) * MS;
+  const [lento, veloz] = LATIGO.rapidez;
+  if (largo < LATIGO.minimo || rapidez < lento) return null;
+  return { dx, dy, potencia: rampa(rapidez, lento, veloz) };
 }
