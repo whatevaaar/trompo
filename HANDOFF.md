@@ -4,7 +4,7 @@
 
 ## Estado (31 dic 2026)
 
-Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón en tres zonas, embestida, plantarse y picada, que se contestan entre sí (ADR 0017 y 0018), desgaste dentro de la partida, 27 armados y pinta por semilla, con el estilo «Patio dibujado» (ADR 0011). Los gestos se enseñan con pistas mientras juegas (ADR 0019). Tu trompo tiene el nombre que le pongas y se guarda en el aparato (ADR 0013). Desde Inicio se abre la caja de Tesoros, un objeto 3D puesto en el patio: tu trompo y siete muestras, que se tocan para mirarlos de cerca y se arrastran para acomodarlos; se cierra bajando la tapa (ADR 0021). Se juega en el Patio, la Carpintería, la Cancha o la Azotea: se escoge por su estampa en La reta y solo cambia el aspecto (ADR 0022). Suena: los golpes y las jugadas tienen su voz, y se silencia en la portada o en la pausa. La ronda acaba en cámara lenta y con una caja de cerillos que prende si ganaste (ADR 0023). Sin colección ni apuestas.
+Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón en tres zonas, embestida, plantarse y picada, que se contestan entre sí (ADR 0017 y 0018), desgaste dentro de la partida, 27 armados y pinta por semilla, con el estilo «Patio dibujado» (ADR 0011). Los gestos se enseñan con pistas mientras juegas (ADR 0019). Tu trompo tiene el nombre que le pongas y se guarda en el aparato (ADR 0013). Desde Inicio se abre la caja de Tesoros, un objeto 3D puesto en el patio: tu trompo y siete muestras, que se tocan para mirarlos de cerca y se arrastran para acomodarlos; se cierra bajando la tapa (ADR 0021). Se juega en el Patio, la Carpintería, la Cancha o la Azotea: se escoge por su estampa en La reta y solo cambia el aspecto (ADR 0022). Suena: cada trompo raspa la tierra según su giro y toca madera cuando se tambalea, los golpes y las jugadas tienen su voz, y se silencia en la portada o en la pausa. La ronda acaba en cámara lenta y con una caja de cerillos que prende si ganaste (ADR 0023). Sin colección ni apuestas.
 
 ## Visión
 
@@ -28,7 +28,7 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 
 - Protección de `main` en GitHub.
 - El estilo corre a 60 cuadros en computadora; falta medirlo en un teléfono de gama media, también al cambiar de lugar.
-- El zumbido continuo está apagado (`ZUMBA`, en `src/efectos/sonido.js`): en el teléfono sonaba a avión. Se escoge otro entre varias versiones, hechas de raspado y toques, y entonces se actualiza el ADR 0023.
+- «Tierra», el raspado de los trompos, se escogió de oído con clavo contra bola; la punta chata y el cuerpo ancho nadie los ha oído.
 - Falta oír el resto en iPhone y Android: volumen, si cansa, y que regrese después de una llamada.
 - El gesto solo se ha probado con mouse simulado: sus umbrales (`GESTO` y `LATIGO`, en `src/entrada/gesto.js`) piden dedos reales. Sobre todo, dónde empieza «con madre» y qué tan rápido hay que ir para despegarse estando plantado (`ultimo`).
 - Pruebas propias para `tools/check-*.js`. En Volteazo las tienen; aquí se portó el código sin ellas.

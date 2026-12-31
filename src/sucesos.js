@@ -9,7 +9,7 @@ import {
   adelanta,
   final,
   sigueFinal,
-  zumbaEnFinal,
+  suenaEnFinal,
 } from "./partida/final.js";
 import { plantado } from "./partida/plantarse.js";
 /** @import { Escena } from "./dibujo/escena.js" */
@@ -127,23 +127,22 @@ export function estaCerca({ lados: [a, b] }) {
   return largo(menos(a.trompo.pos, b.trompo.pos)) < CERCA;
 }
 
-/** El zumbido de cada quien, cuadro a cuadro, y lo que se oye de su estado: que
- * cayó en la tierra y que se clavó. Sin ronda, se callan. `k`: con cuánta
- * fuerza va cada lado.
- * @type {(oido: Oido) => (r: Ronda | null, k: (r: Ronda, lado: number) => number) => void} */
+/** El raspado de cada quien, cuadro a cuadro, y lo que se oye de su estado: que
+ * cayó en la tierra y que se clavó. Sin ronda, se callan. `como`: lo que cambia
+ * cada lado ya acabada.
+ * @type {(oido: Oido) => (r: Ronda | null, como: ReturnType<typeof cierres>["zumba"]) => void} */
 export function zumbidos(oido) {
   /** @type {Ronda | null} */
   let de = null;
   let antes = [false, false].map(() => ({ piso: false, clavado: false }));
-  return (r, k) => {
+  return (r, como) => {
     if (r !== de) antes = antes.map(() => ({ piso: false, clavado: false }));
     de = r;
-    antes.forEach((a, i) => {
+    const van = antes.map((a, i) => {
       const l = r?.lados[i];
-      if (!r || !l?.lanzado) return oido.zumba(i, null);
+      if (!r || !l?.lanzado) return null;
       const { trompo: t } = l;
       const pan = lado(t.pos);
-      // Zumba desde que toca la tierra; si luego salta, no se calla.
       if (!a.piso && !enElAire(t)) {
         a.piso = true;
         oido.suena({ que: "cae" }, pan);
@@ -154,15 +153,17 @@ export function zumbidos(oido) {
         if (!i) siente("planta");
       }
       a.clavado = clavado;
-      if (!a.piso) return;
       const anda = {
         giro: Math.abs(giro(t)),
         ladeo: inclina(t),
-        cabeceo: t.eje.z / (Math.hypot(t.eje.x, t.eje.z) || 1),
-        planta: l.planta,
+        corre: Math.hypot(t.vel.x, t.vel.z),
+        piso: !enElAire(t),
+        fuerza: 1,
+        ...como(r, i),
       };
-      oido.zumba(i, anda, pan, k(r, i));
+      return { de: l.armado, anda };
     });
+    oido.zumba(van);
   };
 }
 /** Cómo suena y qué dice la cuerda. @type {(oido: Oido, zona: Zona) => string} */
@@ -226,8 +227,8 @@ export function cierres({ vista, oido }) {
       return hora;
     },
     adelanta: () => adelanta(va),
-    /** Con cuánta fuerza zumba un lado. @type {(r: Ronda, i: number) => number} */
-    zumba: (r, i) => (r.gana === null ? 1 : zumbaEnFinal(r, va, i)),
+    /** Cómo se oye un lado, si ya acabó. @type {(r: Ronda, i: number) => object} */
+    zumba: (r, i) => (r.gana === null ? {} : suenaEnFinal(r, va, i)),
     letrero: () => `${dice.titulo.join(" ")} ${dice.pie}`,
   };
 }
