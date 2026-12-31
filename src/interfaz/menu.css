@@ -74,6 +74,7 @@ button:focus-visible {
     calc(env(safe-area-inset-bottom) + var(--orilla))
     calc(env(safe-area-inset-left) + var(--orilla));
   display: grid;
+  grid-template-rows: 1fr auto;
   align-items: end;
   border: 3px solid var(--tinta);
   /* Afuera del marco, el papel de la etiqueta. */
@@ -242,7 +243,7 @@ body:not([data-fase="fin"]) #fin {
 /* Acostado, todo va a un lado y no tapa el trompo. */
 @media (min-aspect-ratio: 1/1) {
   #inicio {
-    grid-template-columns: 1fr min(320px, 46%);
+    grid-template: 1fr / 1fr min(320px, 46%);
     align-items: stretch;
   }
   .faja {

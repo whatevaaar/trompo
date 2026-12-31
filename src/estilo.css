@@ -1,5 +1,6 @@
 /* Papel, tinta y dos colores: la caja de cerillos (docs/estetica/). */
 @import "./interfaz/menu.css";
+@import "./interfaz/caja.css";
 @font-face {
   font-family: "Alfa Slab One";
   src: url("../node_modules/@fontsource/alfa-slab-one/files/alfa-slab-one-latin-400-normal.woff2");
