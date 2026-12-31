@@ -16,6 +16,7 @@ import {
   ficha,
   ladrillo,
   letreroTesoros,
+  tarima,
 } from "./repisa.js";
 import { resorte } from "./resorte.js";
 import { acomoda } from "./vistas.js";
@@ -57,15 +58,12 @@ const TROMPO = {
   flota: [1.6, 0.16],
   golpe: { v: 7, sube: 1.6, chata: 0.12, estira: 0.18 },
   // Acostado, la reta le deja el lugar.
-  aparta: { x: -2.4, y: 3.4, k: 0.1 },
+  aparta: { x: -12.6, y: 5.4, k: 0.3 },
   // Al acercarse a los Tesoros estorba.
   estorba: 0.45,
 };
-// Dónde se raspa: en la lija de la funda y en la de la solapa.
-const LIJAS = {
-  funda: { x: 6.3, raspa: 9.4, y: -0.75, z: 6.45, k: 0.78, gira: -0.16 },
-  solapa: { x: 6.1, raspa: 9, y: -0.5, z: 8.4, k: 0.72, gira: -0.72 },
-};
+// La caja se va tantito con el cerillo (partes de lo que se atora).
+const CEDE = 0.05;
 // La cámara se mete en la llama.
 const CLAVADO = { tarda: 0.6, cuanto: 0.4 };
 const TESOROS = {
@@ -106,7 +104,7 @@ export function cerillera(inicial, caja, calma) {
   dentro.pinta(inicial);
   dentro.grupo.position.y = FUNDA.g;
   const palito = raspado(calma);
-  mueble.add(tapa.grupo, palito.grupo);
+  mueble.add(tapa.grupo);
   base.add(mueble);
 
   // --- Lo que la rodea ---
@@ -114,6 +112,7 @@ export function cerillera(inicial, caja, calma) {
   /** @type {WeakMap<THREE.Object3D, (si: boolean) => void>} */
   const orillas = new WeakMap();
   const [suCarrete, suLadrillo, suEscalon] = [carrete(), ladrillo(), escalon()];
+  const suTarima = tarima();
   suLadrillo.rotation.y = TESOROS.ladrillo;
   const fichas = {
     sonido: ficha("sonido", calma),
@@ -137,6 +136,7 @@ export function cerillera(inicial, caja, calma) {
     suCarrete,
     suLadrillo,
     suEscalon,
+    suTarima,
     fichas.sonido.grupo,
     fichas.vibra.grupo,
     caja,
@@ -155,6 +155,7 @@ export function cerillera(inicial, caja, calma) {
     "a-taller": deFunda(-w / 2, h, -d / 2, 0, h, d / 2),
     "a-reta": deFunda(0, h, -d / 2, w / 2, h, d / 2),
     jugar: deFunda(-w / 2, 0, d / 2, w / 2, h, d / 2),
+    llama: { de: palito.fuego, caja: [0, 0, 0, 0, 0, 0] },
     "cierra-taller": deFunda(-w / 2, 0, -d / 2, w / 2, h, d / 2),
     "cierra-reta": deFunda(-w / 2, 0, -d / 2, w / 2, h, d / 2),
     nombrar: dentro.solapa,
@@ -187,7 +188,12 @@ export function cerillera(inicial, caja, calma) {
     const mece = calma ? 0 : Math.sin(seg * flota[0]) * flota[1] * o;
     raiz.position.set(
       aparta.x * aire,
-      CARRETE + a.alza * o + aparta.y * aire + Math.max(0, g) * q.sube + mece,
+      a.tarima +
+        CARRETE +
+        a.alza * o +
+        aparta.y * aire +
+        Math.max(0, g) * q.sube +
+        mece,
       0,
     );
     raiz.rotation.x = TROMPO.cabecea * o;
@@ -196,10 +202,15 @@ export function cerillera(inicial, caja, calma) {
   }
   /** @type {(dt: number, seg: number) => void} */
   function mueveFosforo(dt, seg) {
-    const abierta = corre.x < -1 / 2;
-    const de = abierta ? dentro.grupo : tapa.grupo;
+    const {
+      de,
+      w: ancho,
+      h: alto,
+    } = corre.x < -1 / 2 ? dentro.lija : tapa.lija;
+    if (palito.grupo.parent !== de) de.add(palito.grupo);
+    palito.en(ancho, alto);
     palito.grupo.visible = corre.x < 1 / 2;
-    palito.avanza(dt, seg, de.position.x, LIJAS[abierta ? "solapa" : "funda"]);
+    palito.avanza(dt, seg);
   }
   /** Si la abren antes de que esté armada, se acaba de una vez. */
   function completa() {
@@ -224,10 +235,13 @@ export function cerillera(inicial, caja, calma) {
     /** Un paso de lo que falta por armar. → si queda algo. */
     arma: dentro.arma,
     cajon: dentro.grupo,
-    /** @type {(aspecto: number) => void} */
-    mide(aspecto) {
-      a = acomoda(aspecto);
+    /** `tapa`: lo que el teléfono tapa arriba y abajo, en partes del alto.
+     * @type {(aspecto: number, tapa: number[]) => void} */
+    mide(aspecto, tapa) {
+      a = acomoda(aspecto, tapa);
       base.position.set(...a.base);
+      suTarima.visible = a.tarima > 0;
+      suCarrete.position.y = fondo.grupo.position.y = a.tarima;
       suLadrillo.position.set(...a.ladrillo);
       suEscalon.position.set(...a.escalon);
       caja.position.set(...a.tesoros);
@@ -236,7 +250,8 @@ export function cerillera(inicial, caja, calma) {
       fichas.vibra.grupo.position.set(...a.fichas[1]);
     },
     acostado: () => a.acostado,
-    letrero: fondo.letrero,
+    /** A qué altura va el letrero (cm). */
+    letrero: () => fondo.letrero() + a.tarima,
     /** Pinta en la caja lo que cambió. @type {(q: Puesto) => void} */
     pinta(q) {
       const antes = puesto;
@@ -292,15 +307,26 @@ export function cerillera(inicial, caja, calma) {
       if (Math.abs(va) < pide) return "inicio";
       return va > 0 ? "taller" : "reta";
     },
-    /** El dedo raspa el cerillo hacia la izquierda, y prende.
-     * @type {(dx: number) => void} */
-    raspa: (dx) => palito.lleva(dx * a.ancho),
-    /** Lo suelta con ese vuelo. → si prende. */
-    sueltaCerillo: palito.suelta,
-    /** Se raspa solo. */
-    prende: palito.prende,
-    apaga: palito.apaga,
-    alPrender: palito.alPrender,
+    /** El cerillo: lo que hace el dedo con él, y lo que pasa. */
+    cerillo: {
+      toma: palito.toma.bind(palito),
+      lleva: palito.lleva,
+      suelta: palito.suelta,
+      brinca: palito.brinca,
+      prende: palito.prende,
+      apaga: palito.apaga,
+      sabe: palito.sabe,
+      roce: palito.roce,
+      ganas: palito.ganas,
+      /** Hace cuánto prendió (s), o 0. */
+      prendido: palito.prendido,
+      /** @type {(f: () => void) => void} */
+      alPrender: (f) =>
+        palito.alPrender(() => {
+          if (!calma) golpe.v = TROMPO.golpe.v;
+          f();
+        }),
+    },
     /** Si ya se alcanza lo de esa pantalla. @type {(p: string) => boolean} */
     llego: (p) =>
       p === "inicio"
@@ -340,6 +366,7 @@ export function cerillera(inicial, caja, calma) {
       const [parado, acostado] = CORRE.cajon;
       const lejos = a.acostado ? acostado : parado;
       tapa.grupo.position.x = corre.x * CORRE.cm;
+      mueble.position.x = palito.jala() * CEDE;
       dentro.grupo.position.x = -Math.sign(corre.x) * lejos * o;
       // Cerrada, el cajón sale de la escena: así no cuesta nada.
       if (Math.abs(corre.x) > 1 / MS) mueble.add(dentro.grupo);

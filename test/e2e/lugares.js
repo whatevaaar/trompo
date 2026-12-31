@@ -81,7 +81,7 @@ async function recuerda(page, url) {
   await page.goto(`${url}?escenario=luna`);
   await jugar(page, "a la cancha").waitFor();
   await page.goto(`${url}?escenario=azotea`);
-  await jugar(page, "a la azotea").click();
+  await jugar(page, "a la azotea").press("Enter");
   await enFase(page, "lanza");
   await puesto(page, "azotea");
   await foto(page, "azotea-mesa");

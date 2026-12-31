@@ -31,7 +31,7 @@ const oculta = (page, si) =>
     document.dispatchEvent(new Event("visibilitychange"));
   }, si);
 async function entra(page) {
-  await page.click("#jugar");
+  await page.press("#jugar", "Enter");
   await enFase(page, "lanza");
 }
 /** Los dos ya giran y la ronda sigue. */

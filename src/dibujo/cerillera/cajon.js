@@ -15,10 +15,10 @@ import { advertencia, laReta } from "./reta.js";
 const { fondo, texto, mio } = OFICIOS;
 const { smoothstep } = THREE.MathUtils;
 
-const CAJON = { w: 13.8, h: 2.8, d: 10.2, g: 0.3, piso: 1.25 };
+const CAJON = { w: 13.8, h: 5.7, d: 10.2, g: 0.3, piso: 4.15 };
 const { w: W, h: H, d: D, g: R } = CAJON;
 const SOLAPA = {
-  h: 3.5,
+  h: 5.8,
   g: 0.3,
   // Se desdobla, para leerse de cara (rad).
   abre: 0.72,
@@ -78,6 +78,7 @@ export function cajon(calma) {
   const solapa = new THREE.Group();
   solapa.position.y = H - SOLAPA.baja;
   const { h, g: grueso, px, pega } = SOLAPA;
+  const plana = { px, plana: true, maciza: true };
   solapa.add(
     cosa([
       {
@@ -87,8 +88,8 @@ export function cajon(calma) {
       },
     ]),
   );
-  const nombre = cara(W - pega, h - pega, null, { px });
-  const juega = cara(W - pega, h - pega, lija("¡Éntrale!"), { px }).malla;
+  const nombre = cara(W - pega, h - pega, null, plana);
+  const juega = cara(W - pega, h - pega, lija("¡Éntrale!"), plana).malla;
   for (const m of [nombre.malla, juega]) {
     m.position.set(0, -h / 2, pega / 2);
     solapa.add(m);
@@ -138,6 +139,7 @@ export function cajon(calma) {
       de: solapa,
       caja: [-W / 2, -h, 0, W / 2, 0, 0],
     }),
+    lija: { de: juega, w: W - pega, h: h - pega },
     aviso: ojo.blanco,
     /** Arma otra pieza de lo de adentro. → si falta algo. */
     arma() {

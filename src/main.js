@@ -7,7 +7,7 @@ import { aplasta, pisa } from "./dibujo/marcas.js";
 import { vitrina } from "./dibujo/vitrina.js";
 import { relieveDe } from "./fisica/relieve.js";
 import { cargaEstampas } from "./dibujo/cerillera/estampas.js";
-import { aquieta, siente } from "./efectos/haptica.js";
+import { aquieta, rasca, siente } from "./efectos/haptica.js";
 import { sonido } from "./efectos/sonido.js";
 import { apagador } from "./interfaz/bocina.js";
 import { cuerda } from "./interfaz/cuerda.js";
@@ -106,7 +106,11 @@ const elMenu = menu(elige, {
   sale,
   avisa(que) {
     suena(que);
-    if (que === "prende") siente(que);
+    if (que !== "corre") siente(que);
+  },
+  roza({ rapidez, calor, corrio }) {
+    oido.raspa(rapidez, calor);
+    rasca(rapidez, corrio);
   },
   cerillera: vista.menu,
   caja: {
@@ -309,7 +313,8 @@ const argolla = cuerda($("cuerda"), (jalon) => {
 });
 /** Lo que cada dedo traía a medias, se olvida. */
 const suelten = () => [mesa, picada, argolla].forEach((olvida) => olvida());
-addEventListener("resize", vista.mide);
+// También cuando se esconde la barra del navegador, que no siempre avisa.
+new ResizeObserver(vista.mide).observe(lienzo);
 // Solo para mirar desde la consola y los recorridos.
 const { caja, careo, lugar, linea, menu: cerillera } = vista;
 const portada = () => vista.encuadre(modelos[0].grupo);

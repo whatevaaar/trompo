@@ -5,6 +5,7 @@ import { entre } from "../base/num.js";
 import { rango } from "../base/rng.js";
 import { junta } from "./grano.js";
 import { porTandas } from "./horno.js";
+import { raspon } from "./raspon.js";
 import { RECETAS, SONIDOS } from "./recetas.js";
 import { raspador } from "./tierra.js";
 import { golpe } from "./tonos.js";
@@ -76,6 +77,8 @@ function curva() {
  * @property {(fuerza: number, contra: "trompo" | "punta" | "bordo", pan?: number, cuando?: number) => void} golpea
  * @property {(van: (Va | null)[], cuando?: number) => void} zumba  se le dice
  *   seguido cómo va cada quien; el que no va, se acaba
+ * @property {(rapidez: number, calor: number, cuando?: number) => void} raspa  el
+ *   cerillo en la lija: se le dice en cada cuadro a cuánto va (cm/s)
  * @property {(v: number, cuando?: number) => void} volumen
  * @property {() => number} cuanto  a cuánto va ahora
  * @property {(ms: number) => boolean} prepara  hornea un rato → si falta
@@ -173,6 +176,31 @@ export function consola(ctx, rand) {
   const voces = [null, null];
   let hasta = 0;
 
+  /** Suena un pedazo ya hecho. @type {(canales: Float32Array[], desde: number) => void} */
+  function pega(canales, desde) {
+    const b = ctx.createBuffer(
+      canales.length,
+      canales[0].length,
+      ctx.sampleRate,
+    );
+    canales.forEach((c, i) => b.getChannelData(i).set(c));
+    const s = ctx.createBufferSource();
+    s.buffer = b;
+    s.connect(zumbidos);
+    s.onended = () => s.disconnect();
+    s.start(desde);
+  }
+  const cerillo = raspon(rand);
+  let raspado = 0;
+  /** @type {Consola["raspa"]} */
+  function raspa(rapidez, calor, cuando = ctx.currentTime) {
+    if (!rapidez || raspado > cuando + RASPA.antes) return;
+    const desde = Math.max(raspado, cuando + RASPA.entra);
+    raspado = desde + RASPA.pedazo;
+    const que = cerillo(rapidez, calor, desde, raspado);
+    if (que.length) pega([junta(que, desde, ctx.sampleRate, rand)], desde);
+  }
+
   /** Los dos van en un solo pedazo: así cuestan un nodo cada tanto.
    * @type {Consola["zumba"]} */
   function zumba(van, cuando = ctx.currentTime) {
@@ -190,24 +218,21 @@ export function consola(ctx, rand) {
     const n = Math.max(...suenan.map((m) => m.length));
     // Con una muestra, nadie dijo nada.
     if (n < 2) return;
-    const b = ctx.createBuffer(2, n, ctx.sampleRate);
+    const canales = [new Float32Array(n), new Float32Array(n)];
     suenan.forEach((m, i) => {
       const pan = ((RASPA.lado[i] + 1) * Math.PI) / 4;
       [Math.cos(pan), Math.sin(pan)].forEach((g, k) => {
-        const c = b.getChannelData(k);
+        const c = canales[k];
         for (let j = 0; j < m.length; j++) c[j] += m[j] * g;
       });
     });
-    const s = ctx.createBufferSource();
-    s.buffer = b;
-    s.connect(zumbidos);
-    s.onended = () => s.disconnect();
-    s.start(desde);
+    pega(canales, desde);
   }
 
   return {
     toca,
     zumba,
+    raspa,
     golpea(fuerza, contra, pan = 0, cuando = ctx.currentTime) {
       if (cuando < racha.hasta && fuerza < racha.fuerza * RACHA.crece) return;
       const suena = golpe(fuerza, contra);

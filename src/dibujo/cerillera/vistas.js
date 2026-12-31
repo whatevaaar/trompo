@@ -6,7 +6,7 @@ import { alturaPiso } from "../../fisica/mundo.js";
 import { FOV } from "../mirador.js";
 import { TITULAR } from "./cielo.js";
 import { FUNDA } from "./funda.js";
-import { LADRILLO } from "./repisa.js";
+import { LADRILLO, TARIMA } from "./repisa.js";
 /** @import { Mirada } from "../mirador.js" */
 
 /** @typedef {[number, number, number]} Punto */
@@ -18,6 +18,7 @@ import { LADRILLO } from "./repisa.js";
  * @property {Punto} ladrillo
  * @property {Punto} escalon
  * @property {Punto[]} fichas
+ * @property {number} tarima  lo que sube todo lo de atrás
  * @property {number} alza   lo que tu trompo sube al abrir la caja, y…
  * @property {number} crece  …lo que se acerca
  * @property {number} sube   lo que sube el letrero para no taparse
@@ -40,6 +41,7 @@ const PARADO = {
   mira: { cerrada: 0.47, abierta: 0.66 },
   pega: { cerrada: 0.75, abierta: 1 },
   ancho: 17,
+  tarima: TARIMA,
 };
 const ACOSTADO = {
   base: [12.2, 7],
@@ -53,13 +55,14 @@ const ACOSTADO = {
   asienta: 0.1,
   tesoros: [-10, 0.5],
   fichas: [
-    [14.6, 8.9, -4],
-    [19, 8.9, -4.4],
+    [14.6, 11.4, -4],
+    [19, 11.4, -4.4],
   ],
-  escalon: [16.8, 3.1, -4.6],
-  mira: { cerrada: 0.34, abierta: 0.78 },
+  escalon: [16.8, 5.6, -4.6],
+  mira: { cerrada: 0.34, abierta: 0.74 },
   pega: { cerrada: 0, abierta: 0 },
   ancho: 34,
+  tarima: 0,
 };
 // En la pantalla más ancha y en la más larga, de las paradas.
 const LARGO = { desde: 0.5, hasta: 0.6, alza: [3.2, 2.2], crece: [0.22, 0] };
@@ -68,9 +71,10 @@ const SUBE = 4.8;
 const HUNDE = 0.2;
 // Lo que tiene que caber, además del letrero y la caja.
 const CABE = {
-  trompo: { x: 4.6, y: [19.4, 17.5] },
-  lados: { x: 7.6, z: 1, baja: 0.9 },
-  abierta: { x: [8.2, 8], z: 2.6, baja: 0.2, alto: 6 },
+  trompo: { x: 4.6, y: [19.4, 19] },
+  lados: { x: 7.6, z: 1, baja: 0.35 },
+  // Abajo de la solapa cuelga el aviso del lugar.
+  abierta: { x: [8.2, 8], z: 2.6, baja: 2, alto: 6 },
   aparte: [
     [-15.2, 0, 2],
     [-5, -0.2, 8],
@@ -126,8 +130,15 @@ export function encuadra(aspecto, sube, puntos, [lados, abajo, arriba], pega) {
   return { ojo: cam.position.clone(), mira };
 }
 
-/** @type {(aspecto: number) => Acomodo} */
-export function acomoda(aspecto) {
+/** `tapa`: lo que el teléfono tapa arriba y abajo, en partes del alto.
+ * @type {(aspecto: number, tapa?: number[]) => Acomodo} */
+export function acomoda(aspecto, [tapaArriba, tapaAbajo] = [0, 0]) {
+  /** @type {(orilla: number[]) => number[]} */
+  const libre = ([x, abajo, arriba]) => [
+    x,
+    abajo + 2 * tapaAbajo,
+    arriba - 2 * tapaArriba,
+  ];
   const acostado = aspecto > 1;
   const a = acostado ? ACOSTADO : PARADO;
   const largo = acostado
@@ -138,17 +149,18 @@ export function acomoda(aspecto) {
   /** @type {Punto} */
   const base = [a.base[0], piso + a.asienta, a.base[1]];
   const [cx, cz] = a.tesoros;
-  const cy = alturaPiso(cx, cz) - HUNDE;
+  const cy = alturaPiso(cx, cz) - HUNDE + a.tarima;
   const sube = SUBE * largo;
   const [x, y, z] = base;
-  const [, yt, zt] = TITULAR.en;
+  const [, yl, zt] = TITULAR.en;
+  const yt = yl + a.tarima;
   /** @type {(alto: number) => Punto[]} */
   const letrero = (alto) =>
     [-1, 1].map((s) => [s * TITULAR.x, yt + TITULAR.y + alto, zt]);
   /** @type {(dx: number, dy: number, dz: number) => Punto[]} */
   const dos = (dx, dy, dz) => [-1, 1].map((s) => [x + s * dx, y + dy, z + dz]);
   const { trompo, lados, abierta: b } = CABE;
-  const alto = trompo.y[acostado ? 1 : 0];
+  const alto = trompo.y[acostado ? 1 : 0] + a.tarima;
   /** @type {(h: number) => Punto[]} */
   const suyo = (h) => [-1, 1].map((s) => [s * trompo.x, h, 0]);
   const aparte = /** @type {Punto[]} */ (acostado ? CABE.aparte : []);
@@ -161,7 +173,7 @@ export function acomoda(aspecto) {
       ...dos(lados.x, 0, 0),
       ...aparte,
     ],
-    CABE.cerrada,
+    libre(CABE.cerrada),
     a.pega.cerrada,
   );
   const abierta = encuadra(
@@ -173,11 +185,11 @@ export function acomoda(aspecto) {
       ...dos(b.x[0], -b.baja, b.z),
       [x + b.x[1], y + b.alto, z - FUNDA.d],
     ],
-    CABE.otra,
+    libre(CABE.otra),
     a.pega.abierta,
   );
   /** @type {(p: number[]) => Punto} */
-  const enPiso = ([px, py, pz]) => [px, alturaPiso(px, pz) + py, pz];
+  const enPiso = ([px, py, pz]) => [px, alturaPiso(px, pz) + py + a.tarima, pz];
   return {
     acostado,
     base,
@@ -189,6 +201,7 @@ export function acomoda(aspecto) {
     crece: acostado ? DE_LADO.crece : mezcla(crece[1], crece[0], largo),
     sube,
     ancho: a.ancho,
+    tarima: a.tarima,
     miradas: { cerrada, abierta },
   };
 }

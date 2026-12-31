@@ -13,7 +13,7 @@ El primer zumbido fue una nota sostenida con armónicos que bajaba con el giro. 
 ### El sonido
 
 - **Solo escucha.** Recibe los sucesos y el estado de la ronda; nada regresa a la física, al azar de la partida ni al balance.
-- **Todo se sintetiza,** sin archivos ni dependencias. Un sonido es una receta de capas (`src/efectos/recetas.js`) que se hornea a muestras, 2 ms por cuadro desde el primer toque; en la pelea solo se toca. El raspado se arma sobre la marcha.
+- **Todo se sintetiza,** sin archivos ni dependencias. Un sonido es una receta de capas (`src/efectos/recetas.js`) que se hornea a muestras, 2 ms por cuadro desde que el menú está quieto; en la pelea solo se toca. El raspado se arma sobre la marcha.
 - **«Tierra»: raspado y toques, sin ninguna nota sostenida.** El dueño la escogió de oído entre cuatro, sobre la misma ronda.
   - **El giro es ritmo:** granitos de ruido, cada vez menos por segundo, siempre disparejos. Su color no baja.
   - **Sano casi no se oye.** La atención llega cuando falla: ladeado *y* ya sin giro.
@@ -23,7 +23,7 @@ El primer zumbido fue una nota sostenida con armónicos que bajaba con el giro. 
 - **Se piensa para la bocina de un teléfono,** que casi no reproduce por debajo de 200 Hz: ahí arriba van los granos y los toques.
 - **Los avisos del rival son dos voces que no se parecen a nada más:** una matraca para la embestida y un chiflido que sube para la picada. Los tuyos son los mismos, más graves y bajitos.
 - **Al final, un limitador** y una curva con techo: aunque suene todo a la vez, no satura.
-- **El contexto de audio nace al soltar el primer toque** y cada toque lo vuelve a pedir si no corre: así regresa después de una llamada en Safari (`interrupted`). Se calla con la pestaña oculta, en la pausa y fuera de la ronda. Al soltar y no al apretar, porque abrirlo puede tardar y a medio gesto un toque se volvería «mantener».
+- **El contexto de audio se hace dormido, con el menú ya quieto, y despierta al soltar el primer toque** (hacerlo en el toque trababa la página; ADR 0025). Cada toque lo vuelve a pedir si no corre: así regresa después de una llamada en Safari (`interrupted`). Se calla con la pestaña oculta, en la pausa y fuera de la ronda. Al soltar y no al apretar, porque abrirlo puede tardar y a medio gesto un toque se volvería «mantener».
 
 ### Silenciar
 

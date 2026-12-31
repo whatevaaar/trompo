@@ -36,6 +36,16 @@ export const ladrillo = () =>
       color: CARTON.crudo,
     },
   ]);
+/** Donde va todo lo de atrás, para que la caja no lo tape; `TARIMA`, su alto (cm). */
+export const TARIMA = 2.3;
+export const tarima = () =>
+  cosa([
+    {
+      caja: [22, TARIMA, 13.6],
+      en: [0, TARIMA / 2, -2.2],
+      color: CARTON.crudo,
+    },
+  ]);
 export const escalon = () =>
   cosa([
     { caja: [4.2, 2.2, 3.6], en: [0, 1.1, 1.9], color: CARTON.crudo },

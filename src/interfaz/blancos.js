@@ -73,12 +73,15 @@ export function blancos(marco) {
   ];
   /** @type {Map<HTMLElement, string>} */
   const puestos = new Map();
+  const menu = /** @type {HTMLElement} */ (document.getElementById("menu"));
   return () => {
+    // Lo que de verdad se ve: sin la barra del navegador.
+    const { clientWidth: ancho, clientHeight: alto } = menu;
     for (const b of todos) {
       // Los de otra pantalla no están: ni se miden.
       if (b.parentElement?.closest("[hidden]")) continue;
       const m = marco(b.dataset.de ?? b.id);
-      const r = m && aDedo(m, innerWidth, innerHeight);
+      const r = m && aDedo(m, ancho, alto);
       b.hidden = !r;
       if (!r) continue;
       const [x, y, w, h] = [r.x, r.y, r.w, r.h].map(
