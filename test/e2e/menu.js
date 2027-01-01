@@ -51,13 +51,14 @@ async function gana(page) {
 async function regresa(page) {
   await abre(page, "taller");
   assert.deepEqual(await pantalla(page), ["taller"]);
-  // Con el nombre a medio escribir, atrás también lo guarda.
+  // Con el nombre a medio escribir, atrás también lo guarda. Que no sea uno de
+  // los que trae la pinta (NOMBRES): si no, en `arma` podría salir de verdad.
   await page.click("#nombrar");
-  await page.getByLabel("¿Cómo se llama tu trompo?").fill("El Ñoño");
+  await page.getByLabel("¿Cómo se llama tu trompo?").fill("El Ñandú");
   await atras(page);
   await enfocado(page, "a-taller");
-  assert.match(await suNombre(page), /^El Ñoño:/);
-  assert.equal((await guardado(page)).nombre, "El Ñoño");
+  assert.match(await suNombre(page), /^El Ñandú:/);
+  assert.equal((await guardado(page)).nombre, "El Ñandú");
   await abre(page, "reta");
   assert.deepEqual(await pantalla(page), ["reta"]);
   await atras(page);
@@ -113,7 +114,7 @@ async function arma(page) {
   await page.waitForFunction(
     () => !JSON.parse(localStorage.getItem("trompo.mio")).nombre,
   );
-  assert.doesNotMatch(await suNombre(page), /^(El Ñoño)?:/);
+  assert.doesNotMatch(await suNombre(page), /^(El Ñandú)?:/);
   assert.deepEqual(
     await page.evaluate(() => window.__trompo.r.lados[0].armado),
     { cabeza: "corona", cuerpo: "ancho", punta: "chata" },
