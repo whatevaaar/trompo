@@ -13,17 +13,24 @@ export const GRANO = {
   sigue: 42,
   // Cuando le falta esto, ya se volvió a atorar.
   llega: 0.05,
-  // Lo más que se queda atrás.
+  // Lo más que se arquea, por atrás que vaya.
   lejos: 2.3,
   paso: 0.004,
   // Qué tan pronto se nota que cambió de rapidez (s).
   nota: 0.045,
 };
+// Al soltarlo sigue de largo: lo que correría en este rato (s), sin pasar de esto
+// (cm).
+const VUELO = { dura: 0.05, tope: 1.2 };
+// El brío del dedo se olvida en este rato (s).
+const OLVIDA = 0.3;
+// Un dedo que se detiene menos que esto (s) no se ha parado: está por soltar, o el
+// navegador se saltó un aviso.
+const PARADO = 0.05;
 export const CALOR = {
-  // De paseo y con ganas (cm/s), y lo que calienta cada cm.
-  rapidez: [7, 42],
-  gana: [0.02, 0.145],
-  curva: 1.15,
+  // De paseo y con ganas (cm/s de dedo), y lo que calienta cada cm.
+  brio: [17, 18],
+  gana: [0.064, 0.17],
   // Lo que se enfría cada segundo: en la lija y en el aire.
   enfria: [0.25, 0.7],
   // Cada intento que no prendió deja la cabeza más lista.
@@ -39,11 +46,9 @@ const CHISPAS = {
   cuantas: [0.5, 3.6],
   vuela: [9, 42],
 };
-/** Qué tan aprisa va, de 0 a 1. @type {(v: number) => number} */
-export const prisa = (v) => rampa(v, CALOR.rapidez[0], CALOR.rapidez[1]);
-/** Lo que calienta un cm a esa rapidez. @type {(v: number) => number} */
+/** Lo que calienta un cm con el dedo a esa rapidez. @type {(v: number) => number} */
 export const calienta = (v) =>
-  mezcla(CALOR.gana[0], CALOR.gana[1], prisa(v) ** CALOR.curva);
+  mezcla(CALOR.gana[0], CALOR.gana[1], rampa(v, CALOR.brio[0], CALOR.brio[1]));
 /** Las ganas con que prendió, de 0 a 1. @type {(v: number) => number} */
 export const ganas = (v) => rampa(v, GANAS[0], GANAS[1]);
 /** Cuántas chispas saca cada cm, y con qué vuelo.
@@ -72,6 +77,26 @@ export function friccion(rand, calma) {
   let pegado = true;
   let prendido = false;
   let aguanta = 0;
+  // El brío: lo que corrió el dedo entre lo que tardó, sin contar lo de hace
+  // mucho ni lo que esperó antes de moverse. Suelto, se queda como iba.
+  let [anduvo, tardo, antes, sentido, parado] = [0, 0, 0, 0, 0];
+  let suelto = false;
+  let salio = 0;
+  const brio = () => (tardo ? anduvo / tardo : 0);
+  /** @type {(dt: number) => void} */
+  function mideDedo(dt) {
+    const d = dedo - antes;
+    antes = dedo;
+    if (suelto || (!d && !tardo)) return;
+    parado += dt;
+    if (!d && parado < PARADO) return;
+    const queda = Math.exp(-parado / OLVIDA);
+    anduvo = anduvo * queda + Math.abs(d);
+    tardo = tardo * queda + parado;
+    parado = 0;
+    if (d) sentido = Math.sign(d);
+    tope = Math.max(tope, brio());
+  }
   const atora = () => {
     pegado = true;
     aguanta = calma ? 0 : rango(rand, GRANO.atora);
@@ -86,31 +111,51 @@ export function friccion(rand, calma) {
     const v = Math.max(GRANO.salta, Math.abs(falta) * GRANO.sigue);
     const d = Math.sign(falta) * Math.min(Math.abs(falta), v * h);
     x += d;
-    x = entre(x, dedo - GRANO.lejos, dedo + GRANO.lejos);
     if (Math.abs(dedo - x) < GRANO.llega) atora();
     return d;
   }
   return {
     x: () => x,
-    /** Lo que el dedo le lleva de ventaja (cm). */
-    atras: () => dedo - x,
+    /** Lo que el dedo le lleva de ventaja (cm), hasta donde da el palito. */
+    atras: () => entre(dedo - x, -GRANO.lejos, GRANO.lejos),
+    /** A dónde va. */
+    meta: () => dedo,
+    /** Si ya no tiene a dónde ir. */
+    llego: () => pegado && Math.abs(dedo - x) <= aguanta,
     rapidez: () => rapidez,
     calor: () => calor,
     /** Las ganas que le echaron, de 0 a 1. */
     ganas: () => ganas(tope),
     /** Lo ponen ahí, sin raspar. @type {(en: number) => void} */
     apoya(en) {
-      x = dedo = en;
-      rapidez = tope = 0;
+      x = dedo = antes = salio = en;
+      rapidez = tope = anduvo = tardo = sentido = parado = 0;
+      suelto = false;
       atora();
     },
     /** @type {(en: number) => void} */
     lleva(en) {
       dedo = en;
     },
+    /** Sin dedo: lo que le faltaba lo acaba, y tantito más, sin pasar de ahí.
+     * `duro`: lo que estuvo el dedo (s), con reloj. Si la pantalla se trabó, los
+     * cuadros vieron poco del gesto o nada: vale lo que corrió de verdad.
+     * @type {(orilla: number, duro?: number) => void} */
+    avienta(orilla, duro = 0) {
+      const d = dedo - salio;
+      if (duro > 0 && Math.abs(d) / duro > brio()) {
+        [anduvo, tardo, sentido] = [Math.abs(d), duro, Math.sign(d)];
+        tope = Math.max(tope, brio());
+      }
+      const mas = Math.min(VUELO.tope, brio() * VUELO.dura);
+      dedo = antes = entre(dedo + sentido * mas, -orilla, orilla);
+      suelto = true;
+    },
     /** `raspa`: si está contra la lija. @type {(dt: number, raspa: boolean) => Paso} */
     avanza(dt, raspa) {
       let [corrio, saltos, prendio] = [0, 0, false];
+      mideDedo(dt);
+      const gana = calienta(brio()) * animo;
       calor *= Math.exp(-CALOR.enfria[raspa ? 0 : 1] * dt);
       if (!raspa) {
         rapidez = 0;
@@ -120,14 +165,13 @@ export function friccion(rand, calma) {
       const h = dt / n;
       // El dedo llega de a cuadros: aquí se reparte.
       for (let i = 0; i < n; i++) {
-        const antes = pegado;
+        const estaba = pegado;
         const d = resbala(h);
-        if (antes && d) saltos++;
+        if (estaba && d) saltos++;
         corrio += d;
         rapidez +=
           (Math.abs(d) / h - rapidez) * (1 - Math.exp(-h / GRANO.nota));
-        tope = Math.max(tope, rapidez);
-        calor += Math.abs(d) * calienta(rapidez) * animo;
+        calor += Math.abs(d) * gana;
       }
       if (calor >= 1 && !prendido) prendio = prendido = true;
       calor = Math.min(1, calor);

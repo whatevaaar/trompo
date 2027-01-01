@@ -36,4 +36,4 @@ Ni colección ni inventario: no hay premios, cantidades, rarezas ni forma de esc
 
 ## Verificación
 
-`test/tesoros.test.js` prueba el acomodo, los lugares, la tapa y qué trompo se toca; `test/menu.test.js`, el camino. El recorrido `test/e2e/caja.js` abre, mira, gira, acomoda con dedo y con teclado, baja la tapa, toca el piso, saca un trompo con la tapa abriéndose, recarga con un cuadro largo, regresa, quita el contexto WebGL y revisa que abrir y cerrar no junte texturas ni contextos.
+`test/tesoros.test.js` prueba el acomodo, los lugares, la tapa y qué trompo se toca; `test/menu.test.js`, el camino. El recorrido `test/e2e/caja.js` gira, acomoda con dedo y con teclado, baja la tapa, toca el piso, recarga con un cuadro largo y regresa; `test/e2e/tesoros.js` abre y mira en cuatro tamaños, saca un trompo con la tapa abriéndose, quita el contexto WebGL y revisa que abrir y cerrar no junte texturas ni contextos.

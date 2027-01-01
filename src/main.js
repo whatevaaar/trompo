@@ -131,8 +131,7 @@ function mio() {
 }
 /** El piso de donde se juega. */
 const relieve = () => relieveDe(vista.lugar.cual());
-/** La maña del vecino de enfrente. */
-let mana = MANAS.chicharo;
+let mana = MANAS.chicharo; // la del vecino de enfrente
 const suMano = () =>
   conMana(MANOS[/** @type {keyof typeof MANOS} */ (elige.de("rival"))], mana);
 /** @type {(f: Fase) => void} */
@@ -191,6 +190,7 @@ const reto = pelea({
   escribe: (donde, texto) => ($(donde).textContent = texto),
   avisa,
   ponFase,
+  raja: (piezas) => modelos.forEach((m, i) => m.raja(piezas[i])),
 });
 
 // --- El cuadro --------------------------------------------------------------
@@ -385,6 +385,7 @@ function sale() {
   avisa("");
   vista.careo.quita();
   vista.limpia();
+  modelos[0].raja();
   ponFase("arma");
   escaparate.echa();
 }

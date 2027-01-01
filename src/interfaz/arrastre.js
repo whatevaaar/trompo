@@ -17,7 +17,8 @@ const MS = 1000;
  * @property {(x: number, y: number, vx: number, vy: number) => void} suelta
  * @property {(x: number, y: number) => void} toca
  * @property {() => void} corta
- * @property {() => void} [alza]  se levantó, haya hecho lo que haya hecho
+ * @property {(duro: number) => void} [alza]  se levantó, haya hecho lo que haya
+ *   hecho; lo que estuvo (ms)
  */
 
 /** Si el clic no lo dio un dedo ni un ratón, sino el teclado o un lector de
@@ -70,7 +71,7 @@ export function gesto(sobre, on, arrastran = false) {
   sobre.addEventListener("pointerup", (e) => {
     if (e.pointerId !== dedo) return;
     dedo = -1;
-    on.alza?.();
+    on.alza?.(e.timeStamp - trazo[0].t);
     if (!arrastra) {
       if (!boton) on.toca(e.clientX, e.clientY);
       return;

@@ -159,7 +159,7 @@ export const RASGOS = {
 };
 /** Lo que revisa la compuerta: cuánto gana cada maña, cuánto más le gana su
  * contra que una mano cualquiera, su rasgo y el triángulo. */
-export async function mide(n, nivel = "experto") {
+export async function mideManas(n, nivel = "experto") {
   const ids = Object.keys(MANAS);
   const contras = Object.keys(CONTRAS);
   const lados = CIERTOS.map((id) => [id, TRIANGULO[id]]);

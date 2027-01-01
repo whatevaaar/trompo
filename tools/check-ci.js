@@ -3,11 +3,13 @@
 // 1. Un trabajo se llama `ci.required` (el check que exige la protección de
 //    main), corre siempre y espera a todos los demás: ninguno puede fallar,
 //    cancelarse u omitirse sin que ese check salga en rojo.
-// 2. Nada tapa un fallo: ni `continue-on-error`, ni un `if` de trabajo que
-//    lo omita, ni una matriz que se corte al primer rojo.
+// 2. Nada tapa un fallo: ni `continue-on-error`, ni una matriz que se corte al
+//    primer rojo, ni un `if` de trabajo que no sea el del plan. Los trabajos de
+//    `ci.plan` llevan justo ese `if`, y `ci.required` revisa que lo omitido
+//    esté en el plan (tools/ci-plan.js).
 // 3. Las partes de cada matriz son las de `ci.parts` (tools/ci-partes.json).
-// 4. Cada script de test/e2e está en una parte, y solo en una. Un módulo que
-//    otro script importa no es un script: no se asigna.
+// 4. Cada script de test/e2e está en una parte, y solo en una. Lo que
+//    otro script importa y no trae `export default` es un módulo: no se asigna.
 //
 // Lee el YAML por líneas, sin dependencias: el
 // workflow lleva dos espacios por nivel, como lo deja Prettier.
@@ -73,7 +75,55 @@ function checkJobs(conf, all, bad) {
     );
 }
 
+// El `if` que le toca a cada trabajo del plan: { trabajo: if }.
+const planned = ({ trabajo, grupos }) =>
+  Object.fromEntries(
+    Object.entries(grupos).flatMap(([g, { trabajos }]) =>
+      trabajos.map((t) => [
+        t,
+        `    if: \${{ needs.${trabajo}.outputs.${g} != 'no' }}`,
+      ]),
+    ),
+  );
+
+function checkPlan(conf, all, bad) {
+  const { trabajo } = conf.plan;
+  const ifs = planned(conf.plan);
+  for (const id of missing(
+    [trabajo, ...Object.keys(ifs)],
+    all.map((j) => j.id),
+  ))
+    bad(
+      conf.workflow,
+      `no hay un trabajo «${id}», y el plan lo nombra.`,
+      "Corrige `ci.plan` en tools/repo-rules.json.",
+    );
+  for (const { id, text } of all) {
+    if (!ifs[id]) continue;
+    if (!text.split("\n").includes(ifs[id]))
+      bad(
+        conf.workflow,
+        `«${id}» no lleva el \`if\` del plan.`,
+        `Es «${ifs[id].trim()}»: sin respuesta, corre.`,
+      );
+    if (!list(text, "needs").includes(trabajo))
+      bad(
+        conf.workflow,
+        `«${id}» no espera a «${trabajo}».`,
+        "Agrégalo a su `needs`: de ahí sale el plan.",
+      );
+  }
+  const last = all.find((j) => j.id === conf.required)?.text ?? "";
+  if (!/^ +run: node tools\/ci\.js veredicto$/m.test(last))
+    bad(
+      conf.workflow,
+      `«${conf.required}» no revisa los resultados contra el plan.`,
+      "Corre `node tools/ci.js veredicto`.",
+    );
+}
+
 function checkHiding(conf, all, bad) {
+  const ifs = planned(conf.plan);
   for (const { id, text } of all) {
     if (/continue-on-error/.test(text))
       bad(
@@ -81,11 +131,11 @@ function checkHiding(conf, all, bad) {
         `«${id}» usa continue-on-error: tapa el fallo.`,
         `Arregla la causa (${EXCEPTION}).`,
       );
-    if (id !== conf.required && /^ {4}if:/m.test(text))
+    if (id !== conf.required && !ifs[id] && /^ {4}if:/m.test(text))
       bad(
         conf.workflow,
         `«${id}» lleva un \`if\` de trabajo: puede omitirse.`,
-        "PR y main corren los mismos controles. Si un paso no aplica " +
+        "Solo se omite lo que está en `ci.plan`. Si un paso no aplica " +
           `(un fork sin secretos), el \`if\` va en el paso (${EXCEPTION}).`,
       );
     if (/^ +matrix:/m.test(text) && !/^ +fail-fast: false$/m.test(text))
@@ -130,12 +180,13 @@ function checkScripts(conf, scripts, entries, bad) {
     name = (e) => e.path.slice(dir.length).replace(/\.js$/, "");
   for (const e of files) {
     const n = times(name(e));
-    if (!n && !used.has(e.path))
+    const script = /^export default\b/m.test(e.text ?? "");
+    if (!n && (script || !used.has(e.path)))
       bad(
         e.path,
         "ningún trabajo del CI lo corre.",
         `Asígnalo a una parte de «e2e» en ${conf.parts}, a la más corta. Si ` +
-          "es un módulo, impórtalo de un script.",
+          "es un módulo, impórtalo de un script y quítale `export default`.",
       );
     if (n > 1)
       bad(e.path, `está en ${n} partes.`, `Déjalo en una (${conf.parts}).`);
@@ -169,6 +220,7 @@ export function checkCi(rules, entries) {
   const { $comment: _, ...matrices } = parts,
     all = jobs(yaml);
   checkJobs(conf, all, bad);
+  checkPlan(conf, all, bad);
   checkHiding(conf, all, bad);
   checkParts(conf, all, matrices, bad);
   checkScripts(conf, Object.values(matrices.e2e ?? {}).flat(), entries, bad);
