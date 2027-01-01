@@ -4,7 +4,7 @@
     "a": ["vecinos"],
     "b": ["tamanos", "barranco"],
     "c": ["menu"],
-    "d": ["caja"],
+    "d": ["caja", "coleccion"],
     "e": ["instalable"],
     "f": ["patio"],
     "g": ["portada"],

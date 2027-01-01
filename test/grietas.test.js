@@ -38,7 +38,7 @@ function pon(semilla, armado) {
     hechos.push(o);
     return entinta(new THREE.MeshStandardMaterial(o));
   };
-  const suyas = grietas(semilla, forma, silueta(forma), material, {
+  const suyas = grietas(() => semilla, forma, silueta(forma), material, {
     gira,
     grupo,
   });

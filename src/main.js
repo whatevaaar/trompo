@@ -14,24 +14,26 @@ import { app } from "./interfaz/app.js";
 import { apagador } from "./interfaz/bocina.js";
 import { cuerda } from "./interfaz/cuerda.js";
 import { escucha, saca } from "./interfaz/dedo.js";
-import { guarda, mudo, quieto, recuerda } from "./interfaz/guardado.js";
+import { mudo, quieto, recuerda } from "./interfaz/guardado.js";
 import { menu } from "./interfaz/menu.js";
+import { tuTrompo } from "./interfaz/mio.js";
 import { eleccion } from "./interfaz/opciones.js";
+import { estado } from "./partida/dano.js";
 import { embiste } from "./partida/embestida.js";
 import { MANOS } from "./partida/manos.js";
 import { riesgosa } from "./partida/orilla.js";
 import { pica } from "./partida/picada.js";
 import { apunta } from "./partida/punteria.js";
+import { pagos, precio, repara } from "./partida/taller.js";
 import { pelea } from "./pelea.js";
 import { armados, armar } from "./piezas/catalogo.js";
-import { contraria, pinta } from "./piezas/pinta.js";
+import { contraria } from "./piezas/pinta.js";
 import { seCae } from "./sucesos.js";
-/** @import { Puesto } from "./dibujo/cerillera/cerillera.js" */
 /** @import { Modelo, Pintura } from "./dibujo/modelo.js" */
 /** @import { Punto } from "./interfaz/dedo.js" */
 /** @import { Fase } from "./pelea.js" */
 /** @import { Armado } from "./piezas/catalogo.js" */
-/** @import { Escenario } from "./piezas/escenarios.js" */
+/** @import { Pinta } from "./piezas/pinta.js" */
 
 // Lo más que avanza un cuadro (s): una pestaña dormida no salta la ronda.
 const CUADRO = 0.05;
@@ -49,31 +51,15 @@ const semilla = () => Math.floor(rand() * SEMILLAS);
 
 const ficha = recuerda();
 const elige = eleccion(ficha);
-/** Tu pinta, con el nombre que le pusiste. @type {(semilla: number) => ReturnType<typeof pinta>} */
-function miPinta(semilla) {
-  const suya = pinta(semilla);
-  return { ...suya, nombre: elige.nombre() || suya.nombre };
-}
-const mia = miPinta(ficha?.semilla ?? semilla());
+const taller = { precio, pagos, repara };
+const mio = tuTrompo(elige, ficha?.semilla ?? semilla(), taller);
 /** @type {Pintura[]} */
 const pintas = [];
-/** Lo escogido, como lo pinta la caja de cerillos. @type {() => Puesto} */
-const puesto = () => {
-  const suya = pintas[0]?.pinta ?? mia;
-  return {
-    ...mio(),
-    mano: elige.de("mano"),
-    rival: elige.de("rival"),
-    lugar: /** @type {Escenario} */ (elige.de("lugar")),
-    nombre: suya.nombre,
-    base: suya.colores.base,
-  };
-};
-const vista = creaEscena(lienzo, puesto());
+const vista = creaEscena(lienzo, mio.puesto());
 vista.modo(true);
 // Mientras la tarjeta de video compila, se pinta tu trompo.
 void vista.prepara();
-pintas.push(pintura(mia));
+pintas.push(pintura(mio.pinta()));
 const oido = sonido(mudo.recuerda());
 apagador("bocina", mudo, (si) => {
   oido.calla(si);
@@ -89,6 +75,9 @@ vista.menu.voltea("sonido", !mudo.recuerda());
 vista.menu.voltea("vibra", !quieto.recuerda());
 const { suena, ...efectos } = efectosDeMenu(oido);
 const elMenu = menu(elige, {
+  armario: mio.armario,
+  estado: (e) => estado(e.lugar, e.estado),
+  cambia,
   escoge,
   otraMano() {
     elige.otraMano();
@@ -110,7 +99,8 @@ const elMenu = menu(elige, {
   cerillera: vista.menu,
   caja: {
     ...vista.caja,
-    abre: (orden) => vista.caja.abre({ piel: pintas[0], armado: mio() }, orden),
+    abre: (orden) =>
+      vista.caja.abre({ piel: pintas[0], armado: equipo[0] }, orden),
     siente,
   },
 });
@@ -118,16 +108,11 @@ const elMenu = menu(elige, {
 let modelos = [];
 const escaparate = vitrina();
 /** @type {[Armado, Armado]} */
-const equipo = [mio(), mio()];
+const equipo = [mio.armario.armado(), mio.armario.armado()];
 let avisoHasta = 0;
 /** El dedo mientras apunta. @type {Punto | null} */
 let dedo = null;
 
-/** @returns {Armado} */
-function mio() {
-  const [punta, cuerpo, cabeza] = ["punta", "cuerpo", "cabeza"].map(elige.de);
-  return /** @type {Armado} */ ({ punta, cuerpo, cabeza });
-}
 /** El piso de donde se juega. */
 const relieve = () => relieveDe(vista.lugar.cual());
 const suMano = () =>
@@ -150,7 +135,7 @@ function avisa(texto, s = Infinity) {
   avisoHasta = performance.now() + s * MS;
 }
 
-/** @type {(lado: number, p: ReturnType<typeof pinta>) => void} */
+/** @type {(lado: number, p: Pinta) => void} */
 function repinta(lado, p) {
   if (pintas[lado]) despinta(pintas[lado]);
   pintas[lado] = pintura(p);
@@ -161,8 +146,10 @@ function repinta(lado, p) {
 let orilla = () => {};
 /** @type {(enMenu: boolean) => void} */
 function acomoda(enMenu) {
-  if (enMenu) orilla = vista.menu.para(modelos[0].grupo);
-  else {
+  if (enMenu) {
+    orilla = vista.menu.para(modelos[0].grupo);
+    modelos[0].raja(mio.armario.dano());
+  } else {
     orilla(false);
     for (const m of modelos) vista.escena.add(m.grupo);
   }
@@ -330,44 +317,43 @@ Object.defineProperty(window, "__trompo", {
 
 /** Guarda tu trompo tal como está, y con quién y dónde juegas. */
 function guardaMio() {
-  const { semilla } = pintas[0].pinta;
-  vista.menu.pinta(puesto());
-  elMenu.dice(pinta(semilla).nombre);
-  $("nombre-0").textContent = pintas[0].pinta.nombre;
-  guarda({ semilla, nombre: elige.nombre(), elige: elige.todo() });
+  const suyo = mio.guarda();
+  vista.menu.pinta(mio.puesto());
+  elMenu.dice(suyo);
+  $("nombre-0").textContent = mio.pinta().nombre;
 }
-const PIEZAS = ["punta", "cuerpo", "cabeza"];
-/** @type {(grupo: string, id: string) => void} */
-function escoge(grupo, id) {
-  if (!elige.pon(grupo, id)) return;
-  siente("escoge");
-  suena(PIEZAS.includes(grupo) ? "pieza" : "toca");
-  if (PIEZAS.includes(grupo)) {
-    equipo[0] = mio();
+/** Algo de tu trompo o de su cajón. Si él cambió, se vuelve a armar y suena.
+ * @type {(como?: string) => void} */
+function cambia(como) {
+  const { pinta: otra, algo } = mio.cambio();
+  if (otra) repinta(0, mio.pinta());
+  if (algo) {
+    equipo[0] = mio.armario.armado();
     reto.prueba();
     viste();
     vista.menu.salta();
     escaparate.echa();
-  } else if (grupo === "lugar") vista.lugar.cambia(puesto().lugar);
+  }
+  guardaMio();
+  if (!como) return;
+  siente("escoge");
+  suena(como);
+}
+/** @type {(grupo: string, id: string) => void} */
+function escoge(grupo, id) {
+  if (!elige.pon(grupo, id)) return;
+  siente("escoge");
+  suena("toca");
+  if (grupo === "lugar") vista.lugar.cambia(mio.puesto().lugar);
   guardaMio();
 }
 /** @type {(nombre: string) => void} */
 function nombra(nombre) {
-  if (!elige.nombra(nombre)) return;
-  repinta(0, miPinta(pintas[0].pinta.semilla));
-  viste();
-  guardaMio();
-  suena("pinta");
-  vista.menu.salta();
-  escaparate.echa();
+  if (elige.nombra(nombre)) cambia("pinta");
 }
 function otraPinta() {
-  repinta(0, miPinta(semilla()));
-  viste();
-  guardaMio();
-  suena("pinta");
-  vista.menu.salta();
-  escaparate.echa();
+  mio.repinta(semilla());
+  cambia("pinta");
 }
 /** Un rival nuevo, y a jugar. */
 function reta() {
@@ -383,7 +369,6 @@ function sale() {
   avisa("");
   vista.careo.quita();
   vista.limpia();
-  modelos[0].raja();
   ponFase("arma");
   escaparate.echa();
 }
@@ -392,6 +377,7 @@ viste();
 acomoda(true);
 await vista.prepara();
 ponFase("arma");
+mio.cambio();
 guardaMio();
 elMenu.arranca();
 escaparate.echa();

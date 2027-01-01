@@ -2,6 +2,7 @@
 // la física: dos trompos con las mismas piezas juegan igual y se ven distintos.
 import { azar, rango, una } from "../base/rng.js";
 import { MADERA } from "./tintas.js";
+/** @import { Lugar } from "./catalogo.js" */
 /** @import { TINTAS } from "./tintas.js" */
 
 /** @typedef {keyof typeof TINTAS} Tinta */
@@ -16,9 +17,13 @@ import { MADERA } from "./tintas.js";
  * @property {Letra} letra
  * @property {Colores} colores  pintura, letra, filetes y cabeza
  * @property {Adorno} adorno    entre un nombre y el otro
- * @property {Cono} cono        el dibujo sobre la madera, donde va la cuerda
+ * @property {Cono | null} cono  el dibujo sobre la madera, donde va la cuerda
  * @property {string} madera
  * @property {number} raspones
+ * @property {string} [palo]     la madera que asoma en los raspones; si no dice,
+ *   la misma
+ * @property {Partial<Record<Lugar, Pinta>>} [de]  de qué trompo salió cada pieza
+ *   ganada que trae
  */
 
 /** Lo más que cabe en la panza (letras). */
@@ -97,4 +102,22 @@ export function contraria(mia, semilla) {
   while (suya.colores.base === mia.colores.base || suya.nombre === mia.nombre)
     suya = pinta(semilla());
   return suya;
+}
+/** Tu pinta con lo ganado que traes puesto (ADR 0032): cada pieza se ve como el
+ * trompo del que salió, y el nombre sigue siendo el tuyo. El cono va con la punta,
+ * como sus grietas. @type {(mia: Pinta, de: Partial<Record<Lugar, Pinta>>) => Pinta} */
+export function conTrofeos(mia, de) {
+  const { punta = mia, cuerpo = mia, cabeza = mia } = de;
+  if (!Object.keys(de).length) return mia;
+  return {
+    ...mia,
+    // Los tres que tocan al nombre van juntos, como se escogieron a mano.
+    colores: { ...cuerpo.colores, tapa: cabeza.colores.tapa },
+    adorno: cuerpo.adorno,
+    raspones: cuerpo.raspones,
+    palo: cuerpo.madera,
+    cono: punta.cono,
+    madera: punta.madera,
+    de,
+  };
 }

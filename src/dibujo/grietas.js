@@ -31,6 +31,8 @@ const FALDA = { radio: 1.1, baja: 0.7, mira: 0.66 };
 // Dónde está cada color en su textura, de dos pixeles.
 const TONO = lista(2, (i) => (i + 1 / 2) / 2);
 const DIM = 3;
+// De dónde para abajo se raja la punta (px de la pintura).
+const FILETE = 440;
 
 /** Papel y tinta. La comparten todos los trompos.
  * @type {THREE.DataTexture | undefined} */
@@ -47,6 +49,7 @@ function dosTonos() {
   tonos = new THREE.DataTexture(new Uint8Array(datos), 2, 1);
   tonos.colorSpace = THREE.SRGBColorSpace;
   tonos.needsUpdate = true;
+  tonos.userData.comun = true;
   return tonos;
 }
 
@@ -79,17 +82,19 @@ function perfil(pts) {
     },
   };
 }
-/** En la panza y el cono: las medidas de la pintura. @type {(pts: P[]) => Mapa} */
-function enCuerpo(pts) {
+/** En la panza y el cono: las medidas de la pintura, desde `arriba`.
+ * @type {(pts: P[], arriba?: number) => Mapa} */
+function enCuerpo(pts, arriba = 0) {
   const p = perfil(pts);
+  const mide = TEX.alto - arriba;
   return (x, y) => {
-    const { r, y: alto, nr, ny } = p.en((1 - y / TEX.alto) * p.largo);
+    const { r, y: alto, nr, ny } = p.en(((TEX.alto - y) / mide) * p.largo);
     const a = (x / TEX.ancho) * 2 * Math.PI;
     const [s, c] = [Math.sin(a), Math.cos(a)];
     return {
       en: [r * s, alto, r * c],
       n: [nr * s, ny, nr * c],
-      cm: [(2 * Math.PI * r) / TEX.ancho, p.largo / TEX.alto],
+      cm: [(2 * Math.PI * r) / TEX.ancho, p.largo / mide],
     };
   };
 }
@@ -130,8 +135,9 @@ function enFalda({ esferas: [, panza], radio }) {
 /** Las cintas de un trompo, en una sola malla.
  * @typedef {{ puntos: number[], normales: number[], tonos: number[], caras: number[] }} Bulto */
 /** La cinta de una raya, pegada a la madera y en punta a los dos lados. `capa`:
- * 0, la orilla; 1, la tinta. @type {(b: Bulto, mapa: Mapa, raya: Raya, capa: number) => void} */
-function pega(b, mapa, { pts, w }, capa) {
+ * 0, la orilla; 1, la tinta. `gorda`: cuántas veces su grueso.
+ * @type {(b: Bulto, mapa: Mapa, raya: Raya, capa: number, gorda?: number) => void} */
+function pega(b, mapa, { pts, w }, capa, gorda = 1) {
   /** @type {P[]} */
   const van = [pts[0]];
   for (let i = 1; i < pts.length; i++) {
@@ -143,7 +149,7 @@ function pega(b, mapa, { pts, w }, capa) {
       van.push([mezcla(ax, bx, k / n), mezcla(ay, by, k / n)]);
   }
   const fin = van.length - 1;
-  const ancho = capa ? w : w + CINTA.orilla;
+  const ancho = gorda * (capa ? w : w + CINTA.orilla);
   const base = b.puntos.length / DIM;
   van.forEach(([x, y], i) => {
     const { cm } = mapa(x, y);
@@ -167,6 +173,45 @@ function pega(b, mapa, { pts, w }, capa) {
   });
 }
 
+/** @type {(b: Bulto) => THREE.BufferGeometry} */
+function geometria(b) {
+  const g = new THREE.BufferGeometry();
+  /** @type {(n: string, datos: number[], de: number) => void} */
+  const pon = (n, datos, de) =>
+    void g.setAttribute(n, new THREE.Float32BufferAttribute(datos, de));
+  pon("position", b.puntos, DIM);
+  pon("normal", b.normales, DIM);
+  pon("uv", b.tonos, 2);
+  return g;
+}
+/** Las de una pieza suelta y quieta, para verla en chico: mismas rayas, más
+ * gordas. `pts`: su perfil. De la punta, solo el pedazo de cono que trae.
+ * @type {(semilla: number, lugar: Lugar, estado: number, pts: P[], gorda: number) => THREE.Mesh} */
+export function grietaSuelta(semilla, lugar, estado, pts, gorda) {
+  const ancho = Math.max(...pts.map(([r]) => r));
+  const mapa =
+    lugar === "cabeza"
+      ? enTapa(pts, ancho)
+      : enCuerpo(pts, lugar === "punta" ? FILETE : 0);
+  /** @type {Bulto} */
+  const b = { puntos: [], normales: [], tonos: [], caras: [] };
+  for (const capa of [0, 1])
+    for (const raya of rajas(semilla, lugar, estado))
+      pega(b, mapa, raya, capa, gorda);
+  const g = geometria(b);
+  g.setIndex(b.caras);
+  return new THREE.Mesh(
+    g,
+    new THREE.MeshBasicMaterial({
+      map: dosTonos(),
+      toneMapped: false,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    }),
+  );
+}
+
 /** Una malla con todos los estados de las tres piezas, y cómo escoger.
  * @type {(mapas: Record<Lugar, Mapa>, cuales: (l: Lugar, estado: number) => Raya[], m: THREE.Material) => { malla: THREE.Mesh, pon: (e: Estados) => void }} */
 function juego(mapas, cuales, m) {
@@ -181,13 +226,7 @@ function juego(mapas, cuales, m) {
       return b.caras.slice(desde);
     }),
   );
-  const g = new THREE.BufferGeometry();
-  /** @type {(n: string, datos: number[], de: number) => void} */
-  const pon = (n, datos, de) =>
-    void g.setAttribute(n, new THREE.Float32BufferAttribute(datos, de));
-  pon("position", b.puntos, DIM);
-  pon("normal", b.normales, DIM);
-  pon("uv", b.tonos, 2);
+  const g = geometria(b);
   // Lo más que se ve a la vez: cada pieza en un solo estado.
   const tope = tramos.reduce(
     (s, suyos) => s + Math.max(...suyos.map((t) => t.length)),
@@ -215,7 +254,7 @@ function juego(mapas, cuales, m) {
 }
 
 /** Las de un trompo. `gira` da vueltas con él; `grupo` solo se ladea.
- * @param {number} semilla
+ * @param {(l: Lugar) => number} semilla  la del trompo del que salió cada pieza
  * @param {Forma} f
  * @param {{ cuerpo: P[], cabeza: P[] }} forma  sus perfiles
  * @param {(o: THREE.MeshStandardMaterialParameters) => THREE.Material} material
@@ -239,9 +278,9 @@ export function grietas(semilla, f, forma, material, { gira, grupo }) {
       polygonOffset: true,
       polygonOffsetFactor: -2,
     });
-  const quietas = juego(mapas, (l, n) => rajas(semilla, l, n), tinta());
+  const quietas = juego(mapas, (l, n) => rajas(semilla(l), l, n), tinta());
   const alAire = { ...mapas, punta: enFalda(f) };
-  const rapidas = juego(alAire, (l, n) => barridas(semilla, l, n), tinta());
+  const rapidas = juego(alAire, (l, n) => barridas(semilla(l), l, n), tinta());
   gira.add(quietas.malla);
   grupo.add(rapidas.malla);
   for (const { malla } of [quietas, rapidas]) {

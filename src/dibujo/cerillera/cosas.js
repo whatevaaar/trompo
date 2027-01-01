@@ -11,7 +11,7 @@ import { entinta, UMBRAL } from "../tinta.js";
 /** @import { Pieza } from "../bulto.js" */
 /** @import { G } from "../lienzo.js" */
 
-const { fondo, texto, puesto } = OFICIOS;
+const { fondo, texto, puesto, peligro } = OFICIOS;
 
 /** Un objeto con su origen en el suyo; `grueso`, el de su contorno.
  * @type {(que: Pieza[], grueso?: number) => THREE.Group} */
@@ -132,6 +132,8 @@ export function carton(g, w, h, color, o = {}) {
 }
 /** La palomita de lo escogido. */
 export const PALOMA = "M-.2 0L-.04 .18L.24 -.2";
+/** Y el tache de lo que no se puede poner. */
+const TACHE = "M-.18 -.18L.18 .18M.18 -.18L-.18 .18";
 
 const LETRERO = {
   px: 72,
@@ -142,21 +144,23 @@ const LETRERO = {
   corre: 0.42,
   raya: 0.13,
 };
-/** Un letrerito; de oro y con su palomita, si es el escogido.
- * @type {(w: number, h: number, dice: string) => Cara & { marca: (si: boolean) => void }} */
-export function letrero(w, h, dice) {
+/** Un letrerito; de oro y con su palomita, si es el escogido. El de una rota,
+ * tachado. @type {(w: number, h: number, dice: string, rota?: boolean) => Cara & { marca: (si: boolean) => void }} */
+export function letrero(w, h, dice, rota = false) {
   const { px, letra, baja, libre, raya } = LETRERO;
   /** @type {(si: boolean) => Dibuja} */
   const dibuja = (si) => (g) => {
-    carton(g, w, h, si ? puesto : fondo);
-    const corre = si ? h * LETRERO.corre : 0;
+    const color = rota ? fondo : texto;
+    const suyo = si ? puesto : fondo;
+    carton(g, w, h, rota ? peligro : suyo);
+    const corre = si || rota ? h * LETRERO.corre : 0;
     const x = w / 2 + corre;
     const ancho = w - libre - 2 * corre;
-    const o = { px: h * letra, ancho, color: texto };
+    const o = { px: h * letra, ancho, color };
     const largo = escribe(g, dice, x, h * baja, o);
-    if (si)
+    if (si || rota)
       en(g, x - largo / 2 - corre, h / 2, h, h, () =>
-        traza(g, [[PALOMA, null, texto, raya]]),
+        traza(g, [[rota ? TACHE : PALOMA, null, color, raya]]),
       );
   };
   const c = cara(w, h, dibuja(false), { px, plana: true });

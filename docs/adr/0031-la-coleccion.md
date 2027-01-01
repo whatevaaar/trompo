@@ -4,7 +4,7 @@ Estado: aceptada (2026-12-31)
 
 ## Contexto
 
-El ADR 0007 decidió que el desgaste se quede entre partidas, que se apueste y que haya taller. Faltaba decir qué es tener una pieza y cómo no perderla por un error del juego. Aquí están las reglas y el guardado. Todavía nada los usa.
+El ADR 0007 decidió que el desgaste se quede entre partidas, que se apueste y que haya taller. Faltaba decir qué es tener una pieza y cómo no perderla por un error del juego. Aquí están las reglas y el guardado. El menú ya los usa (ADR 0032); la pelea, todavía no.
 
 ## Decisión
 
@@ -23,7 +23,7 @@ El ADR 0007 decidió que el desgaste se quede entre partidas, que se apueste y q
 - **Si rompiste la que ganaste, llega rota.** Una rota no se pone ni sirve de pago.
 - **Taller:** marcada cuesta 1, rajada 2 y rota 3 (`PRECIO`, en `src/partida/taller.js`), y queda sana. Se paga con ganadas del mismo lugar, que no estén rotas ni puestas. No tienen que ser del mismo modelo: como ya tienes todas las iniciales, cualquier ganada es repetida.
 - **Caben 60 ganadas** (`LIMITE`). Las que ya no caben se quedan en `espera` y se guardan así; pueden ser dos, la apostada y la regalada. Hasta que se escoja cuáles se van no se apuesta. De a mentís sí se juega, y su regalo también espera. Pagar en el taller también abre lugar.
-- **Se guarda con versión** en `trompo.coleccion`, aparte de la ficha y del acomodo de Tesoros, que no cambian. La primera vez trae puesto lo que dice la ficha.
+- **Se guarda con versión** en `trompo.coleccion`, aparte de la ficha y del acomodo de Tesoros, que no cambian. La primera vez trae puesto lo que dice la ficha, y desde ahí manda la colección (ADR 0032).
 - **Al leer se valida pieza por pieza.** Se quita la que no existe en el catálogo y la que repite número. Si no se entiende cómo estaba, se queda rota: ni se pierde ni se regala. Si no se entiende su origen, se queda sin él. Una reta incompleta se quita sin cobrar nada. `aviso` dice si hubo que rescatar.
 - **Lo de una versión más nueva no se pisa.** Se juega con las iniciales y guardar contesta que no.
 
@@ -42,9 +42,8 @@ Falta hacerlo. El orden importa:
 
 ### Falta
 
-- **Las pantallas:** ver la colección, apostar, el taller y escoger cuál se va. Y dibujar cada ganada con su pinta de origen.
+- **Las pantallas** de apostar y de escoger cuál se va. Ver, ponerse y reparar ya están (ADR 0032).
 - **Qué trae cada vecino:** sus tres piezas llegan como dato; nadie las escoge todavía.
-- **Una sola fuente para el armado:** hoy manda la ficha (ADR 0013). Al conectar, mandan las piezas puestas.
 - **Los materiales**, que el catálogo no tiene.
 
 ## Consecuencias

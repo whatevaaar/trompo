@@ -38,12 +38,16 @@ export async function cabe(page, donde) {
     const abre = document.querySelector("dialog[open]");
     const abierta =
       !document.querySelector("#taller[hidden]") ||
+      !document.querySelector("#paga[hidden]") ||
       !document.querySelector("#reta[hidden]");
     const todo = [...(abre ?? document).querySelectorAll("button, input")]
       .map((e) => [e.id || e.textContent.trim(), e.getBoundingClientRect(), e])
       .filter(
         ([, r, e]) =>
-          r.width && e.checkVisibility({ visibilityProperty: true }),
+          r.width &&
+          // Fuera de su hilera: solo se alcanza con el teclado (ADR 0032).
+          !e.classList.contains("oculto") &&
+          e.checkVisibility({ visibilityProperty: true }),
       );
     const mal = [];
     for (const [quien, r, e] of todo) {

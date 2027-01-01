@@ -86,8 +86,8 @@ const AVISO = {
   cae: -0.2,
   letra: { px: 1, baja: 0.54, orilla: 0.7 },
 };
-/** Lo que conviene saber del lugar escogido, si hay algo.
- * @type {() => { malla: THREE.Group, blanco: Blanco, hay: () => boolean, dice: (id: Escenario) => void }} */
+/** Lo que conviene saber de lo escogido, si hay algo.
+ * @type {() => { malla: THREE.Group, blanco: Blanco, hay: () => boolean, dice: (aviso?: string) => void }} */
 export function advertencia() {
   const { mide, en, px, cae, letra } = AVISO;
   const [w, h] = mide;
@@ -106,8 +106,7 @@ export function advertencia() {
       caja: [en[0] - w / 2, en[1] - h, 0, en[0] + w / 2, en[1], 0],
     },
     hay: () => !!escrito,
-    dice(id) {
-      const { aviso = "" } = ESCENARIOS[id];
+    dice(aviso = "") {
       if (aviso === escrito) return;
       escrito = aviso;
       c.pinta((g) => {

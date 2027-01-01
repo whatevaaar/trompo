@@ -13,6 +13,8 @@ import { dondeQuedo } from "./donde.js";
  * @property {string} rotulo
  * @property {[string, string, string?][]} opciones  lo que se guarda y lo que se lee
  * @property {string} inicial
+ * @property {boolean} [pieza]  lo escogido lo dice la colección (ADR 0032): a la
+ *   ficha no va
  */
 
 /** @type {(ids: string[]) => [string, string, string?][]} */
@@ -26,6 +28,7 @@ export const GRUPOS = {
       rotulo: "Cabeza",
       opciones: iguales(Object.keys(CABEZAS)),
       inicial: "plana",
+      pieza: true,
     },
     {
       id: "cuerpo",
@@ -35,12 +38,14 @@ export const GRUPOS = {
         k === "panzon" ? "panzón" : k,
       ]),
       inicial: "panzon",
+      pieza: true,
     },
     {
       id: "punta",
       rotulo: "Punta",
       opciones: iguales(Object.keys(PUNTAS)),
       inicial: "bola",
+      pieza: true,
     },
     {
       id: "mano",
@@ -69,12 +74,13 @@ export const GRUPOS = {
   ],
 };
 const TODOS = Object.values(GRUPOS).flat();
+const EN_FICHA = TODOS.filter((g) => !g.pieza);
 
 /** Lo escogido antes; lo que falta o ya no existe, en su inicial.
  * @type {(elige?: Record<string, string>) => Record<string, string>} */
 export const completa = (elige = {}) =>
   Object.fromEntries(
-    TODOS.map(({ id, opciones, inicial }) => [
+    EN_FICHA.map(({ id, opciones, inicial }) => [
       id,
       opciones.some(([o]) => o === elige[id]) ? elige[id] : inicial,
     ]),
@@ -99,7 +105,7 @@ export function eleccion(ficha, busca) {
   return {
     de: (grupo) => puesto[grupo],
     pon(grupo, id) {
-      const g = TODOS.find((g) => g.id === grupo);
+      const g = EN_FICHA.find((g) => g.id === grupo);
       const existe = g?.opciones.some(([o]) => o === id);
       if (!existe || puesto[grupo] === id) return false;
       puesto[grupo] = id;
@@ -118,13 +124,13 @@ export function eleccion(ficha, busca) {
     todo: () => ({ ...puesto }),
   };
 }
-/** Las piezas de un trompo, como se leen en el taller.
- * @type {(a: Armado) => string} */
+/** Una pieza, como se lee en el taller. @type {(lugar: string, modelo: string) => string} */
+export const comoSeLee = (lugar, modelo) =>
+  TODOS.find(({ id }) => id === lugar)?.opciones.find(
+    ([o]) => o === modelo,
+  )?.[1] ?? modelo;
+/** Las de un trompo. @type {(a: Armado) => string} */
 export const comoSeLeen = (a) =>
   /** @type {const} */ (["punta", "cuerpo", "cabeza"])
-    .flatMap((pieza) => {
-      const g = TODOS.find(({ id }) => id === pieza);
-      return g?.opciones.filter(([o]) => o === a[pieza]) ?? [];
-    })
-    .map(([, texto]) => texto)
+    .map((pieza) => comoSeLee(pieza, a[pieza]))
     .join(" · ");
