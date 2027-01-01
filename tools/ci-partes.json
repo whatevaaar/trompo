@@ -6,7 +6,7 @@
   },
   "balance": {
     "duelos": ["piso", "duelos"],
-    "embestida": ["embestida"],
+    "embestida": ["embestida", "manas"],
     "acciones": ["acciones", "contras"],
     "mesa": ["mesa", "barranco"]
   },

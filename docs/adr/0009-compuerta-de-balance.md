@@ -40,11 +40,19 @@ Quién le gana a quién se mide aparte, en la situación concreta: dos trompos c
 | Picar a un plantado | ≥ 75 % | 99.9 % |
 | Picar a quien se quita | ≤ 45 % | 39.1 % |
 
-Los controles del barranco están en el ADR 0026. Las cifras vigentes, con muestra y error, están en `tools/balance-controles.json`.
+Los controles del barranco están en el ADR 0026 y los de las mañas, en el 0029. Las cifras vigentes, con muestra y error, están en `tools/balance-controles.json`.
 
 **Cambios frente a lo platicado:** el mínimo de experto contra novato se propuso en 80 % y quedó en 75 %. Se midió que subir el piso baja el techo, y ganó el piso. Una partida es a dos de tres, así que la ventaja por partida es mayor.
 
-**Pendiente: el triángulo de estilos** (picador > dormilón > andariego > picador). Las piezas están parejas, pero no se contrarrestan con claridad. Las manos simuladas juegan igual con cualquier punta, así que no pueden mostrarlo. No hay control hasta que cada punta tenga su estrategia o haya datos de personas.
+**El triángulo de estilos** (picador > dormilón > andariego > picador) no sale de las piezas: están parejas y no se contrarrestan con claridad. Sale de la estrategia, y por eso lo traen las mañas de los vecinos (ADR 0029), cada una con su punta:
+
+| Lado | Quién | Gana | |
+|---|---|---|---|
+| Picador contra dormilón | Doña Aguja, clavo, contra Don Clavo, chata | 71.1 % | con control |
+| Dormilón contra andariego | Don Clavo contra El Cuete, bola | 59.1 % | con control |
+| Andariego contra picador | El Cuete contra Doña Aguja | 41 % | **no se ve** |
+
+**Pendiente:** el tercer lado. El andariego que hay embiste, y embestir no es quitarse. No hay control hasta que alguno gane moviéndose o haya datos de personas.
 
 ## Consecuencias
 

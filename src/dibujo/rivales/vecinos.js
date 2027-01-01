@@ -1,4 +1,5 @@
-// La rotación es visual. No consume azar de la partida ni cambia la mano elegida.
+// Quién sale en cada lugar. No consume azar. Con el vecino viene su maña, que se
+// pone sobre la mano escogida en el menú (ADR 0029).
 import { clavo } from "./clavo.js";
 import { chicharo, paloma, cuete } from "./chamacos.js";
 import { aguja, chispa, seno } from "./mayores.js";

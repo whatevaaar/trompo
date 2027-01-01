@@ -18,6 +18,7 @@ import { SITIOS, embestida, rondas } from "./barranco.js";
 import { juegaCampo, resume } from "./campo.js";
 import { contra } from "./contras.js";
 import { juega } from "./juega.js";
+import { mide } from "./manas.js";
 
 // Una pieza de cada una: el trompo de los duelos entre manos.
 const COMUN = { punta: "bola", cuerpo: "panzon", cabeza: "plana" };
@@ -108,6 +109,7 @@ export const N = {
   partidas: 1200,
   contra: 1000,
   barranco: 2500,
+  manas: 1500,
   campo: 100,
 };
 const MS = 1000;
@@ -186,6 +188,8 @@ export const BLOQUES = {
       dura: experto.dura,
     };
   },
+  // Las de los vecinos (ADR 0029). La tabla completa: node tools/manas.js
+  manas: () => mide(N.manas),
   campo: async () => {
     const c = resume(await juegaCampo(N.campo, {}));
     return extremos(c);

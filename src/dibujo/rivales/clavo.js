@@ -13,6 +13,7 @@ const { oro, papel: blanco } = TINTAS;
 /** @type {Ficha} */
 export const clavo = {
   nombre: "Don Clavo",
+  mana: "clavo",
   entrada: "planta",
   agarres: ["suelta", "suelta"],
   rasgos: CLAVO,

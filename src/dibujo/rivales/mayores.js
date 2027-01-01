@@ -18,6 +18,7 @@ const blanco = papel.base;
 /** @type {Ficha} */
 export const chispa = {
   nombre: "Chispa",
+  mana: "chispa",
   entrada: "corre",
   agarres: ["puño", "suelta"],
   rasgos: CHISPA,
@@ -72,6 +73,7 @@ export const chispa = {
 /** @type {Ficha} */
 export const aguja = {
   nombre: "Doña Aguja",
+  mana: "aguja",
   entrada: "mide",
   agarres: ["pinza", "pinza"],
   rasgos: AGUJA,
@@ -112,6 +114,7 @@ export const aguja = {
 /** @type {Ficha} */
 export const seno = {
   nombre: "La Seño",
+  mana: "seno",
   entrada: "domina",
   agarres: ["suelta", "palma"],
   rasgos: SENO,

@@ -267,6 +267,189 @@
       "unidad": "s"
     }
   },
+  "manas": {
+    "chicharo": {
+      "que": "Chícharo, rondas que le gana a la mano experta",
+      "min": 0,
+      "max": 0.25,
+      "hoy": 0.054,
+      "error": 0.0058,
+      "muestra": 1500
+    },
+    "cuete": {
+      "que": "El Cuete, rondas que le gana a la mano experta",
+      "min": 0.35,
+      "max": 0.6,
+      "hoy": 0.373,
+      "error": 0.0125,
+      "muestra": 1500,
+      "filo": "Más bravo se reconoce mejor, pero gana menos: embestir sin parar sale caro. Así se queda apenas arriba del piso."
+    },
+    "clavo": {
+      "que": "Don Clavo, rondas que le gana a la mano experta",
+      "min": 0.35,
+      "max": 0.6,
+      "hoy": 0.425,
+      "error": 0.0128,
+      "muestra": 1500
+    },
+    "chispa": {
+      "que": "Chispa, rondas que le gana a la mano experta",
+      "min": 0.35,
+      "max": 0.6,
+      "hoy": 0.47,
+      "error": 0.0129,
+      "muestra": 1500
+    },
+    "aguja": {
+      "que": "Doña Aguja, rondas que le gana a la mano experta",
+      "min": 0.35,
+      "max": 0.6,
+      "hoy": 0.487,
+      "error": 0.0129,
+      "muestra": 1500
+    },
+    "paloma": {
+      "que": "Paloma, rondas que le gana a la mano experta",
+      "min": 0.35,
+      "max": 0.6,
+      "hoy": 0.411,
+      "error": 0.0127,
+      "muestra": 1500
+    },
+    "seno": {
+      "que": "La Seño, rondas que le gana a la mano experta",
+      "min": 0.5,
+      "max": 0.65,
+      "hoy": 0.564,
+      "error": 0.0128,
+      "muestra": 1500
+    },
+    "contra-cuete": {
+      "que": "cuánto más le gana a El Cuete quien le sabe que una mano cualquiera",
+      "min": 0.08,
+      "max": 0.4,
+      "hoy": 0.098,
+      "error": 0.017,
+      "muestra": 1500,
+      "filo": "La meta del diseño es 8 puntos y la pasa por poco. El resultado no cambia entre corridas."
+    },
+    "contra-clavo": {
+      "que": "cuánto más le gana a Don Clavo quien le sabe que una mano cualquiera",
+      "min": 0.08,
+      "max": 0.4,
+      "hoy": 0.192,
+      "error": 0.0168,
+      "muestra": 1500
+    },
+    "contra-chispa": {
+      "que": "cuánto más le gana a Chispa quien le sabe que una mano cualquiera",
+      "min": 0.08,
+      "max": 0.4,
+      "hoy": 0.184,
+      "error": 0.0174,
+      "muestra": 1500
+    },
+    "contra-aguja": {
+      "que": "cuánto más le gana a Doña Aguja quien se quita de su picada, con piezas sanas (la meta era 8)",
+      "min": 0,
+      "max": 0.4,
+      "hoy": 0.059,
+      "error": 0.0182,
+      "muestra": 1500
+    },
+    "contra-paloma": {
+      "que": "cuánto más le gana a Paloma quien le sabe que una mano cualquiera",
+      "min": 0.08,
+      "max": 0.4,
+      "hoy": 0.109,
+      "error": 0.0174,
+      "muestra": 1500,
+      "filo": "La meta del diseño es 8 puntos y la pasa por poco. El resultado no cambia entre corridas."
+    },
+    "contra-aguja-rajado": {
+      "que": "lo mismo, con quien llega rajado: cuando ella ya no se la guarda",
+      "min": 0.08,
+      "max": 0.4,
+      "hoy": 0.105,
+      "error": 0.0179,
+      "muestra": 1500,
+      "filo": "La meta del diseño es 8 puntos y la pasa por poco. El resultado no cambia entre corridas."
+    },
+    "rasgo-chicharo": {
+      "que": "jalones cortos de Chícharo",
+      "min": 0.95,
+      "max": 1,
+      "hoy": 1,
+      "error": 0.0006,
+      "muestra": 1500
+    },
+    "rasgo-cuete": {
+      "que": "embestidas de El Cuete cada 10 s; una mano experta, 1",
+      "min": 2,
+      "max": 4,
+      "hoy": 2.686,
+      "error": 0.065,
+      "muestra": 1500,
+      "unidad": "embestidas"
+    },
+    "rasgo-clavo": {
+      "que": "parte de la ronda que Don Clavo pasa plantado; una mano experta, 1.5%",
+      "min": 0.1,
+      "max": 0.3,
+      "hoy": 0.16,
+      "error": 0.0039,
+      "muestra": 1500
+    },
+    "rasgo-chispa": {
+      "que": "jalones con madre de Chispa",
+      "min": 0.95,
+      "max": 1,
+      "hoy": 0.989,
+      "error": 0.0027,
+      "muestra": 1500
+    },
+    "rasgo-aguja": {
+      "que": "picadas de Doña Aguja a quien está plantado o rajado; una mano experta, menos del 10%",
+      "min": 0.45,
+      "max": 0.9,
+      "hoy": 0.621,
+      "error": 0.0196,
+      "muestra": 1500
+    },
+    "rasgo-paloma": {
+      "que": "embestidas de Paloma hacia la orilla",
+      "min": 0.9,
+      "max": 1,
+      "hoy": 0.975,
+      "error": 0.0035,
+      "muestra": 1500
+    },
+    "rasgo-seno": {
+      "que": "rondas en que La Seño embiste, pica y se planta",
+      "min": 0.25,
+      "max": 0.6,
+      "hoy": 0.329,
+      "error": 0.0121,
+      "muestra": 1500
+    },
+    "picador": {
+      "que": "triángulo: Doña Aguja contra Don Clavo",
+      "min": 0.55,
+      "max": 0.85,
+      "hoy": 0.711,
+      "error": 0.0117,
+      "muestra": 1500
+    },
+    "dormilon": {
+      "que": "triángulo: Don Clavo contra El Cuete",
+      "min": 0.52,
+      "max": 0.75,
+      "hoy": 0.591,
+      "error": 0.0127,
+      "muestra": 1500
+    }
+  },
   "campo": {
     "mejor": {
       "que": "el mejor armado contra el resto",
