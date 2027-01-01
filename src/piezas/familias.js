@@ -62,12 +62,33 @@ export const modelos = () =>
   Object.entries(FAMILIAS).flatMap(([familia, f]) =>
     Object.keys(f.modelos).map((modelo) => ({ familia, modelo })),
   );
+
+/** La de siempre: la que se pinta por campos. */
+export const PATIO = "patio";
+/** @typedef {{ familia: string, modelo: string }} Arte  cómo se guarda en un trompo
+ *   (ADR 0039); en el patio, sin modelo */
+/** Si esta versión lo conoce. Uno que no, se ve como del patio pero sigue siendo lo
+ * que es. @type {(a: Arte) => boolean} */
+export const seConoce = ({ familia, modelo }) =>
+  Object.hasOwn(FAMILIAS, familia) &&
+  Object.hasOwn(FAMILIAS[familia].modelos, modelo);
+/** Si se puede repintar. Uno desconocido tampoco: su arte es de otra versión.
+ * @type {(a: Arte) => boolean} */
+export const sePinta = ({ familia }) => familia === PATIO;
+/** Lee lo guardado. Lo que no se conoce se conserva tal cual; sin nada, es del patio.
+ * @type {(t: any) => Arte} */
+export function lee(t) {
+  const familia = typeof t?.familia === "string" ? t.familia : "";
+  const modelo = typeof t?.modelo === "string" ? t.modelo : "";
+  return familia ? { familia, modelo } : { familia: PATIO, modelo: "" };
+}
+
 /** La pinta de un modelo, con el nombre de quien juega. Se dibuja como cualquier
  * otra. @type {(familia: string, modelo: string, nombre: string) => PintaDeFamilia} */
 export function pintaDe(familia, modelo, nombre) {
-  const f = Object.hasOwn(FAMILIAS, familia) ? FAMILIAS[familia] : null;
-  if (!f || !Object.hasOwn(f.modelos, modelo))
+  if (!seConoce({ familia, modelo }))
     throw new Error(`Modelo desconocido: ${familia}/${modelo}`);
+  const f = FAMILIAS[familia];
   const { semilla, colores } = f.modelos[modelo];
   return {
     familia,
