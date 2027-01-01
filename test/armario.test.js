@@ -8,6 +8,7 @@ import { tuTrompo } from "../src/interfaz/mio.js";
 import { eleccion } from "../src/interfaz/opciones.js";
 import { recuerda } from "../src/interfaz/guardado.js";
 import { estado } from "../src/partida/dano.js";
+import { MANAS } from "../src/partida/manas.js";
 import { pagos, precio, repara } from "../src/partida/taller.js";
 import { escribe, lee } from "../src/piezas/cofre.js";
 import { nueva } from "../src/piezas/coleccion.js";
@@ -217,7 +218,8 @@ test("la ganada lleva el nombre de quien la traía; sin origen, siempre se ve ig
   );
   assert.equal(seOye(sin, dice), "bola, ganada");
 });
-test("los nombres de los vecinos son los suyos", () => {
+test("los nombres de los vecinos son los suyos, y sus ids los de sus mañas", () => {
+  assert.deepEqual(Object.keys(VECINOS).sort(), Object.keys(MANAS).sort());
   assert.deepEqual(
     Object.values(VECINOS).sort(),
     Object.values(elenco)

@@ -20,17 +20,18 @@ import { tuTrompo } from "./interfaz/mio.js";
 import { eleccion } from "./interfaz/opciones.js";
 import { estado } from "./partida/dano.js";
 import { embiste } from "./partida/embestida.js";
-import { MANOS } from "./partida/manos.js";
+import { MANAS, conMana } from "./partida/manas.js";
 import { riesgosa } from "./partida/orilla.js";
 import { pica } from "./partida/picada.js";
 import { apunta } from "./partida/punteria.js";
 import { pagos, precio, repara } from "./partida/taller.js";
 import { pelea } from "./pelea.js";
-import { armados, armar } from "./piezas/catalogo.js";
+import { armar } from "./piezas/catalogo.js";
 import { contraria } from "./piezas/pinta.js";
 import { seCae } from "./sucesos.js";
 /** @import { Modelo, Pintura } from "./dibujo/modelo.js" */
 /** @import { Punto } from "./interfaz/dedo.js" */
+/** @import { MANOS } from "./partida/manos.js" */
 /** @import { Fase } from "./pelea.js" */
 /** @import { Armado } from "./piezas/catalogo.js" */
 /** @import { Pinta } from "./piezas/pinta.js" */
@@ -115,8 +116,9 @@ let dedo = null;
 
 /** El piso de donde se juega. */
 const relieve = () => relieveDe(vista.lugar.cual());
+let mana = MANAS.chicharo; // la del vecino de enfrente
 const suMano = () =>
-  MANOS[/** @type {keyof typeof MANOS} */ (elige.de("rival"))];
+  conMana(/** @type {keyof typeof MANOS} */ (elige.de("rival")), mana);
 /** @type {(f: Fase) => void} */
 const ponFase = (f) => {
   document.body.dataset.fase = f;
@@ -357,9 +359,9 @@ function otraPinta() {
 }
 /** Un rival nuevo, y a jugar. */
 function reta() {
-  const todos = armados();
-  equipo[1] = todos[Math.floor(rand() * todos.length)];
-  const nombre = vista.careo.llega(vista.lugar.cual());
+  const { nombre, ...vecino } = vista.careo.llega(vista.lugar.cual());
+  mana = MANAS[vecino.mana];
+  equipo[1] = mana.armado;
   repinta(1, { ...contraria(pintas[0].pinta, semilla), nombre });
   viste();
   reto.otraVez();

@@ -43,7 +43,7 @@ Falta hacerlo. El orden importa:
 ### Falta
 
 - **Las pantallas** de apostar y de escoger cuál se va. Ver, ponerse y reparar ya están (ADR 0032).
-- **Qué trae cada vecino:** sus tres piezas llegan como dato; nadie las escoge todavía.
+- **Qué trae cada vecino:** sus tres modelos ya están (`MANAS`, ADR 0029). Falta pasarlos a la reta, con su estado y su semilla.
 - **Los materiales**, que el catálogo no tiene.
 
 ## Consecuencias

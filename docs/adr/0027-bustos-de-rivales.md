@@ -18,7 +18,7 @@ Cada partida es contra un vecino con nombre, silueta y gesto propios. Se ve en g
 - **Reacciona poco** (`reacciones.js`): cuando avisa su jugada, cuando le pegan de verdad, cuando casi se cae y con el resultado.
 - **Con menos movimiento** cambia de lugar sin viaje, y solo se vuelve a dibujar al cambiar de cara.
 
-El vecino mira la partida y no decide nada: ni mano, ni trompo, ni premios. La mano se escoge en el menú.
+El busto solo mira la partida. Quien sale en la rotación sí decide contra qué juegas: cada vecino trae su maña y su trompo (ADR 0029). Qué tan bien juega se sigue escogiendo en el menú, y no hay premios.
 
 ## Verificación
 
