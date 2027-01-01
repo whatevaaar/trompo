@@ -8,6 +8,7 @@ import { aquieta, siente } from "./efectos/haptica.js";
 import { efectosDeMenu } from "./efectos/menu.js";
 import { sonido } from "./efectos/sonido.js";
 import { app } from "./interfaz/app.js";
+import { aviso } from "./interfaz/aviso.js";
 import { apagador } from "./interfaz/bocina.js";
 import { cuerda } from "./interfaz/cuerda.js";
 import { escucha, saca } from "./interfaz/dedo.js";
@@ -120,7 +121,6 @@ const elMenu = menu(elige, {
     siente,
   },
 });
-let avisoHasta = 0;
 /** El dedo mientras apunta. @type {Punto | null} */
 let dedo = null;
 
@@ -146,12 +146,11 @@ function oculto(texto) {
   e.textContent = ` ${texto}`;
   return e;
 }
-/** `ademas`: lo que solo se oye. @type {(texto: string, s?: number, ademas?: string) => void} */
-function avisa(texto, s = Infinity, ademas = "") {
+const suAviso = aviso((texto, ademas) => {
   $("aviso").textContent = texto;
   if (ademas) $("aviso").append(oculto(ademas));
-  avisoHasta = performance.now() + s * MS;
-}
+});
+const avisa = suAviso.di;
 
 /** @type {(donde: string, texto: string) => void} */
 const escribe = (donde, texto) => void ($(donde).textContent = texto);
@@ -229,7 +228,7 @@ function cuadro(t) {
   document.body.toggleAttribute("data-mirando", reto.meSacaron());
   if (reto.meSacaron()) picada();
   $("adelanta").hidden = !reto.esperando();
-  if (t > avisoHasta) avisa("");
+  suAviso.avanza(dt);
   $("picada").classList.toggle("gastada", r.lados[0].pico);
   suMarca.sigue(fase(), dedo);
   vista.pinta(dt, t / MS);
