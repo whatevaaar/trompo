@@ -3,7 +3,7 @@
 // mañas, en `src/partida/` (ADR 0029).
 import { retrato } from "./retrato.js";
 import { alPasar, mueca } from "./reacciones.js";
-import { reparto } from "./vecinos.js";
+import { conocido, reparto } from "./vecinos.js";
 /** @import { WebGLRenderer } from "three" */
 /** @import { Suceso } from "../../partida/ronda.js" */
 /** @import { Escenario } from "../../piezas/escenarios.js" */
@@ -88,10 +88,11 @@ export function careo(render, calma) {
     return true;
   }
   return {
-    /** El que sigue en este lugar. → cómo se llama y su maña
-     * @type {(lugar: Escenario) => { nombre: string, mana: string }} */
-    llega(lugar) {
-      const ficha = vecino(lugar);
+    /** El que sigue en este lugar o, si ya se sabe quién, él. → cómo se llama y su
+     * maña
+     * @type {(lugar: Escenario, quien?: string) => { nombre: string, mana: string }} */
+    llega(lugar, quien) {
+      const ficha = conocido(quien) ?? vecino(lugar);
       dibujo.elige(ficha);
       paso = "llega";
       t = desde = falta = apuro = 0;

@@ -12,6 +12,11 @@ export const elenco = {
   cancha: [chispa, cuete, seno],
   azotea: [paloma],
 };
+/** El de esa maña. @type {(mana?: string) => Ficha | undefined} */
+export const conocido = (mana) =>
+  Object.values(elenco)
+    .flat()
+    .find((f) => f.mana === mana);
 /** Se turnan: cada partida en un lugar, el que sigue. */
 export function reparto() {
   const turnos = { patio: 0, carpinteria: 0, cancha: 0, azotea: 0 };

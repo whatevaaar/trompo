@@ -215,6 +215,8 @@ test("la pelea avisa cómo van las piezas en el golpe, y la otra partida empieza
     avisa() {},
     ponFase() {},
     raja: (piezas) => visto.push(structuredClone(piezas)),
+    cobra() {},
+    luego() {},
   });
   reto.otraVez();
   const sana = { punta: 0, cuerpo: 0, cabeza: 0 };

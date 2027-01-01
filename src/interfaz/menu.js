@@ -2,14 +2,15 @@
 // pidió, con el dedo o con el teclado; hacerlo le toca a quien lo usa.
 import { LUGARES } from "../piezas/catalogo.js";
 import { ESCENARIOS } from "../piezas/escenarios.js";
-import { gesto, sinDedo } from "./arrastre.js";
+import { gesto } from "./arrastre.js";
 import { bautizo } from "./bautizo.js";
-import { blancos, llena } from "./blancos.js";
-import { sabeRaspar } from "./guardado.js";
+import { blancos, llena, marcaReta } from "./blancos.js";
+import { sabeDelCajon } from "./guardado.js";
 import { caja } from "./caja.js";
 import { camino } from "./camino.js";
 import { acomoda } from "./hileras.js";
-import { telon } from "./telon.js";
+import { raspar } from "./raspar.js";
+import { salida } from "./salida.js";
 /** @import { Lugar } from "../piezas/catalogo.js" */
 /** @import { Escenario } from "../piezas/escenarios.js" */
 /** @import { Armario } from "./armario.js" */
@@ -18,6 +19,7 @@ import { telon } from "./telon.js";
 /** @import { Pantalla } from "./camino.js" */
 /** @import { Estado } from "./hileras.js" */
 /** @import { Eleccion } from "./opciones.js" */
+/** @import { EnJuego } from "./salida.js" */
 
 /** Las pantallas que son la caja de cerillos: cerrada, y abierta de cada lado.
  * @typedef {"inicio" | "taller" | "paga" | "reta"} Caja */
@@ -30,6 +32,7 @@ import { telon } from "./telon.js";
  * @property {(clave: string) => void} brinca
  * @property {(dx: number) => void} lleva  el dedo trae la funda
  * @property {(vx: number) => Caja | "tesoros"} suelta  → en cuál queda
+ * @property {(si: boolean) => void} senala  dónde quedan las piezas ganadas
  * @property {Recorre} hilera
  * @property {Cerillo} cerillo
  *
@@ -67,6 +70,9 @@ import { telon } from "./telon.js";
  * @property {() => void} juega      partida nueva, contra lo que diga La reta
  * @property {() => void} otraVez    los mismos trompos y el mismo rival
  * @property {() => void} sale
+ * @property {() => EnJuego | null} enJuego  lo que se pierde si te rajas
+ * @property {() => boolean} decidida  ya se sabe quién ganó la partida
+ * @property {() => void} raja  se rinde y paga
  * @property {(r: Roce) => void} roza  cada cuadro, lo que raspa el cerillo
  * @property {(que: "corre" | "chispa" | "prende" | "llamarada") => void} avisa  que se oiga y se
  *   sienta
@@ -76,6 +82,7 @@ import { telon } from "./telon.js";
  * @typedef {object} Menu
  * @property {() => void} arranca
  * @property {(f: string) => void} fase   la partida cambió de fase
+ * @property {() => void} inicio  a la portada
  * @property {() => boolean} pausa  si se está preguntando
  * @property {() => void} cuadro
  * @property {(suyo: string) => void} dice  lo escogido, para quien no lo ve;
@@ -102,24 +109,18 @@ const esPieza = (grupo) => LUGARES.includes(/** @type {Lugar} */ (grupo));
 const HILERAS = [...LUGARES, "paga"];
 // Bajar el dedo así (px) cierra la caja.
 const BAJA = 50;
-// Dos toques al cerillo antes de esto (ms) lo prenden, y con estas ganas ya es
-// llamarada.
-const SEGUIDO = 3000;
-const LLAMARADA = 0.5;
 
 /** @type {(elige: Eleccion, on: Pedidos) => Menu} */
 export function menu(elige, on) {
   const { cerillera, armario } = on;
   const { cerillo } = cerillera;
-  const salida = /** @type {HTMLDialogElement} */ ($("salida"));
   const pantallas = MIAS.map($);
   const rotula = bautizo((n) => on.nombra(n));
-  const cubre = telon();
   /** @type {Pantalla} */
   let pantalla = "inicio";
   let enPartida = false;
-  /** Si ya se raspó, y falta entrar. */
-  let raspado = false;
+  /** La pieza recién ganada que se está señalando. */
+  let nueva = "";
   llena(elige);
   const coloca = blancos(cerillera.marco);
 
@@ -142,6 +143,11 @@ export function menu(elige, on) {
       if (antes === "paga") armario.deja();
       else if (p === "taller") armario.abre();
       if (p === "taller") on.cambia();
+      if (p === "taller" && nueva) cerillera.hilera.asoma(nueva);
+      if (p !== "inicio") {
+        cerillera.senala(false);
+        nueva = "";
+      }
       const enCaja = tesoros.pon(p);
       muestra(p);
       if (enCaja) return;
@@ -151,15 +157,28 @@ export function menu(elige, on) {
       else if (p === "juego") $("salir").focus();
       else (p === "taller" && enPieza()) || $(p).querySelector("h2")?.focus();
     },
-    enPartida: () => enPartida,
+    enPartida: aMedias,
     atras() {
-      if (!salida.open) return pregunta();
+      if (!suSalida.abierta()) return suSalida.pregunta();
       // Sin esperar a que el navegador avise que cerró: puede venir otro atrás.
-      salida.close();
+      suSalida.cierra();
       va.sigue();
     },
   });
+  const suSalida = salida({
+    enJuego: on.enJuego,
+    raja: on.raja,
+    sale: va.inicio,
+    sigue: va.sigue,
+  });
   const tesoros = caja(on.caja, va);
+  /** La primera que ganas, una sola vez: dónde quedó. */
+  function senala() {
+    nueva = armario.estrena();
+    if (!nueva) return;
+    sabeDelCajon.guarda(true);
+    cerillera.senala(true);
+  }
   /** De regreso del pago, el foco va a la pieza, si hay. */
   function enPieza() {
     const clave = armario.mirada();
@@ -168,9 +187,9 @@ export function menu(elige, on) {
     suya?.focus();
     return !!suya;
   }
-  function pregunta() {
-    salida.returnValue = "";
-    salida.showModal();
+  /** Si salir la tiraría: la que ya se ganó o se perdió, no. */
+  function aMedias() {
+    return enPartida && !on.decidida();
   }
   /** @type {(p: string) => void} */
   function abre(p) {
@@ -178,48 +197,17 @@ export function menu(elige, on) {
     else va.abre(/** @type {Pantalla} */ (p));
   }
 
-  // --- Jugar: se raspa, prende y, detrás de la llama, empieza ---
-  function raspa() {
-    if (raspado) return;
-    raspado = true;
-    cerillo.prende();
-  }
-  let tocado = -Infinity;
-  /** Un toque enseña cómo se raspa; dos seguidos lo hacen por ti. Sin dedo, a la
-   * primera. @type {(e: MouseEvent) => void} */
-  function toca(e) {
-    const ya = e.timeStamp - tocado < SEGUIDO;
-    if (raspado) return;
-    if (sinDedo(e) || ya) return raspa();
-    tocado = e.timeStamp;
-    cerillo.brinca();
-    on.avisa("chispa");
-  }
-  cerillo.sabe(sabeRaspar.recuerda());
-  cerillo.alPrender(() => {
-    // Con el dedo: ya aprendió.
-    if (!raspado) {
-      sabeRaspar.guarda(true);
-      cerillo.sabe(true);
-    }
-    raspado = true;
-    tocado = -Infinity;
-    const de = pantalla;
-    const ganas = cerillo.ganas();
-    on.avisa(ganas > LLAMARADA ? "llamarada" : "prende");
-    // Recién cambiado, el lugar puede tardar un instante. Si mientras tanto te
-    // regresas, ya no se juega.
-    on.listo(async () => {
-      const sigue = () => pantalla === de;
-      if (sigue()) await cubre.cierra(cerillera.marco("llama"), ganas);
-      raspado = false;
-      if (sigue()) {
-        // Primero la partida: su «Salir», que recibe el foco, sale con ella.
-        on.juega();
-        va.juega();
-      } else cerillo.apaga();
-      cubre.abre();
-    });
+  const { raspa, ya, toca } = raspar({
+    cerillo,
+    pantalla: () => pantalla,
+    llama: () => cerillera.marco("llama"),
+    listo: on.listo,
+    avisa: on.avisa,
+    entra() {
+      // Primero la partida: su «Salir», que recibe el foco, sale con ella.
+      on.juega();
+      va.juega();
+    },
   });
 
   // --- El dedo ---
@@ -248,12 +236,12 @@ export function menu(elige, on) {
       empieza(x, y, cual) {
         [x0, y0, boton, trae] = [x, y, cual, ""];
         [hilera, xa] = [hileraEn(x, y), x];
-        if (LIJAS.includes(cual) && !raspado) cerillo.toma(...enLija(x, y));
+        if (LIJAS.includes(cual) && !ya()) cerillo.toma(...enLija(x, y));
       },
       arranca() {},
       mueve(x, y) {
         const [dx, dy] = [x - x0, y - y0];
-        if (raspado) return;
+        if (ya()) return;
         if (!trae && LIJAS.includes(boton)) trae = "cerillo";
         const corre = hilera ? "hilera" : "funda";
         trae ||= Math.abs(dx) > Math.abs(dy) ? corre : "nada";
@@ -349,11 +337,9 @@ export function menu(elige, on) {
     const enOpcion = e.target instanceof HTMLInputElement;
     if (e.key === "Enter" && pantalla === "reta" && enOpcion) raspa();
   });
-  $("salir").addEventListener("click", pregunta);
-  salida.addEventListener("close", () => {
-    if (salida.returnValue === "salir") va.inicio();
-    else va.sigue();
-  });
+  $("salir").addEventListener("click", () =>
+    aMedias() ? suSalida.pregunta() : va.inicio(),
+  );
   $("otra-vez").addEventListener("click", () => {
     on.otraVez();
     $("salir").focus();
@@ -366,10 +352,12 @@ export function menu(elige, on) {
       va.arranca();
     },
     fase(f) {
-      enPartida = f !== "arma" && f !== "fin";
+      enPartida = f === "lanza" || f === "juega" || f === "acabo";
       if (f === "fin") $("otra-vez").focus();
+      if (f === "arma") senala();
     },
-    pausa: () => salida.open,
+    inicio: va.inicio,
+    pausa: suSalida.abierta,
     cuadro() {
       if (!MIAS.includes(pantalla)) return;
       // Lo de adentro no se toca hasta que la funda lo destapa.
@@ -382,7 +370,12 @@ export function menu(elige, on) {
       const nombre = elige.nombre() || suyo;
       const { vamos } =
         ESCENARIOS[/** @type {Escenario} */ (elige.de("lugar"))];
-      const contra = `${vamos.toLowerCase()}, contra ${elige.de("rival")}`;
+      const { hay, falta, espera } = armario.devis();
+      const como = elige.de("va") === "devis" ? ", de a devis" : "";
+      const contra = espera
+        ? `te espera ${espera}, de a devis`
+        : `${vamos.toLowerCase()}, contra ${elige.de("rival")}${como}`;
+      marcaReta(elige, hay, falta, espera);
       $("jugar").ariaLabel = `Jugar, ${contra}`;
       $("entrale").ariaLabel = `Éntrale, ${contra}`;
       $("nombrar").ariaLabel = `${nombre}: cámbiale el nombre`;

@@ -2,8 +2,10 @@
 // puestas. Nada de aquí cambia lo que recibe: devuelve una colección nueva o
 // el motivo por el que no se pudo.
 import { CABEZAS, CUERPOS, LUGARES, PUNTAS } from "./catalogo.js";
+import { ESCENARIOS } from "./escenarios.js";
 import { ROTA } from "./estados.js";
 /** @import { Armado, Lugar } from "./catalogo.js" */
+/** @import { Escenario } from "./escenarios.js" */
 
 /**
  * @typedef {object} Pieza
@@ -22,10 +24,14 @@ import { ROTA } from "./estados.js";
  * @property {number} semilla
  * @property {Record<Lugar, { modelo: string, estado: number }>} piezas
  *
- * @typedef {object} Reta     una partida de a devis que no ha terminado
+ * @typedef {{ donde: Escenario, nivel: string }} Cancha  en qué lugar se juega y qué
+ *   tan bien juega él: lo que se escogió en La reta
+ *
+ * @typedef {object} Jugada   una partida de a devis que no ha terminado
  * @property {string} mia     el ejemplar que te escogió el rival
  * @property {Lugar} quiero   cuál de las suyas le escogiste
  * @property {Rival} rival    completo, como estaba al empezar: así se reanuda
+ * @typedef {Jugada & Cancha} Reta
  *
  * @typedef {object} Coleccion
  * @property {number} sigue   el número del próximo ejemplar: no se reutiliza
@@ -35,7 +41,7 @@ import { ROTA } from "./estados.js";
  * @property {Ejemplar[]} espera  las que no cupieron: falta escoger cuáles se van
  * @property {string[]} regalaron  los vecinos que ya dieron su regalo
  *
- * @typedef {"no-existe" | "pieza-invalida" | "rival-invalido" | "otro-lugar" | "rota" | "puesta"
+ * @typedef {"no-existe" | "pieza-invalida" | "rival-invalido" | "sin-cancha" | "otro-lugar" | "rota" | "puesta"
  *   | "hay-reta" | "sin-reta" | "falta-escoger" | "nada-que-escoger"
  *   | "puras-iniciales" | "dano-invalido"
  *   | "inicial" | "sana" | "precio" | "pago-repetido" | "se-paga-sola"} Motivo
@@ -105,6 +111,15 @@ export function rivalDe(r) {
   });
   return { ...origen, piezas: porLugar(pieza) };
 }
+
+/** Dónde y a qué nivel, si se entiende. @type {(r: any) => Cancha | null} */
+export const canchaDe = (r) =>
+  typeof r?.donde === "string" &&
+  Object.hasOwn(ESCENARIOS, r.donde) &&
+  typeof r.nivel === "string" &&
+  r.nivel
+    ? { donde: r.donde, nivel: r.nivel }
+    : null;
 
 /** La inicial de ese modelo; si no existe, la de entrada.
  * @type {(lugar: Lugar, modelo?: string) => string} */

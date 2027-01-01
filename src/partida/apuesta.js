@@ -1,9 +1,10 @@
 // De a devis (ADR 0007 y 0031): se apuesta una pieza de cada lado y el daño de
 // las ganadas se queda. De a mentís no se llama nada de aquí.
-import { una } from "../base/rng.js";
+import { azar as deSemilla, deTexto } from "../base/rng.js";
 import { LUGARES } from "../piezas/catalogo.js";
 import {
   busca,
+  canchaDe,
   esEstado,
   inicialDe,
   mete,
@@ -18,7 +19,7 @@ import { ROTA } from "../piezas/estados.js";
 import { regala } from "./regalo.js";
 /** @import { Azar } from "../base/rng.js" */
 /** @import { Lugar } from "../piezas/catalogo.js" */
-/** @import { Coleccion, Ejemplar, Resultado, Rival } from "../piezas/coleccion.js" */
+/** @import { Cancha, Coleccion, Ejemplar, Resultado, Rival } from "../piezas/coleccion.js" */
 /** @import { Piezas } from "./dano.js" */
 
 /**
@@ -31,6 +32,18 @@ import { regala } from "./regalo.js";
 /** Las que te puede escoger el rival. Si no hay, es de a mentís.
  * @type {(c: Coleccion) => Ejemplar[]} */
 export const apostables = (c) => puestas(c).filter((e) => !e.inicial);
+
+/** La que se le antoja a ese vecino. A cada ejemplar le tiene unas ganas fijas, y
+ * de las que traes puestas quiere la que más: echarse para atrás, o cambiar otra,
+ * no le quita el antojo.
+ * @type {(c: Coleccion, vecino: string) => Ejemplar | undefined} */
+export function antojo(c, vecino) {
+  const ganas = apostables(c).map((e) => ({
+    e,
+    k: deSemilla(deTexto(`${vecino} ${e.id}`))(),
+  }));
+  return ganas.sort((a, b) => b.k - a.k)[0]?.e;
+}
 
 /** Cómo entran tus piezas a la pelea. @type {(c: Coleccion) => Piezas} */
 export function danoDe(c) {
@@ -47,19 +60,21 @@ export const peor = (a, b) => ({
   cabeza: Math.max(a.cabeza, b.cabeza),
 });
 
-/** Empieza la reta: el rival te escoge una al azar y tú a él la de
+/** Empieza la reta: el rival te escoge la de su antojo y tú a él la de
  * `quiero`. Mientras dure, no se cambia ni se repara nada. Se
  * guarda antes de pelear: si se cierra el juego, al volver se juega esa misma.
- * @type {(c: Coleccion, rival: Rival, quiero: Lugar, azar: Azar) => Resultado} */
-export function apuesta(c, rival, quiero, azar) {
+ * @type {(c: Coleccion, rival: Rival, quiero: Lugar, cancha: Cancha) => Resultado} */
+export function apuesta(c, rival, quiero, cancha) {
   const falta = pendiente(c);
   if (falta) return no(falta);
-  const mias = apostables(c);
-  if (!mias.length) return no("puras-iniciales");
+  const mia = antojo(c, rival?.vecino);
+  if (!mia) return no("puras-iniciales");
   const suyo = rivalDe(rival);
   if (!suyo) return no("rival-invalido");
   if (!LUGARES.includes(quiero)) return no("pieza-invalida");
-  return si({ ...c, reta: { mia: una(azar, mias).id, quiero, rival: suyo } });
+  const suya = canchaDe(cancha);
+  if (!suya) return no("sin-cancha");
+  return si({ ...c, reta: { mia: mia.id, quiero, rival: suyo, ...suya } });
 }
 
 /** Acaba la reta: se queda el daño y la pieza apostada cambia de dueño. La

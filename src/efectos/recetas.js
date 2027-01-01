@@ -3,6 +3,7 @@
 // armónicas entre sí; el barro y la cuerda, a ruido con color.
 
 import { CERILLO, PRENDE } from "./recetas-cerillo.js";
+import { PREMIO } from "./recetas-premio.js";
 
 /**
  * @typedef {object} Capa  con `q` es ruido alrededor de `hz`; sin ella, tono
@@ -253,6 +254,8 @@ export const RECETAS = {
   },
   // --- El menú ---
   ...CERILLO,
+  // --- Una pieza que cambia de manos ---
+  ...PREMIO,
   // --- El final ---
   // El que pierde se va de lado: rueda, y da dos golpecitos de panza.
   tumba: {

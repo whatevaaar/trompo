@@ -201,6 +201,7 @@ function cerillo() {
  * @property {THREE.Group} grupo
  * @property {(d: Dice) => void} prepara  pinta la etiqueta, antes de que caiga
  * @property {(mio: Vec, otro: Vec) => void} sale
+ * @property {() => Lugar} donde  dónde quedó
  * @property {() => void} quita
  * @property {(dt: number, seg: number) => void} avanza
  *
@@ -329,6 +330,7 @@ export function remate(calma, { aterriza, enfoca, acostado, prepara, piso }) {
       const lejos = junto && !como ? lado : 1;
       enfoca(centro, anchos[como] * lejos * escala, ritmo);
     },
+    donde: () => grupo.position,
     quita() {
       grupo.visible = false;
     },

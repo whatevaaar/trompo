@@ -35,6 +35,7 @@ Con el menú ya en su teléfono, el dueño acababa tocando el cerillo: raspar no
 ## Consecuencias
 
 - Las piezas ganadas van en el cajón de Tu trompo, en hileras que se recorren, y ahí mismo se reparan (ADR 0032).
+- La caja cerrada avisa dos cosas: que te espera una reta y dónde quedó tu primera pieza ganada (ADR 0034).
 - Ya no hay barda por lugar: `Acabado` perdió `barda`, y su `portada` es solo lo que se ve acostado.
 - `trompo.quieto` guarda la vibración apagada. Sin vibración en el aparato, su corcholata no sale. La ficha no cambió de forma.
 - Agregar una pieza, un lugar o un rival ya no es solo un dato: también pide su casilla en `piezas.js` o `reta.js`.

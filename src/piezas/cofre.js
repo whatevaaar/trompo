@@ -3,6 +3,7 @@
 import {
   acomoda,
   busca,
+  canchaDe,
   esEstado,
   estaPuesta,
   existe,
@@ -87,9 +88,11 @@ function rescata(crudas, sigue) {
 function retaDe(c, r) {
   const mia = busca(c, r?.mia);
   const rival = rivalDe(r?.rival);
-  if (c.espera.length || !rival || !LUGARES.includes(r.quiero)) return null;
+  const cancha = canchaDe(r);
+  if (c.espera.length || !rival || !cancha || !LUGARES.includes(r.quiero))
+    return null;
   if (!mia || mia.inicial || !estaPuesta(c, mia.id)) return null;
-  return { mia: mia.id, quiero: r.quiero, rival };
+  return { mia: mia.id, quiero: r.quiero, rival, ...cancha };
 }
 
 /** Lee lo guardado. `puesto` es el armado de la ficha: lo que se trae si no

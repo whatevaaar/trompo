@@ -57,19 +57,32 @@ const LETRERO = {
   px: 72,
   carton: { orilla: 0.08, radio: 0.14, raya: 0.16 },
   letra: { px: 1.2, y: 0.53 },
+  // Lo que mide, dónde va en la caja y qué tan de cara.
+  k: 0.74,
+  en: [0, 5.4, 18.6],
+  ladea: -0.35,
 };
-/** El letrero de la caja de Tesoros. @type {() => THREE.Mesh} */
-export const letreroTesoros = () =>
-  cara(
-    LETRERO.mide[0],
-    LETRERO.mide[1],
+/** El letrero de la caja de Tesoros, que va a esa escala.
+ * @type {(escala: number) => THREE.Mesh} */
+export function letreroTesoros(escala) {
+  const { mide, px: fino, letra, k, en: donde, ladea } = LETRERO;
+  const { malla } = cara(
+    mide[0],
+    mide[1],
     (g, w, h) => {
-      const { px, y } = LETRERO.letra;
       carton(g, w, h, tesoro, LETRERO.carton);
-      escribe(g, "Tesoros", w / 2, h * y, { px, color: fondo });
+      escribe(g, "Tesoros", w / 2, h * letra.y, {
+        px: letra.px,
+        color: fondo,
+      });
     },
-    { px: LETRERO.px, plana: true },
-  ).malla;
+    { px: fino, plana: true },
+  );
+  malla.scale.setScalar(k / escala);
+  malla.position.set(donde[0], donde[1], donde[2]);
+  malla.rotation.x = ladea;
+  return malla;
+}
 
 const BOCINA = "M-.85 -.28H-.45L0 -.7V.7L-.45 .28H-.85Z";
 /** El dibujo de cada una: lo de siempre y lo de cuando está prendida.

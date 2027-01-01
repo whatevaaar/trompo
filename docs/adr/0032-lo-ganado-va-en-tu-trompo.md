@@ -41,9 +41,8 @@ Una ganada es un radio más de su lugar. La rota es un botón, porque no se pued
 
 - Cambiar el cuerpo por uno ganado repinta el trompo, igual que «Otra pinta».
 - El nombre propio se conserva, pero el color de tu trompo ya puede ser el de un vecino. El rival se escoge contra lo que se ve.
-- Mientras la pelea no se conecte (ADR 0031), una pieza dañada se ve dañada en el menú y entra sana a la pelea.
+- De a mentís, una pieza dañada se ve dañada en el menú y entra sana a la pelea (ADR 0034).
 - Una versión anterior del juego no entiende la ficha sin piezas: pone las de entrada.
-- Falta la pantalla para escoger cuál se va cuando la caja está llena (`espera`).
 
 ## Verificación
 

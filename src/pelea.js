@@ -4,7 +4,8 @@ import { SIN_JALAR } from "./entrada/gesto.js";
 import { DT } from "./fisica/mundo.js";
 import { guardaPistas, recuerdaPistas } from "./interfaz/guardado.js";
 import { pistas } from "./interfaz/pistas.js";
-import { estado } from "./partida/dano.js";
+import { peor } from "./partida/apuesta.js";
+import { estado, sanas } from "./partida/dano.js";
 import { zonaDe } from "./partida/lanzar.js";
 import { PIENSA, piensa, tiroDe } from "./partida/manos.js";
 import { anota, partida } from "./partida/partida.js";
@@ -12,6 +13,7 @@ import { avanza, ronda, tira } from "./partida/ronda.js";
 import { LUGARES } from "./piezas/catalogo.js";
 import { cierres, estaCerca, jalaste, relata, zumbidos } from "./sucesos.js";
 /** @import { Azar } from "./base/rng.js" */
+/** @import { Fin } from "./partida/apuesta.js" */
 /** @import { Escena } from "./dibujo/escena.js" */
 /** @import { Relieve } from "./fisica/relieve.js" */
 /** @import { Oido } from "./efectos/sonido.js" */
@@ -28,7 +30,7 @@ const ESPERA = {
   aviso: 1.4,
 };
 /**
- * @typedef {"arma" | "lanza" | "juega" | "acabo" | "fin"} Fase
+ * @typedef {"arma" | "apuesta" | "lanza" | "juega" | "acabo" | "premio" | "fin"} Fase
  * @typedef {object} Pone
  * @property {Escena} vista
  * @property {Oido} oido
@@ -42,6 +44,8 @@ const ESPERA = {
  * @property {(texto: string, s?: number) => void} avisa
  * @property {(f: Fase) => void} ponFase
  * @property {(piezas: Piezas[]) => void} raja  cómo se ven las de cada quien
+ * @property {(f: Fin) => void} cobra  se decidió la partida: antes de enseñarlo
+ * @property {() => void} luego  ya se vio el remate de la partida
  */
 /** @param {Pone} on */
 export function pelea({
@@ -57,8 +61,12 @@ export function pelea({
   avisa,
   ponFase,
   raja,
+  cobra,
+  luego,
 }) {
   let p = partida(0);
+  /** Lo peor que ha estado cada pieza de cada quien. */
+  let cuenta = [sanas(), sanas()];
   let r = ronda(equipo[0], equipo[1]);
   let sobra = 0;
   let piensaEn = 0;
@@ -127,9 +135,18 @@ export function pelea({
       if (!r.lados[0].lanzado) avisa("¡Te toca! Apunta y jala la cuerda");
     } else lanzoYo(SIN_JALAR);
   }
+  /** @returns {[Piezas, Piezas]} */
+  const cuentas = () => [
+    peor(cuenta[0], p.piezas[0]),
+    peor(cuenta[1], p.piezas[1]),
+  ];
   function acaba() {
     maestro.calla();
+    // Antes de anotar: ahí la rota se cambia por un repuesto (ADR 0031).
+    cuenta = cuentas();
     anota(p, r);
+    const [mias, suyas] = cuenta;
+    if (p.gana !== null) cobra({ gano: !p.gana, mias, suyas });
     cierre.empieza(r, p, rival());
     avisa("");
     ponFase("acabo");
@@ -142,7 +159,7 @@ export function pelea({
     marcador();
     avisa(cierre.letrero());
     escribe("consejo", "Toca para seguir");
-    if (p.gana !== null) ponFase("fin");
+    if (p.gana !== null) luego();
   }
   /** @type {(dt: number) => void} */
   function juega(dt) {
@@ -162,6 +179,13 @@ export function pelea({
     if (r.gana !== null) acaba();
   }
 
+  /** Una partida nueva. Sin decir cómo entran las piezas, sanas.
+   * @type {(abre: number, piezas?: [Piezas, Piezas]) => void} */
+  function nueva(abre, piezas) {
+    p = partida(abre);
+    if (piezas) p.piezas = piezas;
+    cuenta = p.piezas.map((q) => ({ ...q }));
+  }
   return {
     ronda: () => r,
     partida: () => p,
@@ -169,21 +193,26 @@ export function pelea({
     /** @type {(m: { x: number, z: number }) => void} */
     apunta: (m) => void (meta = m),
     lanzoYo,
-    /** Los trompos del taller, sin partida. */
-    prueba() {
+    cuentas,
+    /** Los trompos del taller, sin partida. @type {(piezas?: [Piezas, Piezas]) => void} */
+    prueba(piezas) {
+      nueva(0, piezas);
       r = ronda(equipo[0], equipo[1]);
+      marcador();
     },
-    otraVez() {
-      p = partida(rand() < 1 / 2 ? 0 : 1);
+    /** @type {(piezas?: [Piezas, Piezas]) => void} */
+    otraVez(piezas) {
+      nueva(rand() < 1 / 2 ? 0 : 1, piezas);
       otraRonda();
     },
     /** Un cuadro. @type {(f: string | undefined, dt: number) => void} */
     avanza(f, dt) {
       if (f === "lanza" || f === "juega") juega(dt);
-      else if (f === "acabo" || f === "fin") cierra(dt);
+      else if (f === "acabo" || f === "premio" || f === "fin") cierra(dt);
     },
     adelanta: cierre.adelanta,
     /** @type {(f: string | undefined) => void} */
     zumba: (f) => zumban(f === "arma" ? null : r, cierre.zumba),
   };
 }
+/** @typedef {ReturnType<typeof pelea>} Reto */

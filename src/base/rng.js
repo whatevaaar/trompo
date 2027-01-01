@@ -14,6 +14,15 @@ export function azar(semilla) {
     return ((t ^ (t >>> M.d)) >>> 0) / M.rango;
   };
 }
+// Constantes de FNV-1a.
+const F = { empieza: 2166136261, primo: 16777619 };
+/** La semilla de un texto: el mismo da siempre la misma.
+ * @type {(texto: string) => number} */
+export const deTexto = (texto) =>
+  Array.from(texto).reduce(
+    (h, letra) => Math.imul(h ^ (letra.codePointAt(0) ?? 0), F.primo),
+    F.empieza,
+  );
 /** Normal de media 0 y desviación 1 (Box-Muller). @type {(r: Azar) => number} */
 export const normal = (r) =>
   Math.sqrt(2 * -Math.log(1 - r())) * Math.cos(2 * Math.PI * r());

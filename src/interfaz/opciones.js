@@ -71,6 +71,15 @@ export const GRUPOS = {
       opciones: iguales(["novato", "aprendiz", "experto"]),
       inicial: "aprendiz",
     },
+    {
+      id: "va",
+      rotulo: "Cómo",
+      opciones: [
+        ["mentis", "De a mentís"],
+        ["devis", "De a devis"],
+      ],
+      inicial: "mentis",
+    },
   ],
 };
 const TODOS = Object.values(GRUPOS).flat();

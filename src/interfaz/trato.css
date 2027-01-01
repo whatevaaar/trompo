@@ -1,0 +1,192 @@
+/* De a devis (ADR 0034): el trato, la caja llena, rajarse y lo que cambió de
+ * manos. Hojas de papel abajo, para que se vea a quién le apuestas. */
+.hoja {
+  width: min(420px, 100% - 20px);
+  max-height: calc(100dvh - 20px);
+  margin: auto auto calc(env(safe-area-inset-bottom) + 10px);
+  padding: 14px 12px 17px;
+  border: 4px solid var(--tinta);
+  border-radius: 6px;
+  background: var(--papel);
+  color: inherit;
+  text-align: center;
+  /* El último toque de la pelea no escoge por ti. */
+  animation: espera 0.5s step-end;
+}
+.hoja::backdrop {
+  background: none;
+}
+.hoja h2 {
+  color: var(--rojo);
+  font-size: 26px;
+}
+.hoja canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 10 / 9;
+  /* Si se voltea el teléfono, la foto no se estira. */
+  object-fit: contain;
+}
+.hoja .botones {
+  margin-top: 12px;
+}
+.hoja .principal[aria-disabled="true"] {
+  background: var(--papel);
+  color: inherit;
+  border-style: dashed;
+  box-shadow: none;
+}
+.pide {
+  display: grid;
+  grid-template-columns: 108px 1fr;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 10px;
+  text-align: left;
+}
+.pide canvas {
+  border: 3px solid var(--tinta);
+  border-radius: 6px;
+}
+.pide p {
+  margin: 0;
+}
+.pide b {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 22px;
+}
+#suyas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+#suyas legend {
+  margin: 0 auto 6px;
+  padding: 0;
+  font-size: 20px;
+}
+/* Una pieza que se escoge: su foto y cómo es. Lo escogido va en oro y con paloma. */
+.pieza {
+  position: relative;
+  display: grid;
+  align-content: start;
+  overflow: hidden;
+  border: 3px solid var(--tinta);
+  border-radius: 6px;
+  font-size: 16px;
+  line-height: 1;
+}
+.pieza input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+}
+.pieza span {
+  padding: 5px 2px 7px;
+  text-wrap: balance;
+}
+.pieza:has(:checked) {
+  background: var(--oro);
+}
+.pieza:has(:checked)::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 27px;
+  height: 23px;
+  background: var(--tinta);
+  clip-path: polygon(0 56%, 17% 38%, 37% 60%, 84% 4%, 100% 19%, 38% 97%);
+}
+.pieza:has(:focus-visible) {
+  outline: 4px solid var(--azul);
+  outline-offset: 1px;
+}
+
+/* --- La caja llena --------------------------------------------------------- */
+#llena[open] {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  height: min(620px, 100dvh - 20px);
+}
+#llena p {
+  margin: 6px 0 10px;
+}
+#sobran {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: max-content;
+  gap: 8px;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Lugar para el foco. */
+  padding: 5px;
+}
+#sobran .nueva::before {
+  content: "Nueva";
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  padding: 2px 7px 3px;
+  border-radius: 0 0 6px;
+  background: var(--tinta);
+  color: var(--papel);
+}
+#se-va {
+  margin-top: 10px;
+}
+
+/* --- Salir de una de a devis ----------------------------------------------- */
+.apilados {
+  display: grid;
+  gap: 14px;
+}
+.peligro {
+  border-color: var(--rojo);
+  color: var(--rojo);
+}
+
+/* --- Lo que cambió de manos ------------------------------------------------ */
+#premio {
+  position: fixed;
+  inset: auto 12px calc(env(safe-area-inset-bottom) + 92px);
+  margin: 0;
+  color: var(--papel);
+  text-align: center;
+  text-wrap: balance;
+  -webkit-text-stroke: 7px var(--tinta);
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+#premio b {
+  display: block;
+  margin-bottom: 6px;
+  font: 400 27px/1.1 var(--cartel);
+}
+#premio span {
+  font-size: 21px;
+}
+body:not([data-fase="premio"], [data-fase="fin"]) #premio {
+  display: none;
+}
+@media (min-aspect-ratio: 1/1) {
+  #premio {
+    right: calc(env(safe-area-inset-right) + 14px);
+    left: auto;
+    width: 310px;
+  }
+  .hoja {
+    margin-right: calc(env(safe-area-inset-right) + 10px);
+  }
+}
+@media (max-height: 480px) {
+  .hoja canvas {
+    aspect-ratio: 2;
+  }
+}

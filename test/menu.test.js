@@ -200,7 +200,12 @@ test("la ficha de la versión anterior carga completa", () => {
   // Los lugares llegaron después: empieza en el patio y lo demás no cambia. Las
   // piezas ahora las dice la colección (ADR 0032).
   const { mano, rival } = elige;
-  assert.deepEqual(completa(ficha.elige), { mano, rival, lugar: "patio" });
+  assert.deepEqual(completa(ficha.elige), {
+    mano,
+    rival,
+    lugar: "patio",
+    va: "mentis",
+  });
   assert.deepEqual(ficha.elige, elige);
   assert.deepEqual(lee(escribe(ficha)), ficha);
 });

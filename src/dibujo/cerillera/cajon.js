@@ -7,6 +7,7 @@ import { mezcla, rampa } from "../../base/num.js";
 import { ROTA } from "../../piezas/estados.js";
 import { cara, CARTON, cosa } from "./cosas.js";
 import { lija } from "./fosforo.js";
+import { CUELGAN, modos } from "./modos.js";
 import { pago } from "./pago.js";
 import { tuTrompo } from "./piezas.js";
 import { advertencia, laReta } from "./reta.js";
@@ -16,6 +17,7 @@ import { solapa as solapaDe } from "./solapa.js";
 /** @import { TuTrompo } from "./piezas.js" */
 /** @import { Puesto } from "./cerillera.js" */
 /** @import { Lugar } from "../../piezas/catalogo.js" */
+/** @import { Devis } from "../../piezas/trofeos.js" */
 
 const { smoothstep } = THREE.MathUtils;
 
@@ -35,6 +37,8 @@ const SOLAPA = {
 // Lo que se pinta de las ganadas por cuadro (ms).
 const RATO = 4;
 const APLASTA = { cajon: 0.42, solapa: 0.5, sale: [0.5, 0.92] };
+/** La reta que quedó pendiente. @type {(d: Devis) => string} */
+export const espera = ({ espera }) => `Te espera ${espera}`;
 /** @typedef {{ grupo: THREE.Group, casillas: Casilla[] }} Lado */
 
 /**
@@ -82,6 +86,9 @@ export function cajon(calma) {
     malla.position.set(0, -h, pega);
     solapa.add(malla);
   }
+  const va = modos(calma);
+  va.grupo.position.set(0, -h, pega);
+  solapa.add(va.grupo);
   grupo.add(solapa);
 
   /** @type {{ trompo: TuTrompo, reta: Lado, pago: ReturnType<typeof pago> } | null} */
@@ -119,6 +126,7 @@ export function cajon(calma) {
       ? [
           ...lados.trompo.casillas,
           ...lados.reta.casillas,
+          ...va.casillas,
           ...hileras().flatMap((h) => h.casillas()),
         ]
       : [];
@@ -135,9 +143,11 @@ export function cajon(calma) {
   }
   function marca() {
     if (!puesto) return;
-    const { nombre, mano, lugar, cajon: c } = puesto;
+    const { nombre, mano, lugar, cajon: c, devis, va: como } = puesto;
     suya.pinta(nombre, c);
-    ojo.dice(ESCENARIOS[lugar].aviso);
+    va.pon(como, devis);
+    ojo.dice(devis.espera ? espera(devis) : ESCENARIOS[lugar].aviso);
+    ojo.malla.position.y = -h - (devis.hay ? CUELGAN : 0);
     dice.dice(c.dice);
     if (!lados) return;
     lados.trompo.cuerda(mano);
@@ -223,7 +233,7 @@ export function cajon(calma) {
         lados.reta.grupo.visible = !tuyo;
       }
       suya.malla.visible = tuyo;
-      juega.visible = !tuyo;
+      juega.visible = va.grupo.visible = !tuyo;
       ojo.malla.visible = !tuyo && ojo.hay();
       dice.malla.visible = tuyo && dice.hay();
       const [desde, hasta] = APLASTA.sale;
@@ -234,7 +244,8 @@ export function cajon(calma) {
       solapa.position.z = D / 2 + mezcla(SOLAPA.z[0], SOLAPA.z[1], k);
       if (!lados) return;
       const { trompo, reta, pago: p } = lados;
-      for (const c of [...trompo.casillas, ...reta.casillas]) c.avanza(dt, seg);
+      for (const c of [...trompo.casillas, ...reta.casillas, ...va.casillas])
+        c.avanza(dt, seg);
       const nacio = [...Object.values(trompo.hileras), p].map((h) =>
         h.avanza(dt, seg),
       );

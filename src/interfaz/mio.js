@@ -36,10 +36,12 @@ export function tuTrompo(elige, semilla, reglas) {
         ...suyo.armado(),
         mano: elige.de("mano"),
         rival: elige.de("rival"),
+        va: elige.de("va"),
         lugar: /** @type {Escenario} */ (elige.de("lugar")),
         nombre,
         base: colores.base,
         cajon: suyo.cajon(),
+        devis: suyo.devis(),
       };
     },
     /** La ficha: con quién y dónde juegas, y cómo es. → el nombre de su pinta. */

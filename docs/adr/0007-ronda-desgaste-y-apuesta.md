@@ -17,9 +17,9 @@ Queremos riesgo sin bola de nieve: perder no debe hacerte perder más. Lo decidi
 - **Estados:** sana, marcada, rajada, rota. Rinde igual hasta romperse. Un golpe baja un estado, como máximo.
 - Una pieza rota se cambia por un repuesto sano para la siguiente ronda.
 
-### Con reglas y guardado, sin conectar al juego
+### Entre partidas
 
-Cómo funcionan y qué falta está en el ADR 0031.
+Las reglas están en el ADR 0031 y cómo se juegan, en el ADR 0034.
 
 - **De a mentís** nada se conserva, aunque ganar puede traer un regalo. **De a devis** el desgaste se queda entre partidas.
 - **La apuesta** es la única forma de que te quiten una pieza para siempre: lo demás que se va lo escoges tú, en el taller o por falta de lugar. El rival escoge una de las tres que traes puestas; las iniciales no cuentan. Si ganas, te llevas una de las suyas que tú escoges.

@@ -63,10 +63,32 @@ function perfiles(lugar, modelo) {
   if (lugar === "cuerpo") return { esmalte: null, pintado: s.cuerpo };
   return { esmalte: s.clavo, pintado: s.cuerpo.slice(1, MUNON.hasta) };
 }
-/** La pieza, con su centro en el origen.
- * @type {(e: Ejemplar, p: Pinta) => { grupo: THREE.Group, pasos: Generator<void> | null }} */
-function pieza(e, p) {
+const TAM = { caja: new THREE.Box3(), centro: new THREE.Vector3() };
+/** Dónde queda su centro y cuánto mide. @type {(o: THREE.Object3D) => { centro: THREE.Vector3, tam: THREE.Vector3 }} */
+export function mide(o) {
+  o.updateWorldMatrix(true, true);
+  TAM.caja.setFromObject(o, true);
+  return {
+    centro: TAM.caja.getCenter(TAM.centro),
+    tam: TAM.caja.getSize(new THREE.Vector3()),
+  };
+}
+/** Suelta todo lo suyo de la tarjeta de video. @type {(grupo: THREE.Group) => void} */
+export function suelta(grupo) {
+  grupo.removeFromParent();
+  grupo.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    o.geometry.dispose();
+    const { map } = o.material;
+    if (map && !map.userData.comun) map.dispose();
+    o.material.dispose();
+  });
+}
+/** La pieza, con su centro en el origen. `posada`: inclinada, para mirarla sola.
+ * @type {(e: Ejemplar, posada?: boolean) => { grupo: THREE.Group, pasos: Generator<void> | null }} */
+export function pieza(e, posada = false) {
   const { lugar, modelo, estado } = e;
+  const p = pintaDe(e);
   const { esmalte, pintado } = perfiles(lugar, modelo);
   const dentro = new THREE.Group();
   /** @type {(pts: P[], m: THREE.Material) => void} */
@@ -104,7 +126,12 @@ function pieza(e, p) {
   dentro.position.y = -(caja.min.y + caja.max.y) / 2;
   const grupo = new THREE.Group().add(dentro);
   grupo.rotation.y = estado ? MIRA.mal : MIRA.sana;
-  return { grupo: new THREE.Group().add(grupo), pasos };
+  const suya = new THREE.Group().add(grupo);
+  if (posada) {
+    suya.rotation.x = lugar === "punta" ? MUNON.ladea : FILAS[lugar].ladea;
+    if (estado === ROTA) suya.rotation.z = ROTO.cae;
+  }
+  return { grupo: suya, pasos };
 }
 /** @type {(m: THREE.MeshStandardMaterial, p: Pinta, lugar: Lugar) => Generator<void>} */
 function* pinta(m, p, lugar) {
@@ -120,7 +147,7 @@ export function trofeo(e, { clave, en, mide, k }, calma) {
   const { lugar, modelo, estado } = e;
   const fila = FILAS[lugar];
   const rota = estado === ROTA;
-  const { grupo: que, pasos } = pieza(e, pintaDe(e));
+  const { grupo: que, pasos } = pieza(e);
   const suya = lugar === "punta" ? MUNON.k : fila.k;
   que.scale.setScalar(suya * k);
   que.rotation.x = lugar === "punta" ? MUNON.ladea : fila.ladea;
@@ -151,15 +178,6 @@ export function trofeo(e, { clave, en, mide, k }, calma) {
   return {
     ...c,
     pinta: () => !!pasos && !pasos.next().done,
-    libera() {
-      c.grupo.removeFromParent();
-      c.grupo.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return;
-        o.geometry.dispose();
-        const { map } = o.material;
-        if (map && !map.userData.comun) map.dispose();
-        o.material.dispose();
-      });
-    },
+    libera: () => suelta(c.grupo),
   };
 }

@@ -25,6 +25,9 @@ const PATRON = {
   ganaTodo: [18, 60, 18, 60, 40, 80, 18, 40, 18, 40, 18, 40, 90],
   pierde: [45, 90, 20],
   pierdeTodo: [30, 110, 30, 110, 60],
+  // Una pieza que cae al ruedo: la tuya brinca; la que se llevan, no.
+  premio: [46, 50, 16, 40, 16, 40, 70],
+  seVa: [46, 120, 12],
   // En la caja: al levantar un trompo, al caer en su lugar y al pegar la tapa.
   toma: [6],
   cae: [16],
