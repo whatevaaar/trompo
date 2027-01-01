@@ -148,8 +148,10 @@ export const armadoDe = (c) =>
   porLugar((l) => busca(c, c.puestas[l])?.modelo ?? "");
 
 /** Lo que no deja empezar nada nuevo. @type {(c: Coleccion) => Motivo | null} */
-export const pendiente = (c) =>
-  c.reta ? "hay-reta" : c.espera.length ? "falta-escoger" : null;
+export function pendiente(c) {
+  if (c.reta) return "hay-reta";
+  return c.espera.length ? "falta-escoger" : null;
+}
 
 /** Entran las que esperaban, en orden y hasta donde quepan.
  * @type {(c: Coleccion) => Coleccion} */

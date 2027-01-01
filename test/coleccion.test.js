@@ -128,7 +128,7 @@ test("el rival escoge cualquiera de las ganadas puestas, nunca una inicial", () 
   const escogidas = new Set();
   for (let i = 0; i < 50; i++)
     escogidas.add(bien(apuesta(c, RIVAL, "punta", r)).reta.mia);
-  assert.deepEqual([...escogidas].sort(), ["g1", "g2"]);
+  assert.deepEqual(escogidas, new Set(["g1", "g2"]));
 });
 test("un rival que no se entiende o trae algo roto no apuesta", () => {
   const c = bien(pon(con(0), "punta", "g1"));
@@ -236,7 +236,7 @@ test("el taller dice por qué no acepta un pago", () => {
 });
 
 test("si no cabe, espera a que escojas cuál se va", () => {
-  let c = con(1, ...Array(LIMITE - 1).fill(0));
+  let c = con(1, ...new Array(LIMITE - 1).fill(0));
   assert.deepEqual(c.espera, []);
   c = bien(pon(c, "punta", "g2"));
   const llena = bien(acaba(reta(c), fin(true)));
@@ -298,7 +298,7 @@ test("de a devis, el regalo va aparte de lo apostado y solo si ganas", () => {
   assert.equal(acaba({ ...c, regalaron: ["tona"] }, roto).regalo, "g3");
 });
 test("con la caja llena esperan las dos: la ganada y la regalada", () => {
-  const llena = bien(pon(con(...Array(LIMITE).fill(0)), "punta", "g1"));
+  const llena = bien(pon(con(...new Array(LIMITE).fill(0)), "punta", "g1"));
   const c = hielo({ ...reta(llena), regalaron: [] });
   const g = bien(acaba(c, fin(true)));
   assert.deepEqual(
@@ -341,7 +341,7 @@ test("al azar, ningún ejemplar se duplica ni se pierde", () => {
     const r = azar(semilla);
     // Unas empiezan con la caja llena; otras viven solo de regalos y apuestas.
     const pobre = semilla % 3 === 1;
-    const llena = semilla % 3 === 0 ? Array(LIMITE).fill(0) : [];
+    const llena = semilla % 3 === 0 ? new Array(LIMITE).fill(0) : [];
     let c = hielo({ ...con(...llena), regalaron: [] });
     const estado = () => Math.floor(r() * 4);
     const pieza = () => {
@@ -422,7 +422,7 @@ test("al azar, ningún ejemplar se duplica ni se pierde", () => {
     );
     if (!pobre) nombres.push("recibe", "recibe");
     nombres.push("termina");
-    const todas = (x) => [...x.ganadas, ...x.espera].map((e) => e.id).sort();
+    const todas = (x) => [...x.ganadas, ...x.espera].map((e) => e.id);
     for (let i = 0; i < 400; i++) {
       const cual = una(r, nombres);
       const antes = escribe(c);
@@ -444,7 +444,8 @@ test("al azar, ningún ejemplar se duplica ni se pierde", () => {
           : cual === "repara" && e.estado === 0;
       const estabaPuesta = new Set(Object.values(c.puestas));
       c = hielo(res.coleccion);
-      assert.deepEqual(todas(c), debe.sort(), `${semilla}: ${cual}`);
+      assert.equal(todas(c).length, debe.length, `${semilla}: ${cual}`);
+      assert.deepEqual(new Set(todas(c)), new Set(debe));
       for (const e of c.ganadas) {
         const a = previas.get(e.id);
         if (!a) continue;
@@ -566,7 +567,7 @@ test("el guardado del aparato", async (t) => {
   });
   pone({
     getItem: (k) => hay.get(k) ?? null,
-    setItem: (k, v) => void hay.set(k, v),
+    setItem: (k, v) => hay.set(k, v),
   });
   const ficha = { v: 1, semilla: 7, nombre: "Mari", elige: { punta: "chata" } };
   const orden = [1, 0, -1, -1, 2, 3, 4, -1, 5, 6, 7, -1];
