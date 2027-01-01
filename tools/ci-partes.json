@@ -15,7 +15,8 @@
   "balance": {
     "a": ["duelos", "piso", "contras"],
     "b": ["acciones", "mesa"],
-    "c": ["embestida", "barranco"]
+    "c": ["embestida", "barranco"],
+    "d": ["manas"]
   },
   "campo": {
     "1": ["1/2"],

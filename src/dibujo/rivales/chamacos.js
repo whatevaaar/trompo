@@ -36,6 +36,7 @@ const nino = {
 export const chicharo = {
   ...nino,
   nombre: "Chícharo",
+  mana: "chicharo",
   entrada: "enredo",
   agarres: ["puño", "pinza"],
   piola: true,
@@ -93,6 +94,7 @@ export const chicharo = {
 export const paloma = {
   ...nino,
   nombre: "Paloma",
+  mana: "paloma",
   entrada: "asoma",
   agarres: ["suelta", "suelta"],
   rasgos: PALOMA,
@@ -175,6 +177,7 @@ for (const s of lados) {
 /** @type {Ficha} */
 export const cuete = {
   nombre: "El Cuete",
+  mana: "cuete",
   entrada: "presume",
   agarres: ["suelta", "puño"],
   rasgos: CUETE,

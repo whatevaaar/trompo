@@ -15,6 +15,7 @@ import { tender } from "./piola.js";
 /**
  * @typedef {object} Ficha
  * @property {string} nombre
+ * @property {string} mana  cómo juega: su clave en `src/partida/manas.js`
  * @property {keyof typeof entradas} entrada
  * @property {[import("./manos.js").Agarre,import("./manos.js").Agarre]} agarres
  * @property {Rasgos} rasgos    su cara y su piel

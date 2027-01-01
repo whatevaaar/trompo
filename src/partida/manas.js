@@ -1,0 +1,125 @@
+// Las mañas de los siete vecinos (ADR 0029): a qué juega cada quien y con qué
+// trompo. Es un estilo encima de la mano del nivel, que dice qué tan bien.
+import { MANOS } from "./manos.js";
+/** @import { Armado } from "../piezas/catalogo.js" */
+/** @import { Mano } from "./manos.js" */
+
+/**
+ * @typedef {object} Mana
+ * @property {Armado} armado
+ * @property {Partial<Mano>} estilo
+ * @property {Partial<Mano>} [novato]  lo que cambia en el nivel de bienvenida
+ */
+/** @type {(punta: string, cuerpo: string, cabeza: string) => Armado} */
+const trae = (punta, cuerpo, cabeza) => ({ punta, cuerpo, cabeza });
+
+/** Por la clave que trae la ficha de cada vecino. @type {Record<string, Mana>} */
+export const MANAS = {
+  // Apenas aprende: jala flojito y casi nunca hace nada.
+  chicharo: {
+    armado: trae("bola", "ancho", "corona"),
+    estilo: {
+      jalon: [0.06, 0.05],
+      madre: 0,
+      reflejo: 0.004,
+      malicia: 0.004,
+      planta: "nunca",
+    },
+  },
+  // Andariego: embiste sin parar, hasta contra un plantado y cayéndose.
+  cuete: {
+    armado: trae("bola", "alto", "domo"),
+    estilo: {
+      embiste: "bien",
+      pica: "nunca",
+      coraje: 4,
+      reflejo: 0.12,
+      osadia: 0.27,
+      alcance: [3, 30],
+    },
+  },
+  // Dormilón: se planta y espera. Casi no se quita de una picada.
+  clavo: {
+    armado: trae("chata", "ancho", "plana"),
+    estilo: {
+      embiste: "bien",
+      planta: "bien",
+      pica: "bien",
+      madre: 0,
+      espera: 9,
+      quita: 0,
+      paciente: true,
+      reflejo: 0.05,
+      osadia: 0.2,
+      alcance: [5, 24],
+      malicia: 0.07,
+    },
+  },
+  // Siempre con madre: mientras le sobra giro no para, y luego se acaba.
+  chispa: {
+    armado: trae("clavo", "alto", "corona"),
+    estilo: {
+      embiste: "bien",
+      pica: "nunca",
+      madre: 1,
+      coraje: 12,
+      brio: [0.8, 5],
+      reflejo: 0.03,
+      osadia: 0.35,
+      alcance: [5, 24],
+    },
+    // No siempre le sale con madre, trae menos prisa y se avienta ya ladeada.
+    novato: { madre: 0.7, brio: [0.8, 2], osadia: 0.55 },
+  },
+  // Picadora: guarda la picada para quien está plantado o rajado.
+  aguja: {
+    armado: trae("clavo", "panzon", "plana"),
+    estilo: {
+      embiste: "bien",
+      pica: "bien",
+      guarda: 0.03,
+      malicia: 1,
+      reflejo: 0.025,
+      osadia: 0.2,
+      alcance: [5, 24],
+    },
+  },
+  // Empuja para afuera; para adentro casi no.
+  paloma: {
+    armado: trae("bola", "panzon", "domo"),
+    estilo: {
+      embiste: "bien",
+      pica: "bien",
+      empuja: [5, 0.2],
+      reflejo: 0.04,
+      osadia: 0.23,
+      alcance: [5, 24],
+      malicia: 0.015,
+    },
+  },
+  // La jefa: de todo, y contesta casi todo.
+  seno: {
+    armado: trae("bola", "alto", "plana"),
+    estilo: {
+      embiste: "bien",
+      planta: "bien",
+      pica: "bien",
+      ojo: 0.97,
+      quita: 1,
+      espera: 6,
+      guarda: 1,
+      reflejo: 0.03,
+      osadia: 0.2,
+      alcance: [5, 24],
+      malicia: 0.2,
+    },
+  },
+};
+
+/** La mano del nivel, con la maña encima.
+ * @type {(nivel: keyof typeof MANOS, mana: Mana) => Mano} */
+export const conMana = (nivel, { estilo, novato }) => ({
+  ...MANOS[nivel],
+  ...estilo,
+  ...(nivel === "novato" && novato),
+});

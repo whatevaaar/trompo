@@ -1,5 +1,6 @@
 // El careo: el rival se presenta en grande, se va a su lugar en el marcador y
-// desde ahí le hace gestos a la pelea. Solo mira: no decide nada (ADR 0027).
+// desde ahí le hace gestos a la pelea. Solo mira: a qué juega lo dicen sus
+// mañas, en `src/partida/` (ADR 0029).
 import { retrato } from "./retrato.js";
 import { alPasar, mueca } from "./reacciones.js";
 import { reparto } from "./vecinos.js";
@@ -87,8 +88,8 @@ export function careo(render, calma) {
     return true;
   }
   return {
-    /** El que sigue en este lugar. → cómo se llama
-     * @type {(lugar: Escenario) => string} */
+    /** El que sigue en este lugar. → cómo se llama y su maña
+     * @type {(lugar: Escenario) => { nombre: string, mana: string }} */
     llega(lugar) {
       const ficha = vecino(lugar);
       dibujo.elige(ficha);
@@ -98,7 +99,7 @@ export function careo(render, calma) {
       estampa.classList.add("grande");
       estampa.hidden = false;
       if (!calma) estampa.animate(ENTRA.cuadros, ENTRA.como);
-      return ficha.nombre;
+      return ficha;
     },
     quita() {
       paso = "nadie";
