@@ -1,5 +1,6 @@
-// El acomodo de la caja de Tesoros: qué trompo va en cada uno de sus doce
-// lugares (ADR 0021). El 0 es el tuyo y los demás, las muestras; -1 es hueco.
+// El acomodo de la caja de Tesoros: qué trompo va en cada uno de sus doce lugares
+// (ADR 0021). Así se guardaba antes: el 0 es el tuyo y los demás, las muestras que
+// traía; -1 es hueco. Solo lo lee la mudanza (ADR 0039).
 
 export const HUECO = -1;
 /** @type {readonly number[]} */

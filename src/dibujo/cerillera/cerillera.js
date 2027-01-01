@@ -1,83 +1,63 @@
-// El menú: una caja de cerillos en el suelo (ADR 0025). La funda corre a la
-// derecha y deja ver tu trompo en piezas; a la izquierda, la reta. Raspar el
-// cerillo es jugar. Aquí se mueve; qué se escoge y a dónde se va lo dice
-// `src/interfaz/`.
+// El menú en 3D: tu trompo contra el cielo de etiqueta, la caja de Tesoros a un lado
+// y, al abrir el taller, la caja de cerillos con sus piezas (ADR 0025 y 0041). Lo
+// demás de cada pantalla es página, en `src/interfaz/`.
 import * as THREE from "three";
-import { entre, rampa } from "../../base/num.js";
-import { avisos } from "./avisos.js";
-import { cajon } from "./cajon.js";
+import { entre } from "../../base/num.js";
 import { enPantalla } from "./casilla.js";
 import { cielo } from "./cielo.js";
 import { FUNDA, funda } from "./funda.js";
 import { halo } from "./halo.js";
-import { raspado } from "./raspado.js";
-import {
-  CARRETE,
-  carrete,
-  escalon,
-  ficha,
-  ladrillo,
-  letreroTesoros,
-  tarima,
-} from "./repisa.js";
+import { CARRETE, carrete, ladrillo, tarima } from "./repisa.js";
 import { resorte } from "./resorte.js";
 import { acomoda } from "./vistas.js";
+/** @import { Lugar } from "../../piezas/catalogo.js" */
+/** @import { Ejemplar } from "../../piezas/coleccion.js" */
 /** @import { Escenario } from "../../piezas/escenarios.js" */
 /** @import { Tinta } from "../../piezas/pinta.js" */
 /** @import { Mirada } from "../mirador.js" */
-/** @import { Bolita, Cajon as EnCajon, Devis } from "../../piezas/trofeos.js" */
+/** @import { Cajon, Recorre } from "./cajon.js" */
 /** @import { Blanco } from "./casilla.js" */
 /** @import { Acomodo } from "./vistas.js" */
 
-/** Lo escogido, como se pinta en la caja.
- * @typedef {{ punta: string, cuerpo: string, cabeza: string, mano: string, rival: string, lugar: Escenario, nombre: string, base: Tinta, va: string, cajon: EnCajon, devis: Devis, bolita: Bolita }} Puesto */
-/** @typedef {"inicio" | "taller" | "paga" | "reta" | "tesoros"} Pantalla */
+/** @typedef {object} EnCajon  lo que se ve en el cajón del taller
+ * @property {Record<Lugar, string>} puestas  el modelo de la de siempre, o el número
+ *   de la ganada
+ * @property {Record<Lugar, string[]>} iniciales  las de siempre que tienes
+ * @property {Ejemplar[]} ganadas
+ * @property {Ejemplar | null} mirada  la que tocaste
+ * @property {string} dice  lo que hay que saber, en pocas palabras */
+/** Lo tuyo, como se pinta aquí.
+ * @typedef {{ mano: string, lugar: Escenario, nombre: string, base: Tinta, cajon: EnCajon }} Puesto */
 
 const { smoothstep } = THREE.MathUtils;
 const RESORTE = { funda: [150, 19], golpe: [260, 13] };
-/** Hacia dónde queda la funda en cada pantalla. @type {Record<Pantalla, number>} */
-const LADO = { inicio: 0, taller: 1, paga: 1, reta: -1, tesoros: 0 };
 const CORRE = {
   cm: 13.5,
   tope: 1.04,
   // Lo que el cajón se va para el otro lado, parado y acostado.
   cajon: [0.9, 0.27],
-  // Con cuánto recorrido se queda abierta: al abrirla y al cerrarla.
-  abre: 0.25,
+  // Con cuánto recorrido se queda abierta.
   cierra: 0.6,
   // Lo que cuenta el vuelo del dedo (s), y lo más que empuja (1/s).
   vuelo: 0.28,
   empuja: 6,
+  // Cerrada no está: sube desde así de abajo (cm) y llega antes de abrirse.
+  hondo: 16,
+  llega: 0.7,
 };
 /** De aquí en adelante ya se alcanza lo de adentro. */
 const LLEGO = 0.6;
 const INCLINA = { gira: 0.27, sube: 0.95 };
-// Se asoma sola, y así se sabe que corre: cuándo empieza y cada cuánto (s).
-const ASOMA = { luego: 6.5, cada: 4.2, v: 2.6 };
 const TROMPO = {
   escala: 1.14,
   blanco: [-3.6, 1, 0, 3.6, 8, 0],
   cabecea: -0.32,
   flota: [1.6, 0.16],
   golpe: { v: 7, sube: 1.6, chata: 0.12, estira: 0.18 },
-  // Acostado, la reta le deja el lugar.
-  aparta: { x: -12.6, y: 5.4, k: 0.3 },
   // Al acercarse a los Tesoros estorba.
   estorba: 0.45,
 };
-// La caja se va tantito con el cerillo (partes de lo que se atora).
-const CEDE = 0.05;
-// La cámara se mete en la llama.
-const CLAVADO = { tarda: 0.6, cuanto: 0.4 };
-const TESOROS = {
-  k: 0.215,
-  gira: 0.36,
-  ladrillo: 0.5,
-  // Al acercarse, su letrero se quita.
-  seVa: 0.4,
-  blanco: [-14, 0, -17, 14, 12, 19],
-};
-const FICHA = { ladea: 0.95 };
+const TESOROS = { k: 0.215, gira: 0.36, ladrillo: 0.5 };
 const MECE = { ritmo: 0.4, cm: 0.3 };
 const MS = 1000;
 
@@ -93,133 +73,84 @@ export function cerillera(inicial, caja, calma) {
   const corre = nuevo(RESORTE.funda);
   const golpe = nuevo(RESORTE.golpe);
   let puesto = inicial;
-  /** @type {Pantalla} */
-  let pantalla = "inicio";
+  let enTaller = false;
   /** @type {Acomodo} */
-  let a = acomoda(1);
+  let a = acomoda(1, 1);
 
-  // --- La caja de cerillos ---
   const fondo = cielo(inicial.base);
   const base = new THREE.Group();
   const mueble = new THREE.Group();
   mueble.position.z = -FUNDA.d / 2;
-  const tapa = funda(inicial);
-  const dentro = cajon(calma);
-  dentro.pinta(inicial);
-  dentro.grupo.position.y = FUNDA.g;
-  const palito = raspado(calma);
+  const tapa = funda(inicial.lugar);
   mueble.add(tapa.grupo);
-  const avisa = avisos(tapa.grupo);
-  avisa.espera(inicial.devis);
   base.add(mueble);
 
-  // --- Lo que la rodea ---
   const raiz = new THREE.Group();
   /** @type {WeakMap<THREE.Object3D, (si: boolean) => void>} */
   const orillas = new WeakMap();
-  const [suCarrete, suLadrillo, suEscalon] = [carrete(), ladrillo(), escalon()];
-  const suTarima = tarima();
+  const [suCarrete, suLadrillo, suTarima] = [carrete(), ladrillo(), tarima()];
   suLadrillo.rotation.y = TESOROS.ladrillo;
-  const fichas = {
-    sonido: ficha("sonido", calma),
-    vibra: ficha("vibra", calma),
-  };
-  const dice = letreroTesoros(TESOROS.k);
   caja.scale.setScalar(TESOROS.k);
   caja.rotation.y = TESOROS.gira;
-  caja.add(dice);
-  for (const f of Object.values(fichas)) f.grupo.rotation.x = FICHA.ladea;
-  grupo.add(
-    fondo.grupo,
-    base,
-    raiz,
-    suCarrete,
-    suLadrillo,
-    suEscalon,
-    suTarima,
-    fichas.sonido.grupo,
-    fichas.vibra.grupo,
-    caja,
-  );
-  if (!("vibrate" in navigator)) fichas.vibra.grupo.visible = false;
+  grupo.add(fondo.grupo, base, raiz, suCarrete, suLadrillo, suTarima, caja);
 
   // --- Lo que se toca ---
   const { w, h, d } = FUNDA;
-  /** @type {(...caja: number[]) => Blanco} */
-  const deFunda = (...caja) => ({ de: tapa.grupo, caja });
-  const T = TROMPO.blanco;
   /** @type {Record<string, Blanco>} */
   const blancos = {
-    echa: { de: raiz, caja: T },
-    "a-tesoros": { de: caja, caja: TESOROS.blanco },
-    "a-taller": deFunda(-w / 2, h, -d / 2, 0, h, d / 2),
-    "a-reta": deFunda(0, h, -d / 2, w / 2, h, d / 2),
-    jugar: deFunda(-w / 2, 0, d / 2, w / 2, h, d / 2),
-    llama: { de: palito.fuego, caja: [0, 0, 0, 0, 0, 0] },
-    "cierra-taller": deFunda(-w / 2, 0, -d / 2, w / 2, h, d / 2),
-    "cierra-reta": deFunda(-w / 2, 0, -d / 2, w / 2, h, d / 2),
-    entrale: dentro.solapa,
-    aviso: dentro.aviso,
-    sonido: fichas.sonido.blanco,
-    vibra: fichas.vibra.blanco,
+    echa: { de: raiz, caja: TROMPO.blanco },
+    "cierra-taller": {
+      de: tapa.grupo,
+      caja: [-w / 2, 0, -d / 2, w / 2, h, d / 2],
+    },
+  };
+  /** El cajón con las piezas: baja aparte (ADR 0041). @type {Cajon | null} */
+  let dentro = null;
+  /** Lo trae, si no está. */
+  async function trae() {
+    const { cajon } = await import("./cajon.js");
+    if (dentro) return;
+    dentro = cajon(puesto, calma);
+    dentro.pinta(puesto);
+    dentro.grupo.position.y = FUNDA.g;
+    mueble.add(dentro.grupo);
+    if (enTaller) abre(dentro);
+  }
+  /** Si la abren antes de que esté armada, se acaba de una vez.
+   * @type {(d: Cajon) => void} */
+  function abre(d) {
+    let falta = true;
+    while (falta) falta = d.arma();
+    d.abre();
+  }
+  // Con el dedo encima nunca falta; con el teclado, puede ir llegando.
+  const hilera = () => dentro?.hilera(() => a.ancho);
+  /** @type {Recorre} */
+  const hileras = {
+    lleva: (cual, dx) => hilera()?.lleva(cual, dx),
+    suelta: (cual, vx) => hilera()?.suelta(cual, vx),
+    asoma: (clave) => hilera()?.asoma(clave),
+    ganadas: () => hilera()?.ganadas() ?? { pintadas: false, vivas: [] },
   };
   /** @type {(clave: string) => Blanco | undefined} */
   const blancoDe = (clave) =>
     blancos[clave] ??
-    dentro.blanco(clave) ??
-    dentro.casillas().find((c) => c.clave === clave)?.blanco;
+    dentro?.blanco(clave) ??
+    dentro?.casillas().find((c) => c.clave === clave)?.blanco;
 
-  let asoma = ASOMA.luego;
-  let lado = 1;
-  /** @type {(dt: number) => void} */
-  function seAsoma(dt) {
-    const quieta = pantalla === "inicio" && !corre.mano && !palito.prendido();
-    if (calma || !quieta) return;
-    asoma -= dt;
-    if (asoma > 0) return;
-    asoma = ASOMA.cada;
-    corre.v += lado * ASOMA.v;
-    lado *= -1;
-  }
   /** @type {(o: number, seg: number) => void} */
   function mueveTrompo(o, seg) {
     const g = golpe.x;
-    const { aparta, flota, golpe: q } = TROMPO;
-    const aire = a.acostado && corre.x < 0 ? o : 0;
+    const { flota, golpe: q } = TROMPO;
     const mece = calma ? 0 : Math.sin(seg * flota[0]) * flota[1] * o;
-    raiz.position.set(
-      aparta.x * aire,
-      a.tarima +
-        CARRETE +
-        a.alza * o +
-        aparta.y * aire +
-        Math.max(0, g) * q.sube +
-        mece,
-      0,
-    );
+    const sube = a.alza * o + Math.max(0, g) * q.sube + mece;
+    raiz.position.set(0, a.tarima + CARRETE + sube, 0);
     raiz.rotation.x = TROMPO.cabecea * o;
-    const k = TROMPO.escala + a.crece * o - aparta.k * aire;
+    const k = TROMPO.escala + a.crece * o;
     raiz.scale.set(k - g * q.chata, k + g * q.estira, k - g * q.chata);
   }
-  /** @type {(dt: number, seg: number) => void} */
-  function mueveFosforo(dt, seg) {
-    const {
-      de,
-      w: ancho,
-      h: alto,
-    } = corre.x < -1 / 2 ? dentro.lija : tapa.lija;
-    if (palito.grupo.parent !== de) de.add(palito.grupo);
-    palito.en(ancho, alto);
-    palito.grupo.visible = corre.x < 1 / 2;
-    palito.avanza(dt, seg);
-  }
-  /** Si la abren antes de que esté armada, se acaba de una vez. */
-  function completa() {
-    while (dentro.arma());
-  }
   const mira = { ojo: new THREE.Vector3(), mira: new THREE.Vector3() };
-  const v = new THREE.Vector3();
-  const abierto = () => smoothstep(Math.abs(corre.x), 0, 1);
+  const abierto = () => smoothstep(corre.x, 0, 1);
 
   return {
     grupo,
@@ -233,56 +164,45 @@ export function cerillera(inicial, caja, calma) {
       orilla(true);
       return orilla;
     },
+    trae,
+    /** Si ya llegó el cajón. */
+    hayCajon: () => !!dentro,
     /** Un paso de lo que falta por armar. → si queda algo. */
-    arma: dentro.arma,
-    cajon: dentro.grupo,
-    /** `tapa`: lo que el teléfono tapa arriba y abajo, en partes del alto.
-     * @type {(aspecto: number, tapa: number[]) => void} */
-    mide(aspecto, tapa) {
-      a = acomoda(aspecto, tapa);
+    arma: () => !!dentro?.arma(),
+    cajon: mueble,
+    /** `tapa`: lo que el teléfono tapa arriba y abajo, en partes del alto; `libre`,
+     * la proporción de lo que no tapa la página.
+     * @type {(aspecto: number, libre: number, tapa: number[]) => void} */
+    mide(aspecto, libre, tapa) {
+      a = acomoda(aspecto, libre, tapa);
       base.position.set(...a.base);
       suTarima.visible = a.tarima > 0;
       suCarrete.position.y = fondo.grupo.position.y = a.tarima;
       suLadrillo.position.set(...a.ladrillo);
-      suEscalon.position.set(...a.escalon);
       caja.position.set(...a.tesoros);
       caja.updateMatrixWorld();
-      fichas.sonido.grupo.position.set(...a.fichas[0]);
-      fichas.vibra.grupo.position.set(...a.fichas[1]);
     },
     acostado: () => a.acostado,
     /** A qué altura va el letrero (cm). */
     letrero: () => fondo.letrero() + a.tarima,
+    /** El cielo de fiesta: cuando se estrena un trompo. @type {(si: boolean) => void} */
+    fiesta: fondo.fiesta,
     /** Pinta en la caja lo que cambió. @type {(q: Puesto) => void} */
     pinta(q) {
       const antes = puesto;
       puesto = q;
-      dentro.pinta(q);
-      avisa.espera(q.devis);
+      dentro?.pinta(q);
       fondo.pon(q.base);
-      const deTapa = /** @type {const} */ ([
-        "punta",
-        "cuerpo",
-        "cabeza",
-        "lugar",
-      ]);
-      if (deTapa.some((k) => q[k] !== antes[k])) tapa.pinta(q);
+      if (q.lugar !== antes.lugar) tapa.pinta(q.lugar);
     },
-    /** @type {(cual: "sonido" | "vibra", si: boolean) => void} */
-    voltea: (cual, si) => fichas[cual].pon(si),
-    /** @type {(p: Pantalla) => void} */
+    /** Abre el taller, o lo cierra. @type {(p: string) => void} */
     ve(p) {
-      const antes = pantalla;
-      pantalla = p;
-      if (LADO[p]) completa();
-      if (p === "taller" && !LADO[antes]) dentro.abre();
-      asoma = ASOMA.luego;
-      corre.meta = LADO[p];
-    },
-    /** Dónde quedan las piezas ganadas. @type {(si: boolean) => void} */
-    senala(si) {
-      avisa.senala(si);
-      if (si && !calma) corre.v += ASOMA.v;
+      const va = p === "taller";
+      if (va && !enTaller)
+        if (dentro) abre(dentro);
+        else void trae().catch(() => {});
+      enTaller = va;
+      corre.meta = va ? 1 : 0;
     },
     /** Tu trompo salta: le cambiaste algo. */
     salta() {
@@ -291,106 +211,60 @@ export function cerillera(inicial, caja, calma) {
     /** @type {(clave: string) => void} */
     brinca(clave) {
       dentro
-        .casillas()
+        ?.casillas()
         .find((c) => c.clave === clave)
         ?.brinca();
     },
     /** Las hileras que no caben, por su lugar: el dedo las recorre como a la
      * funda. Con el teclado, se asoma la que tiene el foco. */
-    hilera: dentro.hilera(() => a.ancho),
+    hilera: hileras,
     /** El dedo trae la funda: lo que lleva recorrido (partes del ancho de la
      * pantalla). @type {(dx: number) => void} */
     lleva(dx) {
-      const de = LADO[pantalla];
-      const x = de + (dx * a.ancho) / CORRE.cm;
-      completa();
       corre.mano = true;
-      corre.x = entre(x, de > 0 ? 0 : -CORRE.tope, de < 0 ? 0 : CORRE.tope);
+      corre.x = entre(1 + (dx * a.ancho) / CORRE.cm, 0, CORRE.tope);
     },
-    /** La suelta con ese vuelo. → en qué pantalla queda.
-     * @type {(vx: number) => Pantalla} */
+    /** La suelta con ese vuelo. → si se queda abierta.
+     * @type {(vx: number) => boolean} */
     suelta(vx) {
       const vuelo = (vx * a.ancho) / CORRE.cm;
       corre.mano = false;
       if (!calma) corre.v = entre(vuelo, -CORRE.empuja, CORRE.empuja);
-      corre.meta = LADO[pantalla];
-      const va = corre.x + vuelo * CORRE.vuelo;
-      const pide = LADO[pantalla] ? CORRE.cierra : CORRE.abre;
-      if (Math.abs(va) < pide) return "inicio";
-      return va > 0 ? "taller" : "reta";
-    },
-    /** El cerillo: lo que hace el dedo con él, y lo que pasa. */
-    cerillo: {
-      toma: palito.toma.bind(palito),
-      lleva: palito.lleva,
-      suelta: palito.suelta,
-      brinca: palito.brinca,
-      prende: palito.prende,
-      apaga: palito.apaga,
-      sabe: palito.sabe,
-      roce: palito.roce,
-      ganas: palito.ganas,
-      /** Hace cuánto prendió (s), o 0. */
-      prendido: palito.prendido,
-      /** @type {(f: () => void) => void} */
-      alPrender: (f) =>
-        palito.alPrender(() => {
-          if (!calma) golpe.v = TROMPO.golpe.v;
-          f();
-        }),
+      corre.meta = 1;
+      return corre.x + vuelo * CORRE.vuelo >= CORRE.cierra;
     },
     /** Si ya se alcanza lo de esa pantalla. @type {(p: string) => boolean} */
-    llego: (p) =>
-      p === "inicio"
-        ? Math.abs(corre.x) < LLEGO
-        : corre.x * LADO[/** @type {Pantalla} */ (p)] > LLEGO,
+    llego: (p) => (p === "taller" ? corre.x > LLEGO : corre.x < LLEGO),
     /** Dónde se ve algo (px), o nada si no está a la vista.
      * @type {(clave: string, cam: THREE.Camera, w: number, h: number) => { x: number, y: number, w: number, h: number } | null} */
     marco(clave, cam, w, h) {
       const b = blancoDe(clave);
-      const enRepisa = clave in fichas;
-      if (
-        !b?.de.visible ||
-        (enRepisa && a.acostado && Math.abs(corre.x) > LLEGO / 2)
-      )
-        return null;
-      return enPantalla(b, cam, w, h);
+      return b?.de.visible ? enPantalla(b, cam, w, h) : null;
     },
     /** `cerca`: qué tanto se acercó a los Tesoros. → desde dónde se mira.
      * @type {(dt: number, seg: number, cerca: number) => Mirada} */
     avanza(dt, seg, cerca) {
-      seAsoma(dt);
       corre.avanza(dt);
       golpe.avanza(dt);
       const o = abierto();
       const [parado, acostado] = CORRE.cajon;
-      const lejos = a.acostado ? acostado : parado;
       tapa.grupo.position.x = corre.x * CORRE.cm;
-      mueble.position.x = palito.jala() * CEDE;
-      dentro.grupo.position.x = -Math.sign(corre.x) * lejos * o;
-      // Cerrada, el cajón sale de la escena: así no cuesta nada.
-      if (Math.abs(corre.x) > 1 / MS) mueble.add(dentro.grupo);
-      else dentro.grupo.removeFromParent();
-      dentro.avanza(corre.x, dt, seg);
+      if (dentro) {
+        dentro.grupo.position.x = -(a.acostado ? acostado : parado) * o;
+        dentro.avanza(corre.x, dt, seg);
+      }
+      // Cerrada no se ve: así no cuesta nada.
+      mueble.visible = corre.x > 1 / MS;
       base.rotation.x = INCLINA.gira * o;
-      mueble.position.y = INCLINA.sube * o;
+      const llega = 1 - smoothstep(corre.x / CORRE.llega, 0, 1);
+      mueble.position.y = INCLINA.sube * o - CORRE.hondo * llega;
       fondo.alza(a.sube * o);
       mueveTrompo(o, seg);
-      raiz.visible = cerca < TROMPO.estorba;
-      dice.visible = cerca < TESOROS.seVa;
-      for (const f of Object.values(fichas)) f.avanza(dt);
-      mueveFosforo(dt, seg);
-      const { cerrada, abierta: normal, reta } = a.miradas;
-      const abierta = corre.x < 0 && puesto.bolita.hay ? reta : normal;
+      raiz.visible = suCarrete.visible = cerca < TROMPO.estorba;
+      const { cerrada, abierta } = a.miradas;
       mira.ojo.lerpVectors(cerrada.ojo, abierta.ojo, o);
       mira.mira.lerpVectors(cerrada.mira, abierta.mira, o);
       if (!calma) mira.ojo.x += Math.sin(seg * MECE.ritmo) * MECE.cm * (1 - o);
-      const arde = palito.prendido();
-      if (arde && !calma) {
-        const k = rampa(arde, 0, CLAVADO.tarda);
-        palito.fuego.getWorldPosition(v);
-        mira.ojo.lerp(v, CLAVADO.cuanto * k * k);
-      }
       return mira;
     },
   };

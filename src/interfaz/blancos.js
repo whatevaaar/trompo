@@ -2,9 +2,12 @@
 // las cosas que se ven. Así los encuentran el dedo, el teclado y el lector de
 // pantalla (ADR 0025).
 import { entre } from "../base/num.js";
-import { GRUPOS } from "./opciones.js";
-/** @import { Bolita, Devis } from "../piezas/trofeos.js" */
-/** @import { Eleccion, Grupo } from "./opciones.js" */
+import { ROTA } from "../piezas/estados.js";
+import { vecinoDe } from "../piezas/trofeos.js";
+import { GRUPOS, comoSeLee } from "./opciones.js";
+/** @import { Lugar } from "../piezas/catalogo.js" */
+/** @import { Ejemplar } from "../piezas/coleccion.js" */
+/** @import { Cajon } from "./armario.js" */
 
 // Lo mínimo que se toca con el dedo (px).
 const DEDO = 46;
@@ -23,76 +26,65 @@ export function aDedo({ x, y, w, h }, ancho, alto) {
   return { x: a, y: b, w: c - a, h: d - b };
 }
 
-/** Un grupo de opciones, del que solo se oye el nombre.
- * @type {(g: Grupo, elige: Eleccion) => HTMLFieldSetElement} */
-function grupo({ id, rotulo, opciones, pieza }, elige) {
-  const caja = document.createElement("fieldset");
-  const nombre = document.createElement("legend");
-  nombre.className = "oculto";
-  nombre.textContent = rotulo;
-  caja.append(nombre);
-  caja.id = `grupo-${id}`;
-  for (const [value, texto, aviso] of opciones) {
-    const o = document.createElement("input");
-    Object.assign(o, { type: "radio", name: id, value, ariaLabel: texto });
-    o.id = `${id}-${value}`;
-    o.className = "blanco";
-    o.dataset.de = `${id}:${value}`;
-    o.checked = value === elige.de(id);
-    if (pieza) o.dataset.corre = "";
-    caja.append(o);
-    if (!aviso) continue;
-    // Se ve pintado en la caja; aquí es para quien lo oye.
-    const dice = document.createElement("span");
-    Object.assign(dice, {
-      id: `${o.id}-aviso`,
-      className: "oculto",
-      textContent: aviso,
-    });
-    o.setAttribute("aria-describedby", dice.id);
-    caja.append(dice);
-  }
-  return caja;
+/** «alto, era de Paloma, rajado». @type {(e: Ejemplar, estado: (e: Ejemplar) => string) => string} */
+export function seOye(e, estado) {
+  const de = vecinoDe(e);
+  const partes = [comoSeLee(e.modelo), de ? `era de ${de}` : "ganada"];
+  if (e.estado) partes.push(estado(e));
+  return partes.join(", ");
 }
-
-/** Pone las opciones en su pantalla. La cuerda no: es una sola cosa, y tocarla la
- * cambia de mano. @type {(elige: Eleccion) => void} */
-export function llena(elige) {
-  for (const [pantalla, grupos] of Object.entries(GRUPOS))
-    document
-      .querySelector(`#${pantalla} .grupos`)
-      ?.replaceWith(
-        ...grupos.filter((g) => g.id !== "mano").map((g) => grupo(g, elige)),
-      );
+/** El botón u opción de una pieza. La rota no se pone: solo se toca.
+ * @type {(lugar: Lugar, valor: string, dice: string, rota: boolean) => HTMLInputElement | HTMLButtonElement} */
+function blanco(lugar, valor, dice, rota) {
+  const o = document.createElement(rota ? "button" : "input");
+  Object.assign(o, {
+    type: rota ? "button" : "radio",
+    name: lugar,
+    value: valor,
+    id: `${lugar}-${valor}`,
+    className: "blanco",
+    ariaLabel: dice,
+  });
+  o.dataset.de = `${lugar}:${valor}`;
+  o.dataset.corre = "";
+  return o;
 }
-
-/** La reta como está escogida: lo que no se puede, apagado, y por qué. Con una
- * pendiente nada se mueve.
- * @type {(elige: Eleccion, devis: Devis, bolita: Bolita) => void} */
-export function marcaReta(elige, devis, bolita) {
-  const { espera } = devis;
-  /** @type {Record<string, string>} */
-  const falta = {
-    devis: devis.hay ? devis.falta : "",
-    bolita: bolita.hay ? bolita.falta : "",
-  };
-  for (const { id } of GRUPOS.reta) {
-    const caja = /** @type {HTMLFieldSetElement} */ (
+/** Las piezas que tienes, en su lugar del taller. Si son las mismas, no se mueven: el
+ * foco se queda donde iba. @type {(c: Cajon, estado: (e: Ejemplar) => string) => void} */
+export function acomoda(c, estado) {
+  for (const { id, rotulo, opciones } of GRUPOS) {
+    const caja = /** @type {HTMLElement} */ (
       document.getElementById(`grupo-${id}`)
     );
-    if (id === "va") caja.hidden = !bolita.hay;
-    for (const o of caja.querySelectorAll("input")) {
-      o.checked = o.value === elige.de(id);
-      o.ariaDisabled = String(!!espera || !!falta[o.value]);
+    const suyas = c.ganadas.filter((e) => e.lugar === id);
+    const clave = JSON.stringify(suyas);
+    if (caja.dataset.trae !== clave) {
+      caja.dataset.trae = clave;
+      const nombre = document.createElement("legend");
+      nombre.className = "oculto";
+      nombre.textContent = rotulo;
+      caja.replaceChildren(
+        nombre,
+        ...opciones
+          .filter((m) => c.iniciales[id].includes(m))
+          .map((m) => blanco(id, m, `${comoSeLee(m)}, de siempre`, false)),
+        ...suyas.map((e) =>
+          blanco(id, e.id, seOye(e, estado), e.estado === ROTA),
+        ),
+      );
     }
+    for (const o of caja.querySelectorAll("input"))
+      o.checked = o.value === c.puestas[id];
   }
-  const dice = /** @type {HTMLElement} */ (
-    document.getElementById("reta-dice")
-  );
-  const texto = espera
-    ? `Te espera ${espera}`
-    : Object.values(falta).filter(Boolean).join(". ");
-  if (dice.textContent !== texto) dice.textContent = texto;
+}
+/** Un grupo vacío por cada lugar del trompo. */
+export function llena() {
+  const grupos = GRUPOS.map(({ id }) => {
+    const caja = document.createElement("fieldset");
+    caja.id = `grupo-${id}`;
+    return caja;
+  });
+  document.querySelector("#taller .grupos")?.replaceWith(...grupos);
 }
 
 /** Los tiene encima de lo suyo. → lo que hay que llamar en cada cuadro.

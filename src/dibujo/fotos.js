@@ -1,50 +1,121 @@
-// La foto de una pieza, para las hojas de papel (ADR 0034): con la pintura y el
-// daño que trae. La toma el mismo contexto de WebGL, en una esquina del lienzo de
-// la mesa que ella tapa enseguida, como el retrato del rival (ADR 0027).
+// Las fotos recortadas que se pegan en la página: una pieza con la pintura y el daño
+// que trae, un trompo completo o la estampa de un vecino (ADR 0034 y 0041). Las toma
+// el mismo contexto de WebGL, en una esquina del lienzo de la mesa que ella tapa
+// enseguida, como el retrato del rival (ADR 0027).
 import * as THREE from "three";
-import { LUZ, OFICIOS, SIN_TINTE } from "../piezas/tintas.js";
+import { armar } from "../piezas/catalogo.js";
+import { LUZ, SIN_TINTE, oro, papel } from "../piezas/tintas.js";
 import { mide, pieza, suelta } from "./cerillera/trofeo.js";
-/** @import { Lugar } from "../piezas/catalogo.js" */
-/** @import { Ejemplar } from "../piezas/coleccion.js" */
+import { despinta, modelo, pinturaChica } from "./modelo.js";
+import { vecinos } from "./rivales/llegada.js";
+/** @import { Armado } from "../piezas/catalogo.js" */
+/** @import { Ejemplar, Estados } from "../piezas/coleccion.js" */
+/** @import { Pinta } from "../piezas/pinta.js" */
+/** @import { G } from "./lienzo.js" */
+/** @import { Vecinos } from "./rivales/llegada.js" */
 
 // Desde qué tan arriba se toma (rad): de lado, una cabeza es pura raya.
 const CAMARA = {
   campo: 24,
-  sube: { punta: 0.3, cuerpo: 0.3, cabeza: 0.72 },
-  aire: 1.16,
+  sube: { punta: 0.3, cuerpo: 0.3, cabeza: 0.72, trompo: 0.22 },
+  aire: { punta: 1, cuerpo: 1, cabeza: 1, trompo: 0.9 },
 };
 const SOL = { fuerza: 2.6, desde: [-0.7, 1, 1], cielo: 1.1 };
 /** El contorno, en partes de la foto: en chico va más grueso. */
-const FILO = 0.028;
+const FILO = { pieza: 0.028, trompo: 0.02 };
 /** Los pixeles que se le dan por cada uno de la página. */
 const NITIDEZ = 2;
+/** Lo que se les dedica por cuadro (ms). */
+const RATO = 6;
+/** Un cuarto de vuelta: el nombre, de frente. */
+const DE_FRENTE = Math.PI / 2;
 
-/** @typedef {{ lienzo: HTMLCanvasElement, e: Ejemplar }} Pedido */
+/**
+ * @typedef {{ pieza: Ejemplar }
+ *   | { trompo: { pinta: Pinta, armado: Armado, dano?: Estados } }
+ *   | { vecino: string, es?: "dorada" | "normal" | "falta" }} Que  `falta`: todavía no
+ *   es estampa, es su puro retrato
+ * @typedef {{ lienzo: HTMLCanvasElement, que: Que }} Pedido
+ * @typedef {object} Posa
+ * @property {THREE.Group} grupo
+ * @property {keyof typeof CAMARA.sube} como
+ * @property {number} filo
+ * @property {() => void} suelta
+ */
+/** @type {(e: Ejemplar) => Generator<void, Posa>} */
+function* dePieza(e) {
+  const { grupo, pasos } = pieza(e, true);
+  if (pasos) yield* pasos;
+  return {
+    grupo,
+    como: e.lugar,
+    filo: FILO.pieza,
+    suelta: () => suelta(grupo),
+  };
+}
+/** @type {(t: { pinta: Pinta, armado: Armado, dano?: Estados }) => Generator<void, Posa>} */
+function* deTrompo({ pinta, armado, dano }) {
+  const piel = yield* pinturaChica(pinta);
+  yield;
+  const m = modelo(armar(armado), piel);
+  const [pos, eje] = [
+    { x: 0, y: 0, z: 0 },
+    { x: 0, y: 1, z: 0 },
+  ];
+  m.posa({ pos, eje, fase: -DE_FRENTE, giro: 0 }, 0);
+  if (dano) m.raja(dano);
+  // Parado no corta el aire: esas rayas no cuentan para el encuadre.
+  for (const o of m.grupo.children) if (!o.visible) o.scale.setScalar(0);
+  return {
+    grupo: m.grupo,
+    como: "trompo",
+    filo: FILO.trompo,
+    suelta() {
+      m.grupo.removeFromParent();
+      m.libera();
+      despinta(piel);
+    },
+  };
+}
+
 /** @param {THREE.WebGLRenderer} render */
 export function fotos(render) {
   const escena = new THREE.Scene();
-  escena.background = new THREE.Color(OFICIOS.fondo);
   const sol = new THREE.DirectionalLight(SIN_TINTE, SOL.fuerza);
   sol.position.fromArray(SOL.desde);
   escena.add(sol, new THREE.HemisphereLight(SIN_TINTE, LUZ.suelo, SOL.cielo));
   const cam = new THREE.PerspectiveCamera(CAMARA.campo);
   const [vista, corte] = [new THREE.Vector4(), new THREE.Vector4()];
+  /** El de los vecinos, en cuanto bajan, y quién es quién.
+   * @type {{ dibujo: ReturnType<Vecinos["retrato"]>, conocido: Vecinos["conocido"] } | null} */
+  let caras = null;
+  /** Las de los vecinos que los esperan. @type {Pedido[]} */
+  let esperan = [];
+  /** @type {(p: Pedido) => Promise<void>} */
+  async function espera(p) {
+    esperan.push(p);
+    if (esperan.length > 1) return;
+    const { conocido, retrato } = await vecinos();
+    caras = { conocido, dibujo: retrato(render) };
+    faltan = [...esperan, ...faltan];
+    esperan = [];
+  }
   /** @type {Pedido[]} */
   let faltan = [];
   /** La que se está pintando.
-   * @type {{ pedido: Pedido, grupo: THREE.Group, pasos: Generator<void> | null } | null} */
+   * @type {{ pedido: Pedido, pasos: Generator<void, Posa> } | null} */
   let va = null;
 
-  /** @type {(grupo: THREE.Group, lugar: Lugar) => void} */
-  function posa(grupo, lugar) {
+  /** @type {(p: Posa) => void} */
+  function posa({ grupo, como, filo }) {
     grupo.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       const grueso = o.material.uniforms?.grueso;
-      if (grueso) grueso.value = FILO;
+      if (grueso) grueso.value = filo;
     });
     const { centro, tam } = mide(grupo);
-    const { campo, aire } = CAMARA;
-    const sube = CAMARA.sube[lugar];
+    const { campo } = CAMARA;
+    const [sube, aire] = [CAMARA.sube[como], CAMARA.aire[como]];
     const medio = Math.tan((campo * Math.PI) / 360);
     const alto =
       Math.max(
@@ -59,21 +130,29 @@ export function fotos(render) {
     );
     cam.lookAt(centro);
   }
-  /** @type {(p: Pedido, grupo: THREE.Group) => void} */
-  function toma({ lienzo, e }, grupo) {
+  /** Le da a ese lienzo su tamaño. → con qué pintar; nada, si ya no se ve.
+   * @type {(lienzo: HTMLCanvasElement) => G | null} */
+  function abre(lienzo) {
     const { domElement: mesa } = render;
     const nitidez = Math.min(NITIDEZ, devicePixelRatio);
     const w = Math.min(mesa.width, Math.round(lienzo.clientWidth * nitidez));
     const h = Math.min(mesa.height, Math.round(lienzo.clientHeight * nitidez));
-    // Ya quitaron la hoja: no hay a quién dársela.
-    if (!w || !h) return;
-    lienzo.width = w;
-    lienzo.height = h;
+    if (!w || !h) return null;
+    [lienzo.width, lienzo.height] = [w, h];
+    return lienzo.getContext("2d");
+  }
+  /** @type {(lienzo: HTMLCanvasElement, p: Posa) => void} */
+  function toma(lienzo, p) {
+    const g = abre(lienzo);
+    if (!g) return;
+    const { width: w, height: h } = lienzo;
+    const { domElement: mesa } = render;
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
-    escena.add(grupo);
-    posa(grupo, e.lugar);
+    escena.add(p.grupo);
+    posa(p);
     const px = render.getPixelRatio();
+    const claro = render.getClearAlpha();
     render.getViewport(vista);
     render.getScissor(corte);
     const recorta = render.getScissorTest();
@@ -81,34 +160,76 @@ export function fotos(render) {
       render.setViewport(0, 0, w / px, h / px);
       render.setScissor(0, 0, w / px, h / px);
       render.setScissorTest(true);
+      render.setClearAlpha(0);
       render.render(escena, cam);
     } finally {
+      render.setClearAlpha(claro);
       render.setViewport(vista);
       render.setScissor(corte);
       render.setScissorTest(recorta);
     }
-    lienzo
-      .getContext("2d")
-      ?.drawImage(mesa, 0, mesa.height - h, w, h, 0, 0, w, h);
+    g.drawImage(mesa, 0, mesa.height - h, w, h, 0, 0, w, h);
+    lienzo.dataset.lista = "";
+  }
+  /** La estampa de un vecino, o su puro retrato si todavía no te la da.
+   * @type {(lienzo: HTMLCanvasElement, quien: string, es?: string) => void} */
+  function retrata(lienzo, quien, es) {
+    const g = abre(lienzo);
+    const ficha = caras?.conocido(quien);
+    if (!g || !ficha || !caras) return;
+    const { dibujo } = caras;
+    dibujo.elige(ficha);
+    dibujo.pinta(g, {
+      t: 0,
+      cual: "reposo",
+      k: 1,
+      nitidez: lienzo.width / (lienzo.clientWidth || 1),
+      hoja: es === "dorada" ? oro.base : papel.base,
+      sola: es === "falta",
+    });
+    dibujo.elige(null);
     lienzo.dataset.lista = "";
   }
   return {
-    /** @type {(lienzo: HTMLCanvasElement, e: Ejemplar) => void} */
-    pide(lienzo, e) {
+    /** Lo mismo que ya trae ese lienzo no se toma otra vez.
+     * @type {(lienzo: HTMLCanvasElement, que: Que) => void} */
+    pide(lienzo, que) {
+      const clave = JSON.stringify(que);
+      if (lienzo.dataset.foto === clave) return;
+      lienzo.dataset.foto = clave;
       delete lienzo.dataset.lista;
-      faltan = [...faltan.filter((p) => p.lienzo !== lienzo), { lienzo, e }];
+      faltan = [...faltan.filter((p) => p.lienzo !== lienzo), { lienzo, que }];
     },
-    /** Un paso de la que sigue, antes de dibujar la mesa. */
+    /** Un rato de las que siguen, antes de dibujar la mesa. */
     avanza() {
+      const hasta = performance.now() + RATO;
+      while ((va || faltan.length) && performance.now() < hasta) this.paso();
+    },
+    /** Un paso de la que sigue. */
+    paso() {
       if (!va) {
         const [pedido, ...resto] = faltan;
         if (!pedido) return;
         faltan = resto;
-        va = { pedido, ...pieza(pedido.e, true) };
+        const { lienzo, que } = pedido;
+        // Ya quitaron la hoja: si regresa, se vuelve a pedir.
+        if (!lienzo.clientWidth) {
+          delete lienzo.dataset.foto;
+          return;
+        }
+        if ("vecino" in que && !caras)
+          return void espera(pedido).catch(() => (esperan = []));
+        if ("vecino" in que) return retrata(lienzo, que.vecino, que.es);
+        const pasos =
+          "pieza" in que ? dePieza(que.pieza) : deTrompo(que.trompo);
+        va = { pedido, pasos };
       }
-      if (va.pasos && !va.pasos.next().done) return;
-      toma(va.pedido, va.grupo);
-      suelta(va.grupo);
+      const { value, done } = va.pasos.next();
+      if (!done) return;
+      // Si en lo que salía ya pidieron otra, esta no va.
+      const { lienzo, que } = va.pedido;
+      if (lienzo.dataset.foto === JSON.stringify(que)) toma(lienzo, value);
+      value.suelta();
       va = null;
     },
   };

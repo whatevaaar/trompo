@@ -16,9 +16,13 @@ fs.mkdirSync("dist", { recursive: true });
 
 // Los colores de la página salen de la paleta (ADR 0024): `--rojo`,
 // `--rojo-sombra`, `--rojo-luz`… y uno por oficio, `--juega`, `--peligro`…
-const { CIELO, OFICIOS, LEJOS } = tintas;
+const { ARENA, CIELO, OFICIOS, LEJOS } = tintas;
 /** @type {[string, string][]} */
-const variables = [["lejos", LEJOS], ...Object.entries(OFICIOS)];
+const variables = [
+  ["lejos", LEJOS],
+  ["tierra", ARENA.ruedo],
+  ...Object.entries(OFICIOS),
+];
 for (const [nombre, t] of Object.entries(tintas))
   if (typeof t === "object" && "base" in t)
     variables.push(
@@ -126,6 +130,8 @@ fs.writeFileSync("dist/trompo.webmanifest", JSON.stringify(manifiesto));
 
 const pagina = fs
   .readFileSync("index.html", "utf8")
+  // La sangría es para quien la lee aquí: son 4 KB.
+  .replace(/\n +/g, "\n")
   .replaceAll("%cielo%", cielo)
   .replace(/%([\w-]+\.\w+)%/g, (_, archivo) => sale[archivo])
   .replace(

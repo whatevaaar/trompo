@@ -4,14 +4,14 @@
     "a": ["vecinos"],
     "b": ["tamanos", "barranco"],
     "c": ["menu"],
-    "d": ["caja", "coleccion"],
+    "d": ["caja"],
     "e": ["instalable"],
     "f": ["patio"],
     "g": ["portada"],
     "h": ["lugares"],
-    "i": ["sonido"],
-    "j": ["tesoros", "monticulos"],
-    "k": ["devis"],
+    "i": ["sonido", "coleccion"],
+    "j": ["tesoros", "monticulos", "guardado"],
+    "k": ["cuadra"],
     "l": ["bolita"]
   },
   "balance": {

@@ -262,8 +262,9 @@ function reja(piso) {
  * @property {(mano: string) => void} cuerda
  */
 /** Se arma por pasos: es mucho para un solo cuadro.
- * @type {(piso: number, calma: boolean) => Generator<void, TuTrompo>} */
-export function* tuTrompo(piso, calma) {
+ * `tienes`: las de siempre que son tuyas; donde falta una, queda su hueco.
+ * @type {(piso: number, calma: boolean, tienes: Record<Parte, string[]>) => Generator<void, TuTrompo>} */
+export function* tuTrompo(piso, calma, tienes) {
   const grupo = new THREE.Group();
   /** @type {Casilla[]} */
   const casillas = [];
@@ -274,7 +275,8 @@ export function* tuTrompo(piso, calma) {
   const hileras = /** @type {Record<Parte, Hilera>} */ ({});
   const partes = /** @type {Parte[]} */ (Object.keys(FILAS));
   for (const [f, parte] of partes.entries()) {
-    const { ids, k, ladea, alto, z } = FILAS[parte];
+    const { k, ladea, alto, z } = FILAS[parte];
+    const ids = tienes[parte];
     const { y, z: baja } = f === 1 ? NOMBRE.medio : NOMBRE.orilla;
     const renglon = (f - 1) * REJA.z;
     /** @type {Casilla[]} */

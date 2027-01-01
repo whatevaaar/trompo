@@ -1,37 +1,62 @@
-// Tu trompo (ADR 0013 y 0032): la ficha dice cómo se llama y cómo está pintado;
-// la colección, qué piezas trae.
-import { conTrofeos, pinta } from "../piezas/pinta.js";
+// Tu trompo, el que traes (ADR 0039): cómo se llama, cómo está pintado y qué le
+// cambió. Lo demás de tus trompos, para la caja.
+import {
+  CAJA,
+  activo,
+  armadoDe,
+  danoDe,
+  enreda,
+  escoge,
+  mueve,
+  nombra,
+  otraPinta,
+} from "../piezas/juego.js";
+import { sePinta } from "../piezas/familias.js";
+import { paraDibujar } from "../piezas/pintado.js";
+import { pintaDeTrompo } from "../piezas/sello.js";
 import { armario } from "./armario.js";
-import { guarda } from "./guardado.js";
 /** @import { Escenario } from "../piezas/escenarios.js" */
-/** @import { Reglas } from "./armario.js" */
-/** @import { Bolita } from "../piezas/trofeos.js" */
-/** @import { Eleccion } from "./opciones.js" */
+/** @import { Juego, Trompo } from "../piezas/juego.js" */
+/** @import { Archivo } from "./archivo.js" */
 
-// En la Azotea no se juega de a tres (ADR 0036).
-const DE_A_DOS = "Aquí solo de a dos";
-
-/** @param {Eleccion} elige @param {number} semilla  la de su pinta
- * @param {Reglas & { enBolita: (lugar: string) => boolean }} reglas */
-export function tuTrompo(elige, semilla, reglas) {
-  const suyo = armario(reglas);
+const HUECO = -1;
+/** @param {Archivo} archivo @param {() => Escenario} lugar  el que se ve */
+export function tuTrompo(archivo, lugar) {
+  const suyo = armario(archivo);
+  const t = () => activo(archivo.juego());
   /** Cómo se veía la última vez que se preguntó. */
   let [pintado, armado] = ["", ""];
-  /** La bolita: si se ofrece y, donde no se puede, por qué. @returns {Bolita} */
-  const bolita = () => ({
-    hay: suyo.conBolita(),
-    falta: reglas.enBolita(elige.de("lugar")) ? "" : DE_A_DOS,
+  /** @type {(accion: (j: Juego, id: string) => ReturnType<typeof nombra>) => boolean} */
+  const haz = (accion) => archivo.haz((j) => accion(j, activo(j).id)).ok;
+  /** @type {(j: Juego, t: Trompo) => { pinta: ReturnType<typeof pintaDeTrompo>, armado: ReturnType<typeof armadoDe>, dano: ReturnType<typeof danoDe> }} */
+  const como = (j, t) => ({
+    pinta: pintaDeTrompo(t),
+    armado: armadoDe(j, t),
+    dano: danoDe(j, t),
   });
   return {
     armario: suyo,
-    bolita,
-    pinta() {
-      const p = pinta(semilla);
-      const nombre = elige.nombre() || p.nombre;
-      return conTrofeos({ ...p, nombre }, suyo.pintas());
+    pinta: () => pintaDeTrompo(t()),
+    mano: () => t().mano,
+    /** El que le pusiste; vacío, el de su pinta. */
+    nombre: () => t().nombre,
+    /** Cómo se llama si no le pones otro. */
+    deSuyo: () =>
+      sePinta(t())
+        ? paraDibujar(t().pinta).nombre
+        : pintaDeTrompo({ ...t(), nombre: "" }).nombre,
+    /** Si su pintura se puede cambiar. */
+    sePinta: () => sePinta(t()),
+    /** → si cambió. @type {(nombre: string) => boolean} */
+    nombra(nombre) {
+      const antes = t().nombre;
+      haz((j, id) => nombra(j, id, nombre));
+      return t().nombre !== antes;
     },
-    /** @type {(otra: number) => void} */
-    repinta: (otra) => void (semilla = otra),
+    otraMano: () =>
+      haz((j, id) => enreda(j, id, t().mano === "zurda" ? "derecha" : "zurda")),
+    /** @type {(semilla: number) => boolean} */
+    repinta: (semilla) => haz((j, id) => otraPinta(j, id, semilla)),
     /** Qué le cambió desde la última vez: lo pintado, o algo de cómo está. */
     cambio() {
       const antes = [pintado, armado];
@@ -39,28 +64,52 @@ export function tuTrompo(elige, semilla, reglas) {
       armado = JSON.stringify([pintado, suyo.armado(), suyo.dano()]);
       return { pinta: pintado !== antes[0], algo: armado !== antes[1] };
     },
-    /** Lo escogido, como lo pinta la caja de cerillos. */
+    /** Como lo pinta el menú. */
     puesto() {
       const { nombre, colores } = this.pinta();
       return {
-        ...suyo.armado(),
-        mano: elige.de("mano"),
-        rival: elige.de("rival"),
-        va: elige.de("va"),
-        lugar: /** @type {Escenario} */ (elige.de("lugar")),
+        mano: t().mano,
+        lugar: lugar(),
         nombre,
         base: colores.base,
         cajon: suyo.cajon(),
-        devis: suyo.devis(),
-        bolita: bolita(),
       };
     },
-    /** La ficha: con quién y dónde juegas, y cómo es. → el nombre de su pinta. */
-    guarda() {
-      const piezas = suyo.respaldo();
-      const puesto = { ...elige.todo(), ...piezas };
-      guarda({ semilla, nombre: elige.nombre(), elige: puesto });
-      return pinta(semilla).nombre;
+    // --- Los demás ---
+    cuantos: () => archivo.juego().trompos.length,
+    /** Todos, como se ven. */
+    todos() {
+      const j = archivo.juego();
+      return j.trompos.map((t) => como(j, t));
+    },
+    /** Lo que de ellos dice la caja. */
+    enCaja() {
+      const j = archivo.juego();
+      return j.trompos.map((t) => ({
+        nombre: pintaDeTrompo(t).nombre,
+        armado: armadoDe(j, t),
+        activo: t.id === j.activo,
+      }));
+    },
+    /** Cuál va en cada lugar, por su número entre los tuyos. Las muestras de antes ya
+     * no se enseñan. */
+    orden() {
+      const { caja, trompos } = archivo.juego();
+      return Array.from({ length: CAJA }, (_, i) =>
+        caja[i] ? trompos.findIndex((t) => t.id === caja[i]) : HUECO,
+      );
+    },
+    /** → si quedó guardado. @type {(i: number, k: number) => boolean} */
+    mueve(i, k) {
+      const r = archivo.haz((j) => mueve(j, i, k));
+      return r.ok && r.guardado;
+    },
+    /** Juegas con ése. → si se pudo. @type {(cual: number) => boolean} */
+    usa: (cual) => archivo.haz((j) => escoge(j, j.trompos[cual]?.id ?? "")).ok,
+    /** El que sigue. */
+    otro() {
+      const { trompos } = archivo.juego();
+      return this.usa((trompos.indexOf(t()) + 1) % trompos.length);
     },
   };
 }

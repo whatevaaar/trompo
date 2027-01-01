@@ -1,0 +1,185 @@
+/* El vecino (ADR 0041), sobre el ruedo donde se va a jugar. */
+
+/* Su estampa vive en el marcador: aquí solo se acomoda en grande. */
+body {
+  --timbre: clamp(112px, 27dvh, 220px);
+}
+[data-pantalla="vecino"] header {
+  visibility: hidden;
+}
+[data-pantalla="vecino"] header :is(#retrato, #estampa-1, #estampa-2).grande {
+  visibility: visible;
+  inset: calc(env(safe-area-inset-top) + 58px) auto auto 8px;
+  width: auto;
+  height: var(--timbre);
+  margin: 0;
+  rotate: -2deg;
+}
+[data-pantalla="vecino"] header #estampa-1.grande {
+  inset: calc(env(safe-area-inset-top) + 62px) 8px auto auto;
+  rotate: 3deg;
+}
+.frente {
+  display: grid;
+  flex: none;
+  align-content: start;
+  height: calc(var(--timbre) + 8px);
+  padding: 14px 8px 0 calc(var(--timbre) * 0.83 + 14px);
+}
+#globo {
+  position: relative;
+  margin: 0;
+  font-size: clamp(18px, 2.9dvh, 24px);
+}
+#globo::before {
+  content: "";
+  position: absolute;
+  top: 26px;
+  left: -14px;
+  width: 15px;
+  height: 20px;
+  background: linear-gradient(
+    to bottom right,
+    transparent 48%,
+    var(--tinta) 49% 62%,
+    var(--papel-luz) 63%
+  );
+}
+.gis {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  min-height: 0;
+  margin: 2px 12px 10px;
+}
+.gis ul {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  max-width: 420px;
+  padding: 8px 10px 9px;
+  border: 4px dashed var(--papel-luz);
+  border-radius: 38px;
+  background: color-mix(in srgb, var(--papel) 88%, transparent);
+}
+.gis li {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  flex: 0 1 104px;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.gis li span {
+  min-height: 2.05em;
+}
+.gis .recorte,
+.gis .bote {
+  width: clamp(58px, 11dvh, 96px);
+  height: clamp(58px, 11dvh, 96px);
+}
+.gis .timbre {
+  width: clamp(48px, 9.2dvh, 80px);
+  height: clamp(58px, 11dvh, 96px);
+}
+/* Con la regla de por medio hay menos lugar. */
+.junta .gis {
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.junta .gis ul {
+  padding-block: 4px 5px;
+}
+.junta .gis .bote {
+  width: clamp(44px, 8dvh, 84px);
+  height: clamp(44px, 8dvh, 84px);
+}
+.arriesga span {
+  color: var(--rojo-sombra);
+}
+#regla {
+  display: grid;
+  gap: 5px;
+  max-width: 400px;
+  margin: 0;
+  color: var(--papel-luz);
+  text-align: center;
+  font-size: 20px;
+  line-height: 1.1;
+  text-wrap: balance;
+  -webkit-text-stroke: 6px var(--tinta);
+  paint-order: stroke fill;
+}
+.llevas {
+  display: grid;
+  grid-template-columns: 62px 1fr auto;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+  text-align: left;
+}
+.hoja .llevas p {
+  text-align: left;
+  line-height: 1.05;
+}
+.llevas b,
+.llevas span {
+  display: block;
+}
+.llevas b {
+  font-size: 20px;
+}
+.llevas span {
+  color: var(--rojo-sombra);
+  font-size: 18px;
+}
+.foto {
+  width: 62px;
+  min-height: 62px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+}
+.foto:enabled {
+  border-color: var(--tinta);
+  background: var(--papel-luz);
+}
+.foto canvas {
+  display: block;
+  width: 56px;
+  height: 56px;
+}
+#al-taller {
+  min-height: 48px;
+}
+#al-taller.principal {
+  font-size: 18px;
+}
+#nota {
+  min-height: 2.3em;
+  margin-top: 8px;
+  color: var(--azul-sombra);
+  font-size: 17px;
+}
+
+@media (min-aspect-ratio: 1/1) {
+  body {
+    --timbre: min(52dvh, 200px);
+  }
+  .frente,
+  .gis {
+    margin-right: calc(min(50%, 360px) + 12px);
+  }
+  .gis li {
+    font-size: 15px;
+  }
+  [data-pantalla="vecino"] header #estampa-1.grande {
+    right: calc(min(50%, 360px) + 12px);
+  }
+}

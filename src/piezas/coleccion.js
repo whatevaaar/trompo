@@ -1,6 +1,5 @@
-// La colección (ADR 0031): qué piezas son tuyas, cómo están y cuáles traes
-// puestas. Nada de aquí cambia lo que recibe: devuelve una colección nueva o
-// el motivo por el que no se pudo.
+// Las piezas: qué es un ejemplar y cómo está. Y la colección como se guardaba antes de
+// la campaña (ADR 0031), que solo se lee para mudarla (ADR 0039).
 import { CABEZAS, CUERPOS, LUGARES, PUNTAS } from "./catalogo.js";
 import { ESCENARIOS } from "./escenarios.js";
 import { GANA, ROTA } from "./estados.js";
@@ -50,14 +49,6 @@ import { GANA, ROTA } from "./estados.js";
  * @property {Reta | null} reta
  * @property {Ejemplar[]} espera  las que no cupieron: falta escoger cuáles se van
  * @property {string[]} regalaron  los vecinos que ya dieron su regalo
- *
- * @typedef {"no-existe" | "pieza-invalida" | "rival-invalido" | "sin-cancha" | "otro-lugar" | "rota" | "puesta"
- *   | "hay-reta" | "sin-reta" | "falta-escoger" | "nada-que-escoger"
- *   | "puras-iniciales" | "dano-invalido"
- *   | "inicial" | "sana" | "precio" | "pago-repetido" | "se-paga-sola"} Motivo
- * @typedef {{ ok: true, coleccion: Coleccion, regalo?: string }
- *   | { ok: false, motivo: Motivo }} Resultado
- * `regalo` es el ejemplar que te dio el vecino, si te dio.
  */
 
 /** Cuántas ganadas caben. */
@@ -67,11 +58,6 @@ const CATALOGO = { punta: PUNTAS, cuerpo: CUERPOS, cabeza: CABEZAS };
 /** Con lo que empieza quien no ha escogido: lo mismo que el taller.
  * @type {Armado} */
 const DE_ENTRADA = { punta: "bola", cuerpo: "panzon", cabeza: "plana" };
-
-/** @type {(motivo: Motivo) => Resultado} */
-export const no = (motivo) => ({ ok: false, motivo });
-/** @type {(coleccion: Coleccion) => Resultado} */
-export const si = (coleccion) => ({ ok: true, coleccion });
 
 /** @type {(lugar: Lugar, modelo: string) => string} */
 export const idInicial = (lugar, modelo) => `inicial-${lugar}-${modelo}`;
@@ -202,16 +188,6 @@ export const estaPuesta = (c, id) => Object.values(c.puestas).includes(id);
 /** Las tres puestas: punta, cuerpo y cabeza. @type {(c: Coleccion) => Ejemplar[]} */
 export const puestas = (c) =>
   LUGARES.map((l) => /** @type {Ejemplar} */ (busca(c, c.puestas[l])));
-/** Lo que lee la física. @type {(c: Coleccion) => Armado} */
-export const armadoDe = (c) =>
-  porLugar((l) => busca(c, c.puestas[l])?.modelo ?? "");
-
-/** Lo que no deja empezar nada nuevo. @type {(c: Coleccion) => Motivo | null} */
-export function pendiente(c) {
-  if (c.reta) return "hay-reta";
-  return c.espera.length ? "falta-escoger" : null;
-}
-
 /** Entran las que esperaban, en orden y hasta donde quepan.
  * @type {(c: Coleccion) => Coleccion} */
 export function acomoda(c) {
@@ -221,50 +197,4 @@ export function acomoda(c) {
     ganadas: todas.slice(0, LIMITE),
     espera: todas.slice(LIMITE),
   };
-}
-/** Entra una pieza con número propio, o se queda en `espera` si no cabe.
- * @type {(c: Coleccion, pieza: Pieza, origen: Origen | null) => Coleccion} */
-export const mete = (c, { lugar, modelo, estado }, origen) =>
-  acomoda({
-    ...c,
-    sigue: c.sigue + 1,
-    espera: [
-      ...c.espera,
-      { id: `g${c.sigue}`, lugar, modelo, estado, origen, inicial: false },
-    ],
-  });
-
-/** Se pone una pieza en su lugar.
- * @type {(c: Coleccion, lugar: Lugar, id: string) => Resultado} */
-export function pon(c, lugar, id) {
-  const e = busca(c, id);
-  if (c.reta) return no("hay-reta");
-  if (!e) return no("no-existe");
-  if (e.lugar !== lugar) return no("otro-lugar");
-  if (e.estado === ROTA) return no("rota");
-  return si({ ...c, puestas: { ...c.puestas, [lugar]: id } });
-}
-
-/** Entra una pieza que no viene de una partida.
- * @type {(c: Coleccion, pieza: Pieza & { origen?: Origen | null }) => Resultado} */
-export function recibe(c, pieza) {
-  const falta = pendiente(c);
-  if (falta) return no(falta);
-  if (!existe(pieza) || !esEstado(pieza.estado)) return no("pieza-invalida");
-  return si(mete(c, pieza, origenDe(pieza.origen)));
-}
-
-/** La caja está llena: se va la que digas, aunque sea de las que esperan.
- * @type {(c: Coleccion, id: string) => Resultado} */
-export function escoge(c, id) {
-  if (!c.espera.length) return no("nada-que-escoger");
-  /** @type {(l: Ejemplar[]) => Ejemplar[]} */
-  const sin = (l) => l.filter((e) => e.id !== id);
-  if (c.espera.some((e) => e.id === id))
-    return si({ ...c, espera: sin(c.espera) });
-  const e = busca(c, id);
-  if (!e) return no("no-existe");
-  if (e.inicial) return no("inicial");
-  if (estaPuesta(c, id)) return no("puesta");
-  return si(acomoda({ ...c, ganadas: sin(c.ganadas) }));
 }

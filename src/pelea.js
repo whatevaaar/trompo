@@ -4,8 +4,7 @@ import { SIN_JALAR } from "./entrada/gesto.js";
 import { DT } from "./fisica/mundo.js";
 import { guardaPistas, recuerdaPistas } from "./interfaz/guardado.js";
 import { pistas } from "./interfaz/pistas.js";
-import { peor } from "./partida/apuesta.js";
-import { estado, sanas } from "./partida/dano.js";
+import { estado, peor, sanas } from "./partida/dano.js";
 import { zonaDe } from "./partida/lanzar.js";
 import { PIENSA, piensa, tiroDe } from "./partida/manos.js";
 import { anota, partidaDe } from "./partida/partida.js";
@@ -14,7 +13,6 @@ import { LUGARES } from "./piezas/catalogo.js";
 import { puntaje } from "./puntaje.js";
 import { cierres, estaCerca, jalaste, relata, zumbidos } from "./sucesos.js";
 /** @import { Azar } from "./base/rng.js" */
-/** @import { Fin } from "./partida/apuesta.js" */
 /** @import { Escena } from "./dibujo/escena.js" */
 /** @import { Relieve } from "./fisica/relieve.js" */
 /** @import { Oido } from "./efectos/sonido.js" */
@@ -23,7 +21,7 @@ import { cierres, estaCerca, jalaste, relata, zumbidos } from "./sucesos.js";
 /** @import { Piezas } from "./partida/dano.js" */
 /** @import { Mano } from "./partida/manos.js" */
 /** @import { Armado } from "./piezas/catalogo.js" */
-/** @import { Avance } from "./piezas/coleccion.js" */
+/** @import { Avance } from "./piezas/juego.js" */
 
 const ESPERA = {
   // Cuánto tarda el rival en lanzar (s) y cuánto tienes tú para responder.
@@ -38,7 +36,10 @@ const APURA = 4;
 // Antes de esto (s) un toque todavía es de tu pelea.
 const ATIENDE = 0.5;
 /**
- * @typedef {"arma" | "apuesta" | "lanza" | "juega" | "acabo" | "premio" | "fin"} Fase
+ * @typedef {"arma" | "mira" | "lanza" | "juega" | "acabo" | "fin"} Fase  `mira`: el
+ *   ruedo puesto, antes de jugar
+ * @typedef {{ gano: boolean, mias: Piezas }} Fin  `mias`: lo peor que llegó a estar
+ *   cada una de las tuyas
  * @typedef {object} Pone
  * @property {Escena} vista
  * @property {Oido} oido
@@ -81,6 +82,7 @@ export function pelea({
 }) {
   let p = partidaDe(equipo.length, 0);
   /** Lo peor que ha estado cada pieza de cada quien. */
+  /** @type {Piezas[]} */
   let cuenta = [sanas(), sanas()];
   let r = rondaDe(equipo);
   const bolita = () => r.lados.length > 2;
@@ -207,26 +209,19 @@ export function pelea({
   }
   /** Si ya te sacaron y los demás siguen. */
   const meSacaron = () => !!r.lados[0].fuera && r.gana === null;
-  const cuentas = () =>
-    /** @type {[Piezas, Piezas]} */ (
-      cuenta.map((c, i) => peor(c, p.piezas[i]))
-    );
-  /** Lo apostado: si ya se decidió, se cobra; si no, se guarda por dónde va.
-   * @type {(mias: Piezas, suyas: Piezas) => void} */
-  function guarda(mias, suyas) {
-    const { gana, marcador, abre, piezas } =
-      /** @type {import("./partida/partida.js").Partida} */ (p);
-    if (gana !== null) cobra({ gano: !gana, mias, suyas });
-    else anotada({ marcador, abre, piezas, cuenta: [mias, suyas] });
+  const cuentas = () => cuenta.map((c, i) => peor(c, p.piezas[i]));
+  /** Si ya se decidió, se cobra; si no, se guarda por dónde va. */
+  function guarda() {
+    const { gana, marcador, abre, piezas } = p;
+    if (gana !== null) cobra({ gano: !gana, mias: cuenta[0] });
+    else anotada({ marcador, abre, piezas, cuenta });
   }
   function acaba() {
     maestro.calla();
     // Antes de anotar: ahí la rota se cambia por un repuesto (ADR 0031).
     cuenta = cuentas();
     anota(p, r);
-    const [mias, suyas] = cuenta;
-    // La bolita siempre es de a mentís: ni se cobra ni se guarda.
-    if (!bolita()) guarda(mias, suyas);
+    guarda();
     cierre.empieza(r, p, rival, puntos.cobros());
     avisa("");
     ponFase("acabo");
@@ -288,9 +283,9 @@ export function pelea({
     apunta: (m) => void (meta = m),
     lanzoYo,
     cuentas,
-    /** Los trompos del taller, sin partida. @type {(piezas?: [Piezas, Piezas]) => void} */
-    prueba(piezas) {
-      nueva({ abre: 0, piezas });
+    /** Los trompos del taller, sin partida. */
+    prueba() {
+      nueva({ abre: 0 });
       r = rondaDe(equipo);
       marcador();
     },
@@ -302,7 +297,7 @@ export function pelea({
     /** Un cuadro. @type {(f: string | undefined, dt: number) => void} */
     avanza(f, dt) {
       if (f === "lanza" || f === "juega") juega(dt);
-      else if (f === "acabo" || f === "premio" || f === "fin") cierra(dt);
+      else if (f === "acabo" || f === "fin") cierra(dt);
     },
     adelanta: cierre.adelanta,
     /** Si solo estás mirando y un toque todavía lo puede apurar. */
@@ -315,7 +310,7 @@ export function pelea({
     /** Quién se ve como ganador: el de la partida, o el que quedó girando. */
     gana: () => p.gana ?? r.gana,
     /** @type {(f: string | undefined) => void} */
-    zumba: (f) => zumban(f === "arma" ? null : r, cierre.zumba),
+    zumba: (f) => zumban(f === "arma" || f === "mira" ? null : r, cierre.zumba),
   };
 }
 /** @typedef {ReturnType<typeof pelea>} Reto */

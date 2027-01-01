@@ -204,6 +204,11 @@ export const CIELO = {
     pelado: [cuarto(azul.luz, papel.base), azul.luz],
     lejos: azul.sombra,
   },
+  // El del trompo que se estrena.
+  fiesta: {
+    rayos: { claro: oro.base, oscuro: rojo.base },
+    pelado: [cuarto(oro.base, papel.base), rojo.sombra],
+  },
   patio: { mesa: medio(papel.base, oro.base) },
   cancha: {
     mesa: {

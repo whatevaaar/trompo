@@ -55,16 +55,37 @@ export function crece(x, y, ancho, alto, ganas, k) {
   ];
 }
 
-/** @typedef {{ cierra: (donde: { x: number, y: number } | null, ganas: number) => Promise<void>, abre: () => void }} Telon */
+// Al tocar una puerta, lo suyo crece desde ahí; al regresar, solo se desvanece (ms).
+const PASO = { crece: 190, aclara: 200 };
+/** @typedef {{ x: number, y: number }} Punto */
+/** @typedef {{ cierra: (donde: Punto | null, ganas: number) => Promise<void>, abre: () => void, crece: (donde: Punto) => Promise<void>, corta: () => void }} Telon
+ *   `crece`: tapa con un círculo desde ahí. `corta`: tapa de golpe y se aclara */
 /** @type {() => Telon} */
 export function telon() {
   const tela = /** @type {HTMLElement} */ (document.getElementById("telon"));
   const calma = matchMedia("(prefers-reduced-motion: reduce)");
   tela.replaceChildren(...LENGUAS.map(() => document.createElement("i")));
+  const [lisa] = tela.children;
+  /** Cuál va: si empieza otra, la de antes ya no quita nada. */
+  let turno = 0;
+  /** Lo que se cortó a la mitad no truena. @type {(a: Animation[]) => Promise<unknown>} */
+  const acaban = (a) => Promise.allSettled(a.map((v) => v.finished));
+  function tapa() {
+    for (const a of tela.getAnimations({ subtree: true })) a.cancel();
+    tela.hidden = false;
+    turno++;
+    return turno;
+  }
+  /** @type {(cual: number) => void} */
+  function quita(cual) {
+    if (cual !== turno) return;
+    tela.hidden = true;
+    for (const a of tela.getAnimations({ subtree: true })) a.cancel();
+  }
   return {
     async cierra(donde, ganas) {
       if (calma.matches) return;
-      tela.hidden = false;
+      tapa();
       const { clientWidth: w, clientHeight: h } = tela;
       const { x, y } = donde ?? { x: w / 2, y: h };
       const van = [...tela.children].map((lengua, i) => {
@@ -79,14 +100,36 @@ export function telon() {
           },
         );
       });
-      await Promise.all(van.map((v) => v.finished));
+      await acaban(van);
+    },
+    async crece({ x, y }) {
+      if (calma.matches) return;
+      tapa();
+      const en = `at ${x}px ${y}px`;
+      const clipPath = [`circle(0 ${en})`, `circle(130vmax ${en})`];
+      const como = /** @type {const} */ ({
+        duration: PASO.crece,
+        easing: "ease-in",
+        fill: "forwards",
+      });
+      await acaban([lisa.animate({ clipPath }, como)]);
+    },
+    async corta() {
+      // Si ya está tapado, quien lo tapó lo abre.
+      if (calma.matches || !tela.hidden) return;
+      const suyo = tapa();
+      const clipPath = ["circle(130vmax)", "circle(130vmax)"];
+      const cuadros = { clipPath, opacity: [1, 0] };
+      await acaban([lisa.animate(cuadros, PASO.aclara)]);
+      quita(suyo);
     },
     async abre() {
       if (tela.hidden) return;
-      const seVa = tela.animate([{ opacity: 1 }, { opacity: 0 }], TARDA.seVa);
-      await seVa.finished;
-      tela.hidden = true;
-      for (const a of tela.getAnimations({ subtree: true })) a.cancel();
+      const suyo = turno;
+      await acaban([
+        tela.animate([{ opacity: 1 }, { opacity: 0 }], TARDA.seVa),
+      ]);
+      quita(suyo);
     },
   };
 }

@@ -98,9 +98,13 @@ export function timbre(id, dibujo, calma, lado = 1) {
   return {
     /** Si se está presentando, a su lugar de una vez. */
     adelanta() {
+      if (paso === "llega" && llega < Infinity) vete();
+    },
+    /** Ya estaba en grande, esperando: a su lugar. */
+    pasa() {
       if (paso === "llega") vete();
     },
-    /** `dura`: cuánto se queda en grande (s). `luego`: entra después del otro.
+    /** `dura`: cuánto se queda en grande (s); infinito, hasta que pase. `luego`: entra después del otro.
      * @type {(ficha: Ficha, dura: number, luego?: boolean) => void} */
     llega(ficha, dura, luego = false) {
       dibujo.elige(ficha);

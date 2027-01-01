@@ -13,6 +13,20 @@ import { armar } from "./piezas/catalogo.js";
 /** @import { Armado } from "./piezas/catalogo.js" */
 /** @import { Pinta } from "./piezas/pinta.js" */
 
+// Dónde se para cada quien antes de la partida rápida, a qué tamaño y qué tanto se
+// mece (cm y rad): tú, de este lado.
+const PARADOS = {
+  en: [
+    { x: 0, z: 27, k: 2.7 },
+    { x: -13, z: -12, k: 2.5 },
+    { x: 13, z: -12, k: 2.5 },
+  ],
+  // Contra uno solo, en medio.
+  solo: { x: 0, z: -12, k: 2.7 },
+  mece: [0.3, 0.7],
+  ladea: 0.07,
+  hunde: 0.3,
+};
 // Lo que tarda la cámara en soltar al que salió (s): de golpe, marea.
 const SUELTA = 1.1;
 
@@ -46,9 +60,9 @@ export function aLaVista(r, hace) {
  * @param {Armado[]} on.equipo
  * @param {() => Estados | undefined} on.dano  el de tu trompo, en el menú
  * @param {() => boolean} on.enMenu  si se ve el menú
- * @param {() => boolean} on.acabada  la partida sigue puesta, ya decidida
+ * @param {() => boolean} on.enEspera  si se ve el ruedo antes de jugar
  */
-export function trompos({ vista, equipo, dano, enMenu, acabada }) {
+export function trompos({ vista, equipo, dano, enMenu, enEspera }) {
   /** @type {Pintura[]} */
   const pintas = [];
   /** @type {Modelo[]} */
@@ -59,6 +73,20 @@ export function trompos({ vista, equipo, dano, enMenu, acabada }) {
   let orilla = () => {};
   /** Cuánto lleva fuera cada quien (s). @type {number[]} */
   let hace = [];
+  /** Si los de la mesa se enseñan antes de jugar. */
+  let parados = false;
+  /** Parado en el ruedo, meciéndose. @type {(m: Modelo, i: number, seg: number) => void} */
+  function para(m, i, seg) {
+    const solo = i > 0 && modelos.length < PARADOS.en.length;
+    const { x, z, k } = solo ? PARADOS.solo : PARADOS.en[i];
+    const [cuanto, ritmo] = PARADOS.mece;
+    const a = seg * ritmo + i * 2;
+    const eje = { x: PARADOS.ladea * Math.sin(a), y: 1, z: 0 };
+    const y = armar(equipo[i]).cm * k - PARADOS.hunde;
+    const fase = -Math.PI / 2 + cuanto * Math.sin(a);
+    m.posa({ pos: { x, y, z }, eje, fase, giro: 0 }, seg);
+    m.grupo.scale.setScalar(k);
+  }
 
   /** @type {(si: boolean) => void} */
   function acomoda(si) {
@@ -73,6 +101,8 @@ export function trompos({ vista, equipo, dano, enMenu, acabada }) {
   return {
     pintas,
     acomoda,
+    /** @type {(si: boolean) => void} */
+    parados: (si) => void (parados = si),
     echa: escaparate.echa,
     /** El tuyo, tal como se ve. */
     mio: () => modelos[0].grupo,
@@ -88,7 +118,7 @@ export function trompos({ vista, equipo, dano, enMenu, acabada }) {
         m.libera();
       }
       modelos = pintas.map((p, i) => modelo(armar(equipo[i]), p));
-      acomoda(!acabada());
+      acomoda(enMenu());
     },
     /** Suelta al tercero: los demás modos son de dos. */
     deja() {
@@ -104,6 +134,11 @@ export function trompos({ vista, equipo, dano, enMenu, acabada }) {
     /** @type {(r: Ronda, dt: number, seg: number) => void} */
     pon(r, dt, seg) {
       const arma = enMenu();
+      if (enEspera())
+        return modelos.forEach((m, i) => {
+          m.grupo.visible = parados;
+          if (parados) para(m, i, seg);
+        });
       modelos.forEach((m, i) => {
         const { trompo, lanzado, planta, pica } = r.lados[i];
         m.grupo.visible = arma ? !i : trompo.dentro;

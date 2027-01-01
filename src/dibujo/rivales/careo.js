@@ -3,18 +3,21 @@
 // Solo mira: a qué juega lo dicen sus mañas, en `src/partida/` (ADR 0029).
 import { retrato } from "./retrato.js";
 import { TIEMPO, timbre } from "./timbre.js";
-import { conocido, reparto } from "./vecinos.js";
+import { conocido } from "./vecinos.js";
 /** @import { WebGLRenderer } from "three" */
 /** @import { Suceso } from "../../partida/ronda.js" */
-/** @import { Escenario } from "../../piezas/escenarios.js" */
-/** @import { Ficha } from "./busto.js" */
 /** @import { Timbre, Va } from "./timbre.js" */
+
+/** @type {Timbre[]} */
+const NADIE = [];
+// Mientras esperan, todavía no hay partida.
+const TRANQUILO = { cae: false, fuera: false };
 
 /** @param {WebGLRenderer} render @param {boolean} calma */
 export function careo(render, calma) {
-  const vecino = reparto();
   const dibujo = retrato(render);
   const solo = timbre("retrato", dibujo, calma);
+  const uno = [solo];
   /** Los dos de la bolita: se arman la primera vez que se juega.
    * @type {Timbre[] | null} */
   let dos = null;
@@ -23,35 +26,32 @@ export function careo(render, calma) {
       timbre(`estampa-${i + 1}`, d, calma, i + 1),
     ));
   /** Los que están en la mesa. @type {Timbre[]} */
-  let van = [];
+  let van = NADIE;
 
   function quita() {
     for (const t of van) t.quita();
-    van = [];
+    van = NADIE;
   }
   // El toque o la tecla que lo adelanta también cuenta para lo que haya debajo.
   for (const cual of ["pointerdown", "keydown"])
     addEventListener(cual, () => van.forEach((t) => t.adelanta()), true);
 
   return {
-    /** El que sigue en este lugar o, si ya se sabe quién, él. → cómo se llama y su
-     * maña
-     * @type {(lugar: Escenario, quien?: string) => { nombre: string, mana: string }} */
-    llega(lugar, quien) {
-      const ficha = conocido(quien) ?? vecino(lugar);
-      if (van[0] !== solo) quita();
-      van = [solo];
-      solo.llega(ficha, TIEMPO.llega);
-      return ficha;
-    },
-    /** Dos a la vez, por su maña. @type {(quienes: string[]) => Ficha[]} */
-    llegan(quienes) {
-      quita();
-      van = juntos();
+    /** Se paran enfrente, uno o dos, por su maña. `espera`: se quedan en grande hasta
+     * que se les diga (`pasa`). Los que ya estaban esperando, ahí siguen.
+     * @type {(quienes: string[], espera?: boolean) => void} */
+    llega(quienes, espera = false) {
       const fichas = quienes.flatMap((q) => conocido(q) ?? []);
-      fichas.forEach((f, i) => van[i].llega(f, TIEMPO.llegan, i > 0));
-      return fichas;
+      const suyos = fichas.length > 1 ? juntos() : uno;
+      if (van !== suyos) quita();
+      van = suyos;
+      const dura = fichas.length > 1 ? TIEMPO.llegan : TIEMPO.llega;
+      fichas.forEach((f, i) =>
+        suyos[i].llega(f, espera ? Infinity : dura, i > 0),
+      );
     },
+    /** Los que esperaban se van a su lugar del marcador. */
+    pasa: () => van.forEach((t) => t.pasa()),
     quita,
     /** Algo pasó en la mesa. @type {(s: Suceso) => void} */
     siente(s) {
@@ -61,7 +61,9 @@ export function careo(render, calma) {
      * → si todavía se están presentando, y la partida espera.
      * @type {(dt: number, gana: number | null, lados: Va[]) => boolean} */
     avanza(dt, gana, lados) {
-      const llegan = van.map((t, i) => t.avanza(dt, gana, lados[i + 1]));
+      const llegan = van.map((t, i) =>
+        t.avanza(dt, gana, lados[i + 1] ?? TRANQUILO),
+      );
       return llegan.includes(true);
     },
     /** Para los recorridos: en qué va y qué cara trae; `dos`, cada uno. */
@@ -71,3 +73,5 @@ export function careo(render, calma) {
     }),
   };
 }
+/** Para las fotos de la página, que los dibujan por su cuenta. */
+export { conocido, retrato };

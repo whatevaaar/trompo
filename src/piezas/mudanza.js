@@ -74,6 +74,11 @@ export function muda({ ficha, coleccion, jugo, acomodo }, semilla) {
   };
 }
 
+/** Con quién había una apuesta de las de antes: se cancela sin cobrar, y hay que
+ * decirlo. Vacío, si no había. @type {(coleccion: string | null) => string} */
+export const cancelada = (coleccion) =>
+  lee(coleccion).coleccion.reta?.rival.vecino ?? "";
+
 /** Lo que se ganó después con una versión vieja del juego, que sigue guardando en lo
  * de antes: entra al cajón, una sola vez. Lo que allá se haya perdido, aquí se queda.
  * → el mismo juego, si no hay nada nuevo.

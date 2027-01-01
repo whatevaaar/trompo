@@ -1,0 +1,233 @@
+/* Inicio y el trompo que se estrena (ADR 0041). */
+
+/* --- Inicio ---------------------------------------------------------------- */
+.fichas {
+  display: flex;
+  justify-content: space-between;
+  padding: calc(env(safe-area-inset-top) + 8px) 8px 0;
+}
+.ficha {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--papel);
+  box-shadow: inset 0 0 0 4px var(--azul);
+}
+.ficha svg {
+  width: 24px;
+}
+.ficha[aria-pressed="false"] {
+  background: var(--tinta-luz);
+  color: var(--papel);
+}
+#inicio .pie {
+  display: grid;
+  gap: 14px;
+}
+.puertas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.puerta {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  height: 106px;
+  padding: 0;
+  overflow: hidden;
+  font-size: 20px;
+}
+.puerta b {
+  padding: 4px 2px 6px;
+  border-top: 3px solid var(--tinta);
+  background: var(--papel);
+  white-space: nowrap;
+}
+.puerta:active,
+.paso:active,
+.opcion:active {
+  translate: 0 2px;
+}
+.cuadro {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+}
+/* El paño de la caja de madera, con su orilla. */
+.pano {
+  background:
+    linear-gradient(var(--rojo-sombra), transparent 14px) 0 9px no-repeat,
+    linear-gradient(var(--papel-sombra) 9px, transparent 9px),
+    linear-gradient(
+      90deg,
+      var(--papel-sombra) 15px,
+      var(--tinta) 15px 18px,
+      transparent 18px calc(100% - 18px),
+      var(--tinta) calc(100% - 18px) calc(100% - 15px),
+      var(--papel-sombra) calc(100% - 15px)
+    ),
+    var(--rojo);
+}
+.pano canvas {
+  width: 82px;
+  height: 82px;
+  margin-top: 3px;
+  rotate: 24deg;
+}
+.ruedo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+.ruedo canvas {
+  position: relative;
+  width: 62px;
+  height: 68px;
+  margin: 3px -2px 0;
+}
+.ruedo canvas:first-of-type {
+  rotate: -12deg;
+}
+.ruedo canvas:last-of-type {
+  rotate: 12deg;
+}
+.tapa {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-height: 88px;
+  padding: 6px 8px;
+  border: 3px solid var(--tinta);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background: var(--azul-sombra);
+  color: var(--papel-luz);
+}
+.tapa + .raspa .lija {
+  min-height: 78px;
+  border-radius: 0 0 6px 6px;
+}
+.tapa p {
+  margin: 4px 0 7px;
+  font-size: 19px;
+  line-height: 1;
+}
+.tapa button {
+  width: 76px;
+  min-height: 54px;
+  padding: 0;
+  color: var(--tinta);
+  line-height: 1;
+}
+.caras {
+  display: flex;
+}
+.tapa .caras canvas {
+  width: 60px;
+  height: 72px;
+}
+.tapa .caras canvas + canvas:not([hidden]) {
+  margin: 9px 0 -9px -32px;
+}
+.avance {
+  display: flex;
+  gap: 5px;
+}
+.avance i {
+  flex: 0 1 12px;
+  height: 12px;
+  border: 2px solid var(--papel-luz);
+  border-radius: 50%;
+}
+.avance .ya {
+  background: var(--papel-luz);
+}
+.avance .dorada {
+  background: var(--oro);
+}
+.avance .va {
+  background: var(--rojo);
+  scale: 1.35;
+}
+/* La primera vez: solo el trompo y la cajita. */
+.estrena :is(.puertas, #a-cuadra, .avance) {
+  display: none;
+}
+.estrena .tapa {
+  grid-template-columns: auto 1fr;
+}
+
+/* --- Un trompo nuevo ---------------------------------------------------------- */
+#estreno > h2 {
+  flex: none;
+  padding-top: calc(env(safe-area-inset-top) + 14px);
+  font-size: clamp(26px, 8.6vw, 36px);
+  -webkit-text-stroke-width: 11px;
+}
+#estreno .pie {
+  display: grid;
+  gap: 9px;
+}
+.dicho {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-top: -58px;
+}
+.dicho canvas {
+  width: 78px;
+  height: 94px;
+  rotate: -5deg;
+}
+.dicho p,
+#globo {
+  padding: 10px 11px;
+  border: 3px solid var(--tinta);
+  border-radius: 14px;
+  background: var(--papel-luz);
+  text-align: left;
+  font-size: 20px;
+}
+#las-siete {
+  display: flex;
+  justify-content: space-between;
+}
+#las-siete canvas {
+  width: 13%;
+  aspect-ratio: 5 / 6;
+}
+#estreno .botones button {
+  padding: 0 6px;
+  font-size: 20px;
+  white-space: nowrap;
+}
+#estreno h3 {
+  margin-block: 0;
+  font: 400 24px/1 var(--cartel);
+}
+
+@media (min-aspect-ratio: 1/1) {
+  /* Abajo: arriba va el letrero, y en medio, el trompo. */
+  .fichas {
+    flex: 1;
+    flex-direction: column;
+    justify-content: end;
+    gap: 12px;
+    width: 60px;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 10px);
+  }
+  .dicho {
+    margin-top: 0;
+  }
+}

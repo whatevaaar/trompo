@@ -1,30 +1,35 @@
-// El patio de pruebas: une la pelea, el gesto y el dibujo. No decide reglas.
+// El patio: une la pelea, el gesto, las pantallas y el dibujo. No decide reglas.
 import { azar } from "./base/rng.js";
 import { creaEscena } from "./dibujo/escena.js";
+import { cargaFamilias } from "./dibujo/familias/familias.js";
 import { cargaLetras } from "./dibujo/letras.js";
+import { cerillo as cerilloDe } from "./dibujo/lija/cerillo.js";
 import { relieveDe } from "./fisica/relieve.js";
 import { cargaEstampas } from "./dibujo/cerillera/estampas.js";
 import { aquieta, siente } from "./efectos/haptica.js";
 import { efectosDeMenu } from "./efectos/menu.js";
 import { sonido } from "./efectos/sonido.js";
 import { app } from "./interfaz/app.js";
+import { archivo as abreArchivo } from "./interfaz/archivo.js";
 import { apagador } from "./interfaz/bocina.js";
 import { cuerda } from "./interfaz/cuerda.js";
 import { escucha, saca } from "./interfaz/dedo.js";
-import { mudo, quieto, recuerda } from "./interfaz/guardado.js";
+import { mudo, quieto } from "./interfaz/guardado.js";
 import { menu } from "./interfaz/menu.js";
 import { tuTrompo } from "./interfaz/mio.js";
-import { eleccion } from "./interfaz/opciones.js";
+import { noticias } from "./interfaz/noticia.js";
 import { tablero } from "./interfaz/tablero.js";
 import { estado } from "./partida/dano.js";
 import { embiste } from "./partida/embestida.js";
 import { pica } from "./partida/picada.js";
 import { marca } from "./marca.js";
+import { frente, pendiente } from "./partida/cuadra.js";
 import { PUNTOS } from "./partida/puntos.js";
-import { pagos, precio, repara } from "./partida/taller.js";
-import { PAREJAS } from "./partida/parejas.js";
 import { pelea } from "./pelea.js";
+import { ESCENARIOS } from "./piezas/escenarios.js";
+import { sePinta } from "./piezas/familias.js";
 import { retas } from "./reta.js";
+import { rumbos } from "./rumbo.js";
 import { seCae } from "./sucesos.js";
 import { trompos } from "./trompos.js";
 /** @import { Punto } from "./interfaz/dedo.js" */
@@ -32,35 +37,59 @@ import { trompos } from "./trompos.js";
 /** @import { Armado } from "./piezas/catalogo.js" */
 /** @import { Escenario } from "./piezas/escenarios.js" */
 /** @import { Pinta } from "./piezas/pinta.js" */
+/** @import { Rapida } from "./piezas/juego.js" */
 
 // Lo más que avanza un cuadro (s): una pestaña dormida no salta la ronda.
 const CUADRO = 0.05;
 const MS = 1000;
 const SEMILLAS = 1e9;
+// Lo que dura un aviso ya en el menú (s).
+const AVISO = 3.2;
 /** @type {(id: string) => HTMLElement} */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const lienzo = /** @type {HTMLCanvasElement} */ ($("mesa"));
 const enApp = app();
-await Promise.all([cargaLetras(), cargaEstampas()]);
 const rand = azar(Date.now());
 const semilla = () => Math.floor(rand() * SEMILLAS);
 
-const ficha = recuerda();
-const elige = eleccion(ficha);
-const taller = {
-  precio,
-  pagos,
-  repara,
-  // Donde hay con quiénes.
-  enBolita: (/** @type {string} */ l) =>
-    PAREJAS[/** @type {Escenario} */ (l)].length > 0,
+// Antes que nada: así se sabe si ya jugaba (ADR 0039).
+const archivo = abreArchivo(semilla());
+const especiales = () => archivo.juego().trompos.some((t) => !sePinta(t));
+await Promise.all([
+  cargaLetras(),
+  cargaEstampas(),
+  especiales() ? cargaFamilias().catch(() => {}) : null,
+]);
+/** @type {(r: Partial<Rapida>) => void} */
+const ponRapida = (r) =>
+  void archivo.haz((j) => ({
+    ok: true,
+    juego: { ...j, rapida: { ...j.rapida, ...r } },
+  }));
+// Con `?escenario=` el enlace escoge por ti dónde es la rápida.
+const pedido = Object.keys(ESCENARIOS).find(
+  (l) => l === new URLSearchParams(location.search).get("escenario"),
+);
+if (pedido) ponRapida({ donde: /** @type {Escenario} */ (pedido) });
+
+/** Dónde se está o se va a jugar: lo que se ve detrás del menú. */
+const donde = () => {
+  const { rapida } = archivo.juego();
+  if (pedido) return rapida.donde;
+  const va = pendiente(archivo.juego()) ?? frente(archivo.juego());
+  return va?.donde ?? rapida.donde;
 };
-const mio = tuTrompo(elige, ficha?.semilla ?? semilla(), taller);
+/** @type {() => Escenario} */
+let lugarPuesto = donde;
+const mio = tuTrompo(archivo, () => lugarPuesto());
 const vista = creaEscena(lienzo, mio.puesto());
+lugarPuesto = vista.lugar.cual;
 vista.modo(true);
 // Mientras la tarjeta de video compila, se pinta tu trompo.
 void vista.prepara();
-/** Lo que trae cada quien: tú, el de enfrente y, en la bolita, otro más.
+const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const cerillo = cerilloDe(calma);
+/** Lo que trae cada quien: tú, el de enfrente y, si son dos, otro más.
  * @type {Armado[]} */
 const equipo = [mio.armario.armado(), mio.armario.armado()];
 const mesa = trompos({
@@ -68,56 +97,82 @@ const mesa = trompos({
   equipo,
   dano: () => mio.armario.dano(),
   enMenu: () => fase() === "arma",
-  acabada: () => acabada(fase()),
+  enEspera: () => fase() === "mira",
 });
 const { pintas } = mesa;
 mesa.repinta(0, mio.pinta());
 const oido = sonido(mudo.recuerda());
-apagador("bocina", mudo, (si) => {
-  oido.calla(si);
-  vista.menu.voltea("sonido", !si);
-});
+apagador("bocina:not(.tiembla)", mudo, (si) => oido.calla(si));
 apagador("tiembla", quieto, (si) => {
   aquieta(si);
-  vista.menu.voltea("vibra", !si);
   siente("escoge");
 });
 aquieta(quieto.recuerda());
-vista.menu.voltea("sonido", !mudo.recuerda());
-vista.menu.voltea("vibra", !quieto.recuerda());
+$("vibra").hidden = !("vibrate" in navigator);
 const { suena, ...efectos } = efectosDeMenu(oido);
-const elMenu = menu(elige, {
+/** A dónde se va con cada cosa. */
+const rumbo = rumbos({
+  archivo,
+  mio,
+  vista,
+  oido,
+  mesa,
+  equipo,
+  suena,
+  ponRapida,
+  enApp,
+  cambia,
+  repinta,
+  avisa: (texto) => avisa(texto, AVISO),
+  ponFase: (f) => ponFase(f),
+  menu: () => elMenu,
+  reta: () => reta,
+});
+const elMenu = menu({
   armario: mio.armario,
-  bolita: mio.bolita,
   estado: (e) => estado(e.lugar, e.estado),
   cambia,
-  escoge,
   otraMano() {
-    elige.otraMano();
+    mio.otraMano();
     suena("toca");
     guardaMio();
   },
-  nombra,
-  otraPinta,
+  nombra(nombre) {
+    if (mio.nombra(nombre)) cambia("pinta");
+  },
+  otraPinta() {
+    if (mio.armario.detenida() || !mio.repinta(semilla())) return cambia();
+    cambia("pinta");
+  },
   echa() {
     suena("gira");
     vista.menu.salta();
     mesa.echa();
   },
+  cerillera: vista.menu,
+  cerillo,
   listo: vista.lugar.listo,
-  juega: () => reta.juega(),
-  otraVez: () => reta.otraVez(),
-  sale,
+  libre: vista.libre,
+  ...rumbo.pide,
   enJuego: () => reta.enJuego(),
   decidida: () => reto.partida().gana !== null,
   raja: () => reta.raja(),
   ...efectos,
-  cerillera: vista.menu,
   caja: {
     ...vista.caja,
-    abre: (orden) =>
-      vista.caja.abre({ piel: pintas[0], armado: equipo[0] }, orden),
+    abre: (orden) => vista.caja.abre(mio.todos(), orden),
     siente,
+  },
+  tuyos: {
+    todos: mio.enCaja,
+    orden: mio.orden,
+    mueve: mio.mueve,
+    juega(cual) {
+      if (mio.armario.detenida()) return mio.armario.cajon().dice;
+      mio.usa(cual);
+      cambia("pieza");
+      return "";
+    },
   },
 });
 let avisoHasta = 0;
@@ -127,7 +182,7 @@ let dedo = null;
 /** El piso de donde se juega. */
 const relieve = () => relieveDe(vista.lugar.cual());
 /** Ya acabada, la cámara sigue donde estaba. @type {(f?: string) => boolean} */
-const acabada = (f) => ["acabo", "premio", "fin"].includes(f ?? "");
+const acabada = (f) => ["acabo", "fin"].includes(f ?? "");
 /** @type {(f: Fase) => void} */
 const ponFase = (f) => {
   document.body.dataset.fase = f;
@@ -135,8 +190,8 @@ const ponFase = (f) => {
     vista.modo(f === "arma");
     mesa.acomoda(f === "arma");
   }
+  if (f === "fin") rumbo.ensena();
   elMenu.fase(f);
-  enApp(f);
 };
 const fase = () => document.body.dataset.fase;
 /** @type {(texto: string) => HTMLElement} */
@@ -169,7 +224,7 @@ const reto = pelea({
   equipo,
   suMano: (i) => reta.mano(i),
   tablero: puntos,
-  zurda: () => elige.de("mano") === "zurda",
+  zurda: () => mio.mano() === "zurda",
   relieve,
   escribe,
   avisa,
@@ -177,26 +232,17 @@ const reto = pelea({
   raja: mesa.raja,
   cobra: (f) => reta.cobra(f),
   anotada: (a) => reta.anotada(a),
-  luego: () => reta.luego(),
+  luego: () => ponFase("fin"),
 });
 const reta = retas({
+  archivo,
   mio,
-  elige,
   vista,
-  oido,
-  rand,
-  semilla,
   reto: () => reto,
   equipo,
   mesa,
   tablero: puntos,
   repinta,
-  fase,
-  ponFase,
-  avisa,
-  escribe,
-  cambia,
-  inicio: elMenu.inicio,
 });
 
 // --- El cuadro --------------------------------------------------------------
@@ -215,10 +261,7 @@ function cuadro(t) {
   const van = reto
     .ronda()
     .lados.map((l) => ({ cae: seCae(l), fuera: !!l.fuera }));
-  if (!vista.careo.avanza(dt, reto.gana(), van)) {
-    reto.avanza(f, dt);
-    reta.avanza(f, dt);
-  }
+  if (!vista.careo.avanza(dt, reto.gana(), van)) reto.avanza(f, dt);
   oido.espera(espera);
   oido.cuadro();
   reto.zumba(fase());
@@ -232,6 +275,7 @@ function cuadro(t) {
   if (t > avisoHasta) avisa("");
   $("picada").classList.toggle("gastada", r.lados[0].pico);
   suMarca.sigue(fase(), dedo);
+  cerillo.avanza(dt, t / MS);
   vista.pinta(dt, t / MS);
   elMenu.cuadro();
   requestAnimationFrame(cuadro);
@@ -263,7 +307,6 @@ const dedoEnMesa = escucha(lienzo, {
   toca() {
     if (fase() === "juega") reto.apura();
     else if (fase() === "acabo") reto.adelanta();
-    else if (fase() === "premio") reta.adelanta();
   },
 });
 const picada = saca($("picada"), {
@@ -285,7 +328,16 @@ new ResizeObserver(vista.mide).observe(lienzo);
 // Solo para mirar desde la consola y los recorridos.
 const { caja, careo, lugar, linea, menu: cerillera } = vista;
 const portada = () => vista.encuadre(mesa.mio());
-const asoma = { caja, careo, cerillera, lugar, linea, oido, portada };
+const asoma = {
+  caja,
+  careo,
+  cerillera,
+  cerillo,
+  lugar,
+  linea,
+  oido,
+  portada,
+};
 Object.defineProperty(window, "__trompo", {
   get: () => ({
     ...asoma,
@@ -300,13 +352,20 @@ Object.defineProperty(window, "__trompo", {
 
 // --- Lo que pide el menú ----------------------------------------------------
 
-/** Guarda tu trompo tal como está, y con quién y dónde juegas. */
+/** Lo tuyo, como quedó guardado, en todo lo que lo enseña. */
 function guardaMio() {
-  reta.ajusta();
-  const suyo = mio.guarda();
-  vista.menu.pinta(mio.puesto());
-  elMenu.dice(suyo);
-  $("nombre-0").textContent = mio.pinta().nombre;
+  const q = mio.puesto();
+  vista.menu.pinta(q);
+  vista.caja.trae(mio.todos());
+  elMenu.dice({
+    nombre: q.nombre,
+    puso: mio.nombre(),
+    deSuyo: mio.deSuyo(),
+    mano: q.mano,
+    sePinta: mio.sePinta(),
+  });
+  $("nombre-0").textContent = q.nombre;
+  if (!archivo.guardado()) noticia.noGuarda();
 }
 /** Algo de tu trompo o de su cajón. Si él cambió, se vuelve a armar y suena.
  * @type {(como?: string) => void} */
@@ -315,8 +374,8 @@ function cambia(como) {
   if (otra) repinta(0, mio.pinta());
   if (algo) {
     equipo[0] = mio.armario.armado();
-    reto.prueba();
     mesa.viste();
+    reto.prueba();
     vista.menu.salta();
     mesa.echa();
   }
@@ -325,33 +384,7 @@ function cambia(como) {
   siente("escoge");
   suena(como);
 }
-/** @type {(grupo: string, id: string) => void} */
-function escoge(grupo, id) {
-  // Con una reta pendiente nada se mueve: se vuelve a marcar lo suyo.
-  if (mio.armario.detenida() || !elige.pon(grupo, id)) return guardaMio();
-  siente("escoge");
-  suena("toca");
-  if (grupo === "lugar") vista.lugar.cambia(mio.puesto().lugar);
-  guardaMio();
-}
-/** @type {(nombre: string) => void} */
-function nombra(nombre) {
-  if (elige.nombra(nombre)) cambia("pinta");
-}
-function otraPinta() {
-  // La reta pendiente es contra este trompo: no se repinta.
-  if (!mio.armario.detenida()) mio.repinta(semilla());
-  cambia("pinta");
-}
-/** Al menú, sin nada de la partida. */
-function sale() {
-  avisa("");
-  vista.careo.quita();
-  vista.limpia();
-  ponFase("arma");
-  reta.sale();
-  mesa.echa();
-}
+const noticia = noticias((texto) => avisa(texto, AVISO));
 vista.mide();
 mesa.viste();
 mesa.acomoda(true);
@@ -360,6 +393,6 @@ ponFase("arma");
 mio.cambio();
 guardaMio();
 elMenu.arranca();
-reta.revisa();
+noticia.alAbrir(archivo);
 mesa.echa();
 requestAnimationFrame(cuadro);

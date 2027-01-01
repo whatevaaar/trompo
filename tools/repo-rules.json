@@ -90,7 +90,7 @@
       {
         "label": "primera descarga",
         "dir": "dist",
-        "match": "^(?!(icono|recortable|iphone|pestana|arte)-)",
+        "match": "^(?!(icono|recortable|iphone|pestana|arte|cajon|careo)-)",
         "max": 1048576
       },
       {
@@ -103,6 +103,12 @@
         "label": "el arte de las familias, que baja aparte (ADR 0040)",
         "dir": "dist",
         "match": "^arte-",
+        "max": 102400
+      },
+      {
+        "label": "los vecinos y el cajón del taller, que bajan aparte (ADR 0041)",
+        "dir": "dist",
+        "match": "^(careo|cajon)-",
         "max": 102400
       }
     ]
@@ -143,7 +149,7 @@
     "mapa": [
       {
         "id": "juego",
-        "match": "^src/(main|pelea|sucesos|reta|cobro|marca|bolita|puntaje|trompos)\\.js$",
+        "match": "^src/(main|pelea|sucesos|reta|rumbo|paginas|marca|puntaje|trompos)\\.js$",
         "usa": [
           "interfaz",
           "dibujo",

@@ -1,0 +1,162 @@
+/* Las pantallas del menú (ADR 0041): cada una es lo que se ve en 3D y, encima, sus
+ * cosas. Lo de abajo, `.pie`, es lo que se toca; acostado, va a la derecha. */
+.pantalla {
+  --libre: max(12px, env(safe-area-inset-right));
+  position: fixed;
+  inset: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  /* No `hidden`: el cerillo se sale por abajo, y el foco la recorrería. */
+  overflow: clip;
+  pointer-events: none;
+}
+.pantalla :is(button, .pie, label, ol) {
+  pointer-events: auto;
+}
+.pantalla h2:focus {
+  outline: 0;
+}
+.pantalla ul,
+.pantalla ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pie {
+  position: relative;
+  flex: none;
+  width: 100%;
+  max-width: 480px;
+  margin: auto auto 0;
+  padding: 0 var(--libre) calc(env(safe-area-inset-bottom) + 12px);
+  animation: sube 0.28s cubic-bezier(0.2, 1.2, 0.5, 1) backwards;
+}
+@keyframes sube {
+  from {
+    translate: 0 70%;
+  }
+}
+/* Una hoja de papel en la que se apoya lo de abajo. */
+.hoja {
+  max-width: none;
+  padding-top: 9px;
+  border-top: 4px solid var(--tinta);
+  background: var(--papel);
+  text-align: center;
+}
+.hoja > * {
+  width: 100%;
+  max-width: 456px;
+  margin-inline: auto;
+}
+.hoja p {
+  margin-block: 0;
+  font-size: 19px;
+  text-wrap: balance;
+}
+.cabecera {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  flex: none;
+  grid-template-columns: 48px 1fr 48px;
+  align-items: center;
+  padding: calc(env(safe-area-inset-top) + 6px) 6px 4px
+    max(6px, env(safe-area-inset-left));
+}
+.cabecera h2,
+#estreno > h2 {
+  color: var(--papel-luz);
+  text-align: center;
+  font-size: 25px;
+  -webkit-text-stroke: 8px var(--tinta);
+  paint-order: stroke fill;
+}
+.atras {
+  width: 48px;
+  min-height: 46px;
+}
+
+/* --- La lija: lo que se raspa para seguir --------------------------------- */
+.raspa {
+  position: relative;
+  z-index: 2;
+}
+.lija {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 66px;
+  padding: 0 92px 0 16px;
+  background:
+    radial-gradient(var(--rojo-sombra) 1.2px, transparent 1.5px) 0 0/6px 6px,
+    var(--rojo);
+  color: var(--papel-luz);
+  font: 400 30px/1 var(--cartel);
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.lija b {
+  font-weight: 400;
+  white-space: nowrap;
+  -webkit-text-stroke: 7px var(--tinta);
+  paint-order: stroke fill;
+}
+.lija i {
+  margin-left: auto;
+  font-size: 23px;
+  font-style: normal;
+}
+.lija[aria-disabled="true"] {
+  background: var(--papel-sombra);
+  color: var(--papel);
+}
+.lija[aria-disabled="true"] i,
+.lija[aria-disabled="true"] + .cerillo {
+  visibility: hidden;
+}
+/* El cerillo se sale de su lija: las medidas van en `dibujo/lija/cerillo.js`. */
+.cerillo {
+  position: absolute;
+  top: -170px;
+  left: -12px;
+  width: calc(100% + 24px);
+  height: calc(100% + 200px);
+  pointer-events: none;
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .pie {
+    position: absolute;
+    inset: 0 0 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 10px;
+    width: min(50%, 360px);
+    max-width: none;
+    padding-top: 10px;
+    overflow-y: auto;
+  }
+  .hoja,
+  .estante {
+    border-top: 0;
+    border-left: 4px solid var(--tinta);
+  }
+  .cabecera,
+  #estreno > h2,
+  .ruedo-libre {
+    margin-right: min(50%, 360px);
+  }
+  @keyframes sube {
+    from {
+      translate: 60% 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pie {
+    animation: none;
+  }
+}

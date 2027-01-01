@@ -3,14 +3,15 @@ import { estreno } from "./estreno.js";
 import { esIphone, instalada, invita } from "./invita.js";
 import { version } from "./version.js";
 
-/** → la partida cambió de fase. @type {() => (f: string) => void} */
+/** → cambió la pantalla; `fin`, si es Inicio y se acaba de jugar.
+ * @type {() => (f: string) => void} */
 export function app() {
   const busca = version();
   const papelito = invita();
   let falta = esIphone(navigator) && !instalada();
   return (f) => {
     papelito(f);
-    if (f !== "arma") return;
+    if (f !== "inicio" && f !== "fin") return;
     busca();
     // Ya con el menú puesto: mientras carga, estorbaría.
     if (falta) estreno();

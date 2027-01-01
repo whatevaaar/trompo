@@ -2,23 +2,23 @@
 // (ADR 0021). En qué paso va lo dice el camino; dibujarla le toca a otro.
 import { cambia, HUECO } from "./acomodo.js";
 import { gesto } from "./arrastre.js";
-import {
-  aprendeACerrar,
-  guardaCaja,
-  recuerdaCaja,
-  sabeCerrar,
-  vecesEnCaja,
-} from "./guardado.js";
+import { aprendeACerrar, sabeCerrar, vecesEnCaja } from "./guardado.js";
 import { comoSeLeen } from "./opciones.js";
 /** @import { Armado } from "../piezas/catalogo.js" */
 /** @import { Camino, Pantalla } from "./camino.js" */
 
 /**
- * @typedef {{ nombre: string, armado: Armado, propio: boolean }} Ejemplar
+ * @typedef {{ nombre: string, armado: Armado, activo: boolean }} Ejemplar
+ *   `activo`: con el que juegas
+ * @typedef {object} Tuyos  tus trompos y dónde va cada uno
+ * @property {() => Ejemplar[]} todos
+ * @property {() => number[]} orden  cuál va en cada lugar, por su número en la lista
+ * @property {(i: number, j: number) => boolean} mueve  → si quedó guardado
+ * @property {(cual: number) => string} juega  con ése. → por qué no se pudo
  *
- * @typedef {object} Dibujo  la caja de verdad. Los trompos van por número: el 0
- *   es el tuyo. Los pixeles, desde la esquina de la pantalla
- * @property {(orden: number[]) => Ejemplar[]} abre
+ * @typedef {object} Dibujo  la caja de verdad. Los trompos van por su número en la
+ *   lista. Los pixeles, desde la esquina de la pantalla
+ * @property {(orden: number[]) => void} abre
  * @property {() => void} cierra
  * @property {(orden: number[]) => void} acomoda
  * @property {(id: number) => void} mira  trae uno a la cámara; -1, lo regresa
@@ -64,8 +64,8 @@ const FLECHA = Math.PI / 12;
 /** @type {(id: string) => HTMLElement} */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
-/** @type {(dibujo: Dibujo, va: Camino) => { pon: (p: Pantalla) => boolean }} */
-export function caja(dibujo, va) {
+/** @type {(dibujo: Dibujo, tuyos: Tuyos, va: Camino) => { pon: (p: Pantalla) => boolean }} */
+export function caja(dibujo, tuyos, va) {
   const seccion = $("tesoros");
   const rotulo = $("rotulo");
   const pista = $("pista");
@@ -74,7 +74,7 @@ export function caja(dibujo, va) {
   /** @type {Ejemplar[]} */
   let ejemplares = [];
   /** @type {number[]} */
-  let orden = recuerdaCaja();
+  let orden = tuyos.orden();
   /** El lugar del que se mira o se mueve. */
   let tomado = 0;
   let dice = "";
@@ -132,10 +132,12 @@ export function caja(dibujo, va) {
     const e = ejemplares[orden[tomado]];
     rotulo.hidden = pantalla !== "pieza";
     if (pantalla === "pieza") {
-      const que = e.propio ? "Tu trompo" : "Muestra";
       rotulo.children[0].textContent = e.nombre;
-      rotulo.children[1].textContent = `${que} · ${comoSeLeen(e.armado)}`;
+      rotulo.children[1].textContent = comoSeLeen(e.armado);
     }
+    const otro = pantalla === "pieza" && !e.activo;
+    $("juega-con").hidden = !otro;
+    seccion.classList.toggle("con-boton", otro);
     $("volver").ariaLabel =
       pantalla === "tesoros" ? "Cerrar la caja" : "Regresar a la caja";
     pista.textContent = eligiendo
@@ -167,7 +169,7 @@ export function caja(dibujo, va) {
     if (i === j) return;
     orden = cambia(orden, i, j);
     tomado = j;
-    if (!guardaCaja(orden)) dice = TEMPORAL;
+    if (!tuyos.mueve(i, j)) dice = TEMPORAL;
     dibujo.acomoda(orden);
     dibujo.siente("cae");
     delata(LUEGO.uso);
@@ -264,6 +266,11 @@ export function caja(dibujo, va) {
   });
   $("volver").addEventListener("click", va.cierra);
   $("mudar").addEventListener("click", () => va.cambia("acomoda"));
+  $("juega-con").addEventListener("click", () => {
+    dice = tuyos.juega(orden[tomado]);
+    ejemplares = tuyos.todos();
+    va.cierra();
+  });
   addEventListener("keydown", (e) => {
     if (!MIA.includes(pantalla)) return;
     if (e.key === "Escape") va.cierra();
@@ -278,8 +285,9 @@ export function caja(dibujo, va) {
     sabe = sabeCerrar() || veces > VECES.cerrar;
     dice = falta ? "" : PISTA;
     delata(falta ? LUEGO.falta : LUEGO.quieto);
-    orden = recuerdaCaja();
-    ejemplares = dibujo.abre(orden);
+    orden = tuyos.orden();
+    ejemplares = tuyos.todos();
+    dibujo.abre(orden);
     seccion.hidden = false;
     sigue();
     seccion.querySelector("h2")?.focus();

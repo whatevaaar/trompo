@@ -1,0 +1,113 @@
+/* Cómo acabó la partida (ADR 0041): lo que llegó o se fue, y qué sigue. */
+#fin {
+  position: fixed;
+  inset: auto 14px calc(env(safe-area-inset-bottom) + 18px);
+  max-width: 440px;
+  margin: auto;
+  animation: espera 0.5s step-end;
+}
+[data-resultado] #fin {
+  inset: auto 0 0;
+  max-width: none;
+  padding: 12px max(12px, env(safe-area-inset-right))
+    calc(env(safe-area-inset-bottom) + 17px);
+  border-top: 4px solid var(--tinta);
+  background: var(--papel);
+  text-align: center;
+  animation:
+    espera 0.5s step-end,
+    sube 0.3s cubic-bezier(0.2, 1.2, 0.5, 1);
+}
+[data-resultado] #fin > * {
+  max-width: 440px;
+  margin-inline: auto;
+}
+#resultado h2 {
+  color: var(--rojo);
+  font-size: 23px;
+  text-wrap: balance;
+}
+#resultado p {
+  margin: 7px 0 0;
+  font-size: 19px;
+  text-wrap: balance;
+}
+#resultado + .botones {
+  margin-top: 12px;
+}
+#cosas {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+#cosas li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 108px;
+  font-size: 17px;
+  line-height: 1.05;
+  text-wrap: balance;
+  animation: estampa 0.34s 0.02s backwards;
+}
+#cosas li:nth-child(2) {
+  animation-delay: 0.3s;
+}
+#cosas li:nth-child(n + 3) {
+  animation-delay: 0.58s;
+}
+#cosas :is(canvas, svg) {
+  width: 78px;
+  height: 78px;
+}
+#cosas .timbre {
+  width: 65px;
+  rotate: -5deg;
+}
+/* Cae de arriba, pega y se queda. */
+@keyframes estampa {
+  from {
+    scale: 2.2;
+    opacity: 0;
+  }
+  70% {
+    scale: 0.92;
+    opacity: 1;
+  }
+}
+/* La que se llevan se ve, pero ya no es tuya. */
+#cosas .pierde {
+  opacity: 0.75;
+}
+#resultado + .botones button {
+  padding: 0 6px;
+  white-space: nowrap;
+}
+#resultado + .botones .principal {
+  font-size: 22px;
+}
+@media (min-aspect-ratio: 1/1) {
+  #fin {
+    right: calc(env(safe-area-inset-right) + 14px);
+    left: auto;
+    width: 310px;
+  }
+  [data-resultado] #fin {
+    inset: 0 0 0 auto;
+    display: grid;
+    align-content: center;
+    width: min(50%, 360px);
+    overflow-y: auto;
+    border-top: 0;
+    border-left: 4px solid var(--tinta);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cosas li,
+  [data-resultado] #fin {
+    animation: none;
+  }
+}

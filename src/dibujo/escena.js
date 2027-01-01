@@ -12,8 +12,7 @@ import { encuadra, puntas } from "./encuadre.js";
 import { ACABADOS } from "./escenarios.js";
 import { fotos } from "./fotos.js";
 import { marcas } from "./marcas.js";
-import { premio } from "./premio.js";
-import { careo } from "./rivales/careo.js";
+import { careo } from "./rivales/llegada.js";
 import { remate } from "./remate.js";
 import { sitio, texturas } from "./sitio.js";
 import { tarde } from "./tarde.js";
@@ -36,7 +35,10 @@ import { tuyo } from "./tuyo.js";
  * @property {(menu: boolean) => void} modo
  * @property {() => Promise<unknown>} prepara  compila lo que se va a ver, sin
  *   trabar la página
- * @property {Omit<Cerillera, "marco" | "avanza" | "mide" | "arma" | "cajon" | "lejos"> & { marco: (clave: string) => { x: number, y: number, w: number, h: number } | null }} menu
+ * @property {(tapa: Tapa, ya?: boolean) => void} libre  lo que la página tapa: lo
+ *   demás se encuadra en lo que queda
+ * @property {(si: boolean) => void} tapa  la página cubre todo: no se dibuja
+ * @property {Omit<Cerillera, "marco" | "avanza" | "mide" | "arma" | "cajon" | "lejos" | "trae" | "hayCajon"> & { marco: (clave: string) => { x: number, y: number, w: number, h: number } | null }} menu
  *   `marco`: dónde se ve algo de lo que se toca (px)
  * @property {Pick<Sitio, "cambia" | "listo" | "cual">} lugar  dónde se juega
  * @property {(dt: number, seg: number) => void} pinta
@@ -65,9 +67,10 @@ import { tuyo } from "./tuyo.js";
  * @property {(p: Vec) => void} azota  el que se cayó pegó hasta abajo
  * @property {Pick<Remate, "prepara" | "sale" | "donde">} remate  la caja que cae al
  *   acabar
- * @property {Pick<ReturnType<typeof premio>, "prepara" | "sale">} premio  la pieza que
- *   cambió de manos
- * @property {ReturnType<typeof fotos>["pide"]} foto  de una pieza, en ese lienzo
+ * @property {ReturnType<typeof fotos>["pide"]} foto  de una pieza, un trompo o un
+ *   vecino, en ese lienzo
+ *
+ * @typedef {{ arriba: number, abajo: number, derecha: number }} Tapa  en px
  */
 
 const DPR = 2;
@@ -97,7 +100,9 @@ const RATO = 5;
 
 /** @type {(canvas: HTMLCanvasElement, puesto: Puesto) => Escena} */
 export function creaEscena(canvas, puesto) {
-  const render = new THREE.WebGLRenderer({ canvas, antialias: true });
+  // Con `alpha`, las fotos se recortan sin fondo (`fotos.js`).
+  const como = { canvas, antialias: true, alpha: true };
+  const render = new THREE.WebGLRenderer(como);
   const escena = new THREE.Scene();
   const luz = tarde(render, escena);
   const piso = () => relieveDe(lugar.cual());
@@ -125,10 +130,9 @@ export function creaEscena(canvas, puesto) {
     prepara: (o) => void render.compileAsync(o, mira.cam, escena),
   };
   const cierre = remate(calma, enRuedo);
-  const ganada = premio(calma, enRuedo);
   const sena = tuyo(escena, calma);
   const foto = fotos(render);
-  escena.add(cierre.grupo, ganada.grupo);
+  escena.add(cierre.grupo);
   /** Dibuja algo donde nadie lo ve, para que sus programas ya estén listos: si
    * se compilan al abrir la caja, la congelan. Va sin el menú, porque el de la
    * sombra depende de quién se dibuja primero; si es parte de él, con todo.
@@ -194,7 +198,10 @@ export function creaEscena(canvas, puesto) {
   function avanzaCajon() {
     // El primer cuadro sale solo: es el que se está esperando.
     const hasta = visto ? performance.now() + RATO : 0;
+    if (!visto) void menu.trae().catch(() => {});
     visto = true;
+    // Mientras baja, que lo demás no lo espere.
+    if (!menu.hayCajon()) return false;
     while (!listo && performance.now() < hasta) listo = !!obra.next().done;
     return !listo;
   }
@@ -210,6 +217,8 @@ export function creaEscena(canvas, puesto) {
     return { de: rayo.ray.origin, hacia: rayo.ray.direction };
   }
   let parte = 1;
+  let tapada = { arriba: 0, abajo: 0, derecha: 0 };
+  let cubierta = false;
   function resuelve() {
     const suya = Math.min(DPR, devicePixelRatio);
     const menos = menu.grupo.visible ? Math.min(DPR_MENU, suya) : 0;
@@ -223,6 +232,23 @@ export function creaEscena(canvas, puesto) {
     resuelve();
     luz.sombra(nivel.sombra);
   });
+
+  /** @type {Escena["libre"]} */
+  function libre(tapa, ya) {
+    tapada = tapa;
+    const { clientWidth: w, clientHeight: h } = canvas;
+    const { arriba, abajo, derecha } = tapa;
+    mira.libre(tapa, ya);
+    const { scrollPaddingTop, scrollPaddingBottom } = getComputedStyle(canvas);
+    menu.mide(
+      w / h,
+      (w - derecha) / (h - arriba - abajo),
+      [scrollPaddingTop, scrollPaddingBottom].map(
+        (px) => (Number.parseFloat(px) || 0) / h,
+      ),
+    );
+    portada.visible = menu.acostado();
+  }
 
   return {
     escena,
@@ -239,7 +265,6 @@ export function creaEscena(canvas, puesto) {
       deja.limpia();
       marca.limpia();
       cierre.quita();
-      ganada.quita();
     },
     // Con menos movimiento, la cámara se queda donde estaba.
     mira(p, alVacio) {
@@ -257,7 +282,6 @@ export function creaEscena(canvas, puesto) {
     asoma: deja.asoma,
     azota: deja.azota,
     remate: cierre,
-    premio: ganada,
     foto: foto.pide,
     sigue: mira.sigue,
     tuyo: sena.pon,
@@ -265,16 +289,12 @@ export function creaEscena(canvas, puesto) {
       const { clientWidth: w, clientHeight: h } = canvas;
       resuelve();
       mira.mide(w, h);
-      const { scrollPaddingTop, scrollPaddingBottom } =
-        getComputedStyle(canvas);
-      menu.mide(
-        w / h,
-        [scrollPaddingTop, scrollPaddingBottom].map(
-          (px) => (Number.parseFloat(px) || 0) / h,
-        ),
-      );
-      portada.visible = menu.acostado();
       mira.ponCaja(caja.mirada(w / h));
+      libre(tapada, true);
+    },
+    libre,
+    tapa(si) {
+      cubierta = si;
     },
     menu: {
       ...menu,
@@ -328,9 +348,8 @@ export function creaEscena(canvas, puesto) {
       if (caja.avanza(dt, mira.llego(), falta) || falta) reloj.olvida();
       marca.avanza(dt, t);
       cierre.avanza(dt, t);
-      ganada.avanza(dt, t);
       foto.avanza();
-      render.render(escena, mira.cam);
+      if (!cubierta) render.render(escena, mira.cam);
     },
     linea,
     encuadre(o) {
