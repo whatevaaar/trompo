@@ -255,10 +255,11 @@ export function cierres({ vista, oido }) {
     const { gano, todo } = dice;
     // Junto a tu trompo o, si ya te habían sacado, al que quedó girando.
     const mio = r.lados[0].fuera ? (r.gana ?? 0) : 0;
-    const resto = r.lados.filter((l, i) => i !== mio && !l.fuera);
+    const todos = r.lados.map((l) => l.trompo);
     vista.remate.sale(
-      r.lados[mio].trompo.pos,
-      resto.map((l) => l.trompo.pos),
+      todos[mio].pos,
+      todos[mio ? 0 : 1].pos,
+      todos.filter((t) => t.dentro),
     );
     if (gano) siente(todo ? "ganaTodo" : "gana");
     else siente(todo ? "pierdeTodo" : "pierde");

@@ -79,6 +79,11 @@ export function timbre(id, dibujo, calma, lado = 1) {
       easing: "ease-in-out",
     });
   }
+  /** Qué tanto se le ve de cerca: 0, en grande y de cuerpo entero. */
+  function cerca() {
+    if (paso === "llega") return 0;
+    return paso === "va" ? Math.min(1, (t - desde) / TIEMPO.va) : 1;
+  }
   function mide() {
     const nitidez = Math.min(NITIDEZ, devicePixelRatio);
     const w = Math.round(estampa.clientWidth * nitidez);
@@ -146,12 +151,7 @@ export function timbre(id, dibujo, calma, lado = 1) {
         t: reloj,
         dt: calma ? undefined : TIEMPO.cuadro,
         cual,
-        k:
-          paso === "llega"
-            ? 0
-            : paso === "puesto"
-              ? 1
-              : Math.min(1, (t - desde) / TIEMPO.va),
+        k: cerca(),
         nitidez: estampa.width / (estampa.clientWidth || 1),
       });
       return paso === "llega";

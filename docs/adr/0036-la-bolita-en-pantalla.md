@@ -25,6 +25,8 @@ Las reglas de «La bolita» y sus manos ya estaban (ADR 0035), pero nadie podía
 - **Quien saca a alguien prende su cerillo en ese momento,** suena, y un aviso lo dice: «Chispa sacó a El Cuete». Nadie más habla mientras se lee. El punto de quedar girando prende cuando el último ya se cayó.
 - **Lo que se hacen dos vecinos entre ellos** se ve y se oye, pero no vibra ni sale en el aviso.
 - **La caja de cerillos prende solo si quedaste girando y cobraste.** Si alguien quedó girando sin cobrar, lo dice: «pero no sacó a nadie».
+- **Ni un trompo, ni un montón, ni el bordo tapan lo que dice la caja.** Se prueba por todo el ruedo y se escoge donde, desde la cámara final, se lea completo y se vea tu trompo (`src/dibujo/hueco.js`). Desde que cae, los tres se quedan en su lugar: si no, rodaban enfrente. En el duelo cae donde siempre.
+- **De 0 a 3 en una sola ronda es «¡Barrida!»:** sacaste a los dos y quedaste girando. Es la jugada perfecta. Si fue un vecino, el pie dice «Chispa barrió».
 - **Los avisos llevan, para quien no ve los cerillos, cuántos van.** El marcador no se anuncia solo: cada cosa se oye una vez.
 
 ### Si te sacan
@@ -40,7 +42,8 @@ Las reglas de «La bolita» y sus manos ya estaban (ADR 0035), pero nadie podía
 
 ## Consecuencias
 
-- Barrer la mesa, sacar a los dos y quedar girando, son tres puntos: la partida se puede acabar en una ronda.
+- Con una barrida, la partida se acaba en una ronda.
+- En 200 partidas simuladas por lugar, un trompo tapa alguna letra de la caja final en el 0.5 % en el Patio y la Carpintería, y en ninguna en la Cancha. Se mide con `node tools/caja.js`.
 - El segundo retrato ocupa otra hoja de caras en la tarjeta de video. Se arma la primera vez que se juega y se queda.
 - Una pestaña con una colección de una versión futura no la ofrece: no se sabe si ya ganó algo.
 
@@ -52,4 +55,4 @@ Las reglas de «La bolita» y sus manos ya estaban (ADR 0035), pero nadie podía
 
 ## Verificación
 
-`test/terna.test.js`: las parejas, los colores con visión normal y tres daltonismos, los textos, los cerillos, que apurar no cambie el resultado, que no cobre ni guarde, el orden de los tiros y la cámara. El recorrido `test/e2e/bolita.js`: que no exista antes de la primera pieza, la Azotea, la reta pendiente, la presentación, un punto, que te saquen, el final ganado y perdido, otra vez, que entrar y salir no junte memoria y que la colección no cambie. `npm run sonido` mide tres raspando a la vez y dos rondas de tres.
+`test/terna.test.js`: las parejas, los colores con visión normal y tres daltonismos, los textos, los cerillos, que apurar no cambie el resultado, que no cobre ni guarde, el orden de los tiros, la cámara y que la caja se lea con los trompos donde caigan. El recorrido `test/e2e/bolita.js`: que no exista antes de la primera pieza, la Azotea, la reta pendiente, la presentación, un punto, que te saquen, el final ganado y perdido, otra vez, que entrar y salir no junte memoria y que la colección no cambie. `npm run sonido` mide tres raspando a la vez y dos rondas de tres.

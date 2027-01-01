@@ -42,11 +42,17 @@ export function comoAcabaron(r, p, quien, cobros) {
       .map((n, i) => ({ n, i }))
       .sort((a, b) => b.n - a.n || a.i - b.i)
       .map(({ n, i }) => `${nombre(i)} ${n}`);
+    // De 0 a 3 en una sola ronda: sacó a los dos y quedó girando.
+    const barrio = cobros[p.gana] === PUNTOS.gana;
+    const gana = barrio ? ["¡Barrida!"] : ["¡Te la", "llevaste!"];
     return {
       gano,
       todo: true,
-      titulo: gano ? ["¡Te la", "llevaste!"] : ["Será a", "la otra"],
-      pie: [primero, otros.join(" · ")],
+      titulo: gano ? gana : ["Será a", "la otra"],
+      pie: [
+        barrio && !gano ? `${quien(p.gana)} barrió` : primero,
+        otros.join(" · "),
+      ],
     };
   }
   const queda = r.gana ?? 0;

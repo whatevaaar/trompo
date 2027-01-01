@@ -119,6 +119,7 @@ export function creaEscena(canvas, puesto) {
     aterriza: deja.aterriza,
     enfoca: mira.enfoca,
     acostado: mira.acostado,
+    aspecto: mira.aspecto,
     piso,
     /** @type {(o: THREE.Object3D) => void} */
     prepara: (o) => void render.compileAsync(o, mira.cam, escena),

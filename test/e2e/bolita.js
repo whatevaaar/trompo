@@ -298,7 +298,7 @@ async function acaba(page) {
   await dice(page, "aviso", "Chispa sacó a La Seño");
   await saca(page, 0, 1);
   await enFase(page, "fin");
-  await dice(page, "aviso", "Será a la otra Chispa 3 Tú 0 · La Seño 0");
+  await dice(page, "aviso", "Será a la otra Chispa barrió Tú 0 · La Seño 0");
   await foto(page, "pierdes");
 }
 async function sale(page) {

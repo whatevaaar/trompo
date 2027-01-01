@@ -39,6 +39,25 @@ const promedio = (v) => v.reduce((s, q) => s + q, 0) / v.length;
 /** @type {(v: number[]) => number} */
 const enMedio = (v) => (Math.min(...v) + Math.max(...v)) / 2;
 
+/** El campo de la mesa (grados), y si esa pantalla está acostada: 1; si no, 0. */
+export const VISTA = {
+  fov: MESA.fov,
+  como: (/** @type {number} */ aspecto) => (aspecto < VERTICAL ? 0 : 1),
+};
+/** Dónde se para el ojo para ver ese punto, con ese medio ancho (cm) y tanto más de
+ * lo normal levantado (rad).
+ * @type {(ve: { x: number, y: number, z: number, ancho: number, sube: number }, aspecto: number) => Vec} */
+export function ojoDe(ve, aspecto) {
+  const largo = ve.ancho / (mitad(MESA.fov) * Math.min(1, aspecto));
+  const sube = MESA.sube[VISTA.como(aspecto)] + ve.sube;
+  const alto = ve.y - MESA.mira;
+  return {
+    x: ve.x,
+    y: Math.sin(sube) * largo + alto,
+    z: ve.z + Math.cos(sube) * largo,
+  };
+}
+
 /** Con `calma`, salta a donde se le pide.
  * @param {boolean} calma */
 export function camara(calma) {
@@ -59,7 +78,7 @@ export function camara(calma) {
   let va = 0;
   const asoma = { x: 0, y: 0, quiereX: 0, quiereY: 0 };
   const mira = new THREE.Vector3();
-  const cual = () => (cam.aspect < VERTICAL ? 0 : 1);
+  const cual = () => VISTA.como(cam.aspect);
 
   /** @type {(dt: number) => void} */
   function delMenu(dt) {
@@ -93,11 +112,8 @@ export function camara(calma) {
     const va = quiere.ancho > ve.ancho ? MESA.abre : MESA.cierra;
     const cambia = enfoca ? k : 1 - Math.exp(-va * dt);
     ve.ancho += (quiere.ancho - ve.ancho) * cambia;
-    const largo = ve.ancho / (mitad(MESA.fov) * Math.min(1, cam.aspect));
-    const sube = MESA.sube[cual()] + ve.sube;
-    const z = ve.z + Math.cos(sube) * largo;
-    const alto = ve.y - MESA.mira;
-    cam.position.set(ve.x, Math.sin(sube) * largo + alto, z);
+    const { x, y, z } = ojoDe(ve, cam.aspect);
+    cam.position.set(x, y, z);
     cam.lookAt(ve.x, ve.y, ve.z);
   }
   function ajusta() {
@@ -169,6 +185,8 @@ export function camara(calma) {
       enfoca = ritmo;
       quiere = { ...p, ancho, sube };
     },
+    /** Ancho entre alto. */
+    aspecto: () => cam.aspect,
     /** 1 si la pantalla está acostada; si no, 0. */
     acostado: cual,
     /** @type {(dt: number) => void} */

@@ -38,6 +38,8 @@ const REMATE = FINAL.lento + FINAL.calla;
  * @typedef {object} Final
  * @property {number} t      lo que lleva (s)
  * @property {number} sobra  lo que falta por simular (s)
+ * @property {{ x: number, z: number }[]} [quietos]  con más de dos, dónde se queda
+ *   cada quien desde que cae la caja: que ninguno ruede frente a lo que dice
  *
  * @typedef {"tumba" | "remate" | "sigue"} Hora
  */
@@ -80,6 +82,13 @@ function cae(r) {
   paso(r.mundo);
 }
 
+/** De su lugar ya no se mueven; caerse de lado, sí. @type {(r: Ronda, f: Final) => void} */
+function clava({ lados }, { quietos = [] }) {
+  quietos.forEach(({ x, z }, i) => {
+    const { pos, vel } = lados[i].trompo;
+    [pos.x, pos.z, vel.x, vel.z] = [x, z, 0, 0];
+  });
+}
 /** @type {(r: Ronda, f: Final) => number} */
 const despacio = ({ motivo }, { t }) =>
   motivo === "caida"
@@ -94,11 +103,21 @@ export function sigueFinal(r, f, dt, partida) {
   f.t += dt;
   f.sobra += dt * (f.t < FINAL.lento ? despacio(r, f) : 1);
   if (f.t < REMATE + FINAL.solo + FINAL.apaga)
-    for (; f.sobra >= DT; f.sobra -= DT) cae(r);
+    for (; f.sobra >= DT; f.sobra -= DT) {
+      cae(r);
+      clava(r, f);
+    }
   /** @type {(s: number) => boolean} */
   const cruza = (s) => antes < s && f.t >= s;
   if (cruza(FINAL.lento)) return "tumba";
-  if (cruza(REMATE)) return "remate";
+  if (cruza(REMATE)) {
+    if (r.lados.length > 2)
+      f.quietos = r.lados.map(({ trompo: { pos } }) => ({
+        x: pos.x,
+        z: pos.z,
+      }));
+    return "remate";
+  }
   if (cruza(REMATE + FINAL.queda) && !partida) return "sigue";
   return null;
 }

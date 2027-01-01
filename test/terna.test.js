@@ -12,8 +12,15 @@ import { pelea } from "../src/pelea.js";
 import { COLORES, contrarias, pinta } from "../src/piezas/pinta.js";
 import { TINTAS } from "../src/piezas/tintas.js";
 import { comoAcabaron, comoSalio, puntaje } from "../src/puntaje.js";
+import { seLee } from "../src/dibujo/hueco.js";
+import { entreVarios } from "../src/dibujo/remate.js";
+import { trompo } from "../src/fisica/cuerpo.js";
+import { relieveDe } from "../src/fisica/relieve.js";
+import { armar } from "../src/piezas/catalogo.js";
 import { aLaVista } from "../src/trompos.js";
 import { azar } from "../src/base/rng.js";
+import { final, sigueFinal } from "../src/partida/final.js";
+import { juegan } from "../tools/juega.js";
 
 const QUIEN = ["Tú", "Chispa", "El Cuete"];
 const quien = (i) => QUIEN[i];
@@ -131,6 +138,25 @@ test("la caja dice quién quedó girando y quién cobró", () => {
   const fin = caja(2, [0, 1, 0], p);
   assert.ok(fin.todo && !fin.gano);
   assert.deepEqual(fin.pie, ["Chispa 3", "El Cuete 2 · Tú 1"]);
+});
+test("de 0 a 3 en una ronda es barrida, y se dice de quién", () => {
+  const caja = (gana, marcador, cobros) =>
+    comoAcabaron(
+      { gana },
+      { ...partidaDe(3, 0), gana, marcador },
+      quien,
+      cobros,
+    );
+  const mia = caja(0, [3, 0, 1], [3, 0, 0]);
+  assert.deepEqual(mia.titulo, ["¡Barrida!"]);
+  assert.deepEqual(mia.pie, ["Tú 3", "El Cuete 1 · Chispa 0"]);
+  const suya = caja(1, [1, 3, 0], [0, 3, 0]);
+  assert.deepEqual(suya.titulo, ["Será a", "la otra"]);
+  assert.deepEqual(suya.pie, ["Chispa barrió", "Tú 1 · El Cuete 0"]);
+  assert.deepEqual(caja(0, [3, 0, 0], [2, 0, 0]).titulo, [
+    "¡Te la",
+    "llevaste!",
+  ]);
 });
 test("cada punto prende su cerillo una vez, y el de quedar espera", () => {
   const [dichos, puestos, suenan] = [[], [], []];
@@ -279,4 +305,63 @@ test("la cámara suelta poco a poco a quien salió", () => {
   assert.equal(antes, 4);
   r.lados[1].lanzado = false;
   assert.deepEqual(aLaVista(r, [0, 0, 0]), [], "faltan: se ve todo el ruedo");
+});
+
+// --- La caja ----------------------------------------------------------------
+/** Un trompo ahí; acostado, hacia ese lado. */
+function parado([x, z], lado = null) {
+  const t = trompo(armar(armado));
+  t.pos = { x, y: 2 + (x * x + z * z) / 200, z };
+  if (lado !== null) t.eje = { x: Math.cos(lado), y: 0.1, z: Math.sin(lado) };
+  return t;
+}
+const DICE = comoAcabaron({ gana: 2 }, partidaDe(3, 0), quien, [0, 1, 0]);
+test("ningún trompo tapa lo que dice la caja, caigan donde caigan", () => {
+  const r = azar(8);
+  for (const lugar of ["patio", "carpinteria"])
+    for (const aspecto of [360 / 640, 390 / 844, 844 / 390])
+      for (let k = 0; k < 12; k++) {
+        const trompos = [null, r() * 6, r() * 6].map((lado) => {
+          const [a, q] = [r() * 2 * Math.PI, 24 * Math.sqrt(r())];
+          return parado([q * Math.cos(a), q * Math.sin(a)], lado);
+        });
+        const mio = trompos[0].pos;
+        const rel = relieveDe(lugar);
+        const c = entreVarios({ mio, dice: DICE, trompos, aspecto, rel });
+        const ve = seLee(c.puesta(c.en()), DICE, trompos);
+        const donde = `${lugar} ${aspecto} ${k}`;
+        assert.deepEqual(ve, { tapados: 0, fuera: 0 }, donde);
+      }
+});
+test("sí se nota cuando uno queda enfrente", () => {
+  const trompos = [parado([0, 0]), parado([12, 9], 0), parado([-15, 0], 1)];
+  const c = entreVarios({
+    mio: trompos[0].pos,
+    dice: DICE,
+    trompos,
+    aspecto: 360 / 640,
+    rel: relieveDe("patio"),
+  });
+  assert.ok(seLee(c.puesta({ x: 12, z: 5 }), DICE, trompos).tapados > 0);
+  // Y el bordo también tapa, si cae hasta adelante.
+  assert.ok(seLee(c.puesta({ x: 0, z: 25 }), DICE, []).tapados > 0);
+  assert.equal(seLee(c.puesta({ x: 0, z: 0 }), DICE, []).tapados, 0);
+});
+test("al caer la caja, los tres se quedan en su lugar; en el duelo, no se tocan", () => {
+  const acaba = (n) => {
+    const quienes = Array.from({ length: n }, () => ({
+      armado,
+      mano: "experto",
+    }));
+    const { ronda } = juegan(quienes, { semilla: 4 });
+    const f = final(ronda);
+    for (let i = 0; i < 90; i++) sigueFinal(ronda, f, 1 / 60, true);
+    return { ronda, f };
+  };
+  const { ronda, f } = acaba(3);
+  const donde = () => ronda.lados.map(({ trompo: { pos } }) => [pos.x, pos.z]);
+  const antes = donde();
+  for (let i = 0; i < 120; i++) sigueFinal(ronda, f, 1 / 60, true);
+  assert.deepEqual(donde(), antes);
+  assert.equal(acaba(2).f.quietos, undefined);
 });
