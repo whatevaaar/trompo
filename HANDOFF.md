@@ -62,4 +62,5 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 - Un vecino es una `Ficha` (`src/dibujo/rivales/`) y sus muecas; quién sale en cada lugar está en `vecinos.js`. Cómo juega está en `src/partida/manas.js`: la ficha solo trae la clave. La tabla completa: `node tools/manas.js`.
 - Un trompo de familia es `pintaDe(familia, modelo, nombre)` (`src/piezas/familias.js`) y se dibuja como cualquier pinta, después de esperar a `cargaFamilias()` (`src/dibujo/familias/familias.js`): su arte baja aparte. Para agregar un modelo: sus datos ahí y su `Dibujo` en `src/dibujo/familias/`. `npm run familias` los dibuja para compararlos; con `-- mide`, dice cuánto cuestan.
 - El ícono se vuelve a dibujar con `npm run icono`. Si un service worker sale mal, `SIN_CONEXION = false` en `tools/build.js` y publicar: se retira solo (ADR 0028).
+- Lo que se lee en la pelea se cuenta con el `dt` del juego, no con la hora: en un aparato lento, lo demás también va lento (`src/interfaz/aviso.js`). Lo que sale de golpe se sube antes a la tarjeta de video, en `cajon()` de `src/dibujo/escena.js`.
 - Este archivo se actualiza reemplazando lo que dejó de ser cierto.

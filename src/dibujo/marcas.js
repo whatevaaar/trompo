@@ -22,6 +22,8 @@ import { diana, estacas, tache } from "./vinetas.js";
  *   qué tan clavado está
  * @property {() => void} limpia
  * @property {(dt: number, seg: number) => void} avanza
+ * @property {THREE.Object3D} grupo  todo lo pintado, para subirlo antes de la pelea
+ * @property {THREE.Texture[]} mapas
  */
 
 // La punta raya la tierra si está a menos de esto (cm).
@@ -120,8 +122,12 @@ export function marcas(escena, piso) {
     m.visible = m.frustumCulled = false;
     return { m, k: 0, quiere: 0 };
   });
-  escena.add(...[meta, ...caen].map((d) => d.grupo), ...clavos.map((c) => c.m));
+  const grupo = new THREE.Group();
+  grupo.add(...[meta, ...caen].map((d) => d.grupo), ...clavos.map((c) => c.m));
+  escena.add(grupo);
   return {
+    grupo,
+    mapas: [mapa, mala, mapaE],
     meta(p, mal = false) {
       meta.pon(p, META.tam);
       meta.pinta(mal ? mala : mapa);
