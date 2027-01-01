@@ -13,11 +13,12 @@ import { trompo } from "../src/fisica/cuerpo.js";
 import { detenido, mundo, paso } from "../src/fisica/mundo.js";
 import { armados, armar } from "../src/piezas/catalogo.js";
 import { GANA, anota, partida } from "../src/partida/partida.js";
-import { lanza } from "../src/partida/lanzar.js";
+import { lanza, puesto } from "../src/partida/lanzar.js";
 import { MANOS, tiroDe } from "../src/partida/manos.js";
 import { ronda } from "../src/partida/ronda.js";
 import { SITIOS, embestida, rondas } from "./barranco.js";
 import { juegaCampo, resume } from "./campo.js";
+import { mideBolita } from "./bolita.js";
 import { contra } from "./contras.js";
 import { juega } from "./juega.js";
 import { mideMontones } from "./monticulos.js";
@@ -80,7 +81,7 @@ const ritmo = (n) =>
 function solo(mano, armado, semilla) {
   const rand = azar(semilla);
   const t = trompo(armar(armado));
-  lanza(t, tiroDe(ronda(armado, armado), 0, mano, rand), 1);
+  lanza(t, tiroDe(ronda(armado, armado), 0, mano, rand), puesto(0, 1));
   const m = mundo([t]);
   while (!detenido(t)) paso(m);
   return m.t;
@@ -116,6 +117,7 @@ export const N = {
   novato: 400,
   monticulos: 1500,
   extremos: 1500,
+  bolita: { parejo: 1500, manos: 400, terna: 40 },
   campo: 100,
 };
 const MS = 1000;
@@ -201,6 +203,8 @@ export const BLOQUES = {
   }),
   // La Carpintería con montones (ADR 0033).
   monticulos: () => mideMontones(N.monticulos, N.extremos),
+  // Tres, todos contra todos (ADR 0035). Las tablas: node tools/bolita.js
+  bolita: () => mideBolita(N.bolita),
   campo: async () => {
     const c = resume(await juegaCampo(N.campo, {}));
     return extremos(c);

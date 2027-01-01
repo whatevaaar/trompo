@@ -20,7 +20,7 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 3. **Relieve de los escenarios:** ya están el barranco de la Azotea y los montones de la Carpintería. Falta sentirlos con dedos reales.
 4. **Rivales con maña:** ya la tienen (ADR 0029). Falta probarlos con dedos reales y el tercer lado del triángulo de estilos: un andariego que le gane al picador esquivando (ADR 0009).
 5. **Prueba con cinco personas ajenas**, en su teléfono. Si no piden otra partida, se vuelve al 1.
-6. **Tres o más trompos.** La física ya acepta varios; la ronda y las manos suponen dos.
+6. **La bolita, tres todos contra todos:** ya están las reglas, la partida, las manos y su balance (ADR 0035). Faltan la pantalla, el menú y el sonido; el juego publicado sigue siendo de dos.
 7. **Personalización a fondo:** de a devis ya se juega completo (ADR 0034). Faltan los materiales.
 8. **Campaña y app.**
 
@@ -42,6 +42,8 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 - El gesto solo se ha probado con mouse simulado: sus umbrales (`GESTO` y `LATIGO`, en `src/entrada/gesto.js`) piden dedos reales. Sobre todo, dónde empieza «con madre» y qué tan rápido hay que ir para despegarse estando plantado (`ultimo`).
 - El barranco solo lo han jugado manos simuladas. Falta sentirlo en un teléfono: si la orilla da miedo, si la cámara de la caída marea y si «con madre» ahí es demasiado (ADR 0026).
 - Los montones solo los han jugado manos simuladas: falta saber si en un teléfono se ven como bultos y si la subida se siente (ADR 0033).
+- En la bolita no se cumplen tres metas: esconderse sin atacar gana 43 % (la meta era menos de 30) y el novato le gana 25 % a dos expertos (era 15 cuando mucho), y algún vecino pasa de 50 % en 37 de las 105 ternas, casi todas con Chícharo. Embestir le sirve más al que mira que a quien pega. Las propuestas están en el ADR 0035 y las decide el dueño.
+- La bolita nadie la ha jugado: falta saber si con tres se entiende quién ataca a quién.
 - Los nombres de piezas y acciones son provisionales.
 
 ## Cómo se trabaja
@@ -49,9 +51,10 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 - Ningún color se escribe fuera de `src/piezas/tintas.js`; lo revisa `npm run check:repo` (ADR 0024). Los oficios de cada tinta ya están, pero el menú todavía no los usa todos.
 - Una rama y un PR por fase, y se integra solo en verde (ADR 0003). En borrador el CI solo corre lo barato: márcalo como listo y espera la corrida completa.
 - Cada función trae sus pruebas. Al tocar física, piezas, acciones o manos, corre `npm run balance`.
-- El tuning vive en tablas con nombre: `PISO`, `BORDO`, `BARRANCO` y `LOMA` (`src/fisica/relieve.js`), `CHOQUE` (`src/fisica/mundo.js`), `ORILLA` (`src/partida/orilla.js`), `CAMINO` (`src/partida/lomas.js`), `CUERDA` y `JALON` (`src/partida/lanzar.js`), `EMBESTIDA` (`src/partida/embestida.js`), `PLANTARSE` (`src/partida/plantarse.js`), `PICADA` (`src/partida/picada.js`), `AGUANTE` (`src/partida/dano.js`), `MANAS` (`src/partida/manas.js`), `ESTILO` (`src/partida/estilo.js`), `TIEMPO` del premio (`src/cobro.js`), `PRECIO` (`src/partida/taller.js`), `LIMITE` (`src/piezas/coleccion.js`) y el catálogo (`src/piezas/catalogo.js`).
+- El tuning vive en tablas con nombre: `PISO`, `BORDO`, `BARRANCO` y `LOMA` (`src/fisica/relieve.js`), `CHOQUE` (`src/fisica/mundo.js`), `ORILLA` (`src/partida/orilla.js`), `CAMINO` (`src/partida/lomas.js`), `CUERDA` y `JALON` (`src/partida/lanzar.js`), `EMBESTIDA` (`src/partida/embestida.js`), `PLANTARSE` (`src/partida/plantarse.js`), `PICADA` (`src/partida/picada.js`), `AGUANTE` (`src/partida/dano.js`), `MANAS` (`src/partida/manas.js`), `ESTILO` (`src/partida/estilo.js`), `ATIENDE` y `CALMA` (`src/partida/atiende.js`), `FUERA` (`src/partida/fuera.js`), `TIEMPO` del premio (`src/cobro.js`), `PRECIO` (`src/partida/taller.js`), `LIMITE` (`src/piezas/coleccion.js`) y el catálogo (`src/piezas/catalogo.js`).
 - Para cambiar un sonido, edita su receta (`src/efectos/recetas.js`) y corre `npm run sonido`: lo mide y deja los WAV en `artifacts/sonido/`.
 - Un lugar es un `Acabado` (`src/dibujo/escenarios.js`): su suelo, bordo o vacío, fondo y utilería. Para verlo sin pasar por el menú, `/?escenario=carpinteria`, `cancha`, `azotea` o `patio`.
+- «Quién es el otro» solo se contesta en `src/partida/rival.js`: nada de `1 - i` en reglas ni en manos. Los duelos se comparan con `test/duelos.json`.
 - Un vecino es una `Ficha` (`src/dibujo/rivales/`) y sus muecas; quién sale en cada lugar está en `vecinos.js`. Cómo juega está en `src/partida/manas.js`: la ficha solo trae la clave. La tabla completa: `node tools/manas.js`.
 - El ícono se vuelve a dibujar con `npm run icono`. Si un service worker sale mal, `SIN_CONEXION = false` en `tools/build.js` y publicar: se retira solo (ADR 0028).
 - Este archivo se actualiza reemplazando lo que dejó de ser cierto.

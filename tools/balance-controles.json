@@ -553,5 +553,99 @@
       "error": 0.0098,
       "muestra": 2600
     }
+  },
+  "bolita": {
+    "puesto-menos": {
+      "que": "bolita: lo que gana el puesto que menos gana, entre expertos",
+      "min": 0.28,
+      "max": 0.39,
+      "hoy": 0.332,
+      "error": 0.0122,
+      "muestra": 1500
+    },
+    "puesto-mas": {
+      "que": "bolita: lo que gana el puesto que más gana, entre expertos",
+      "min": 0.28,
+      "max": 0.39,
+      "hoy": 0.335,
+      "error": 0.0122,
+      "muestra": 1500
+    },
+    "abrir": {
+      "que": "bolita: rondas que gana quien abre, entre expertos",
+      "min": 0.28,
+      "max": 0.39,
+      "hoy": 0.28667,
+      "error": 0.0117,
+      "muestra": 1500,
+      "filo": "Quien abre lleva más rato perdiendo giro y los otros dos ya le apuntan. Subirlo pide que lancen más seguido, y eso lo decide la pantalla."
+    },
+    "maestro": {
+      "que": "bolita: rondas que el experto les gana a dos novatos",
+      "min": 0.65,
+      "max": 0.9,
+      "hoy": 0.7275,
+      "error": 0.0223,
+      "muestra": 400
+    },
+    "dura": {
+      "que": "bolita: mediana de lo que dura la ronda entre expertos, con los tres en la mesa",
+      "unidad": "s",
+      "min": 10,
+      "max": 22,
+      "hoy": 13.06,
+      "error": 0.22,
+      "muestra": 1500
+    },
+    "eternas": {
+      "que": "bolita: rondas que pasan de 40 s",
+      "min": 0,
+      "max": 0.05,
+      "hoy": 0,
+      "error": 0.0007,
+      "muestra": 1500
+    },
+    "sigue": {
+      "que": "bolita: mediana de lo que sigue la ronda al salir el primero",
+      "unidad": "s",
+      "min": 2,
+      "max": 9,
+      "hoy": 3.35,
+      "error": 0.15,
+      "muestra": 1500
+    },
+    "ataques-menos": {
+      "que": "bolita: ataques que recibe el que menos, por puesto y por turno",
+      "min": 0.25,
+      "max": 0.42,
+      "hoy": 0.314,
+      "error": 0.0058,
+      "muestra": 6500
+    },
+    "ataques-mas": {
+      "que": "bolita: ataques que recibe el que más, por puesto y por turno",
+      "min": 0.25,
+      "max": 0.42,
+      "hoy": 0.344,
+      "error": 0.0058,
+      "muestra": 6500
+    },
+    "corre": {
+      "que": "bolita: rondas que gana quien cae lejos, huye y nunca ataca, contra dos expertos",
+      "min": 0,
+      "max": 0.3,
+      "hoy": 0.175,
+      "error": 0.019,
+      "muestra": 400
+    },
+    "vecino": {
+      "que": "bolita: lo que gana el mejor de los siete en promedio de sus 15 ternas, de expertos",
+      "min": 0,
+      "max": 0.5,
+      "hoy": 0.45833,
+      "error": 0.0203,
+      "muestra": 600,
+      "filo": "Cada terna por separado no cabe en la compuerta: las 35 están en node tools/bolita.js ternas, y las que traen a Chícharo sí pasan de 50 % (ADR 0035)."
+    }
   }
 }

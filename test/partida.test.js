@@ -5,7 +5,7 @@ import { giro, inclina, ladea, ponGiro, trompo } from "../src/fisica/cuerpo.js";
 import { DT, alturaPiso, detenido, mundo, paso } from "../src/fisica/mundo.js";
 import { AGUANTE, ROTA, desgasta, marcas, sanas } from "../src/partida/dano.js";
 import { EMBESTIDA, embiste } from "../src/partida/embestida.js";
-import { giroNominal, lanza, zonaDe } from "../src/partida/lanzar.js";
+import { giroNominal, lanza, puesto, zonaDe } from "../src/partida/lanzar.js";
 import { anota, partida } from "../src/partida/partida.js";
 import { PICADA, pica } from "../src/partida/picada.js";
 import { PLANTARSE } from "../src/partida/plantarse.js";
@@ -180,7 +180,7 @@ test("estrellarlo contra el bordo le cuesta más que en campo abierto", () => {
 test("el jalón tiene tres zonas y el de más giro no es el que más dura", () => {
   const dura = (jalon) => {
     const t = trompo(armar(A));
-    lanza(t, { ...TIRO, jalon }, 1);
+    lanza(t, { ...TIRO, jalon }, puesto(0, 2));
     const [w, ladeo] = [giro(t), inclina(t)];
     const m = mundo([t]);
     while (!detenido(t)) paso(m);

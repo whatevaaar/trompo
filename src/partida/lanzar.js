@@ -55,17 +55,31 @@ export function giroDeSalida(t, jalon) {
   return giroNominal(t) * mezcla(giro[0], giro[1], jalon / hasta);
 }
 
-/** Suelta el trompo hacia su meta. `lado`: 1 cerca de la cámara, -1 enfrente.
- * @type {(t: Trompo, tiro: Tiro, lado: 1 | -1, relieve?: Relieve) => void} */
-export function lanza(t, tiro, lado, relieve) {
+/** Desde dónde lanza el lado i de n: repartidos en ángulos iguales alrededor del
+ * ruedo, y el 0 siempre desde la cámara. → hacia allá, unitario.
+ * @type {(i: number, n: number) => { x: number, z: number }} */
+export function puesto(i, n) {
+  const a = (2 * Math.PI * i) / n;
+  // El de enfrente, enfrente exacto: el seno de media vuelta no da cero.
+  const x = 2 * i === n ? 0 : Math.sin(a);
+  return { x, z: Math.cos(a) };
+}
+
+/** Suelta el trompo hacia su meta, desde su `puesto`.
+ * @type {(t: Trompo, tiro: Tiro, desde: { x: number, z: number }, relieve?: Relieve) => void} */
+export function lanza(t, tiro, desde, relieve) {
   const [bajo, alto] = VUELO.alto;
   const [lento, veloz] = VUELO.dura;
   const s = mezcla(lento, veloz, tiro.fuerza);
-  const z0 = lado * VUELO.atras;
+  const [x0, z0] = [desde.x * VUELO.atras, desde.z * VUELO.atras];
   const y0 = mezcla(bajo, alto, tiro.fuerza);
   const y1 = alturaPiso(tiro.x, tiro.z, relieve) + t.forma.cm;
-  t.pos = vec(0, y0, z0);
-  t.vel = vec(tiro.x / s, (y1 - y0) / s + (G * s) / 2, (tiro.z - z0) / s);
+  t.pos = vec(x0, y0, z0);
+  t.vel = vec(
+    (tiro.x - x0) / s,
+    (y1 - y0) / s + (G * s) / 2,
+    (tiro.z - z0) / s,
+  );
   const eje = vec(Math.cos(tiro.ladeo), 0, Math.sin(tiro.ladeo));
   t.eje = unidad(gira(vec(0, 1, 0), eje, JALON[zonaDe(tiro.jalon)].ladeo));
   t.L = por(t.L, 0);

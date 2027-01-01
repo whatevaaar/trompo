@@ -40,6 +40,7 @@ export const PLANTARSE = {
 /**
  * @typedef {object} Encajo  una embestida que lo agarró sin plantarse
  * @property {number} t
+ * @property {number} de     quién se la dio
  * @property {{ x: number, z: number }} rumbo
  * @property {number} golpe  impulso (g·cm/s)
  * @property {number} gira    cómo venía: su giro (rad/s)
@@ -76,15 +77,15 @@ export function topa(t) {
 }
 
 /** Se plantó apenas después del golpe: queda como venía y el que pegó sale
- * rebotado. → true si alcanzó.
- * @type {(r: Ronda, i: number) => boolean} */
+ * rebotado. → a quién rebotó, o null si no alcanzó.
+ * @type {(r: Ronda, i: number) => number | null} */
 export function alcanza(r, i) {
   const l = r.lados[i];
   const e = l.encajo;
-  if (!e || !l.aprieta || l.embiste || l.pica) return false;
+  if (!e || !l.aprieta || l.embiste || l.pica) return null;
   l.encajo = null;
-  if (r.mundo.t - e.t > PLANTARSE.tarde) return false;
-  const [t, o] = [l.trompo, r.lados[1 - i].trompo];
+  if (r.mundo.t - e.t > PLANTARSE.tarde) return null;
+  const [t, o] = [l.trompo, r.lados[e.de].trompo];
   l.planta = 1;
   t.vel.x = t.vel.z = 0;
   ladea(t, haciaAfuera(t), Math.min(0, e.ladeo - inclina(t)));
@@ -93,5 +94,5 @@ export function alcanza(r, i) {
   o.vel.x = -e.rumbo.x * v;
   o.vel.z = -e.rumbo.z * v;
   topa(o);
-  return true;
+  return e.de;
 }

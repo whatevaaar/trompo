@@ -2,15 +2,11 @@
 // eso. Solo mueve a los trompos despacio mientras el que perdió se cae, y dice
 // a qué hora va cada cosa.
 import { mezcla, rampa } from "../base/num.js";
-import {
-  giro,
-  haciaAfuera,
-  inclina,
-  ladea,
-  ponGiro,
-} from "../fisica/cuerpo.js";
+import { haciaAfuera, inclina, ladea } from "../fisica/cuerpo.js";
 import { DT, enElAire, paso } from "../fisica/mundo.js";
 import { cayo, sigueCayendo } from "./caida.js";
+import { acuesta, suelta } from "./fuera.js";
+import { otros } from "./rival.js";
 /** @import { Ronda } from "./ronda.js" */
 
 export const FINAL = {
@@ -32,10 +28,6 @@ export const FINAL = {
   apaga: 1.6,
 };
 const CAE = {
-  // El que perdió se frena (1/s) y se va de lado (rad/s) hasta acostarse.
-  frena: 9,
-  ladea: 5,
-  acostado: 1.35,
   // Los dos se quedan en su lugar (1/s), y el que ganó se endereza (rad/s).
   clava: [120, 60],
   derecho: 0.5,
@@ -52,21 +44,27 @@ const REMATE = FINAL.lento + FINAL.calla;
 /** Lo que cada quien traía a medias, se acaba con la ronda.
  * @type {(r: Ronda) => Final} */
 export function final(r) {
-  for (const l of r.lados) {
-    l.aprieta = false;
-    l.embiste = l.pica = null;
-    l.planta = 0;
-    l.trompo.ancla = 1;
-  }
+  r.lados.forEach(suelta);
   return { t: 0, sobra: 0 };
 }
 
-/** Un paso después de acabar: el ganador sigue y el otro se cae.
+/** El último en salir: el que se ve caer. @type {(r: Ronda, gana: number) => number} */
+const ultimo = (r, gana) => r.fuera.at(-1)?.lado ?? otros(r, gana)[0];
+
+/** Un paso después de acabar: el ganador sigue y el otro se cae. Si alguien salió
+ * apenas antes, termina lo suyo.
  * @type {(r: Ronda) => void} */
 function cae(r) {
   if (r.gana === null) return;
-  const [gano, t] = [r.gana, 1 - r.gana].map((i) => r.lados[i].trompo);
+  const perdio = ultimo(r, r.gana);
+  const [gano, t] = [r.gana, perdio].map((i) => r.lados[i].trompo);
   const { relieve } = r.mundo;
+  for (const { lado, motivo } of r.fuera) {
+    const { trompo: q } = r.lados[lado];
+    if (lado === perdio || !q.dentro) continue;
+    if (motivo === "caida") sigueCayendo(q, relieve);
+    else acuesta(q);
+  }
   const alVacio = r.motivo === "caida";
   ladea(gano, haciaAfuera(gano), -Math.min(inclina(gano), CAE.derecho * DT));
   [gano, t].forEach((q, i) => {
@@ -78,8 +76,7 @@ function cae(r) {
   if (alVacio) sigueCayendo(t, relieve);
   if (cayo(gano, relieve)) sigueCayendo(gano, relieve);
   if (alVacio) return paso(r.mundo);
-  ponGiro(t, giro(t) * (1 - CAE.frena * DT));
-  if (inclina(t) < CAE.acostado) ladea(t, haciaAfuera(t), CAE.ladea * DT);
+  acuesta(t);
   paso(r.mundo);
 }
 
@@ -116,6 +113,9 @@ export function adelanta(f) {
  * @type {(r: Ronda, f: Final, lado: number) => { fuerza: number, cae?: number, acabo: boolean }} */
 export function suenaEnFinal(r, f, lado) {
   if (lado !== r.gana) {
+    // Quien salió antes ya se había callado.
+    if (r.gana !== null && lado !== ultimo(r, r.gana))
+      return { fuerza: 0, acabo: true };
     // En el aire no hay contra qué sonar.
     if (r.motivo === "caida") return { fuerza: 0, acabo: true };
     return { fuerza: 0, cae: f.t, acabo: true };

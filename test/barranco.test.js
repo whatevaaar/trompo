@@ -12,7 +12,7 @@ import {
   alturaPiso,
   relieveDe,
 } from "../src/fisica/relieve.js";
-import { CAIDA, aguanta, cayo, quienCayo } from "../src/partida/caida.js";
+import { CAIDA, aguanta, caidos, cayo } from "../src/partida/caida.js";
 import { FINAL, final, sigueFinal } from "../src/partida/final.js";
 import { MANOS, tiroDe } from "../src/partida/manos.js";
 import { pica } from "../src/partida/picada.js";
@@ -148,18 +148,18 @@ test("si se van los dos: el que va más abajo; si van igual, el que gira menos",
   pon(b, radio + 6, 0, Math.PI);
   a.pos.y = b.pos.y = alturaFilo(BARRANCO) - CAIDA.hunde - 1;
   a.pos.y -= 0.5;
-  assert.equal(quienCayo(r), 0);
+  assert.deepEqual(caidos(r), [0, 1]);
   a.pos.y += 1;
-  assert.equal(quienCayo(r), 1);
+  assert.deepEqual(caidos(r), [1, 0]);
   a.pos.y = b.pos.y;
   ponGiro(a, 200);
-  assert.equal(quienCayo(r), 0);
+  assert.deepEqual(caidos(r), [0, 1]);
   ponGiro(a, 500);
-  assert.equal(quienCayo(r), 1);
+  assert.deepEqual(caidos(r), [1, 0]);
 });
 test("con bordo nadie se cae, por fuerte que lo avienten", () => {
   const r = ronda(A, A);
-  assert.equal(quienCayo(r), null);
+  assert.deepEqual(caidos(r), []);
   assert.equal(aguanta({ x: 20, z: 0 }, { x: 1, z: 0 }, CERCADO), Infinity);
 });
 
