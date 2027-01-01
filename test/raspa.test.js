@@ -136,6 +136,25 @@ function gesto(f, { ms, parte, lado, n, dt = DT }) {
   f.levanta();
   return { prendio, despues };
 }
+/** El mismo gesto, soltando a su hora y no cuando toca cuadro. El
+ * juego nunca avanza más de 0.05 s por cuadro (`main.js`). */
+function trabado(f, { ms, parte, lado, n }, dt) {
+  const r = azar(1000 + n);
+  const largo = LIJA.ancho * parte;
+  const de = lado * ((LIJA.ancho - largo) * r() - LIJA.ancho / 2);
+  const dura = ms / 1000;
+  f.apoya(de);
+  let [suelto, prendio] = [false, false];
+  for (let t = r() * dt; !prendio && !(suelto && f.llego()); t += dt) {
+    if (!suelto) f.lleva(de + lado * largo * Math.min(1, t / dura));
+    if (!suelto && t >= dura) {
+      f.avienta(LIJA.orilla, dura);
+      suelto = true;
+    }
+    prendio = f.avanza(Math.min(dt, 0.05), true).prendio;
+  }
+  return { prendio };
+}
 /** Todas las combinaciones, con muchas semillas. */
 function* tabla(tiempos, partes) {
   for (const ms of tiempos)
@@ -155,6 +174,26 @@ test("un raspón decidido prende a la primera, siempre", () => {
     [0.6, 0.7, 0.85, 1],
   ))
     assert.ok(gesto(f, q).prendio, cual);
+});
+// Con la pantalla trabada el raspón cabe entre dos cuadros: el dedo ya soltó y el
+// juego apenas lo vio.
+test("un raspón decidido prende aunque quepa entre dos cuadros", () => {
+  for (const dt of [1 / 30, 1 / 20, 1 / 8, 1 / 4])
+    for (const { f, q, cual } of tabla(
+      [60, 90, 150, 220, 350],
+      [0.6, 0.7, 0.85, 1],
+    ))
+      assert.ok(trabado(f, q, dt).prendio, `${dt} ${cual}`);
+});
+test("ni trabado prende un roce corto, ni uno lento a la primera", () => {
+  for (const dt of [1 / 30, 1 / 20, 1 / 8, 1 / 4]) {
+    for (const { f, q, cual } of tabla([30, 60, 90, 150], [0.12, 0.25]))
+      assert.ok(!trabado(f, q, dt).prendio, `${dt} ${cual}`);
+    // Con cuadros más largos que eso, el tope de `main.js` sí perdona a los lentos.
+    if (dt > 0.05) continue;
+    for (const { f, q, cual } of tabla([900], [0.6]))
+      assert.ok(!trabado(f, q, dt).prendio, `${dt} ${cual}`);
+  }
 });
 test("lento humea, y a la segunda prende", () => {
   for (const { f, q, cual } of tabla([600, 900], [0.6, 0.7])) {

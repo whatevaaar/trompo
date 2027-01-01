@@ -81,6 +81,7 @@ export function friccion(rand, calma) {
   // mucho ni lo que esperó antes de moverse. Suelto, se queda como iba.
   let [anduvo, tardo, antes, sentido, parado] = [0, 0, 0, 0, 0];
   let suelto = false;
+  let salio = 0;
   const brio = () => (tardo ? anduvo / tardo : 0);
   /** @type {(dt: number) => void} */
   function mideDedo(dt) {
@@ -127,7 +128,7 @@ export function friccion(rand, calma) {
     ganas: () => ganas(tope),
     /** Lo ponen ahí, sin raspar. @type {(en: number) => void} */
     apoya(en) {
-      x = dedo = antes = en;
+      x = dedo = antes = salio = en;
       rapidez = tope = anduvo = tardo = sentido = parado = 0;
       suelto = false;
       atora();
@@ -137,8 +138,15 @@ export function friccion(rand, calma) {
       dedo = en;
     },
     /** Sin dedo: lo que le faltaba lo acaba, y tantito más, sin pasar de ahí.
-     * @type {(orilla: number) => void} */
-    avienta(orilla) {
+     * `duro`: lo que estuvo el dedo (s), con reloj. Si la pantalla se trabó, los
+     * cuadros vieron poco del gesto o nada: vale lo que corrió de verdad.
+     * @type {(orilla: number, duro?: number) => void} */
+    avienta(orilla, duro = 0) {
+      const d = dedo - salio;
+      if (duro > 0 && Math.abs(d) / duro > brio()) {
+        [anduvo, tardo, sentido] = [Math.abs(d), duro, Math.sign(d)];
+        tope = Math.max(tope, brio());
+      }
       const mas = Math.min(VUELO.tope, brio() * VUELO.dura);
       dedo = antes = entre(dedo + sentido * mas, -orilla, orilla);
       suelto = true;

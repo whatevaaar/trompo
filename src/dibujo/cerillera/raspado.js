@@ -240,11 +240,12 @@ export function raspado(calma) {
       if (mano.falta > 0) mano.x = quiere - MANO.ladea;
       else mano.y = entre((1 - 2 * v) * h, MANO.y[0] * h, MANO.y[1] * h);
     },
-    /** Lo que le faltaba por raspar lo acaba con el vuelo que traía. */
-    suelta() {
+    /** Lo que le faltaba por raspar lo acaba con el vuelo que traía. `duro`: lo que
+     * estuvo el dedo (ms). @type {(duro?: number) => void} */
+    suelta(duro = 0) {
       if (modo !== "mano" || prendido || suelto) return;
       suelto = true;
-      suya.avienta(tope());
+      suya.avienta(tope(), duro / MS);
       quiere = suya.meta();
       if (mano.falta > 0) mano.x = quiere - MANO.ladea;
     },

@@ -268,36 +268,38 @@ async function dedo(page) {
   await lista(page, "inicio");
 }
 
-/** De un lado al otro de la lija en unos 90 ms, y suelta. */
-const flick = (page, medio, lado, y) =>
-  page.evaluate(
-    async ([de, a, y]) => {
-      const sobre = document.getElementById("jugar");
-      const manda = (tipo, clientX) =>
-        sobre.dispatchEvent(
-          new PointerEvent(tipo, {
-            pointerId: 1,
-            pointerType: "mouse",
-            isPrimary: true,
-            bubbles: true,
-            clientX,
-            clientY: y,
-          }),
-        );
-      const t0 = performance.now();
-      manda("pointerdown", de);
-      for (let k = 0; k < 1;) {
-        await new Promise(requestAnimationFrame);
-        k = Math.min(1, (performance.now() - t0) / 90);
-        manda("pointermove", de + (a - de) * k);
-      }
-      manda("pointerup", a);
-      // El de mentiras no suelta el ratón de verdad: se comería el que sigue.
-      const menu = document.getElementById("menu");
-      if (menu.hasPointerCapture(1)) menu.releasePointerCapture(1);
-    },
-    [medio - lado, medio + lado, y],
+/** El ratón de verdad, con la hora de cada paso (s desde `t0`) y sin esperar a la
+ * página: por software, un cuadro puede durar más que el gesto.
+ * Cada paso: [tipo, x, hora]. */
+async function raton(page, y, t0, pasos) {
+  const cdp = await page.context().newCDPSession(page);
+  await Promise.all(
+    pasos.map(([tipo, x, en]) =>
+      cdp.send("Input.dispatchMouseEvent", {
+        type: `mouse${tipo}`,
+        x,
+        y,
+        button: "left",
+        buttons: tipo === "Released" ? 0 : 1,
+        clickCount: 1,
+        timestamp: t0 + en,
+      }),
+    ),
   );
+  await cdp.detach();
+}
+const ahora = () => Date.now() / 1000;
+/** De un lado al otro de la lija en 90 ms, y suelta. */
+const flick = (page, medio, lado, y) =>
+  raton(page, y, ahora(), [
+    ["Pressed", medio - lado, 0],
+    ...[0.2, 0.4, 0.6, 0.8, 1].map((k) => [
+      "Moved",
+      medio + lado * (2 * k - 1),
+      0.09 * k,
+    ]),
+    ["Released", medio + lado, 0.09],
+  ]);
 
 /** El cerillo: la franja es alta, se raspa para los dos lados, un toque enseña y
  * dos seguidos lo prenden. */
@@ -345,11 +347,17 @@ async function raspa(page) {
     await flick(page, medio, hacia * suya.width * 0.35, y);
     await sale();
   }
-  // Un toque no juega; otro enseguida, sí.
-  await page.mouse.click(medio, y);
+  // Un toque no juega; otro al segundo, sí, tarde lo que tarde cada cuadro.
+  const t0 = ahora();
+  const toque = (en) =>
+    raton(page, y, t0, [
+      ["Pressed", medio, en],
+      ["Released", medio, en + 0.05],
+    ]);
+  await toque(0);
   await cuadros(page, 20);
   assert.equal(await fase(page), "arma", "un toque solo enseña");
-  await page.mouse.click(medio, y);
+  await toque(1);
   await sale();
 }
 
