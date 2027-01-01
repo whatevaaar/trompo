@@ -166,6 +166,30 @@ async function dedo(page) {
   await lista(page, "inicio");
 }
 
+/** De un lado al otro de la lija en 90 ms, y suelta. El ratón de verdad, con la
+ * hora de cada paso y sin esperar a la página: por software, un cuadro puede durar
+ * más que el gesto. */
+async function flick(page, medio, lado, y) {
+  const cdp = await page.context().newCDPSession(page);
+  const t0 = Date.now() / 1000;
+  const manda = (type, k) =>
+    cdp.send("Input.dispatchMouseEvent", {
+      type,
+      x: medio + lado * (2 * k - 1),
+      y,
+      button: "left",
+      buttons: type === "mouseReleased" ? 0 : 1,
+      clickCount: 1,
+      timestamp: t0 + 0.09 * k,
+    });
+  await Promise.all([
+    manda("mousePressed", 0),
+    ...[0.2, 0.4, 0.6, 0.8, 1].map((k) => manda("mouseMoved", k)),
+    manda("mouseReleased", 1),
+  ]);
+  await cdp.detach();
+}
+
 /** El cerillo: se raspa para los dos lados, un toque enseña y dos seguidos lo
  * prenden. */
 async function raspa(page) {
@@ -205,6 +229,11 @@ async function raspa(page) {
         break;
     }
     await page.mouse.up();
+    await sale();
+  }
+  // Uno cortito y decidido, a la primera: la cabeza acaba sola al soltar.
+  for (const hacia of [-1, 1]) {
+    await flick(page, medio, hacia * suya.width * 0.35, y);
     await sale();
   }
   // Un toque no juega.
