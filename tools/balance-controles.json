@@ -448,6 +448,14 @@
       "hoy": 0.585,
       "error": 0.0201,
       "muestra": 600
+    },
+    "novato": {
+      "que": "la bienvenida: lo que más le gana alguno de los siete a la mano novata",
+      "min": 0,
+      "max": 0.55,
+      "hoy": 0.4825,
+      "error": 0.025,
+      "muestra": 400
     }
   },
   "campo": {

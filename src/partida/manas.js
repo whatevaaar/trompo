@@ -1,5 +1,6 @@
 // Las mañas de los siete vecinos (ADR 0029): a qué juega cada quien y con qué
 // trompo. Es un estilo encima de la mano del nivel, que dice qué tan bien.
+import { MANOS } from "./manos.js";
 /** @import { Armado } from "../piezas/catalogo.js" */
 /** @import { Mano } from "./manos.js" */
 
@@ -7,6 +8,7 @@
  * @typedef {object} Mana
  * @property {Armado} armado
  * @property {Partial<Mano>} estilo
+ * @property {Partial<Mano>} [novato]  lo que cambia en el nivel de bienvenida
  */
 /** @type {(punta: string, cuerpo: string, cabeza: string) => Armado} */
 const trae = (punta, cuerpo, cabeza) => ({ punta, cuerpo, cabeza });
@@ -66,6 +68,8 @@ export const MANAS = {
       osadia: 0.35,
       alcance: [5, 24],
     },
+    // No siempre le sale con madre, trae menos prisa y se avienta ya ladeada.
+    novato: { madre: 0.7, brio: [0.8, 2], osadia: 0.55 },
   },
   // Picadora: guarda la picada para quien está plantado o rajado.
   aguja: {
@@ -112,5 +116,10 @@ export const MANAS = {
   },
 };
 
-/** La mano del nivel, con la maña encima. @type {(m: Mano, mana: Mana) => Mano} */
-export const conMana = (m, { estilo }) => ({ ...m, ...estilo });
+/** La mano del nivel, con la maña encima.
+ * @type {(nivel: keyof typeof MANOS, mana: Mana) => Mano} */
+export const conMana = (nivel, { estilo, novato }) => ({
+  ...MANOS[nivel],
+  ...estilo,
+  ...(nivel === "novato" && novato),
+});

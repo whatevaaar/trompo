@@ -52,7 +52,7 @@ export function quien(id) {
   const piezas = { ...sanas(), cabeza: raja ? ROTA - 1 : 0 };
   if (signo === "+") {
     const mana = MANAS[cual];
-    return { armado: mana.armado, mano: conMana(mano, mana), piezas };
+    return { armado: mana.armado, mano: conMana(nivel, mana), piezas };
   }
   const sabe = signo ? CONTRAS[cual] : {};
   return { armado: COMUN, mano: { ...mano, ...sabe }, piezas };
@@ -207,6 +207,15 @@ export async function mideManas(n, nivel = "experto") {
       (_, i) => tri[i].gana,
     ),
   };
+}
+
+/** La bienvenida: lo que más le gana alguna de las siete a la mano novata. */
+export async function peorDeNovato(n) {
+  const filas = await parejas(
+    Object.keys(MANAS).map((id) => [`novato+${id}`, "novato", dondeJuega(id)]),
+    n,
+  );
+  return Math.max(...filas.map((f) => f.gana));
 }
 
 const COLUMNAS = ["gana", "todo", "planta", "corto", "madre", "cae", "tira"];
