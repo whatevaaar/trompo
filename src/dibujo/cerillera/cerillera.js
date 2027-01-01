@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { entre, rampa } from "../../base/num.js";
 import { cajon } from "./cajon.js";
+import { enPantalla } from "./casilla.js";
 import { cielo } from "./cielo.js";
 import { FUNDA, funda } from "./funda.js";
 import { halo } from "./halo.js";
@@ -23,17 +24,18 @@ import { acomoda } from "./vistas.js";
 /** @import { Escenario } from "../../piezas/escenarios.js" */
 /** @import { Tinta } from "../../piezas/pinta.js" */
 /** @import { Mirada } from "../mirador.js" */
+/** @import { Cajon as EnCajon } from "../../piezas/trofeos.js" */
 /** @import { Blanco } from "./casilla.js" */
 /** @import { Acomodo } from "./vistas.js" */
 
 /** Lo escogido, como se pinta en la caja.
- * @typedef {{ punta: string, cuerpo: string, cabeza: string, mano: string, rival: string, lugar: Escenario, nombre: string, base: Tinta }} Puesto */
-/** @typedef {"inicio" | "taller" | "reta" | "tesoros"} Pantalla */
+ * @typedef {{ punta: string, cuerpo: string, cabeza: string, mano: string, rival: string, lugar: Escenario, nombre: string, base: Tinta, cajon: EnCajon }} Puesto */
+/** @typedef {"inicio" | "taller" | "paga" | "reta" | "tesoros"} Pantalla */
 
 const { smoothstep } = THREE.MathUtils;
 const RESORTE = { funda: [150, 19], golpe: [260, 13] };
 /** Hacia dónde queda la funda en cada pantalla. @type {Record<Pantalla, number>} */
-const LADO = { inicio: 0, taller: 1, reta: -1, tesoros: 0 };
+const LADO = { inicio: 0, taller: 1, paga: 1, reta: -1, tesoros: 0 };
 const CORRE = {
   cm: 13.5,
   tope: 1.04,
@@ -158,7 +160,6 @@ export function cerillera(inicial, caja, calma) {
     llama: { de: palito.fuego, caja: [0, 0, 0, 0, 0, 0] },
     "cierra-taller": deFunda(-w / 2, 0, -d / 2, w / 2, h, d / 2),
     "cierra-reta": deFunda(-w / 2, 0, -d / 2, w / 2, h, d / 2),
-    nombrar: dentro.solapa,
     entrale: dentro.solapa,
     aviso: dentro.aviso,
     sonido: fichas.sonido.blanco,
@@ -166,7 +167,9 @@ export function cerillera(inicial, caja, calma) {
   };
   /** @type {(clave: string) => Blanco | undefined} */
   const blancoDe = (clave) =>
-    blancos[clave] ?? dentro.casillas().find((c) => c.clave === clave)?.blanco;
+    blancos[clave] ??
+    dentro.blanco(clave) ??
+    dentro.casillas().find((c) => c.clave === clave)?.blanco;
 
   let asoma = ASOMA.luego;
   let lado = 1;
@@ -270,8 +273,10 @@ export function cerillera(inicial, caja, calma) {
     voltea: (cual, si) => fichas[cual].pon(si),
     /** @type {(p: Pantalla) => void} */
     ve(p) {
+      const antes = pantalla;
       pantalla = p;
       if (LADO[p]) completa();
+      if (p === "taller" && !LADO[antes]) dentro.abre();
       asoma = ASOMA.luego;
       corre.meta = LADO[p];
     },
@@ -286,6 +291,9 @@ export function cerillera(inicial, caja, calma) {
         .find((c) => c.clave === clave)
         ?.brinca();
     },
+    /** Las hileras que no caben, por su lugar: el dedo las recorre como a la
+     * funda. Con el teclado, se asoma la que tiene el foco. */
+    hilera: dentro.hilera(() => a.ancho),
     /** El dedo trae la funda: lo que lleva recorrido (partes del ancho de la
      * pantalla). @type {(dx: number) => void} */
     lleva(dx) {
@@ -342,19 +350,7 @@ export function cerillera(inicial, caja, calma) {
         (enRepisa && a.acostado && Math.abs(corre.x) > LLEGO / 2)
       )
         return null;
-      const c = b.caja;
-      b.de.updateWorldMatrix(true, false);
-      const xs = [];
-      const ys = [];
-      for (const x of [c[0], c[3]])
-        for (const y of [c[1], c[4]])
-          for (const z of [c[2], c[5]]) {
-            v.set(x, y, z).applyMatrix4(b.de.matrixWorld).project(cam);
-            xs.push(((v.x + 1) / 2) * w);
-            ys.push(((1 - v.y) / 2) * h);
-          }
-      const [x, y] = [Math.min(...xs), Math.min(...ys)];
-      return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+      return enPantalla(b, cam, w, h);
     },
     /** `cerca`: qué tanto se acercó a los Tesoros. → desde dónde se mira.
      * @type {(dt: number, seg: number, cerca: number) => Mirada} */

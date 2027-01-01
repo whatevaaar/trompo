@@ -2,17 +2,21 @@
 // de cada lado. Bajo la funda va aplastado, y se levanta al salir: así nada la
 // atraviesa.
 import * as THREE from "three";
-import { OFICIOS } from "../../piezas/tintas.js";
+import { ESCENARIOS } from "../../piezas/escenarios.js";
 import { mezcla, rampa } from "../../base/num.js";
-import { cara, CARTON, cosa, en, escribe, traza } from "./cosas.js";
+import { ROTA } from "../../piezas/estados.js";
+import { cara, CARTON, cosa } from "./cosas.js";
 import { lija } from "./fosforo.js";
+import { pago } from "./pago.js";
 import { tuTrompo } from "./piezas.js";
 import { advertencia, laReta } from "./reta.js";
+import { solapa as solapaDe } from "./solapa.js";
 /** @import { Blanco, Casilla } from "./casilla.js" */
-/** @import { Dibuja } from "./cosas.js" */
+/** @import { Hilera } from "./hilera.js" */
+/** @import { TuTrompo } from "./piezas.js" */
 /** @import { Puesto } from "./cerillera.js" */
+/** @import { Lugar } from "../../piezas/catalogo.js" */
 
-const { fondo, texto, mio } = OFICIOS;
 const { smoothstep } = THREE.MathUtils;
 
 const CAJON = { w: 13.8, h: 5.7, d: 10.2, g: 0.3, piso: 4.15 };
@@ -28,41 +32,19 @@ const SOLAPA = {
   // Qué tan adelante va: bajo la funda y afuera.
   z: [-0.35, 0.1],
 };
+// Lo que se pinta de las ganadas por cuadro (ms).
+const RATO = 4;
 const APLASTA = { cajon: 0.42, solapa: 0.5, sale: [0.5, 0.92] };
-const PLACA = {
-  marcos: [
-    { orilla: 0.1, w: 0.28, color: texto },
-    { orilla: 0.42, w: 0.1, color: fondo },
-  ],
-  letra: { x: 0.5, y: 0.52, px: 0.5, ancho: 4 },
-  lapiz: { x: 1.6, gira: -0.8, k: [1, 1.2], w: 0.13 },
-};
-/** Con lápiz: ese nombre se puede cambiar. @type {(nombre: string) => Dibuja} */
-const placa = (nombre) => (g, w, h) => {
-  g.fillStyle = mio;
-  g.fillRect(0, 0, w, h);
-  for (const { orilla, w: grueso, color } of PLACA.marcos) {
-    g.strokeStyle = color;
-    g.lineWidth = grueso;
-    g.strokeRect(orilla, orilla, w - 2 * orilla, h - 2 * orilla);
-  }
-  const { letra, lapiz } = PLACA;
-  escribe(g, nombre, w / 2 - letra.x, h * letra.y, {
-    px: h * letra.px,
-    ancho: w - letra.ancho,
-    color: fondo,
-    letra: "rotulo",
-  });
-  en(g, w - lapiz.x, h / 2, lapiz.k[0], lapiz.k[1], () => {
-    g.rotate(lapiz.gira);
-    traza(g, [
-      ["M-.95 0L-.5 -.24H.85V.24H-.5Z", CARTON.crudo, texto, lapiz.w],
-      ["M-.95 0L-.5 -.24V.24Z", fondo, texto, lapiz.w],
-    ]);
-  });
-};
 /** @typedef {{ grupo: THREE.Group, casillas: Casilla[] }} Lado */
 
+/**
+ * @typedef {object} Recorre  las hileras que no caben, por su lugar
+ * @property {(cual: string, dx: number) => void} lleva
+ * @property {(cual: string, vx: number) => void} suelta
+ * @property {(clave: string) => void} asoma  hasta que esa se vea completa
+ * @property {() => { pintadas: boolean, vivas: number[] }} ganadas  si ya no falta
+ *   pintar ninguna de las que se ven, y cuántas están armadas en cada hilera
+ */
 /** @param {boolean} calma */
 export function cajon(calma) {
   const grupo = new THREE.Group();
@@ -88,50 +70,98 @@ export function cajon(calma) {
       },
     ]),
   );
-  const nombre = cara(W - pega, h - pega, null, plana);
+  const suya = solapaDe(W, h, pega);
   const juega = cara(W - pega, h - pega, lija("¡Éntrale!"), plana).malla;
-  for (const m of [nombre.malla, juega]) {
+  for (const m of [suya.malla, juega]) {
     m.position.set(0, -h / 2, pega / 2);
     solapa.add(m);
   }
-  const ojo = advertencia();
-  ojo.malla.position.set(0, -h, pega);
-  solapa.add(ojo.malla);
+  // Lo que hay que saber: del lugar, y de la pieza escogida.
+  const [ojo, dice] = [advertencia(), advertencia()];
+  for (const { malla } of [ojo, dice]) {
+    malla.position.set(0, -h, pega);
+    solapa.add(malla);
+  }
   grupo.add(solapa);
 
-  /** @type {{ trompo: Lado & { cuerda: (mano: string) => void }, reta: Lado } | null} */
+  /** @type {{ trompo: TuTrompo, reta: Lado, pago: ReturnType<typeof pago> } | null} */
   let lados = null;
   /** @type {Puesto | null} */
   let puesto = null;
-  let escrito = "";
 
   function* arma() {
     const trompo = yield* tuTrompo(R, calma);
     yield;
     const reta = yield* laReta(R, calma);
-    for (const { grupo: g } of [trompo, reta]) {
+    yield;
+    lados = { trompo, reta, pago: pago(R, calma) };
+    for (const { grupo: g } of Object.values(lados)) {
       g.position.y = CAJON.piso - R;
       grupo.add(g);
     }
-    lados = { trompo, reta };
     marca();
     // Una cosa por paso: repintar todas las escogidas a la vez se nota.
     yield;
   }
   const obra = arma();
   let hecho = false;
+  let pintado = false;
+  /** @returns {Hilera[]} */
+  const hileras = () =>
+    lados ? [...Object.values(lados.trompo.hileras), lados.pago.hilera] : [];
+  /** La que se recorre, por lo que trae. @type {(cual: string) => Hilera | undefined} */
+  const hileraDe = (cual) =>
+    cual === "paga"
+      ? lados?.pago.hilera
+      : lados?.trompo.hileras[/** @type {Lugar} */ (cual)];
   const casillas = () =>
-    lados ? [...lados.trompo.casillas, ...lados.reta.casillas] : [];
+    lados
+      ? [
+          ...lados.trompo.casillas,
+          ...lados.reta.casillas,
+          ...hileras().flatMap((h) => h.casillas()),
+        ]
+      : [];
+  /** Si es lo escogido. @type {(q: Puesto, grupo: string, id: string) => boolean} */
+  function esSuya({ cajon: c, ...q }, grupo, id) {
+    if (grupo === "paga") return !!c.banca?.van.includes(id);
+    // La rota no se pone, pero se ve cuál tocaste.
+    if (Object.hasOwn(c.puestas, grupo))
+      return (
+        c.puestas[/** @type {Lugar} */ (grupo)] === id ||
+        (c.banca?.pieza.id === id && c.banca.pieza.estado === ROTA)
+      );
+    return /** @type {any} */ (q)[grupo] === id;
+  }
   function marca() {
     if (!puesto) return;
-    if (escrito !== puesto.nombre) nombre.pinta(placa(puesto.nombre));
-    escrito = puesto.nombre;
-    lados?.trompo.cuerda(puesto.mano);
-    ojo.dice(puesto.lugar);
+    const { nombre, mano, lugar, cajon: c } = puesto;
+    suya.pinta(nombre, c);
+    ojo.dice(ESCENARIOS[lugar].aviso);
+    dice.dice(c.dice);
+    if (!lados) return;
+    lados.trompo.cuerda(mano);
+    lados.trompo.pon(c.ganadas);
+    if (c.paga && c.banca) lados.pago.pon(c.banca);
+    else lados.pago.quita();
+    marcaCasillas();
+  }
+  function marcaCasillas() {
     for (const c of casillas()) {
       const [grupo, id] = c.clave.split(":");
-      if (id) c.marca(/** @type {any} */ (puesto)[grupo] === id);
+      if (id && puesto) c.marca(esSuya(puesto, grupo, id));
     }
+  }
+  /** Pinta un rato las ganadas que se ven. */
+  function pinta() {
+    const hasta = performance.now() + RATO;
+    let falta = true;
+    while (falta && performance.now() < hasta)
+      falta =
+        !!lados &&
+        (lados.pago.pinta() ||
+          Object.values(lados.trompo.hileras).some((h) => h.pinta()));
+    pintado = !falta;
   }
   return {
     grupo,
@@ -139,6 +169,36 @@ export function cajon(calma) {
       de: solapa,
       caja: [-W / 2, -h, 0, W / 2, 0, 0],
     }),
+    /** Lo que se toca de Tu trompo que no es una casilla.
+     * @type {(clave: string) => Blanco | undefined} */
+    blanco(clave) {
+      const [grupo, cual] = clave.split(":");
+      if (grupo !== "hilera") return suya.blanco(clave);
+      const h = hileraDe(cual);
+      return h?.sobra() ? h.blanco() : undefined;
+    },
+    /** Con qué se recorren. Lo del dedo va en partes del ancho de la pantalla, que
+     * son tantos cm. @type {(ancho: () => number) => Recorre} */
+    hilera: (ancho) => ({
+      lleva: (cual, dx) => hileraDe(cual)?.lleva(dx * ancho()),
+      suelta: (cual, vx) => hileraDe(cual)?.suelta(vx * ancho()),
+      asoma(clave) {
+        const [cual, valor] = clave.split(":");
+        hileraDe(cual)?.asoma(valor);
+      },
+      ganadas: () => ({
+        pintadas: hecho && pintado,
+        vivas: hileras().map((h) => h.vivas()),
+      }),
+    }),
+    /** Al abrirla, lo puesto a la vista. */
+    abre() {
+      for (const [lugar, h] of Object.entries(lados?.trompo.hileras ?? {})) {
+        const valor = puesto?.cajon.puestas[/** @type {Lugar} */ (lugar)];
+        h.asoma(valor ?? "", true);
+        h.mece();
+      }
+    },
     lija: { de: juega, w: W - pega, h: h - pega },
     aviso: ojo.blanco,
     /** Arma otra pieza de lo de adentro. → si falta algo. */
@@ -157,19 +217,29 @@ export function cajon(calma) {
     avanza(x, dt, seg) {
       const tuyo = x > 0;
       if (lados) {
-        lados.trompo.grupo.visible = tuyo;
+        const paga = !!puesto?.cajon.paga;
+        lados.trompo.grupo.visible = tuyo && !paga;
+        lados.pago.grupo.visible = tuyo && paga;
         lados.reta.grupo.visible = !tuyo;
       }
-      nombre.malla.visible = tuyo;
+      suya.malla.visible = tuyo;
       juega.visible = !tuyo;
       ojo.malla.visible = !tuyo && ojo.hay();
+      dice.malla.visible = tuyo && dice.hay();
       const [desde, hasta] = APLASTA.sale;
       const k = smoothstep(rampa(Math.abs(x), desde, hasta), 0, 1);
       grupo.scale.y = mezcla(APLASTA.cajon, 1, k);
       solapa.scale.y = mezcla(APLASTA.solapa, 1, k);
       solapa.rotation.x = -SOLAPA.abre * k;
       solapa.position.z = D / 2 + mezcla(SOLAPA.z[0], SOLAPA.z[1], k);
-      for (const c of casillas()) c.avanza(dt, seg);
+      if (!lados) return;
+      const { trompo, reta, pago: p } = lados;
+      for (const c of [...trompo.casillas, ...reta.casillas]) c.avanza(dt, seg);
+      const nacio = [...Object.values(trompo.hileras), p].map((h) =>
+        h.avanza(dt, seg),
+      );
+      if (nacio.includes(true)) marcaCasillas();
+      if (hecho) pinta();
     },
   };
 }

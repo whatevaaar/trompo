@@ -7,7 +7,7 @@ import {
   recuerdaCaja,
   recuerdaColeccion,
 } from "../src/interfaz/guardado.js";
-import { completa } from "../src/interfaz/opciones.js";
+import { GRUPOS } from "../src/interfaz/opciones.js";
 import {
   apuesta,
   danoDe,
@@ -97,7 +97,9 @@ test("el juego inicial trae una de cada modelo y arma los 27", () => {
   }
 });
 test("se empieza con lo mismo que en el taller, o con lo que traías", () => {
-  const { punta, cuerpo, cabeza } = completa();
+  const { punta, cuerpo, cabeza } = Object.fromEntries(
+    GRUPOS.taller.map((g) => [g.id, g.inicial]),
+  );
   assert.deepEqual(armadoDe(nueva()), { punta, cuerpo, cabeza });
   const mio = { punta: "clavo", cuerpo: "no-existe", mano: "zurda" };
   assert.deepEqual(armadoDe(nueva(mio)), { punta: "clavo", cuerpo, cabeza });

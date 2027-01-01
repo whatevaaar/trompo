@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { rampa } from "../base/num.js";
 import { giro } from "../fisica/cuerpo.js";
 import { TINTA, TINTAS, cuarto, oro, papel } from "../piezas/tintas.js";
+import { esmaltaCabeza, esmaltaPunta } from "./esmalte.js";
 import { grietas } from "./grietas.js";
 import { lienzo, relieve, textura } from "./lienzo.js";
 import {
@@ -138,16 +139,24 @@ export function modelo(f, p) {
     gira.add(malla);
     return malla;
   };
-  const tapa = material({ color: TINTAS[p.pinta.colores.tapa] });
+  // Una ganada se ve como el trompo del que salió (ADR 0032).
+  const { semilla, colores, de = {} } = p.pinta;
+  const tapa = material(
+    de.cabeza
+      ? { map: esmaltaCabeza(de.cabeza) }
+      : { color: TINTAS[colores.tapa] },
+  );
+  const clavo = material(de.punta ? { map: esmaltaPunta(de.punta) } : METAL);
   const filos = [
     pieza(cuerpo, pintado),
     pieza(tornea(forma.cabeza), tapa),
-    pieza(tornea(forma.clavo), material(METAL)),
+    pieza(tornea(forma.clavo), clavo),
   ].map((m) => delinea(m, GRUESO.trompo));
   const capa = pieza(cuerpo, barrido);
   capa.castShadow = false;
   const lineas = vientos(f, grupo);
-  /** Se arman la primera vez que se pregunta cómo está: en el menú, nunca.
+  /** Se arman la primera vez que se pregunta cómo está: en el menú, solo si trae
+   * algo dañado.
    * @type {Grietas | null} */
   let rotas = null;
   const eje = new THREE.Vector3();
@@ -189,7 +198,11 @@ export function modelo(f, p) {
         rotas = null;
         return;
       }
-      rotas ??= grietas(p.pinta.semilla, f, forma, material, { gira, grupo });
+      // Cada pieza se raja como en el trompo del que salió.
+      rotas ??= grietas((l) => de[l]?.semilla ?? semilla, f, forma, material, {
+        gira,
+        grupo,
+      });
       rotas.pon(estados);
     },
     libera() {

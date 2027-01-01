@@ -90,7 +90,11 @@ export default async function portada({ browser, url }) {
     await page.goto(url);
     await page.waitForSelector("[data-fase=arma]");
     await page.evaluate(
-      (f) => localStorage.setItem("trompo.mio", JSON.stringify(f)),
+      (f) => {
+        // Sin colección, se empieza con lo de la ficha (ADR 0032).
+        localStorage.removeItem("trompo.coleccion");
+        localStorage.setItem("trompo.mio", JSON.stringify(f));
+      },
       { v: 1, semilla: 7, nombre: "Tepachequete", elige },
     );
     await page.reload();
