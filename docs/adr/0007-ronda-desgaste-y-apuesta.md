@@ -1,6 +1,6 @@
 # ADR 0007 · Ronda, desgaste y apuesta
 
-Estado: aceptada (2026-12-30)
+Estado: aceptada (2026-12-30). El ADR 0038 reemplaza «Entre partidas», completo.
 
 ## Contexto
 

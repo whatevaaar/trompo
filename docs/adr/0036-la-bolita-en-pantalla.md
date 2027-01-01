@@ -1,6 +1,6 @@
 # ADR 0036 · La bolita en la pantalla
 
-Estado: aceptada (2027-01-01)
+Estado: aceptada (2027-01-01). Desde el ADR 0041 es la partida rápida contra dos, y también las juntas de la campaña, que sí se guardan; se escoge poniendo otro rival. Lo que pasa en la mesa sigue igual.
 
 ## Contexto
 

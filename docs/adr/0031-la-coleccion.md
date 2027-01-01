@@ -1,6 +1,6 @@
 # ADR 0031 · La colección
 
-Estado: aceptada (2026-12-31)
+Estado: aceptada (2026-12-31). La reemplazan los ADR 0038 y 0039; lo guardado así solo se lee, para mudarlo.
 
 ## Contexto
 

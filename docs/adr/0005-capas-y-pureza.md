@@ -10,7 +10,7 @@ El balance juega decenas de miles de rondas en Node con el mismo código que cor
 
 | Capa | Qué es | Importa de |
 |---|---|---|
-| `src/main.js`, `src/pelea.js`, `src/sucesos.js`, `src/reta.js`, `src/cobro.js`, `src/marca.js` | Unen todo: la página, el ciclo de la partida, lo que se percibe, la reta con su cobro y la puntería. No deciden reglas | todas |
+| `src/main.js`, `src/pelea.js`, `src/sucesos.js`, `src/reta.js`, `src/rumbo.js`, `src/paginas.js`, `src/marca.js` | Unen todo: la página, el ciclo de la partida, lo que se percibe, quién se para enfrente y qué se guarda, a dónde se va, lo que enseña cada pantalla y la puntería. No deciden reglas | todas |
 | `src/interfaz/` | Formularios y dedo | entrada, piezas, base |
 | `src/dibujo/` | Three.js | fisica, piezas, base |
 | `src/efectos/` | Hápticos y, después, sonido | base |

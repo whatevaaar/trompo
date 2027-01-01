@@ -1,6 +1,6 @@
 # ADR 0038 · La cuadra: campaña, apuesta y partida rápida
 
-Estado: aceptada (2027-01-01). Están las reglas y sus pruebas; **todavía no se juega**. Mientras no se conecte, en el juego sigue mandando lo de los ADR 0031, 0034 y 0036.
+Estado: aceptada (2027-01-01). Se juega con las pantallas del ADR 0041.
 
 ## Contexto
 
@@ -57,7 +57,7 @@ De a mentís, de a devis y la bolita se escogen desde el principio, sin orden ni
 
 Como en el ADR 0034: se guarda al aceptar y al acabar cada ronda, y al volver se sigue de ahí. Mientras, no se cambian piezas, trompo ni pinta; el nombre y la mano sí. Cada partida se reconoce por su seña (`sena`), así que otra pestaña no puede cobrarla dos veces.
 
-## Qué reemplaza, cuando se conecte
+## Qué reemplaza
 
 - Del ADR 0007: «Entre partidas», completo.
 - Del ADR 0031: los regalos, el taller, el tope de 60 piezas y que una apuesta quite para siempre.

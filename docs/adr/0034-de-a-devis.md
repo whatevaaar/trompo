@@ -1,6 +1,6 @@
 # ADR 0034 · De a devis
 
-Estado: aceptada (2026-12-31)
+Estado: reemplazada por 0038
 
 ## Contexto
 

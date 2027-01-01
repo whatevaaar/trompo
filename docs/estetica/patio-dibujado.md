@@ -47,10 +47,12 @@ Patio, Carpintería, Cancha y Azotea (ADR 0022). Cada uno se reconoce en tres co
 
 ## El menú
 
-Una caja de cerillos en el suelo del lugar (ADR 0025).
+Tu trompo contra el cielo de etiqueta, o el ruedo donde se va a jugar, y encima papel, cartón y madera (ADR 0041). Una caja de cerillos siempre trae lo que sigue: se raspa para avanzar. El taller es esa caja, abierta (ADR 0025).
 
 - El cielo es azul y papel, en todos los lugares. Rojo solo la lija, que es lo que se raspa; así «Jugar» manda.
 - Los colores salen de las escalas de Lotería (`src/piezas/tintas.js`): sombra, base y luz de cada uno. Nada de hexadecimales sueltos.
+- Lo que es del juego se enseña con el juego: la pieza, el trompo y el vecino son fotos suyas, recortadas, nunca un ícono.
+- Una estampa ganada va pegada, chueca y con su orilla picada; la dorada, en papel de oro. La que falta es puro retrato, con la orilla punteada.
 - Lo escogido va en oro y con paloma: nunca solo el color.
 - El letrero y el nombre van siempre completos. Si el trompo crece, el letrero sube.
 - Cada cosa que se toca se mueve al tocarla. Lo que se arrastra se asoma solo.

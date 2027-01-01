@@ -1,6 +1,6 @@
 # ADR 0021 · La caja de Tesoros es un objeto del patio
 
-Estado: aceptada (2026-12-30). La primera versión era una ventana con fotos de los trompos; ésta la reemplaza el mismo día.
+Estado: aceptada (2026-12-30). La primera versión era una ventana con fotos de los trompos; ésta la reemplaza el mismo día. El ADR 0041 cambia las muestras por tus trompos de verdad, con un botón para escoger con cuál juegas; el acomodo se guarda con ellos (ADR 0039).
 
 ## Contexto
 

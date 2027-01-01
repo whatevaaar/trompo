@@ -1,6 +1,6 @@
 # ADR 0013 · Tu trompo se queda
 
-Estado: aceptada (2026-12-30)
+Estado: aceptada (2026-12-30). El ADR 0039 reemplaza la ficha y que la pinta salga de su semilla.
 
 ## Contexto
 
