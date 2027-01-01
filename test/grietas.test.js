@@ -78,8 +78,9 @@ test("sana no tiene, marcada es una raya y rajada se ramifica", () => {
       assert.ok(largo(rajada) > 1.8 * largo(marcada), `${l} de ${s}`);
       assert.ok(rota[0].w > rajada[0].w && rajada[0].w > marcada[0].w);
       // La raja crece de donde estaba la marca.
-      assert.deepEqual(rajada[0].pts[0], marcada[0].pts[0]);
-      assert.deepEqual(rajada[0].pts[1], marcada[0].pts[1]);
+      const cerca = (p) =>
+        rajada[0].pts.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-9);
+      assert.ok(marcada[0].pts.slice(1, -1).every(cerca), `${l} de ${s}`);
     }
 });
 test("girando, cada estado deja su raya", () => {

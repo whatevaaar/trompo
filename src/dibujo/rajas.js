@@ -37,7 +37,7 @@ const ZONAS = {
     a: ABAJO,
     corre: 45,
     largo: 330,
-    corta: 0.55,
+    corta: [0, 0.55],
     brazos: { y: 62, largo: 330 },
     vuelta: { y: 84, quiebra: 24 },
     barre: { y: [62, 104, 24], quiebra: 9 },
@@ -48,7 +48,7 @@ const ZONAS = {
     a: -ABAJO,
     corre: -45,
     largo: 300,
-    corta: 0.6,
+    corta: [0, 0.6],
     brazos: { y: 450, largo: 330 },
     vuelta: { y: 446, quiebra: 10 },
     barre: { y: [0, 0.42, 0.84], quiebra: 0.09 },
@@ -58,7 +58,8 @@ const CABEZA = {
   // Pasa de la orilla y se asoma por el canto.
   tope: 1.3,
   sale: 1.25,
-  corta: 0.42,
+  // A media tapa: en la orilla, el domo la esconde.
+  corta: [0.3, 0.72],
   largo: 2,
   // Qué tanto se desvía del centro (rad).
   desvia: 0.3,
@@ -129,17 +130,26 @@ function mejor(una) {
     rayas.reduce((s, { pts }, i) => s + mide(pts) / (i ? 2 : 1), 0);
   return todas.reduce((a, b) => (vale(b) > vale(a) ? b : a));
 }
-/** El principio de una raya. @type {(raya: Raya, parte: number, w: number) => Raya} */
-function corta({ pts }, parte, w) {
-  let falta = mide(pts) * parte;
+/** Un tramo de una raya, en partes de su largo.
+ * @type {(raya: Raya, tramo: number[], w: number) => Raya} */
+function corta({ pts }, tramo, w) {
+  const [desde, hasta] = tramo.map((parte) => parte * mide(pts));
   /** @type {P[]} */
-  const suyos = [pts[0]];
-  for (let i = 1; i < pts.length && falta > 0; i++) {
+  const suyos = [];
+  let va = 0;
+  for (let i = 1; i < pts.length; i++) {
     const [a, b] = [pts[i - 1], pts[i]];
     const largo = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const k = Math.min(1, falta / largo);
-    suyos.push([mezcla(a[0], b[0], k), mezcla(a[1], b[1], k)]);
-    falta -= largo;
+    /** @type {(s: number) => P} */
+    const en = (s) => [
+      mezcla(a[0], b[0], (s - va) / largo),
+      mezcla(a[1], b[1], (s - va) / largo),
+    ];
+    if (va + largo > desde && va < hasta) {
+      if (!suyos.length) suyos.push(en(Math.max(desde, va)));
+      suyos.push(en(Math.min(hasta, va + largo)));
+    }
+    va += largo;
   }
   return { pts: suyos, w };
 }
