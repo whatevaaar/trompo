@@ -206,7 +206,7 @@ function* pinta(p, c, gris, parte) {
 }
 /** El lienzo apunta los trazos y los pinta todos cuando alguien lee: así los
  * pinta ya. */
-function seca(/** @type {G} */ g) {
+export function seca(/** @type {G} */ g) {
   g.getImageData(0, 0, 1, 1);
 }
 /** `parte`: de qué tamaño, contra el completo.
@@ -221,10 +221,6 @@ export function deCorrido(pasos) {
   while (!r.done) r = pasos.next();
   return r.value;
 }
-/** @type {(p: Pinta) => G} */
-export const quieta = (p) => deCorrido(quietaPorPasos(p));
-/** @type {(p: Pinta) => G} */
-export const enRelieve = (p) => deCorrido(relievePorPasos(p));
 
 /** El color de un renglón que gira: manda el que más ocupa.
  * @type {(datos: Uint8ClampedArray, y: number) => string} */

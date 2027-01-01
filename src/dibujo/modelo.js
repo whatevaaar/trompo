@@ -5,12 +5,12 @@ import { rampa } from "../base/num.js";
 import { giro } from "../fisica/cuerpo.js";
 import { TINTA, TINTAS, cuarto, oro, papel } from "../piezas/tintas.js";
 import { esmaltaCabeza, esmaltaPunta } from "./esmalte.js";
+import { trajeDe } from "./familias/familias.js";
 import { grietas } from "./grietas.js";
 import { lienzo, relieve, textura } from "./lienzo.js";
 import {
-  enRelieve,
+  deCorrido,
   girando,
-  quieta,
   quietaPorPasos,
   relievePorPasos,
 } from "./pintura.js";
@@ -21,6 +21,8 @@ import { silueta, tornea } from "./torno.js";
 /** @import { Pinta } from "../piezas/pinta.js" */
 /** @import { Trompo } from "../fisica/cuerpo.js" */
 /** @import { Estados, Grietas } from "./grietas.js" */
+/** @import { Traje } from "./familias/arte.js" */
+/** @import { Pintor } from "./familias/pintor.js" */
 
 /** @typedef {{ pos: Vec, eje: Vec, fase: number, giro: number }} Pose */
 /**
@@ -75,16 +77,26 @@ const vientos = (f, grupo) =>
 
 /**
  * Lo pintado de un trompo. Va aparte del modelo: cambiar de pieza no repinta.
- * @typedef {{ pinta: Pinta, quieto: THREE.Texture, bulto: THREE.Texture, barrido: THREE.Texture | null }} Pintura
+ * @typedef {{ pinta: Pinta, quieto: THREE.Texture, bulto: THREE.Texture, barrido: THREE.Texture | null, traje: Traje | null }} Pintura
+ *   `traje`: el de su familia, con el que se pintó
  */
+/** El de siempre: sale de la semilla. @type {Pintor} */
+const PATIO = {
+  quieta: quietaPorPasos,
+  relieve: relievePorPasos,
+  gira: girando,
+};
 /** @type {(p: Pinta) => Pintura} */
 export function pintura(p) {
-  const g = quieta(p);
+  const traje = trajeDe(p);
+  const { quieta, relieve: alturas, gira } = traje?.pintor ?? PATIO;
+  const g = deCorrido(quieta(p));
   return {
     pinta: p,
     quieto: textura(g),
-    bulto: relieve(enRelieve(p)),
-    barrido: textura(girando(g, p.semilla)),
+    bulto: relieve(deCorrido(alturas(p))),
+    barrido: textura(gira(g, p.semilla)),
+    traje,
   };
 }
 /** Un relieve liso: el que lo usa comparte programa con los demás.
@@ -94,16 +106,18 @@ let liso;
  * porque están lejos y no giran.
  * @type {(p: Pinta) => Generator<void, Pintura>} */
 export function* pinturaChica(p) {
-  const g = yield* quietaPorPasos(p, CHICA);
+  const traje = trajeDe(p);
+  const g = yield* (traje?.pintor ?? PATIO).quieta(p, CHICA);
   liso ??= relieve(lienzo(1));
-  return { pinta: p, quieto: textura(g), bulto: liso, barrido: null };
+  return { pinta: p, quieto: textura(g), bulto: liso, barrido: null, traje };
 }
 /** La completa de uno que se mira de cerca, por pasos.
  * @type {(p: Pinta) => Generator<void, [THREE.Texture, THREE.Texture]>} */
 export function* pinturaFina(p) {
-  const quieto = textura(yield* quietaPorPasos(p));
+  const pintor = trajeDe(p)?.pintor ?? PATIO;
+  const quieto = textura(yield* pintor.quieta(p));
   yield;
-  return [quieto, relieve(yield* relievePorPasos(p))];
+  return [quieto, relieve(yield* pintor.relieve(p))];
 }
 /** @type {(p: Pintura) => void} */
 export function despinta(p) {
@@ -116,6 +130,7 @@ export function modelo(f, p) {
   const gira = new THREE.Group();
   grupo.add(gira);
   const forma = silueta(f);
+  const { traje } = p;
   /** @type {(o: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial} */
   const material = (o) =>
     entinta(new THREE.MeshStandardMaterial({ ...PALO, ...o }));
@@ -123,14 +138,16 @@ export function modelo(f, p) {
     map: p.quieto,
     bumpMap: p.bulto,
     bumpScale: BULTO,
+    ...traje?.material,
   });
   const barrido = material({
     map: p.barrido,
+    ...traje?.material,
     transparent: true,
     polygonOffset: true,
     polygonOffsetFactor: -1,
   });
-  const cuerpo = tornea(forma.cuerpo);
+  const cuerpo = traje?.cuerpo(forma.cuerpo, f) ?? tornea(forma.cuerpo);
   /** @type {(g: THREE.BufferGeometry, m: THREE.Material) => THREE.Mesh} */
   const pieza = (g, m) => {
     const malla = new THREE.Mesh(g, m);
@@ -141,19 +158,23 @@ export function modelo(f, p) {
   };
   // Una ganada se ve como el trompo del que salió (ADR 0032).
   const { semilla, colores, de = {} } = p.pinta;
-  const tapa = material(
-    de.cabeza
-      ? { map: esmaltaCabeza(de.cabeza) }
-      : { color: TINTAS[colores.tapa] },
-  );
+  // La cabeza de una familia es parte del dibujo, y también se barre.
+  const cabeza = de.cabeza ? null : (traje?.cabeza(forma.cabeza, f) ?? null);
+  const tapa = cabeza
+    ? pintado
+    : material(
+        de.cabeza
+          ? { map: esmaltaCabeza(de.cabeza) }
+          : { color: TINTAS[colores.tapa] },
+      );
   const clavo = material(de.punta ? { map: esmaltaPunta(de.punta) } : METAL);
   const filos = [
     pieza(cuerpo, pintado),
-    pieza(tornea(forma.cabeza), tapa),
+    pieza(cabeza ?? tornea(forma.cabeza), tapa),
     pieza(tornea(forma.clavo), clavo),
   ].map((m) => delinea(m, GRUESO.trompo));
-  const capa = pieza(cuerpo, barrido);
-  capa.castShadow = false;
+  const capas = [cuerpo, cabeza].flatMap((g) => (g ? pieza(g, barrido) : []));
+  for (const c of capas) c.castShadow = false;
   const lineas = vientos(f, grupo);
   /** Se arman la primera vez que se pregunta cómo está: en el menú, solo si trae
    * algo dañado.
@@ -171,9 +192,11 @@ export function modelo(f, p) {
     const va = Math.sign(q.giro) || 1;
     const n = Math.floor(seg * CARICATURA.cuadros);
     barrido.opacity = k;
-    capa.visible = k > 0;
+    for (const c of capas) {
+      c.visible = k > 0;
+      c.rotation.y = va * n * CARICATURA.paso - q.fase;
+    }
     rotas?.barre(k);
-    capa.rotation.y = va * n * CARICATURA.paso - q.fase;
     lineas.forEach((l, i) => {
       l.visible = k > AIRE.desde && (n + i) % AIRE.descansa !== 0;
       l.rotation.y = va * (n * AIRE.corre + i * AIRE.aparta);

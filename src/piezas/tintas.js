@@ -134,6 +134,30 @@ export const PIEL = {
     sombra: cuarto(oro.sombra, tinta.sombra),
   },
 };
+/** Los tonos de las familias (ADR 0040), de mezclas de las ocho. El único que no
+ * sale de una mezcla es la pared de los Atómicos: ninguna llega a ser tan viva. */
+export const MERCED = {
+  verde: medio(nopal.base, turquesa.sombra),
+  hondo: cuarto(nopal.sombra, tinta.sombra),
+  palo: cuarto(papel.sombra, oro.luz),
+  claro: medio(papel.sombra, papel.base),
+  miel: medio(oro.sombra, oro.base),
+  veta: cuarto(oro.sombra, papel.sombra),
+};
+export const RING = {
+  lamina: cuarto(azul.sombra, azul.base),
+  honda: medio(azul.sombra, tinta.base),
+  costura: rojo.base,
+  brillo: oro.luz,
+};
+export const ATOMICOS = {
+  pared: "#36cabb",
+  reflejo: cuarto(turquesa.luz, papel.luz),
+  noche: cuarto(tinta.base, azul.sombra),
+  nucleo: rojo.base,
+  penumbra: rojo.sombra,
+  lumbre: rojo.luz,
+};
 /** Las canas. */
 export const PLATA = medio(papel.luz, tinta.luz);
 /** El fondo de todo, detrás de la mesa y de la página. */

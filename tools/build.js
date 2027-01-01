@@ -65,7 +65,18 @@ const estilo = await esbuild.build({
   // El fondo de un diálogo no hereda de :root en navegadores de antes de 2024.
   banner: { css: `:root,::backdrop{${css}}` },
 });
-const juego = { ...opciones, entryPoints: { patio: "src/main.js" } };
+// Los que nombra la página: una parte que baja aparte también es «entrada».
+const ENTRADAS = ["src/main.js", "src/estilo.css"];
+const juego = {
+  ...opciones,
+  entryPoints: { patio: "src/main.js" },
+  // Lo que se importa al momento baja aparte: el arte de las familias (ADR 0040).
+  splitting: true,
+  chunkNames: "[name]-[hash]",
+};
+/** Lo que `patio.js` importa de entrada: la página lo pide a la par, no después.
+ * @type {string[]} */
+let junto = [];
 const salidas = [estilo];
 if (sirve) {
   const c = await esbuild.context(juego);
@@ -75,9 +86,13 @@ if (sirve) {
 } else salidas.push(await esbuild.build(juego));
 const compilados = salidas
   .flatMap(({ metafile }) => Object.entries(metafile.outputs))
-  .map(([ruta, { entryPoint }]) => {
+  .map(([ruta, { entryPoint, imports }]) => {
     const archivo = path.basename(ruta);
-    if (entryPoint) sale[`patio${path.extname(ruta)}`] = archivo;
+    if (ENTRADAS.includes(entryPoint ?? "")) {
+      sale[`patio${path.extname(ruta)}`] = archivo;
+      const suyos = imports.filter((i) => i.kind === "import-statement");
+      junto = [...junto, ...suyos.map((i) => path.basename(i.path))];
+    }
     return archivo;
   });
 
@@ -112,7 +127,11 @@ fs.writeFileSync("dist/trompo.webmanifest", JSON.stringify(manifiesto));
 const pagina = fs
   .readFileSync("index.html", "utf8")
   .replaceAll("%cielo%", cielo)
-  .replace(/%([\w-]+\.\w+)%/g, (_, archivo) => sale[archivo]);
+  .replace(/%([\w-]+\.\w+)%/g, (_, archivo) => sale[archivo])
+  .replace(
+    "</head>",
+    `${junto.map((a) => `<link rel="modulepreload" href="${a}" />`).join("")}</head>`,
+  );
 // La página ya nombra a todos por su huella: si algo cambia, cambia ella.
 const version = huella(pagina);
 fs.writeFileSync("dist/index.html", pagina.replace("%version%", version));
