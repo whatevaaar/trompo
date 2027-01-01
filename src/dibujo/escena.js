@@ -7,6 +7,7 @@ import { calidad } from "./calidad.js";
 import { camara } from "./camara.js";
 import { cerillera } from "./cerillera/cerillera.js";
 import { TITULAR } from "./cerillera/cielo.js";
+import { adelanta, cargaGubia } from "./dano.js";
 import { efectos } from "./efectos.js";
 import { encuadra, puntas } from "./encuadre.js";
 import { ACABADOS } from "./escenarios.js";
@@ -189,7 +190,7 @@ export function creaEscena(canvas, puesto) {
     deja.prepara();
   }
   const obra = cajon();
-  let [listo, visto] = [false, false];
+  let [listo, visto, pedida] = [false, false, false];
   /** Un rato de eso. → si falta. */
   function avanzaCajon() {
     // El primer cuadro sale solo: es el que se está esperando.
@@ -325,7 +326,13 @@ export function creaEscena(canvas, puesto) {
       // Una carga a la vez: el cajón, que se abre con un toque; la mesa, y lo
       // de Tesoros. Es carga, no lentitud del aparato.
       const falta = avanzaCajon() || lugar.avanza();
-      if (caja.avanza(dt, mira.llego(), falta) || falta) reloj.olvida();
+      const pinta = caja.avanza(dt, mira.llego(), falta) || falta;
+      // Lo que talla el daño baja cuando ya se ve el menú, y trabaja a ratos.
+      if (!pinta && !pedida) {
+        pedida = true;
+        void cargaGubia();
+      }
+      if (adelanta() || pinta) reloj.olvida();
       marca.avanza(dt, t);
       cierre.avanza(dt, t);
       ganada.avanza(dt, t);

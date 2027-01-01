@@ -13,6 +13,7 @@ import { tino } from "./tino.js";
 import { velo } from "./velo.js";
 import { pinturero } from "./pinturero.js";
 /** @import { Armado } from "../piezas/catalogo.js" */
+/** @import { Estados } from "./dano.js" */
 /** @import { Pinta } from "../piezas/pinta.js" */
 /** @import { Pieza } from "./ejemplar.js" */
 /** @import { Mirada } from "./mirador.js" */
@@ -69,6 +70,9 @@ export function tesoros(escena, cam, calma, sube) {
   let ejemplares = [];
   /** @type {Pintura | null} */
   let mia = null;
+  /** Cómo está cada uno, por su número (ADR 0030). Quien falte está sano.
+   * @type {(Estados | undefined)[]} */
+  const danos = [];
   /** @type {number[]} */
   let orden = [];
   let abierta = false;
@@ -102,6 +106,7 @@ export function tesoros(escena, cam, calma, sube) {
     if (!piel) return;
     const { clave, armado } = ejemplares[id];
     const nueva = nace(clave, armar(armado), piel, orden.indexOf(id));
+    nueva.modelo.raja(danos[id]);
     const { position: en } = nueva.raiz;
     if (!calma) en.set(en.x * LLEGA.x, LLEGA.y, LLEGA.z);
     grupo.add(nueva.raiz);
@@ -194,9 +199,15 @@ export function tesoros(escena, cam, calma, sube) {
       oscurece.avanza(dt, p ? lejos : null, grupo.scale.x);
       return carga;
     },
-    /** Abre la caja con este acomodo.
-     * @type {(suyo: { piel: Pintura, armado: Armado }, acomodo: number[]) => Ejemplar[]} */
-    abre({ piel, armado }, acomodo) {
+    /** Cómo está uno de la caja; sin decir, sano. El tuyo es el 0.
+     * @type {(id: number, estados?: Estados) => void} */
+    dana(id, estados) {
+      danos[id] = estados;
+      piezas[id]?.modelo.raja(estados);
+    },
+    /** Abre la caja con este acomodo. `estados`: cómo está el tuyo.
+     * @type {(suyo: { piel: Pintura, armado: Armado, estados?: Estados }, acomodo: number[]) => Ejemplar[]} */
+    abre({ piel, armado, estados }, acomodo) {
       abierta = true;
       tapa.abre();
       orden = acomodo;
@@ -209,6 +220,7 @@ export function tesoros(escena, cam, calma, sube) {
       }));
       if (piezas[0]?.clave !== ejemplares[0].clave || mia !== piel) quitaMio();
       mia = piel;
+      this.dana(0, estados);
       this.acomoda(acomodo);
       return ejemplares;
     },

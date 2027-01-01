@@ -8,7 +8,7 @@ import { armar } from "./piezas/catalogo.js";
 /** @import { Vec } from "./base/vec.js" */
 /** @import { Escena } from "./dibujo/escena.js" */
 /** @import { Modelo, Pintura } from "./dibujo/modelo.js" */
-/** @import { Estados } from "./dibujo/grietas.js" */
+/** @import { Estados } from "./dibujo/dano.js" */
 /** @import { Ronda } from "./partida/ronda.js" */
 /** @import { Armado } from "./piezas/catalogo.js" */
 /** @import { Pinta } from "./piezas/pinta.js" */

@@ -24,10 +24,12 @@ export function halo(cosa) {
     m.polygonOffset = true;
     m.polygonOffsetFactor = HALO.factor;
     m.polygonOffsetUnits = HALO.unidades;
+    // Va con su contorno, también si la pieza se daña o se barre (ADR 0030).
+    const suyo = /** @type {THREE.Material} */ (filo.material);
+    m.onBeforeCompile = suyo.onBeforeCompile;
+    m.customProgramCacheKey = suyo.customProgramCacheKey;
     const orilla = new THREE.Mesh(filo.geometry, m);
-    orilla.position.copy(filo.position);
-    orilla.quaternion.copy(filo.quaternion);
-    filo.parent?.add(orilla);
+    filo.add(orilla);
     return orilla;
   });
   return (si) => {

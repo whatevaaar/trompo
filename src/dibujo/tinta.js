@@ -36,24 +36,24 @@ export const late = (t) => {
 
 // Lo mate nunca se llena de sombra: siempre le quedan sus puntos de luz.
 const PUNTEADA = ".8";
-// `nivel`: 0 es un juguete real y 1, una caricatura.
+// `nivel`: 0 es un juguete real y 1, una caricatura. Con pocos pixeles la orilla del
+// punto se suaviza: si no, se ve mordida. Va sin sangría: viaja tal cual.
 const PARTE_LA_LUZ = `{
-  const float nivel = .68;
-  vec3 pesa = vec3(.3, .55, .15);
-  float base = max(dot(diffuseColor.rgb, pesa), .02);
-  float luz = dot(outgoingLight, pesa) / base;
-  vec2 q = mat2(.7071, -.7071, .7071, .7071) * gl_FragCoord.xy / celda;
-  float r = length(fract(q) - .5);
-  float k = smoothstep(UMBRAL + .32, UMBRAL - .3, luz);
-  float lleno = min(k, TOPE) * .76;
-  // Con pocos pixeles la orilla del punto se suaviza: si no, se ve mordida.
-  float orilla = max(.08, .9 / celda);
-  float punto = 1. - smoothstep(lleno + .02 - orilla, lleno + .02, r);
-  vec3 claro = diffuseColor.rgb * vec3(1.42, 1.3, 1.1);
-  vec3 sombra = mix(diffuseColor.rgb * vec3(.62, .44, .5), tinta, .12);
-  vec3 c = mix(claro, sombra, punto * step(.02, k));
-  if (luz > UMBRAL * 3.6 + .1 / base) c = vec3(1.5, 1.42, 1.22);
-  outgoingLight = mix(outgoingLight, c, nivel);
+const float nivel = .68;
+vec3 pesa = vec3(.3, .55, .15);
+float base = max(dot(diffuseColor.rgb, pesa), .02);
+float luz = dot(outgoingLight, pesa) / base;
+vec2 q = mat2(.7071, -.7071, .7071, .7071) * gl_FragCoord.xy / celda;
+float r = length(fract(q) - .5);
+float k = smoothstep(UMBRAL + .32, UMBRAL - .3, luz);
+float lleno = min(k, TOPE) * .76;
+float orilla = max(.08, .9 / celda);
+float punto = 1. - smoothstep(lleno + .02 - orilla, lleno + .02, r);
+vec3 claro = diffuseColor.rgb * vec3(1.42, 1.3, 1.1);
+vec3 sombra = mix(diffuseColor.rgb * vec3(.62, .44, .5), tinta, .12);
+vec3 c = mix(claro, sombra, punto * step(.02, k));
+if (luz > UMBRAL * 3.6 + .1 / base) c = vec3(1.5, 1.42, 1.22);
+outgoingLight = mix(outgoingLight, c, nivel);
 }
 #include <opaque_fragment>`;
 
@@ -76,12 +76,12 @@ export function entinta(m, umbral = UMBRAL.trompo) {
 // Los colores tal cual, y una sola sombra de orilla limpia: para lo que se ve en
 // chico, donde los puntos se leen como mugre.
 const SOMBRA_LISA = `{
-  vec3 pesa = vec3(.3, .55, .15);
-  float luz = dot(outgoingLight, pesa) / max(dot(diffuseColor.rgb, pesa), .02);
-  float filo = fwidth(luz);
-  vec3 sombra = mix(diffuseColor.rgb * vec3(.8, .64, .62), tinta, .07);
-  outgoingLight = mix(sombra, diffuseColor.rgb,
-    smoothstep(UMBRAL - filo, UMBRAL + filo, luz));
+vec3 pesa = vec3(.3, .55, .15);
+float luz = dot(outgoingLight, pesa) / max(dot(diffuseColor.rgb, pesa), .02);
+float filo = fwidth(luz);
+vec3 sombra = mix(diffuseColor.rgb * vec3(.8, .64, .62), tinta, .07);
+outgoingLight = mix(sombra, diffuseColor.rgb,
+smoothstep(UMBRAL - filo, UMBRAL + filo, luz));
 }
 #include <opaque_fragment>`;
 /** Parte la luz en dos, sin puntos. @type {<T extends Pintable>(m: T, umbral: number) => T} */
@@ -109,11 +109,11 @@ export function trasluce(m) {
       ${s.fragmentShader.replace(
         "#include <opaque_fragment>",
         `vec2 q = mat2(.7071, -.7071, .7071, .7071) * gl_FragCoord.xy / celda;
-        float punto = step(length(fract(q) - .5), .41);
-        float redonda = step(length(vMapUv - .5), .44);
-        outgoingLight = mix(tinta, outgoingLight, diffuseColor.a);
-        diffuseColor.a = max(diffuseColor.a, punto * redonda);
-        #include <opaque_fragment>`,
+float punto = step(length(fract(q) - .5), .41);
+float redonda = step(length(vMapUv - .5), .44);
+outgoingLight = mix(tinta, outgoingLight, diffuseColor.a);
+diffuseColor.a = max(diffuseColor.a, punto * redonda);
+#include <opaque_fragment>`,
       )}`;
   };
   m.customProgramCacheKey = () => "trasluce";
@@ -127,27 +127,27 @@ export const contorno = (grueso) =>
     side: THREE.BackSide,
     uniforms: { t: U.t, tinta: U.tinta, grueso: { value: grueso } },
     vertexShader: `uniform float grueso, t;
-      void main() {
-        vec4 p = vec4(position, 1.);
-        vec3 m = normal;
-        #ifdef USE_INSTANCING
-          p = instanceMatrix * p;
-          m = mat3(instanceMatrix) * m;
-        #endif
-        float mano = 1. + .38
-          * sin(position.x * 1.7 + position.y * 2.3 + t * 5.)
-          * sin(position.z * 1.9 - position.y * 1.1 + t * 3.);
-        p = modelViewMatrix * p;
-        vec3 n = normalize(normalMatrix * m);
-        p.xy += normalize(n.xy + 1e-5) * -p.z * grueso * mano
-          / projectionMatrix[1][1];
-        gl_Position = projectionMatrix * p;
-      }`,
+void main() {
+vec4 p = vec4(position, 1.);
+vec3 m = normal;
+#ifdef USE_INSTANCING
+p = instanceMatrix * p;
+m = mat3(instanceMatrix) * m;
+#endif
+float mano = 1. + .38
+* sin(position.x * 1.7 + position.y * 2.3 + t * 5.)
+* sin(position.z * 1.9 - position.y * 1.1 + t * 3.);
+p = modelViewMatrix * p;
+vec3 n = normalize(normalMatrix * m);
+p.xy += normalize(n.xy + 1e-5) * -p.z * grueso * mano
+/ projectionMatrix[1][1];
+gl_Position = projectionMatrix * p;
+}`,
     fragmentShader: `uniform vec3 tinta;
-      void main() {
-        gl_FragColor = vec4(tinta, 1.);
-        #include <colorspace_fragment>
-      }`,
+void main() {
+gl_FragColor = vec4(tinta, 1.);
+#include <colorspace_fragment>
+}`,
   });
 /** Las aristas vivas romperían el contorno: aquí la normal sale del centro.
  * @type {(g: THREE.BufferGeometry, esquinas: boolean) => THREE.BufferGeometry} */
@@ -190,20 +190,20 @@ export const aire = (color, radio) =>
       radio: { value: radio },
     },
     vertexShader: `varying float x;
-      void main() {
-        vec4 p = modelViewMatrix * vec4(position, 1.);
-        vec4 eje = modelViewMatrix * vec4(0., position.y, 0., 1.);
-        x = (p.x - eje.x) / length(modelMatrix[0].xyz);
-        gl_Position = projectionMatrix * p;
-      }`,
+void main() {
+vec4 p = modelViewMatrix * vec4(position, 1.);
+vec4 eje = modelViewMatrix * vec4(0., position.y, 0., 1.);
+x = (p.x - eje.x) / length(modelMatrix[0].xyz);
+gl_Position = projectionMatrix * p;
+}`,
     fragmentShader: `uniform vec3 color;
-      uniform float radio;
-      varying float x;
-      void main() {
-        if (abs(x) < radio * 1.02) discard;
-        gl_FragColor = vec4(color, 1.);
-        #include <colorspace_fragment>
-      }`,
+uniform float radio;
+varying float x;
+void main() {
+if (abs(x) < radio * 1.02) discard;
+gl_FragColor = vec4(color, 1.);
+#include <colorspace_fragment>
+}`,
   });
 const EJES = 3;
 const COMA = { pasos: 36, cola: 0.45, alto: 0.35, ancho: 0.9 };

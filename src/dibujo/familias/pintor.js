@@ -30,7 +30,7 @@ import { ATLAS, PLANTA } from "./molde.js";
 /** El material: lo que cambia de una madera a una lámina o a un plástico.
  * @typedef {Pick<MeshStandardMaterialParameters, "roughness" | "metalness" | "envMapIntensity" | "bumpScale">} Material */
 
-// Uno por cada lado, donde los llevan todos: así ninguna grieta los toca (ADR
+// Uno por cada lado, donde los llevan todos: así ningún daño los toca (ADR
 // 0030) y el menú siempre encuentra uno de frente.
 const NOMBRE = {
   x: [TEX.ancho / (2 + 2), TEX.ancho - TEX.ancho / (2 + 2)],
