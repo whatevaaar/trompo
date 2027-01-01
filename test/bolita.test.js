@@ -29,6 +29,7 @@ import { CAMINO, camino } from "../src/partida/lomas.js";
 import { MANOS, piensa } from "../src/partida/manos.js";
 import { anota, partidaDe } from "../src/partida/partida.js";
 import { PICADA, pica } from "../src/partida/picada.js";
+import { PUNTOS, choca, toca } from "../src/partida/puntos.js";
 import { apunta } from "../src/partida/punteria.js";
 import { otros, rival, tocado } from "../src/partida/rival.js";
 import { avanza, rondaDe, tira, turnos } from "../src/partida/ronda.js";
@@ -40,11 +41,12 @@ const A = { punta: "bola", cuerpo: "panzon", cabeza: "plana" };
 const TIRO = { x: 0, z: 0, fuerza: 0.5, jalon: 0.6, mano: 1, ladeo: 0 };
 const DERECHA = { x: 1, z: 0 };
 /** De pie y girando en esos lugares [x, z]. */
-function enMesa(lugares, relieve) {
+function enMesa(lugares, relieve, marcador) {
   const r = rondaDe(
     lugares.map(() => A),
     undefined,
     relieve,
+    marcador,
   );
   r.lados.forEach((l, i) => {
     const [x, z] = lugares[i];
@@ -406,31 +408,35 @@ test("contesta un aviso aunque venga de quien no atiende, si va para él", () =>
   assert.ok(!prueba({ x: 0, z: 1 }));
 });
 test("con un tercero mirando pelea con más cuidado; en un duelo, como siempre", () => {
+  const bravo = { ...experto, coraje: 4 };
   const duelo = enMesa(TRES.slice(0, 2));
-  assert.deepEqual(
-    ["embiste", "pica"].map((que) => calma(duelo, 0, experto, que)),
-    [1, 1],
-  );
+  assert.equal(calma(duelo, 0, bravo), 1);
   const r = enMesa([
     [0, 0],
     [CALMA.lejos - 2, 0],
     [0, CALMA.lejos + 6],
   ]);
   atiende(r, 0, experto);
-  assert.equal(calma(r, 0, experto, "embiste"), CALMA.entero);
-  assert.equal(calma(r, 0, experto, "pica"), CALMA.pica);
-  const bravo = { ...experto, coraje: 4 };
-  assert.equal(calma(r, 0, bravo, "embiste"), CALMA.bravo);
-  ladea(r.lados[1].trompo, vec(0, 0, 1), 0.5);
-  assert.equal(calma(r, 0, experto, "embiste"), CALMA.cae);
-  embiste(r, 1, DERECHA, 1);
-  assert.equal(calma(r, 0, experto, "embiste"), 1, "anda en otra cosa");
+  assert.equal(calma(r, 0, experto), 1);
+  assert.equal(calma(r, 0, bravo), CALMA.bravo);
   r.lados[0].mente.atiende = 2;
-  assert.equal(calma(r, 0, experto, "embiste"), 0, "está lejos");
+  assert.equal(calma(r, 0, experto), 0, "está lejos");
+  assert.equal(calma(r, 0, bravo), 0);
   // Ya nada más quedan dos.
   para(r, 1);
   avanza(r);
-  assert.equal(calma(r, 0, experto, "embiste"), 1);
+  assert.equal(calma(r, 0, experto), 1);
+  // Al que puede tirar le sale, pero casi nunca: si falla, se va él.
+  const filo = enMesa(
+    [
+      [12, 0],
+      [20, 0],
+      [-15, 0],
+    ],
+    BARRANCO,
+  );
+  atiende(filo, 0, experto);
+  assert.equal(calma(filo, 0, experto), CALMA.tira);
 });
 test("el camino que mide es el que lleva a quien atiende", () => {
   // Hay un montón entre él y el 1; hacia el 2, no.
@@ -474,18 +480,184 @@ test("la puntería ayuda con el que tienes más cerca de la marca", () => {
   assert.deepEqual(apunta(r, 0, piso, linea), piso);
 });
 
-test("la partida es de quien llega a dos: con tres dura cuatro cuando mucho", () => {
+/** Lo que se anotó en s segundos: [quién, por qué, a quién sacó]. */
+const puntos = (r, s) =>
+  corre(r, s, "punto").map((p) => [p.lado, p.motivo, p.a]);
+const EN_FILA = [
+  [-10, 0],
+  [0, 0],
+  [0, 20],
+];
+const pasaron = (r, s) => void (r.mundo.t += s);
+test("puntos: la embestida que acierta saca, si no ha pasado mucho", () => {
+  for (const [tarda, quien] of [
+    [PUNTOS.plazo - 1, 0],
+    [PUNTOS.plazo + 1, null],
+  ]) {
+    const r = enMesa(EN_FILA);
+    embiste(r, 0, DERECHA, 1);
+    corre(r, 0.3);
+    pasaron(r, tarda);
+    para(r, 1);
+    const [fuera] = corre(r, DT, "fuera");
+    assert.equal(fuera.saco, quien);
+    assert.deepEqual(r.marcador, quien === null ? [0, 0, 0] : [1, 0, 0]);
+  }
+});
+test("puntos: quien se para solo no es de nadie, y el último cobra por quedar", () => {
+  const r = enMesa(TRES);
+  para(r, 0);
+  assert.deepEqual(puntos(r, DT), []);
+  assert.equal(r.fuera[0].saco, null);
+  para(r, 1);
+  assert.deepEqual(puntos(r, DT), [[2, "queda", null]]);
+  assert.deepEqual([r.marcador, r.gana, r.campeon], [[0, 0, 1], 2, null]);
+});
+test("puntos: el que saca al último también queda, y son dos puntos en orden", () => {
+  const r = enMesa(EN_FILA);
+  para(r, 2);
+  avanza(r);
+  embiste(r, 0, DERECHA, 1);
+  corre(r, 0.3);
+  para(r, 1);
+  assert.deepEqual(puntos(r, DT), [
+    [0, "saca", 1],
+    [0, "queda", null],
+  ]);
+});
+test("puntos: el rebote es de quien aguantó plantado, a tiempo o apenas después", () => {
+  for (const tarde of [false, true]) {
+    const r = enMesa(EN_FILA);
+    r.lados[1].aprieta = !tarde;
+    embiste(r, 0, DERECHA, 1);
+    for (let i = 0; i < 0.35 / DT; i++) {
+      avanza(r);
+      if (r.lados[1].encajo) r.lados[1].aprieta = true;
+    }
+    assert.equal(r.lados[1].toque, null, "a él no le hicieron nada");
+    para(r, 0);
+    assert.deepEqual(puntos(r, DT), [[1, "saca", 0]]);
+  }
+});
+test("puntos: romper una pieza es de quien dio ese golpe, no de quien pegó antes", () => {
+  const r = enMesa(TRES);
+  const [a, b] = r.lados;
+  toca(r, 2, 1);
+  b.piezas.cabeza = ROTA - 1;
+  a.trompo.pos = { ...b.trompo.pos, y: b.trompo.pos.y + 8 };
+  a.trompo.vel = vec(0, -400, 0);
+  assert.deepEqual(puntos(r, 0.1), [[0, "saca", 1]]);
+});
+test("puntos: al barranco lo manda el último que le pegó", () => {
+  const r = enMesa(TRES, BARRANCO);
+  toca(r, 0, 2);
+  pasaron(r, 0.5);
+  toca(r, 1, 2);
+  r.lados[2].trompo.pos = vec(0, alturaFilo(BARRANCO) - CAIDA.hunde - 1, 30);
+  assert.deepEqual(puntos(r, DT), [[1, "saca", 2]]);
+});
+test("puntos: un roce no cuenta; un choque fuerte sí, y no contra quien se avienta ni quien aguanta", () => {
+  const toques = (fuerza, pon = () => {}) => {
+    const r = enMesa(TRES);
+    pon(r);
+    choca(r, { a: 0, b: 1, fuerza });
+    return r.lados.map((l) => l.toque?.de ?? null);
+  };
+  const { choque } = PUNTOS;
+  assert.deepEqual(toques(choque - 1), [null, null, null]);
+  assert.deepEqual(toques(choque), [1, 0, null]);
+  assert.deepEqual(
+    toques(choque, (r) => embiste(r, 0, DERECHA, 1)),
+    [null, 0, null],
+  );
+  assert.deepEqual(
+    toques(choque, (r) => (r.lados[1].planta = 1)),
+    [1, null, null],
+  );
+});
+test("puntos: con dos golpes seguidos cobra solo el último, aunque ya haya salido", () => {
+  const r = enMesa(TRES);
+  toca(r, 2, 1);
+  toca(r, 0, 1);
+  para(r, 0);
+  avanza(r);
+  para(r, 1);
+  assert.deepEqual(puntos(r, DT), [[0, "saca", 1]]);
+});
+test("puntos: quedar girando no paga a quien solo miró", () => {
+  const acaba = (...quienes) => {
+    const r = enMesa(TRES);
+    const s = [];
+    quienes.forEach((de, lado) => {
+      if (de !== null) toca(r, de, lado);
+      para(r, lado);
+      s.push(...puntos(r, DT).map(([q, que]) => `${q} ${que}`));
+    });
+    assert.equal(r.gana, 2);
+    return s;
+  };
+  assert.deepEqual(acaba(null, null), ["2 queda"], "nadie sacó a nadie");
+  assert.deepEqual(acaba(1, null), ["1 saca"]);
+  assert.deepEqual(acaba(1, 2), ["1 saca", "2 saca", "2 queda"]);
+  assert.deepEqual(acaba(2, 2), ["2 saca", "2 saca", "2 queda"]);
+});
+test("puntos: con el tercero se acaba la partida ahí, a media ronda", () => {
+  const r = enMesa(TRES, undefined, [1, 2, 2]);
+  const p = partidaDe(3, 0);
+  p.piezas[0].cuerpo = ROTA;
+  toca(r, 2, 0);
+  para(r, 0);
+  const s = corre(r, DT, "fuera", "punto");
+  assert.deepEqual(
+    s.map((q) => q.que),
+    ["fuera", "punto"],
+  );
+  assert.deepEqual([s[1].lado, s[1].lleva], [2, 3]);
+  assert.deepEqual([r.campeon, r.gana, r.motivo], [2, 2, "detenido"]);
+  assert.deepEqual(llegada(r), [2, 1, 0], "el 1 seguía girando");
+  anota(p, r);
+  assert.deepEqual([p.gana, p.marcador], [2, [1, 2, 3]]);
+  assert.equal(p.piezas[0].cuerpo, 0);
+  // El final corre igual: se cae el que salió y el otro sigue de pie.
+  const f = final(r);
+  for (let i = 0; i < 60; i++) sigueFinal(r, f, 1 / 60, true);
+  const ladeo = r.lados.map((l) => inclina(l.trompo));
+  assert.ok(ladeo[0] > 0.9 && ladeo[1] < 0.3 && ladeo[2] < 0.3, `${ladeo}`);
+});
+test("puntos: si dos llegarían con la misma salida, gana el que sacó", () => {
+  const r = enMesa(TRES, undefined, [2, 0, 2]);
+  para(r, 0);
+  avanza(r);
+  toca(r, 0, 1);
+  para(r, 1);
+  assert.deepEqual(puntos(r, DT), [[0, "saca", 1]]);
+  assert.deepEqual([r.campeon, r.gana, r.marcador], [0, 2, [3, 0, 2]]);
+});
+test("el duelo no lleva puntos: gana quien llega a dos rondas", () => {
+  const r = enMesa(TRES.slice(0, 2));
+  toca(r, 0, 1);
+  para(r, 1);
+  assert.deepEqual(corre(r, DT, "punto", "fuera"), []);
+  assert.deepEqual([r.marcador, r.gana, r.campeon], [[0, 0], 0, null]);
+  const p = partidaDe(2, 1);
+  anota(p, r);
+  assert.deepEqual([p.marcador, p.gana, p.abre], [[1, 0], null, 0]);
+  anota(p, r);
+  assert.equal(p.gana, 0);
+});
+test("con tres la partida es a puntos, y abre quien quedó girando", () => {
   const p = partidaDe(3, 1);
-  assert.deepEqual([p.marcador, p.piezas.length], [[0, 0, 0], 3]);
   p.piezas[2].punta = ROTA;
   p.piezas[0].cuerpo = 1;
-  for (const gana of [2, 0, 1]) {
-    anota(p, { ...rondaDe([A, A, A]), gana });
-    assert.deepEqual([p.gana, p.abre], [null, gana]);
-  }
+  const r = enMesa(TRES, undefined, p.marcador);
+  toca(r, 0, 2);
+  para(r, 2);
+  avanza(r);
+  para(r, 0);
+  avanza(r);
+  anota(p, r);
+  assert.deepEqual([p.marcador, p.gana, p.abre], [[1, 0, 0], null, 1]);
   assert.deepEqual([p.piezas[2].punta, p.piezas[0].cuerpo], [0, 1]);
-  anota(p, { ...rondaDe([A, A, A]), gana: 1 });
-  assert.deepEqual([p.gana, p.marcador], [1, [1, 2, 1]]);
 });
 test("con tres y con cuatro toda ronda acaba, con todos en su lugar e igual cada vez", () => {
   const ids = ["experto", "aprendiz+aguja", "experto+cuete", "novato+clavo"];

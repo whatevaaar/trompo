@@ -34,6 +34,7 @@ export const FUERA = {
  * @property {number} puesto  en qué lugar quedó: con tres, el primero en salir es 3
  * @property {Vec} donde      dónde estaba al salir
  * @property {number} t       cuándo (s)
+ * @property {number | null} saco  quién lo sacó (puntos.js), o null si salió solo
  */
 
 /** Lo que traía a medias se acaba. @type {(l: Lado) => void} */
@@ -47,14 +48,14 @@ export function suelta(l) {
 /** Saca a uno. → su salida si la ronda sigue, o null si con él se acabó. El último
  * queda en la lista, pero no se marca su lado: ya no hay de qué apartarlo, y por
  * eso en un duelo nadie trae la marca.
- * @type {(r: Ronda, lado: number, motivo: Motivo) => Salida | null} */
-export function sale(r, lado, motivo) {
+ * @type {(r: Ronda, lado: number, motivo: Motivo, saco: number | null) => Salida | null} */
+export function sale(r, lado, motivo, saco) {
   const l = r.lados[lado];
   if (r.gana !== null || l.fuera) return null;
   const quedan = otros(r, lado);
   const donde = { ...l.trompo.pos };
   const puesto = quedan.length + 1;
-  const salida = { lado, motivo, puesto, donde, t: r.mundo.t };
+  const salida = { lado, motivo, puesto, donde, t: r.mundo.t, saco };
   r.fuera.push(salida);
   if (quedan.length > 1) {
     suelta(l);
@@ -96,7 +97,15 @@ export function retira({ fuera, lados, mundo }) {
   }
 }
 
-/** Cómo quedaron, del primero al último. Vacío mientras siga la ronda.
+/** Cómo quedaron, del primero al último. Vacío mientras siga la ronda. Si se acabó
+ * a media ronda, los que seguían girando van antes que los que ya habían salido.
  * @type {(r: Ronda) => number[]} */
-export const llegada = ({ gana, fuera }) =>
-  gana === null ? [] : [gana, ...fuera.map((s) => s.lado).reverse()];
+export function llegada(r) {
+  const { gana, fuera } = r;
+  if (gana === null) return [];
+  const salieron = fuera.map((s) => s.lado).reverse();
+  const siguen = r.lados
+    .map((_, i) => i)
+    .filter((i) => i !== gana && !salieron.includes(i));
+  return [gana, ...siguen, ...salieron.filter((i) => i !== gana)];
+}

@@ -1,5 +1,6 @@
-// La partida (ADR 0007): gana quien llega a dos rondas. El desgaste se queda
-// de una ronda a otra; una pieza rota se cambia por un repuesto sano.
+// La partida: de dos, gana quien llega a dos rondas (ADR 0007); de más, a tres
+// puntos (ADR 0035). El desgaste se queda de una ronda a otra; una pieza rota se
+// cambia por un repuesto sano.
 import { lista } from "../base/num.js";
 import { LUGARES } from "../piezas/catalogo.js";
 import { GANA } from "../piezas/estados.js";
@@ -11,7 +12,7 @@ export { GANA };
 
 /**
  * @typedef {object} PartidaDe  de los que sean (ADR 0035)
- * @property {number[]} marcador
+ * @property {number[]} marcador  rondas o, con más de dos, puntos
  * @property {Piezas[]} piezas
  * @property {number} abre   quién lanza primero: el que ganó la anterior,
  *   porque abrir es quedar de blanco. Los demás siguen en orden (`turnos`)
@@ -33,9 +34,12 @@ export const partida = (abre) => /** @type {Partida} */ (partidaDe(2, abre));
 /** Anota una ronda acabada. @type {(p: PartidaDe, r: Ronda) => void} */
 export function anota(p, r) {
   if (r.gana === null || p.gana !== null) return;
-  p.marcador[r.gana]++;
+  const puntos = p.marcador.length > 2;
+  if (puntos) p.marcador = [...r.marcador];
+  else p.marcador[r.gana]++;
   p.abre = r.gana;
   for (const piezas of p.piezas)
     for (const l of LUGARES) if (piezas[l] === ROTA) piezas[l] = 0;
-  if (p.marcador[r.gana] === GANA) p.gana = r.gana;
+  if (puntos) p.gana = r.campeon;
+  else if (p.marcador[r.gana] === GANA) p.gana = r.gana;
 }

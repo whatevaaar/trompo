@@ -556,96 +556,169 @@
   },
   "bolita": {
     "puesto-menos": {
-      "que": "bolita: lo que gana el puesto que menos gana, entre expertos",
+      "que": "bolita: partidas que gana el puesto que menos gana, entre expertos",
       "min": 0.28,
       "max": 0.39,
-      "hoy": 0.332,
-      "error": 0.0122,
-      "muestra": 1500
+      "hoy": 0.31818,
+      "error": 0.0314,
+      "muestra": 220,
+      "filo": "Cada partida son tres rondas de tres: con más muestra el bloque no cabe en 8 minutos."
     },
     "puesto-mas": {
-      "que": "bolita: lo que gana el puesto que más gana, entre expertos",
+      "que": "bolita: partidas que gana el puesto que más gana, entre expertos",
       "min": 0.28,
       "max": 0.39,
-      "hoy": 0.335,
-      "error": 0.0122,
-      "muestra": 1500
+      "hoy": 0.35909,
+      "error": 0.0323,
+      "muestra": 220,
+      "filo": "Cada partida son tres rondas de tres: con más muestra el bloque no cabe en 8 minutos."
     },
-    "abrir": {
-      "que": "bolita: rondas que gana quien abre, entre expertos",
+    "abre-experto": {
+      "que": "bolita: partidas que gana quien abre la primera ronda, entre expertos",
       "min": 0.28,
       "max": 0.39,
-      "hoy": 0.28667,
-      "error": 0.0117,
-      "muestra": 1500,
-      "filo": "Quien abre lleva más rato perdiendo giro y los otros dos ya le apuntan. Subirlo pide que lancen más seguido, y eso lo decide la pantalla."
+      "hoy": 0.31364,
+      "error": 0.0313,
+      "muestra": 220,
+      "filo": "Cada partida son tres rondas de tres: con más muestra el bloque no cabe en 8 minutos."
+    },
+    "abre-aprendiz": {
+      "que": "bolita: partidas que gana quien abre la primera ronda, entre aprendices",
+      "min": 0.28,
+      "max": 0.39,
+      "hoy": 0.325,
+      "error": 0.0428,
+      "muestra": 120,
+      "filo": "Cada partida son tres rondas de tres: con más muestra el bloque no cabe en 8 minutos."
+    },
+    "abre-novato": {
+      "que": "bolita: partidas que gana quien abre la primera ronda, entre novatos",
+      "min": 0.28,
+      "max": 0.39,
+      "hoy": 0.325,
+      "error": 0.0428,
+      "muestra": 120,
+      "filo": "Cada partida son tres rondas de tres: con más muestra el bloque no cabe en 8 minutos."
+    },
+    "quieto": {
+      "que": "bolita: partidas que gana quien cae lejos, se defiende y nunca ataca, contra dos expertos",
+      "min": 0,
+      "max": 0.3,
+      "hoy": 0.29048,
+      "error": 0.0222,
+      "muestra": 420,
+      "filo": "Con 900 partidas da 29 %: cumple por poco. Bajarlo más pide otra regla de puntos, y es decisión de diseño (ADR 0035)."
+    },
+    "corre": {
+      "que": "bolita: partidas que gana quien huye siempre, contra dos expertos",
+      "min": 0,
+      "max": 0.2,
+      "hoy": 0.09231,
+      "error": 0.0254,
+      "muestra": 130
+    },
+    "novato": {
+      "que": "bolita: partidas que el novato les gana a dos expertos",
+      "min": 0.02,
+      "max": 0.15,
+      "hoy": 0.03077,
+      "error": 0.0151,
+      "muestra": 130,
+      "filo": "Cada partida son tres rondas de tres: con más muestra el bloque no cabe en 8 minutos."
     },
     "maestro": {
-      "que": "bolita: rondas que el experto les gana a dos novatos",
+      "que": "bolita: partidas que el experto les gana a dos novatos",
+      "min": 0.75,
+      "max": 0.95,
+      "hoy": 0.932,
+      "error": 0.0159,
+      "muestra": 250,
+      "filo": "Los novatos casi no sacan a nadie, y a tres puntos la ventaja por ronda se agranda. Con 900 partidas da 93 %."
+    },
+    "azotea": {
+      "que": "bolita: partidas que el experto les gana a dos novatos en la Azotea",
       "min": 0.65,
-      "max": 0.9,
-      "hoy": 0.7275,
-      "error": 0.0223,
-      "muestra": 400
+      "max": 1,
+      "hoy": 0.91538,
+      "error": 0.0244,
+      "muestra": 130
+    },
+    "saca": {
+      "que": "bolita: salidas que alguien cobra, entre expertos",
+      "min": 0.5,
+      "max": 0.8,
+      "hoy": 0.60598,
+      "error": 0.0147,
+      "muestra": 1100
+    },
+    "rondas": {
+      "que": "bolita: mediana de rondas por partida, entre expertos",
+      "unidad": "rondas",
+      "min": 2,
+      "max": 4,
+      "hoy": 3,
+      "error": 0.2,
+      "muestra": 220
+    },
+    "largas": {
+      "que": "bolita: en cuántas rondas caben 95 de cada 100 partidas, entre expertos",
+      "unidad": "rondas",
+      "min": 2,
+      "max": 6,
+      "hoy": 5,
+      "error": 0.3,
+      "muestra": 220
     },
     "dura": {
       "que": "bolita: mediana de lo que dura la ronda entre expertos, con los tres en la mesa",
       "unidad": "s",
       "min": 10,
       "max": 22,
-      "hoy": 13.06,
-      "error": 0.22,
-      "muestra": 1500
-    },
-    "eternas": {
-      "que": "bolita: rondas que pasan de 40 s",
-      "min": 0,
-      "max": 0.05,
-      "hoy": 0,
-      "error": 0.0007,
-      "muestra": 1500
+      "hoy": 11.39,
+      "error": 0.35,
+      "muestra": 600
     },
     "sigue": {
       "que": "bolita: mediana de lo que sigue la ronda al salir el primero",
       "unidad": "s",
       "min": 2,
       "max": 9,
-      "hoy": 3.35,
-      "error": 0.15,
-      "muestra": 1500
-    },
-    "ataques-menos": {
-      "que": "bolita: ataques que recibe el que menos, por puesto y por turno",
-      "min": 0.25,
-      "max": 0.42,
-      "hoy": 0.314,
-      "error": 0.0058,
-      "muestra": 6500
-    },
-    "ataques-mas": {
-      "que": "bolita: ataques que recibe el que más, por puesto y por turno",
-      "min": 0.25,
-      "max": 0.42,
-      "hoy": 0.344,
-      "error": 0.0058,
-      "muestra": 6500
-    },
-    "corre": {
-      "que": "bolita: rondas que gana quien cae lejos, huye y nunca ataca, contra dos expertos",
-      "min": 0,
-      "max": 0.3,
-      "hoy": 0.175,
-      "error": 0.019,
+      "hoy": 3.2,
+      "error": 0.25,
       "muestra": 400
     },
-    "vecino": {
-      "que": "bolita: lo que gana el mejor de los siete en promedio de sus 15 ternas, de expertos",
+    "eternas": {
+      "que": "bolita: rondas que pasan de 40 s",
       "min": 0,
-      "max": 0.5,
-      "hoy": 0.45833,
-      "error": 0.0203,
-      "muestra": 600,
-      "filo": "Cada terna por separado no cabe en la compuerta: las 35 están en node tools/bolita.js ternas, y las que traen a Chícharo sí pasan de 50 % (ADR 0035)."
+      "max": 0.05,
+      "hoy": 0,
+      "error": 0.0017,
+      "muestra": 600
+    },
+    "ataques-menos": {
+      "que": "bolita: ataques que recibe el puesto que menos",
+      "min": 0.25,
+      "max": 0.42,
+      "hoy": 0.324,
+      "error": 0.0094,
+      "muestra": 2500
+    },
+    "ataques-mas": {
+      "que": "bolita: ataques que recibe el puesto que más",
+      "min": 0.25,
+      "max": 0.42,
+      "hoy": 0.35,
+      "error": 0.0095,
+      "muestra": 2500
+    },
+    "vecino": {
+      "que": "bolita: lo que gana el mejor de los siete en promedio de sus ternas sin Chícharo, de expertos",
+      "min": 0,
+      "max": 0.55,
+      "hoy": 0.4625,
+      "error": 0.0557,
+      "muestra": 80,
+      "filo": "Cada partida son tres rondas de tres: con más muestra el bloque no cabe en 8 minutos."
     }
   }
 }

@@ -29,7 +29,7 @@ export const juega = (a, b, como) => juegan([a, b], como);
  * puede traer su propio `tiro` y `piensa`, con la forma de los de manos.js. */
 export function juegan(
   quien,
-  { semilla, abre = 0, piezas, relieve, mira, pasa } = {},
+  { semilla, abre = 0, piezas, relieve, marcador, mira, pasa } = {},
 ) {
   const rand = azar(semilla);
   const manos = quien.map((q) =>
@@ -39,6 +39,7 @@ export function juegan(
     quien.map((q) => q.armado),
     piezas,
     relieve,
+    marcador,
   );
   const cuenta = { golpes: 0, picotazos: 0, encuentros: 0, sucesos: [] };
   // Cuándo fue el último golpe y cuándo quedaron todos en la mesa (s).

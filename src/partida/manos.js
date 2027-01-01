@@ -194,18 +194,14 @@ export function piensa(r, i, m, rand) {
   if (
     !l.pico &&
     quierePicar(r, i, m) &&
-    rand() < m.malicia * ganas(r, i) * hambre(r, i, m) * calma(r, i, m, "pica")
+    rand() < m.malicia * ganas(r, i) * hambre(r, i, m)
   )
     return picaCon(r, i, m, rand);
   if (m.embiste === "siempre") embisteCon(r, i, m, rand);
   else if (
     m.embiste === "bien" &&
     conviene(r, i, m) &&
-    rand() <
-      ocasion(r, i, m) *
-        antojo(r, i, m) *
-        camino(r, i) *
-        calma(r, i, m, "embiste")
+    rand() < ocasion(r, i, m) * antojo(r, i, m) * camino(r, i) * calma(r, i, m)
   )
     embisteCon(r, i, m, rand);
 }

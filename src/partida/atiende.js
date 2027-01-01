@@ -83,28 +83,17 @@ export function atiende(r, i, m) {
 export const CALMA = {
   // Más lejos que esto (cm) ni lo intenta: le da tiempo de plantarse.
   lejos: 14,
-  // Cuántas veces menos embiste a quien anda entero, y a quien ya se tambalea:
-  // ese se acaba solo.
-  entero: 0.1,
-  cae: 0,
-  // Y a quien puede tirar al vacío: sale, pero si falla se va él.
+  // Cuántas veces menos embiste a quien puede tirar al vacío: si falla, se va él.
   tira: 0.1,
-  // Quien se deja llevar por el coraje se cuida menos, y no mira lo demás.
-  bravo: 0.18,
-  // Cuántas veces más pica: es lo que más lastima y menos cuesta. Quien guarda la
-  // suya para el momento, la sigue guardando.
-  pica: 4,
+  // Y quien se deja llevar por el coraje, que ya embiste de sobra: sin esto se
+  // acababa solo.
+  bravo: 0.5,
 };
-/** Cuántas veces más (o menos) se anima a eso. Contra uno solo, igual que siempre.
- * @type {(r: Ronda, i: number, m: Mano, que: "embiste" | "pica") => number} */
-export function calma(r, i, m, que) {
+/** Cuántas veces menos se anima a embestir. Contra uno solo, igual que siempre.
+ * @type {(r: Ronda, i: number, m: Mano) => number} */
+export function calma(r, i, m) {
   if (otros(r, i).length < 2) return 1;
-  if (que === "pica") return m.guarda === undefined ? CALMA.pica : 1;
+  if (distancia(r, i, rival(r, i)) > CALMA.lejos) return 0;
   if (m.coraje) return CALMA.bravo;
-  const j = rival(r, i);
-  const o = r.lados[j];
-  if (distancia(r, i, j) > CALMA.lejos) return 0;
-  if (loTira(r, i)) return CALMA.tira;
-  if (o.embiste || o.pica) return 1;
-  return inclina(o.trompo) > ESTILO.tambalea ? CALMA.cae : CALMA.entero;
+  return loTira(r, i) ? CALMA.tira : 1;
 }

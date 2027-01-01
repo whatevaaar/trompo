@@ -4,7 +4,7 @@
 //   node tools/bolita.js           la tabla, por lugar. HILOS=4 usa solo cuatro
 //   node tools/bolita.js ternas    los siete vecinos de tres en tres, por nivel
 //
-// Las rondas por cifra van al final: node tools/bolita.js ternas 300
+// Las partidas por cifra van al final: node tools/bolita.js ternas 300
 import os from "node:os";
 import {
   isMainThread,
@@ -16,13 +16,17 @@ import { relieveDe } from "../src/fisica/relieve.js";
 import { embiste } from "../src/partida/embestida.js";
 import { MANAS, conMana } from "../src/partida/manas.js";
 import { MANOS, piensa, tiroDe } from "../src/partida/manos.js";
+import { anota, partidaDe } from "../src/partida/partida.js";
 import { distancia, otros, rival } from "../src/partida/rival.js";
 import { juegan } from "./juega.js";
 
 const COMUN = { punta: "bola", cuerpo: "panzon", cabeza: "plana" };
 const LADOS = 3;
 const SEMILLA = 14e6;
-const TANDA = 30;
+const TANDA = 12;
+// Semillas que aparta cada partida: con tres, más de siete rondas no hay.
+const JUNTAS = 8;
+const CASI = 0.95;
 // Más que esto (s) ya es una ronda eterna.
 const ETERNA = 40;
 
@@ -78,66 +82,76 @@ function lado(id) {
   };
 }
 
-/** Una ronda. Se turnan quién abre y en qué puesto se para cada quien. Todo va
- * por quién es, en el orden del caso. */
+/** Una partida por puntos. Se turnan quién abre la primera y en qué puesto se para
+ * cada quien. Todo va por quién es, en el orden del caso. */
 function una(ids, k, donde = "patio") {
   const gira = Math.floor(k / LADOS) % LADOS;
   const abre = k % LADOS;
   // Quién está parado en el puesto p.
   const de = ids.map((_, p) => (p + gira) % LADOS);
+  const lados = de.map((q) => lado(ids[q]));
   const ataques = [0, 0, 0];
-  const j = juegan(
-    de.map((q) => lado(ids[q])),
-    {
-      semilla: SEMILLA + k,
-      abre,
+  const p = partidaDe(LADOS, abre);
+  const rondas = [];
+  while (p.gana === null) {
+    const j = juegan(lados, {
+      semilla: SEMILLA + k * JUNTAS + rondas.length,
+      abre: p.abre,
+      piezas: p.piezas,
+      marcador: p.marcador,
       relieve: relieveDe(donde),
       pasa(r, s) {
         const ataca = s.que === "embestida" || s.que === "picada";
         if (ataca && s.como === "avisa") ataques[rival(r, s.lado)]++;
       },
-    },
-  );
-  const [primero] = j.ronda.fuera;
-  return {
-    gana: de[j.gana],
-    puesto: j.gana,
-    // En qué turno lanzó quien ganó: 0, el que abrió.
-    turno: (j.gana - abre + LADOS) % LADOS,
-    ataques,
-    abre,
-    dura: j.dura,
-    sigue: j.t - primero.t,
-  };
+    });
+    anota(p, j.ronda);
+    const { fuera, campeon } = j.ronda;
+    rondas.push({
+      dura: j.dura,
+      // Lo que siguió al salir el primero, si no se acabó ahí todo.
+      sigue: fuera.length > 1 ? j.t - fuera[0].t : null,
+      salen: fuera.length,
+      sacan: fuera.filter((f) => f.saco !== null).length,
+      cortada: Number(campeon !== null && fuera.length < LADOS - 1),
+    });
+  }
+  return { gana: de[p.gana], puesto: p.gana, abre, ataques, rondas };
 }
 
-const media = (l) => l.reduce((s, x) => s + x, 0) / l.length;
-const mediana = (l) => l.toSorted((a, b) => a - b)[Math.floor(l.length / 2)];
+const suma = (l) => l.reduce((s, x) => s + x, 0);
+const media = (l) => suma(l) / l.length;
+const parteDe = (l, q) => l.toSorted((a, b) => a - b)[Math.floor(l.length * q)];
 const cada = (f) => Array.from({ length: LADOS }, (_, i) => f(i));
-function resume(rondas) {
+function resume(todas) {
   const parte = (clave) =>
-    cada((i) => media(rondas.map((r) => Number(r[clave] === i))));
-  const recibe = (de) => {
-    const suma = cada((i) =>
-      rondas.reduce((s, r) => s + r.ataques[de(r, i)], 0),
-    );
-    const total = suma.reduce((s, x) => s + x, 0) || 1;
-    return suma.map((x) => x / total);
-  };
+    cada((i) => media(todas.map((p) => Number(p[clave] === i))));
+  const rondas = todas.flatMap((p) => p.rondas);
+  const largo = todas.map((p) => p.rondas.length);
+  const recibe = cada((i) => suma(todas.map((p) => p.ataques[i])));
   return {
     gana: parte("gana"),
     puesto: parte("puesto"),
-    turno: parte("turno"),
-    ataquesPuesto: recibe((_, i) => i),
-    ataquesTurno: recibe((r, i) => (r.abre + i) % LADOS),
-    ataques: media(rondas.map((r) => r.ataques.reduce((s, x) => s + x, 0))),
-    dura: mediana(rondas.map((r) => r.dura)),
-    sigue: mediana(rondas.map((r) => r.sigue)),
+    abre: media(todas.map((p) => Number(p.puesto === p.abre))),
+    ataques: recibe.map((x) => x / (suma(recibe) || 1)),
+    saca: suma(rondas.map((r) => r.sacan)) / suma(rondas.map((r) => r.salen)),
+    rondas: parteDe(largo, 1 / 2),
+    // En cuántas rondas caben 95 de cada 100 partidas.
+    largas: parteDe(largo, CASI),
+    cortada: media(todas.map((p) => suma(p.rondas.map((r) => r.cortada)))),
+    dura: parteDe(
+      rondas.map((r) => r.dura),
+      1 / 2,
+    ),
+    sigue: parteDe(
+      rondas.flatMap((r) => (r.sigue === null ? [] : [r.sigue])),
+      1 / 2,
+    ),
     eternas: media(rondas.map((r) => Number(r.dura > ETERNA))),
   };
 }
 
-/** Cada terna, n rondas, en hilos. El resultado no depende de cuántos haya: cada
+/** Cada terna, n partidas, en hilos. El resultado no depende de cuántos haya: cada
  * ronda tiene su semilla. @param {[string[], number, string?][]} casos */
 export async function ternas(casos) {
   const tandas = casos.flatMap(([ids, n, donde], c) =>
@@ -173,62 +187,85 @@ export const TERNAS = Object.keys(MANAS).flatMap((a, i, l) =>
 );
 
 const NIVELES = Object.keys(MANOS);
-const PAREJO = ["experto", "experto", "experto"];
+const parejo = (nivel) => [nivel, nivel, nivel];
 const MAESTRO = ["experto", "novato", "novato"];
 const APRENDE = ["novato", "experto", "experto"];
 const esconde = (como, nivel = "experto") => [`${nivel}~${como}`, nivel, nivel];
-/** Lo que revisa la compuerta, en el Patio. Dos metas no se cumplen y no están
- * aquí, solo en la tabla: el novato contra dos expertos y quien se queda quieto
- * (ADR 0035). Un vecino se mide en sus 15 ternas. */
-export async function mideBolita(n) {
-  const casos = [
-    [PAREJO, n.parejo],
-    [MAESTRO, n.manos],
-    [esconde("corre"), n.manos],
-    ...TERNAS.map((t) => [t.map((id) => `experto+${id}`), n.terna]),
-  ];
-  const [parejo, maestro, corre, ...suyas] = await ternas(casos);
-  const vecinos = Object.keys(MANAS).map((id) =>
-    media(
-      TERNAS.flatMap((t, i) =>
-        t.includes(id) ? [suyas[i].gana[t.indexOf(id)]] : [],
-      ),
+const SIN_CHICHARO = TERNAS.filter((t) => !t.includes("chicharo"));
+/** Lo que gana un vecino, en promedio de las ternas que trae. */
+const promedio = (id, cuales, filas) =>
+  media(
+    cuales.flatMap((t, i) =>
+      t.includes(id) ? [filas[i].gana[t.indexOf(id)]] : [],
     ),
   );
-  const ataques = [...parejo.ataquesPuesto, ...parejo.ataquesTurno];
+/** Lo que revisa la compuerta. Las ternas una por una no se cumplen todas y
+ * van en la tabla; aquí, el promedio de cada vecino sin Chícharo (ADR 0035). */
+export async function mideBolita(n) {
+  const casos = {
+    experto: [parejo("experto"), n.parejo],
+    aprendiz: [parejo("aprendiz"), n.abre],
+    novato: [parejo("novato"), n.abre],
+    quieto: [esconde("quieto"), n.filo],
+    corre: [esconde("corre"), n.manos],
+    aprende: [APRENDE, n.manos],
+    maestro: [MAESTRO, n.maestro],
+    azotea: [MAESTRO, n.manos, "azotea"],
+  };
+  const filas = await ternas([
+    ...Object.values(casos),
+    ...SIN_CHICHARO.map((t) => [t.map((id) => `experto+${id}`), n.terna]),
+  ]);
+  const f = Object.fromEntries(Object.keys(casos).map((k, i) => [k, filas[i]]));
+  const suyas = filas.slice(Object.keys(casos).length);
+  const vecinos = Object.keys(MANAS)
+    .filter((id) => id !== "chicharo")
+    .map((id) => promedio(id, SIN_CHICHARO, suyas));
+  const { puesto, ataques, saca, rondas, largas, dura, sigue, eternas } =
+    f.experto;
   return {
-    "puesto-menos": Math.min(...parejo.puesto),
-    "puesto-mas": Math.max(...parejo.puesto),
-    abrir: parejo.turno[0],
-    maestro: maestro.gana[0],
-    dura: parejo.dura,
-    eternas: Math.max(parejo.eternas, maestro.eternas),
-    sigue: parejo.sigue,
+    "puesto-menos": Math.min(...puesto),
+    "puesto-mas": Math.max(...puesto),
+    "abre-experto": f.experto.abre,
+    "abre-aprendiz": f.aprendiz.abre,
+    "abre-novato": f.novato.abre,
+    quieto: f.quieto.gana[0],
+    corre: f.corre.gana[0],
+    novato: f.aprende.gana[0],
+    maestro: f.maestro.gana[0],
+    azotea: f.azotea.gana[0],
+    saca,
+    rondas,
+    largas,
+    dura,
+    sigue,
+    eternas,
     "ataques-menos": Math.min(...ataques),
     "ataques-mas": Math.max(...ataques),
-    corre: corre.gana[0],
     vecino: Math.max(...vecinos),
   };
 }
 
 const pct = (l) =>
   l.map((x) => `${(100 * x).toFixed(1)}%`.padStart(7)).join("");
-const ANCHO = 42;
-async function main(que, n) {
-  if (que === "ternas")
-    for (const nivel of NIVELES) {
-      const suyas = await ternas(
-        TERNAS.map((t) => [t.map((id) => `${nivel}+${id}`), n]),
-      );
-      console.log(nivel);
-      TERNAS.forEach((t, i) =>
-        console.log(`  ${t.join(" / ")}`.padEnd(ANCHO) + pct(suyas[i].gana)),
-      );
-    }
-  if (que) return;
+const ANCHO = { terna: 42, caso: 50 };
+async function tablaTernas(n) {
+  for (const nivel of NIVELES) {
+    const suyas = await ternas(
+      TERNAS.map((t) => [t.map((id) => `${nivel}+${id}`), n]),
+    );
+    console.log(nivel);
+    TERNAS.forEach((t, i) =>
+      console.log(
+        `  ${t.join(" / ")}`.padEnd(ANCHO.terna) + pct(suyas[i].gana),
+      ),
+    );
+  }
+}
+async function tablaManos(n) {
   const casos = ["patio", "carpinteria", "azotea"].flatMap((donde) =>
     [
-      ...NIVELES.map((q) => [q, q, q]),
+      ...NIVELES.map(parejo),
       MAESTRO,
       APRENDE,
       ...Object.keys(ESCONDIDOS).map((como) => esconde(como)),
@@ -238,20 +275,21 @@ async function main(que, n) {
   );
   const filas = await ternas(casos);
   console.log(
-    "gana cada quien · por puesto · por turno al lanzar · ataques por puesto · " +
-      "por turno\n  ataques por ronda, lo que dura y lo que sigue al salir el primero (s), eternas",
+    "gana cada quien · cada puesto · quien abre la primera · salidas con dueño ·\n" +
+      "rondas por partida (mediana y 95 %) · dura y sigue (s) · eternas · a media ronda",
   );
   casos.forEach(([ids, , donde], i) => {
     const f = filas[i];
-    const partes = [f.gana, f.puesto, f.turno, f.ataquesPuesto, f.ataquesTurno];
-    const cifras = [f.ataques, f.dura, f.sigue].map((x) => x.toFixed(1));
+    const partes = [f.gana, f.puesto, [f.abre], [f.saca]].map(pct).join(" ·");
+    const cifras = [f.dura, f.sigue].map((x) => x.toFixed(1)).join("  ");
     console.log(
-      `${donde}: ${ids.join(" / ")}\n  ${partes.map(pct).join(" ·")}\n` +
-        `  ${cifras.join("  ")} ${pct([f.eternas])}`,
+      `${donde}: ${ids.join(" / ")}`.padEnd(ANCHO.caso) +
+        `${partes} ·  ${f.rondas} ${f.largas} ·  ${cifras} ·` +
+        pct([f.eternas, f.cortada]),
     );
   });
 }
-const RONDAS = 900;
+const PARTIDAS = 300;
 if (!isMainThread)
   parentPort.postMessage(
     workerData.flatMap(({ c, ids, donde, desde, hasta }) =>
@@ -261,5 +299,7 @@ if (!isMainThread)
       })),
     ),
   );
-else if (process.argv[1]?.endsWith("bolita.js"))
-  await main(process.argv[2], Number(process.argv[3]) || RONDAS);
+else if (process.argv[1]?.endsWith("bolita.js")) {
+  const tabla = process.argv[2] === "ternas" ? tablaTernas : tablaManos;
+  await tabla(Number(process.argv[3]) || PARTIDAS);
+}

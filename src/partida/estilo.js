@@ -5,7 +5,7 @@ import { giro, inclina } from "../fisica/cuerpo.js";
 import { ROTA } from "./dano.js";
 import { giroNominal } from "./lanzar.js";
 import { plantado } from "./plantarse.js";
-import { distancia, rival } from "./rival.js";
+import { distancia, otros, rival } from "./rival.js";
 /** @import { Mano } from "./manos.js" */
 /** @import { Lado, Ronda } from "./ronda.js" */
 
@@ -16,6 +16,8 @@ export const ESTILO = {
   viene: 4,
   // Plantado, aguanta hasta que se aleje tantas veces más.
   terco: 1.2,
+  // Con más de uno enfrente, espera a quien tenga así de más cerca.
+  varios: 0.5,
   // Desde más cerca que esto (cm), al saltar lo roza y falla.
   pegado: 7,
   // Clavado de veras es que ya no corre más que esto (cm/s). Quieto del todo no
@@ -55,7 +57,13 @@ export function hambre(r, i, m) {
  *
  * @type {(r: Ronda, i: number, m: Mano) => boolean} */
 export const espera = (r, i, m) =>
-  !!m.espera && esperaA(r, i, m.espera, rival(r, i));
+  !!m.espera &&
+  esperaA(
+    r,
+    i,
+    m.espera * (otros(r, i).length > 1 ? ESTILO.varios : 1),
+    rival(r, i),
+  );
 /** @type {(r: Ronda, i: number, cerca: number, j: number) => boolean} */
 function esperaA(r, i, cerca, j) {
   const [l, o] = [r.lados[i], r.lados[j]];

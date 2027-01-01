@@ -11,6 +11,16 @@ import { detenidos, retira, sale } from "./fuera.js";
 import { lanza, puesto, zonaDe } from "./lanzar.js";
 import { siguePicada } from "./picada.js";
 import { alcanza, siguePlantado } from "./plantarse.js";
+import {
+  choca,
+  cobraPorQuedar,
+  enCero,
+  perdona,
+  porPuntos,
+  punto,
+  quienSaco,
+  toca,
+} from "./puntos.js";
 /** @import { Vec } from "../base/vec.js" */
 /** @import { Trompo } from "../fisica/cuerpo.js" */
 /** @import { Mundo, Golpe } from "../fisica/mundo.js" */
@@ -21,6 +31,7 @@ import { alcanza, siguePlantado } from "./plantarse.js";
 /** @import { Motivo, Salida } from "./fuera.js" */
 /** @import { Pica } from "./picada.js" */
 /** @import { Encajo } from "./plantarse.js" */
+/** @import { Toque } from "./puntos.js" */
 /** @import { Tiro, Zona } from "./lanzar.js" */
 
 /**
@@ -41,6 +52,7 @@ import { alcanza, siguePlantado } from "./plantarse.js";
  * @property {number} respiro   hasta cuándo no recibe otra marca
  * @property {boolean} asomado   anda en el filo, donde lo hay
  * @property {Salida | null} fuera  quedó fuera y los demás siguen
+ * @property {Toque | null} toque  el último golpe fuerte que recibió
  *
  * @typedef {object} Mente  lo que trae en la cabeza una mano simulada
  * @property {{ visto: object | null, actua: number }[]} avisos  de cada lado, el
@@ -54,11 +66,13 @@ import { alcanza, siguePlantado } from "./plantarse.js";
  *   | { que: "picada", lado: number, como: "avisa" | "sale" | "acierta" | "falla", a?: number }
  *   | { que: "asoma" | "caida", lado: number }
  *   | { que: "fuera" } & Salida
+ *   | { que: "punto", lado: number, motivo: "saca" | "queda", a: number | null, lleva: number }
  *   | { que: "bordo", lado: number, donde: Vec, fuerza: number }} Suceso
  *
  * En la embestida y la picada, `lado` es quien la hizo y `a`, a quién le tocó.
  * «fuera» sale cuando alguien deja la ronda y los demás siguen: con el último no,
- * porque ahí acaba (`gana`).
+ * porque ahí acaba (`gana`). «punto» (puntos.js) dice quién lo anotó, a quién sacó
+ * y cuántos lleva.
  *
  * @typedef {object} Ronda
  * @property {Mundo} mundo
@@ -66,6 +80,8 @@ import { alcanza, siguePlantado } from "./plantarse.js";
  * @property {Salida[]} fuera  los que ya salieron, en orden
  * @property {number | null} gana
  * @property {Motivo | null} motivo  por qué salió el último
+ * @property {number[]} marcador  los puntos de cada lado, al momento
+ * @property {number | null} campeon  quien llegó a la meta: se acabó la partida
  */
 
 /** @type {(armado: Armado, piezas: Piezas | undefined, n: number) => Lado} */
@@ -93,12 +109,14 @@ function lado(armado, piezas = sanas(), n) {
     respiro: 0,
     asomado: false,
     fuera: null,
+    toque: null,
   };
 }
 
-/** Una ronda de dos a cuatro. Sin relieve, en la hondonada con bordo.
- * @type {(armados: Armado[], piezas?: Piezas[], relieve?: Relieve) => Ronda} */
-export function rondaDe(armados, piezas, relieve) {
+/** Una ronda de dos a cuatro. Sin relieve, en la hondonada con bordo. `marcador`:
+ * con cuántos puntos llega cada quien.
+ * @type {(armados: Armado[], piezas?: Piezas[], relieve?: Relieve, marcador?: number[]) => Ronda} */
+export function rondaDe(armados, piezas, relieve, marcador) {
   const lados = armados.map((a, i) => lado(a, piezas?.[i], armados.length));
   return {
     mundo: mundo(
@@ -109,6 +127,8 @@ export function rondaDe(armados, piezas, relieve) {
     fuera: [],
     gana: null,
     motivo: null,
+    marcador: enCero(armados.length, marcador),
+    campeon: null,
   };
 }
 /** La de dos.
@@ -134,14 +154,21 @@ export function tira(r, i, tiro) {
 
 /** @typedef {(s: Suceso) => void} Pasa */
 
-/** Saca a esos, en ese orden, hasta que quede uno.
- * @type {(r: Ronda, cuales: number[], motivo: Motivo, pasa: Pasa) => void} */
-function saca(r, cuales, motivo, pasa) {
+/** Saca a esos, en ese orden, hasta que quede uno o alguien gane la partida.
+ * @type {(r: Ronda, cuales: number[], motivo: Motivo, pasa: Pasa, rompio?: number) => void} */
+function saca(r, cuales, motivo, pasa, rompio) {
   for (const lado of cuales) {
     if (r.gana !== null) return;
     if (motivo === "caida") pasa({ que: "caida", lado });
-    const s = sale(r, lado, motivo);
+    const saco = rompio ?? quienSaco(r, lado);
+    const s = sale(r, lado, motivo, saco);
     if (s) pasa({ que: "fuera", ...s });
+    if (!porPuntos(r)) continue;
+    const queda = r.gana;
+    if (saco !== null) punto(r, saco, "saca", lado, pasa);
+    if (queda !== null && cobraPorQuedar(r, queda))
+      punto(r, queda, "queda", null, pasa);
+    if (s && r.campeon !== null) r.motivo = motivo;
   }
 }
 
@@ -150,13 +177,15 @@ function saca(r, cuales, motivo, pasa) {
 function castiga(r, golpe, van, pasa) {
   pasa({ que: "golpe", golpe });
   if (!van[golpe.a] || !van[golpe.b]) return;
+  choca(r, golpe);
   for (const { lado, lugar } of marcas(golpe)) {
     const l = r.lados[lado];
     if (r.mundo.t < l.respiro) continue;
     l.respiro = r.mundo.t + AGUANTE.respiro;
     const rota = desgasta(l.piezas, lugar);
     pasa({ que: rota ? "rompe" : "marca", lado, lugar });
-    if (rota) saca(r, [lado], "rotura", pasa);
+    const otro = lado === golpe.a ? golpe.b : golpe.a;
+    if (rota) saca(r, [lado], "rotura", pasa, otro);
   }
 }
 
@@ -168,8 +197,10 @@ export function avanza(r, pasa = () => {}) {
   r.lados.forEach((l, i) => {
     if (l.lanzado && van[i]) siguePlantado(l, r.mundo.relieve);
     const quien = alcanza(r, i);
-    if (quien !== null)
-      pasa({ que: "embestida", lado: quien, como: "rebota", a: i });
+    if (quien === null) return;
+    perdona(r, i, quien);
+    toca(r, i, quien);
+    pasa({ que: "embestida", lado: quien, como: "rebota", a: i });
   });
   paso(r.mundo);
   for (const g of r.mundo.golpes) castiga(r, g, van, pasa);
@@ -179,8 +210,12 @@ export function avanza(r, pasa = () => {}) {
     if (!van[i]) return;
     const va = sigueEmbestida(r, i);
     if (va) pasa({ que: "embestida", lado: i, ...va });
+    if (va?.como === "acierta") toca(r, i, va.a);
+    // Topó con uno plantado: defenderse bien también saca.
+    if (va?.como === "rebota") toca(r, va.a, i);
     const cae = siguePicada(r, i);
     if (cae) pasa({ que: "picada", lado: i, ...cae });
+    if (cae?.como === "acierta") toca(r, i, cae.a);
     if (seAsoma(l, r.mundo.relieve)) pasa({ que: "asoma", lado: i });
   });
   // Empatados en el mismo paso: primero los rotos, luego los caídos y al final

@@ -117,7 +117,14 @@ export const N = {
   novato: 400,
   monticulos: 1500,
   extremos: 1500,
-  bolita: { parejo: 1500, manos: 400, terna: 40 },
+  bolita: {
+    parejo: 220,
+    abre: 120,
+    filo: 420,
+    maestro: 250,
+    manos: 130,
+    terna: 8,
+  },
   campo: 100,
 };
 const MS = 1000;
