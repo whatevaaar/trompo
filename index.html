@@ -38,6 +38,25 @@
       <div class="lado">
         <b id="nombre-1">Rival</b><span id="piezas-1"></span>
       </div>
+      <!-- La bolita: tres cerillos por jugador. Los vecinos, en el orden en que
+           se paran: el de la izquierda del ruedo, primero. -->
+      <div id="tablero" hidden>
+        <div class="cuenta" id="cuenta-0">
+          <b></b>
+          <div class="cerillos"></div>
+          <span id="mi-dano"></span>
+        </div>
+        <div class="cuenta" id="cuenta-2">
+          <canvas id="estampa-2" hidden></canvas>
+          <b></b>
+          <div class="cerillos"></div>
+        </div>
+        <div class="cuenta" id="cuenta-1">
+          <canvas id="estampa-1" hidden></canvas>
+          <b></b>
+          <div class="cerillos"></div>
+        </div>
+      </div>
       <button
         type="button"
         id="salir"
@@ -57,6 +76,27 @@
     <p id="premio" role="status">
       <b id="premio-dice"></b><span id="premio-pie"></span>
     </p>
+    <button type="button" id="adelanta" hidden>Toca para adelantar</button>
+    <svg class="oculto" aria-hidden="true">
+      <symbol id="cerillo" viewBox="0 0 16 30">
+        <path class="palo" d="M6.4 12H9.6V28.5H6.4Z" />
+        <path
+          class="cabeza"
+          d="M8 7.5Q11.6 8 11.4 12 11.2 15 8 15 4.8 15 4.6 12 4.4 8 8 7.5Z"
+        />
+      </symbol>
+      <symbol id="cerillo-arde" viewBox="0 0 16 30">
+        <path class="palo" d="M6.4 16H9.6V28.5H6.4Z" />
+        <path
+          class="flama"
+          d="M8 1.5Q9 5.5 12 8.5 15 12 13.5 16 12 19.5 8 19.5 4 19.5 2.5 16 1.4 12 4.2 9 5 11 6 10.5 5.5 5 8 1.5Z"
+        />
+        <path
+          class="cabeza"
+          d="M8 10.5Q10.8 12 10.6 14.5 10.3 17 8 17 5.7 17 5.4 14.5 5.3 12 8 10.5Z"
+        />
+      </symbol>
+    </svg>
     <div id="picada"><b>Picada</b>arrastra</div>
     <div id="cuerda"><i></i><b>Jala</b></div>
     <div id="fin" class="botones">

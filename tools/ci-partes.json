@@ -11,7 +11,8 @@
     "h": ["lugares"],
     "i": ["sonido"],
     "j": ["tesoros", "monticulos"],
-    "k": ["devis"]
+    "k": ["devis"],
+    "l": ["bolita"]
   },
   "balance": {
     "a": ["duelos", "piso", "contras"],

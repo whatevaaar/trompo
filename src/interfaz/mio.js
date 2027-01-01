@@ -5,16 +5,26 @@ import { armario } from "./armario.js";
 import { guarda } from "./guardado.js";
 /** @import { Escenario } from "../piezas/escenarios.js" */
 /** @import { Reglas } from "./armario.js" */
+/** @import { Bolita } from "../piezas/trofeos.js" */
 /** @import { Eleccion } from "./opciones.js" */
 
+// En la Azotea no se juega de a tres (ADR 0036).
+const DE_A_DOS = "Aquí solo de a dos";
+
 /** @param {Eleccion} elige @param {number} semilla  la de su pinta
- * @param {Reglas} reglas */
+ * @param {Reglas & { enBolita: (lugar: string) => boolean }} reglas */
 export function tuTrompo(elige, semilla, reglas) {
   const suyo = armario(reglas);
   /** Cómo se veía la última vez que se preguntó. */
   let [pintado, armado] = ["", ""];
+  /** La bolita: si se ofrece y, donde no se puede, por qué. @returns {Bolita} */
+  const bolita = () => ({
+    hay: suyo.conBolita(),
+    falta: reglas.enBolita(elige.de("lugar")) ? "" : DE_A_DOS,
+  });
   return {
     armario: suyo,
+    bolita,
     pinta() {
       const p = pinta(semilla);
       const nombre = elige.nombre() || p.nombre;
@@ -42,6 +52,7 @@ export function tuTrompo(elige, semilla, reglas) {
         base: colores.base,
         cajon: suyo.cajon(),
         devis: suyo.devis(),
+        bolita: bolita(),
       };
     },
     /** La ficha: con quién y dónde juegas, y cómo es. → el nombre de su pinta. */

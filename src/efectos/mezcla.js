@@ -1,4 +1,4 @@
-// La consola: el raspado de los dos trompos, los toques y el limitador, sobre cualquier
+// La consola: el raspado de los trompos, los toques y el limitador, sobre cualquier
 // contexto de audio (ADR 0023). Recibe la hora de cada cosa, así que también
 // sirve sin bocinas, para medir.
 import { entre } from "../base/num.js";
@@ -36,13 +36,16 @@ const LIMITE = {
   puntos: 2049,
 };
 const RASPA = {
-  // De qué lado va cada quien: el tuyo, a la izquierda.
+  // De qué lado va cada quien: el tuyo, a la izquierda. Con tres, los otros dos se
+  // reparten la derecha, como sus nombres en el marcador.
   lado: [-0.35, 0.35],
+  tres: { lado: [-0.45, 0.6, 0.1], nivel: 0.82 },
   // Se arma de a pedazos (s), con esto de anticipación; el primero entra luego.
   pedazo: 0.05,
   antes: 0.03,
   entra: 0.005,
 };
+const DOS = { lado: RASPA.lado, nivel: 1 };
 const AGACHA = {
   // Cómo se agacha el raspado con un toque, y cómo regresa (s).
   baja: 0.002,
@@ -173,7 +176,7 @@ export function consola(ctx, rand) {
   }
 
   /** @type {(ReturnType<typeof raspador> | null)[]} */
-  const voces = [null, null];
+  const voces = [];
   let hasta = 0;
 
   /** Suena un pedazo ya hecho. @type {(canales: Float32Array[], desde: number) => void} */
@@ -201,7 +204,7 @@ export function consola(ctx, rand) {
     if (que.length) pega([junta(que, desde, ctx.sampleRate, rand)], desde);
   }
 
-  /** Los dos van en un solo pedazo: así cuestan un nodo cada tanto.
+  /** Todos van en un solo pedazo: así cuestan un nodo cada tanto.
    * @type {Consola["zumba"]} */
   function zumba(van, cuando = ctx.currentTime) {
     van.forEach((v, i) => {
@@ -219,9 +222,10 @@ export function consola(ctx, rand) {
     // Con una muestra, nadie dijo nada.
     if (n < 2) return;
     const canales = [new Float32Array(n), new Float32Array(n)];
+    const { lado, nivel } = van.length > 2 ? RASPA.tres : DOS;
     suenan.forEach((m, i) => {
-      const pan = ((RASPA.lado[i] + 1) * Math.PI) / 4;
-      [Math.cos(pan), Math.sin(pan)].forEach((g, k) => {
+      const pan = ((lado[i] + 1) * Math.PI) / 4;
+      [nivel * Math.cos(pan), nivel * Math.sin(pan)].forEach((g, k) => {
         const c = canales[k];
         for (let j = 0; j < m.length; j++) c[j] += m[j] * g;
       });

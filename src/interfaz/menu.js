@@ -13,6 +13,7 @@ import { raspar } from "./raspar.js";
 import { salida } from "./salida.js";
 /** @import { Lugar } from "../piezas/catalogo.js" */
 /** @import { Escenario } from "../piezas/escenarios.js" */
+/** @import { Bolita } from "../piezas/trofeos.js" */
 /** @import { Armario } from "./armario.js" */
 /** @import { Marco } from "./blancos.js" */
 /** @import { Dibujo } from "./caja.js" */
@@ -58,6 +59,7 @@ import { salida } from "./salida.js";
  *
  * @typedef {object} Pedidos
  * @property {Armario} armario
+ * @property {() => Bolita} bolita
  * @property {Estado} estado
  * @property {(como?: string) => void} cambia  algo de tu trompo o de su cajón;
  *   `como` suena, si cambió él
@@ -104,6 +106,8 @@ const DE = {
 /** @type {string[]} */
 const MIAS = ["inicio", "taller", "paga", "reta"];
 const LIJAS = ["jugar", "entrale"];
+/** @type {Record<string, string>} */
+const COMO = { devis: ", de a devis", bolita: ", a la bolita" };
 /** @type {(grupo: string) => grupo is Lugar} */
 const esPieza = (grupo) => LUGARES.includes(/** @type {Lugar} */ (grupo));
 const HILERAS = [...LUGARES, "paga"];
@@ -370,12 +374,12 @@ export function menu(elige, on) {
       const nombre = elige.nombre() || suyo;
       const { vamos } =
         ESCENARIOS[/** @type {Escenario} */ (elige.de("lugar"))];
-      const { hay, falta, espera } = armario.devis();
-      const como = elige.de("va") === "devis" ? ", de a devis" : "";
+      const { espera } = armario.devis();
+      const como = COMO[elige.de("va")] ?? "";
       const contra = espera
         ? `te espera ${espera}, de a devis`
         : `${vamos.toLowerCase()}, contra ${elige.de("rival")}${como}`;
-      marcaReta(elige, hay, falta, espera);
+      marcaReta(elige, armario.devis(), on.bolita());
       $("jugar").ariaLabel = `Jugar, ${contra}`;
       $("entrale").ariaLabel = `Éntrale, ${contra}`;
       $("nombrar").ariaLabel = `${nombre}: cámbiale el nombre`;

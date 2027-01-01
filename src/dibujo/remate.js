@@ -4,15 +4,19 @@
 import * as THREE from "three";
 import { lista, mezcla } from "../base/num.js";
 import { BORDO, CERCADO } from "../fisica/relieve.js";
-/** @import { Relieve } from "../fisica/relieve.js" */
 import { SIN_TINTE, TINTA, TINTAS } from "../piezas/tintas.js";
 import { TONO } from "./bulto.js";
 import { ETIQUETA, etiqueta, humo, llamas } from "./etiqueta.js";
 import { lienzo, textura } from "./lienzo.js";
+import { VISTA } from "./camara.js";
+import { hueco } from "./hueco.js";
 import { asienta } from "./montones.js";
 import { delinea, entinta, GRUESO, UMBRAL } from "./tinta.js";
 /** @import { Vec } from "../base/vec.js" */
+/** @import { Trompo } from "../fisica/cuerpo.js" */
+/** @import { Relieve } from "../fisica/relieve.js" */
 /** @import { Dice } from "./etiqueta.js" */
+/** @import { Puesta } from "./hueco.js" */
 
 export const CAJA = {
   // Ancho, alto y hondo (cm); la de la partida es más grande.
@@ -100,7 +104,6 @@ const ENCUADRE = {
   lado: 1.4,
   ritmo: 6,
 };
-
 // Arrimarse no va derecho a la esquina: un poco de más.
 const ARRIMA = 1.15;
 
@@ -134,6 +137,40 @@ export function dondeCae(mio, otro, como, escala = 1, rel = CERCADO) {
     if (mal < mejor.mal) mejor = { ...cabe, mal };
   }
   return { x: mejor.x, z: mejor.z };
+}
+
+/** Desde dónde se ve la caja si cae en `en`, junto a tu trompo.
+ * @type {(en: Lugar, mio: Lugar, como: number, escala: number) => { centro: Vec, ancho: number }} */
+function encuadre({ x, z }, mio, como, escala) {
+  const { anchos, alto, corre, lado } = ENCUADRE;
+  const junto = Math.abs(x - mio.x) > CAJA.cm[0] / 2;
+  const centro = {
+    x: como
+      ? x + corre[1] * Math.sign(mio.x - x || 1)
+      : mezcla(x, mio.x, 1 / 2),
+    y: alto[como] * escala,
+    z: como ? z : mezcla(z, mio.z, 1 / 2),
+  };
+  const lejos = junto && !como ? lado : 1;
+  return { centro, ancho: anchos[como] * lejos * escala };
+}
+/** Con más de dos: cómo queda la caja en `en`, y dónde cae para que se lea (ADR
+ * 0036). Cuentan todos los que siguen puestos, también los que ya habían salido.
+ * @type {(on: { mio: Lugar, dice: Dice, trompos: Trompo[], aspecto: number, rel: Relieve }) => { puesta: (en: Lugar) => Puesta, en: () => Lugar }} */
+export function entreVarios({ mio, dice, trompos, aspecto, rel }) {
+  const escala = CAJA.grande;
+  const como = VISTA.como(aspecto);
+  /** @type {(en: Lugar) => Puesta} */
+  const puesta = (en) => ({
+    cm: CAJA.cm.map((cm) => cm * escala),
+    gira: [CAJA.recarga, DONDE.gira],
+    en,
+    ...encuadre(en, mio, como, escala),
+    aspecto,
+    rel,
+  });
+  const tope = (rel.filo ?? rel.bordo ?? BORDO).radio - DONDE.orilla;
+  return { puesta, en: () => hueco({ puesta, dice, trompos, mio, tope }) };
 }
 
 /** De quien se fue al vacío, la orilla por donde se fue: la caja se queda arriba.
@@ -201,7 +238,8 @@ function cerillo() {
  * @typedef {object} Remate
  * @property {THREE.Group} grupo
  * @property {(d: Dice) => void} prepara  pinta la etiqueta, antes de que caiga
- * @property {(mio: Vec, otro: Vec) => void} sale
+ * @property {(mio: Vec, otro: Vec, todos: Trompo[]) => void} sale  `todos`:
+ *   los que se ven
  * @property {() => Lugar} donde  dónde quedó
  * @property {() => void} quita
  * @property {(dt: number, seg: number) => void} avanza
@@ -209,12 +247,16 @@ function cerillo() {
  * @typedef {object} Mundo
  * @property {(p: Vec, k: number) => void} aterriza
  * @property {(p: Vec, ancho: number, ritmo: number) => void} enfoca
+ * @property {() => number} aspecto  ancho entre alto de la pantalla
  * @property {() => number} acostado  1 si la pantalla está acostada; 0, parada
  * @property {(o: THREE.Object3D) => void} prepara  que ya esté lista al salir
  * @property {() => Relieve} piso
  */
 /** @type {(calma: boolean, on: Mundo) => Remate} */
-export function remate(calma, { aterriza, enfoca, acostado, prepara, piso }) {
+export function remate(
+  calma,
+  { aterriza, enfoca, acostado, aspecto, prepara, piso },
+) {
   const grupo = new THREE.Group();
   const caja = new THREE.Group();
   grupo.add(caja);
@@ -266,6 +308,8 @@ export function remate(calma, { aterriza, enfoca, acostado, prepara, piso }) {
   let cayo = false;
   let escala = 1;
 
+  /** La de la bolita, que tiene más que leer. */
+  const deVarios = () => Array.isArray(dice.pie);
   /** Los pone como tocan: uno prendido, uno apagado, o todos. */
   function acomoda() {
     const { gano, todo } = dice;
@@ -280,7 +324,7 @@ export function remate(calma, { aterriza, enfoca, acostado, prepara, piso }) {
       c.llama.visible = false;
     });
     humito.visible = false;
-    escala = todo ? CAJA.grande : 1;
+    escala = todo || deVarios() ? CAJA.grande : 1;
   }
   /** @type {(seg: number) => void} */
   function arde(seg) {
@@ -310,27 +354,20 @@ export function remate(calma, { aterriza, enfoca, acostado, prepara, piso }) {
       acomoda();
       prepara(grupo);
     },
-    sale(tuyo, otro) {
+    sale(tuyo, otro, trompos) {
       const como = acostado();
       const rel = piso();
       const mio = arriba(tuyo, rel);
-      const { x, z } = dondeCae(mio, otro, como, escala, rel);
+      const { x, z } = deVarios()
+        ? entreVarios({ mio, dice, trompos, aspecto: aspecto(), rel }).en()
+        : dondeCae(mio, otro, como, escala, rel);
       const [w, , d] = CAJA.cm.map((cm) => cm * escala);
       grupo.position.set(x, asienta({ x, z }, [w, d], rel), z);
       grupo.visible = true;
       t = calma ? CAIDA.dura : 0;
       cayo = calma;
-      const { anchos, alto, corre, lado, ritmo } = ENCUADRE;
-      const junto = Math.abs(x - mio.x) > CAJA.cm[0] / 2;
-      const centro = {
-        x: como
-          ? x + corre[1] * Math.sign(mio.x - x || 1)
-          : mezcla(x, mio.x, 1 / 2),
-        y: alto[como] * escala,
-        z: como ? z : mezcla(z, mio.z, 1 / 2),
-      };
-      const lejos = junto && !como ? lado : 1;
-      enfoca(centro, anchos[como] * lejos * escala, ritmo);
+      const { centro, ancho } = encuadre({ x, z }, mio, como, escala);
+      enfoca(centro, ancho, ENCUADRE.ritmo);
     },
     donde: () => grupo.position,
     quita() {

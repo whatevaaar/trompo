@@ -103,13 +103,13 @@ test("los brazos se preparan, van uno tras otro y regresan", () => {
 });
 test("solo reacciona a lo suyo", () => {
   const cual = (s) => alPasar(s)?.cual ?? null;
-  const golpe = (fuerza) => ({ que: "golpe", golpe: { fuerza } });
+  const golpe = (fuerza) => ({ que: "golpe", golpe: { a: 0, b: 1, fuerza } });
   assert.equal(cual(golpe(300)), null, "un roce no le duele");
   assert.equal(cual(golpe(8000)), "golpe");
   for (const que of ["embestida", "picada"]) {
     assert.equal(cual({ que, lado: 1, como: "avisa" }), "trama");
     assert.equal(cual({ que, lado: 0, como: "avisa" }), null);
-    assert.equal(cual({ que, lado: 0, como: "acierta" }), "golpe");
+    assert.equal(cual({ que, lado: 0, como: "acierta", a: 1 }), "golpe");
     assert.equal(cual({ que, lado: 1, como: "falla" }), null);
   }
   assert.equal(cual({ que: "embestida", lado: 1, como: "rebota" }), "golpe");

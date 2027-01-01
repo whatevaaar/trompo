@@ -18,6 +18,9 @@ const PIEDRA = {
   chueca: [-0.025, 0.025],
 };
 
+/** Lo más que sube sobre el piso, con su contorno (cm). */
+export const SUBE = PIEDRA.alto * PIEDRA.altura[1] + PIEDRA.hunde;
+
 /** @type {(grupo: THREE.Group, colores: string[]) => void} */
 export function bordo(grupo, colores) {
   const { cuantas, fondo, alto, hunde, llena } = PIEDRA;

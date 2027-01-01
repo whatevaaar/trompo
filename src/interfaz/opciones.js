@@ -77,6 +77,7 @@ export const GRUPOS = {
       opciones: [
         ["mentis", "De a mentís"],
         ["devis", "De a devis"],
+        ["bolita", "La bolita, tú contra dos"],
       ],
       inicial: "mentis",
     },

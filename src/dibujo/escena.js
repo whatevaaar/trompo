@@ -19,6 +19,7 @@ import { sitio, texturas } from "./sitio.js";
 import { tarde } from "./tarde.js";
 import { tesoros } from "./tesoros.js";
 import { late, ponPunto } from "./tinta.js";
+import { tuyo } from "./tuyo.js";
 /** @import { Vec } from "../base/vec.js" */
 /** @import { Cerillera, Puesto } from "./cerillera/cerillera.js" */
 /** @import { Escenario } from "../piezas/escenarios.js" */
@@ -57,7 +58,8 @@ import { late, ponPunto } from "./tinta.js";
  * @property {(o: THREE.Object3D) => object} encuadre  en el menú, dónde quedan
  *   (px) el letrero y `o`
  * @property {() => void} limpia
- * @property {(p: Vec[]) => void} sigue  acerca la cámara a estos puntos
+ * @property {(p: Vec[], varios?: boolean) => void} sigue  acerca la cámara a estos puntos
+ * @property {ReturnType<typeof tuyo>["pon"]} tuyo  cuál es el tuyo, cuando hay tres
  * @property {(p: Vec, alVacio?: boolean) => void} mira  de cerca, al que se cae
  * @property {(p: Vec) => void} asoma  avisa que alguien anda en el filo
  * @property {(p: Vec) => void} azota  el que se cayó pegó hasta abajo
@@ -117,12 +119,14 @@ export function creaEscena(canvas, puesto) {
     aterriza: deja.aterriza,
     enfoca: mira.enfoca,
     acostado: mira.acostado,
+    aspecto: mira.aspecto,
     piso,
     /** @type {(o: THREE.Object3D) => void} */
     prepara: (o) => void render.compileAsync(o, mira.cam, escena),
   };
   const cierre = remate(calma, enRuedo);
   const ganada = premio(calma, enRuedo);
+  const sena = tuyo(escena, calma);
   const foto = fotos(render);
   escena.add(cierre.grupo, ganada.grupo);
   /** Dibuja algo donde nadie lo ve, para que sus programas ya estén listos: si
@@ -256,6 +260,7 @@ export function creaEscena(canvas, puesto) {
     premio: ganada,
     foto: foto.pide,
     sigue: mira.sigue,
+    tuyo: sena.pon,
     mide() {
       const { clientWidth: w, clientHeight: h } = canvas;
       resuelve();

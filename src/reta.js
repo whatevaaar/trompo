@@ -1,6 +1,7 @@
 // La reta, de la lija al cobro (ADR 0031 y 0034): quién sale, si va de a mentís o
 // de a devis, el trato, y qué se guarda y cuándo. Las reglas son de
 // `src/partida/`; lo tuyo, de `src/interfaz/armario.js`.
+import { bolita } from "./bolita.js";
 import { cobro } from "./cobro.js";
 import { llena } from "./interfaz/llena.js";
 import { comoEs, trato } from "./interfaz/trato.js";
@@ -22,16 +23,18 @@ import { busca, no, porLugar } from "./piezas/coleccion.js";
 import { contraria, pinta } from "./piezas/pinta.js";
 /** @import { Azar } from "./base/rng.js" */
 /** @import { Escena } from "./dibujo/escena.js" */
-/** @import { Modelo, Pintura } from "./dibujo/modelo.js" */
 /** @import { Oido } from "./efectos/sonido.js" */
 /** @import { EnJuego } from "./interfaz/salida.js" */
 /** @import { Mio } from "./interfaz/mio.js" */
+/** @import { Tablero } from "./interfaz/tablero.js" */
 /** @import { Eleccion } from "./interfaz/opciones.js" */
 /** @import { Fin } from "./partida/apuesta.js" */
+/** @import { Mano } from "./partida/manos.js" */
 /** @import { Fase, Reto } from "./pelea.js" */
 /** @import { Armado, Lugar } from "./piezas/catalogo.js" */
 /** @import { Avance, Coleccion, Ejemplar, Resultado, Rival } from "./piezas/coleccion.js" */
 /** @import { Pinta } from "./piezas/pinta.js" */
+/** @import { Trompos } from "./trompos.js" */
 
 /** @typedef {keyof typeof MANOS} Nivel */
 // Lo que dura un aviso ya en el menú (s).
@@ -58,10 +61,10 @@ const van = (c) => (desdeDonde(c)?.marcador ?? [0, 0]).join(" a ");
  * @param {Azar} on.rand
  * @param {() => number} on.semilla
  * @param {() => Reto} on.reto
- * @param {[Armado, Armado]} on.equipo
- * @param {Pintura[]} on.pintas
+ * @param {Armado[]} on.equipo
+ * @param {Trompos} on.mesa
+ * @param {Tablero} on.tablero
  * @param {(lado: number, p: Pinta) => void} on.repinta
- * @param {() => void} on.viste
  * @param {() => string | undefined} on.fase
  * @param {(f: Fase) => void} on.ponFase
  * @param {(texto: string, s?: number) => void} on.avisa
@@ -78,9 +81,9 @@ export function retas({
   semilla,
   reto,
   equipo,
-  pintas,
+  mesa,
+  tablero,
   repinta,
-  viste,
   fase,
   ponFase,
   avisa,
@@ -89,6 +92,16 @@ export function retas({
   inicio,
 }) {
   const { armario } = mio;
+  const { pintas, viste } = mesa;
+  const tres = bolita({
+    vista,
+    mesa,
+    equipo,
+    tablero,
+    semilla,
+    reto,
+    danado: () => armario.devis().dano,
+  });
   /** El vecino de enfrente. */
   let el = { nombre: "", mana: "chicharo" };
   /** La que se juega de a devis; vacía, de a mentís o ya cobrada. */
@@ -193,6 +206,7 @@ export function retas({
       lugar.listo(juega);
       return;
     }
+    if (!reta && elige.de("va") === "bolita") return tres.juega();
     el = vista.careo.llega(lugar.cual(), reta?.rival.vecino);
     enfrente(
       reta ? pinta(reta.rival.semilla) : contraria(pintas[0].pinta, semilla),
@@ -231,11 +245,16 @@ export function retas({
       // La reta guardada ya es otra: con esta se reconoce para cobrarla.
       if (r?.ok) jugada = clave(r.coleccion);
     },
-    /** Cómo juega el de enfrente. */
-    mano: () =>
-      conMana(/** @type {Nivel} */ (elige.de("rival")), MANAS[el.mana]),
+    /** Cómo juega el de ese lado. @type {(i: number) => Mano} */
+    mano: (i) =>
+      conMana(
+        /** @type {Nivel} */ (elige.de("rival")),
+        MANAS[tres.va() ? tres.mana(i) : el.mana],
+        equipo.length,
+      ),
     /** Ya se vio el remate: lo que cambió de manos, y a seguir. */
     luego() {
+      if (tres.va()) return ponFase("fin");
       if (!muestra.hay()) {
         if (!sobra.revisa()) ponFase("fin");
         if (recado) escribe("premio-dice", recado);
@@ -259,7 +278,7 @@ export function retas({
       hoja.abre({ vecino: el.mana, mia, suyas: porLugar(suya) });
     },
     adelanta: muestra.adelanta,
-    /** Los mismos dos, con lo que traes ahora. */
+    /** Los mismos, con lo que traes ahora. */
     otraVez() {
       const queria = elige.de("va");
       muestra.quita();
@@ -267,6 +286,7 @@ export function retas({
       const { pinta: otra, algo } = mio.cambio();
       if (otra) repinta(0, mio.pinta());
       equipo[0] = armario.armado();
+      if (tres.va()) return tres.otraVez(algo);
       const [mia, suya] = pintas.map((p) => p.pinta);
       const choca = mia.colores.base === suya.colores.base;
       if (choca) enfrente(contraria(mia, semilla));
@@ -279,6 +299,7 @@ export function retas({
     revisa: sobra.revisa,
     /** De regreso en el menú. */
     sale() {
+      tres.quita();
       hoja.cierra();
       muestra.quita();
       cambia();
@@ -330,6 +351,9 @@ export function retas({
       return;
     }
     const { hay, falta } = armario.devis();
-    if (!hay || falta) elige.pon("va", "mentis");
+    const va = elige.de("va");
+    if (va === "devis" && (!hay || falta)) elige.pon("va", "mentis");
+    const b = mio.bolita();
+    if (va === "bolita" && (!b.hay || b.falta)) elige.pon("va", "mentis");
   }
 }

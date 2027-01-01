@@ -31,7 +31,10 @@ const META = { tam: 9, alza: 0.2, gira: 0.8 };
 // orden, encima de lo demás que hay en el piso.
 const HOJA = { cuadros: 16, orden: 1 };
 // La de una picada llega grande y se cierra sobre el punto (cm).
-const CAE = { tam: [20, 9], color: [TINTAS.papel, OFICIOS.rival] };
+const CAE = {
+  tam: [20, 9],
+  color: [TINTAS.papel, OFICIOS.rival, OFICIOS.rival],
+};
 const PLANTA = {
   // Diámetro en partes del trompo, lo que se aplasta y lo rápido que sale (1/s).
   tam: 5.4,
@@ -112,7 +115,7 @@ export function marcas(escena, piso) {
   const meta = pintada(mapa, piso);
   const caen = CAE.color.map((color) => pintada(mapa, piso, color));
   const mapaE = estacas();
-  const clavos = lista(2, () => {
+  const clavos = lista(CAE.color.length, () => {
     const m = new THREE.Mesh(hoja(), calca(mapaE));
     m.visible = m.frustumCulled = false;
     return { m, k: 0, quiere: 0 };

@@ -97,6 +97,10 @@ const VOCES = {
   // Una pieza que cae: la que te llevas y la que se llevan.
   "premio ganas": { cual: "premio", nivel: 0.85 },
   "premio pierdes": { cual: "seLleva", nivel: 0.6 },
+  // La bolita: el que sale se va de lado, y el cerillo que prende un punto.
+  fuera: { cual: "tumba", nivel: 0.6, tapa: 0.2 },
+  "punto mio": { cual: "punto", nivel: 0.85 },
+  "punto suyo": { cual: "punto", nivel: 0.5, tono: 0.84 },
   prueba: { cual: "choque", nivel: 0.6 },
 };
 const LADO = {

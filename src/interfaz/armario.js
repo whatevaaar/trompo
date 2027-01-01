@@ -59,7 +59,8 @@ export function armario({ precio, pagos, repara }) {
   const deAntes = Object.fromEntries(
     Object.entries({ punta, cuerpo, cabeza }).filter(([, v]) => v),
   );
-  let c = recuerdaColeccion().coleccion;
+  const { coleccion, aviso } = recuerdaColeccion();
+  let c = coleccion;
   let seGuarda = guardaColeccion(c);
   /** La dañada que se escogió, y con cuáles se va a pagar. */
   let mira = "";
@@ -143,6 +144,9 @@ export function armario({ precio, pagos, repara }) {
           : SIN_GANADA.util;
       return { hay, falta, espera, dano: puestas(c).some((e) => e.estado) };
     },
+    /** La bolita no apuesta nada, pero espera a tu primera pieza para no cargar al
+     * que empieza. Si no hay dónde guardar, esa no llega: se ofrece de una vez. */
+    conBolita: () => (seGuarda ? c.sigue > 1 : aviso !== "futura"),
     /** La última que ganaste, si todavía no sabe dónde quedan: así se llama su
      * botón. */
     estrena() {

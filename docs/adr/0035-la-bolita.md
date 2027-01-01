@@ -4,7 +4,7 @@ Estado: aceptada (2027-01-01)
 
 ## Contexto
 
-La física siempre aceptó varios trompos; la ronda, la partida y las manos suponían dos. El modo que sigue es «La bolita»: tú y dos vecinos, todos contra todos. Aquí están las reglas y las manos. La pantalla va aparte y el juego publicado todavía no lo ofrece.
+La física siempre aceptó varios trompos; la ronda, la partida y las manos suponían dos. El modo que sigue es «La bolita»: tú y dos vecinos, todos contra todos. Aquí están las reglas y las manos. La pantalla está en el ADR 0036.
 
 ## Decisión
 

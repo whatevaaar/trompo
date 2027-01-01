@@ -12,7 +12,7 @@ import { trazo } from "./plumilla.js";
  * @property {boolean} gano   si ganaste tú
  * @property {boolean} todo   si se acabó la partida
  * @property {string[]} titulo  uno o dos renglones
- * @property {string} pie     qué pasó
+ * @property {string | string[]} pie  qué pasó; en la bolita, hasta tres renglones
  */
 export const ETIQUETA = {
   px: [832, 602],
@@ -22,6 +22,12 @@ export const ETIQUETA = {
   marco: { orilla: 17, w: 13, hilo: 5, aparta: 17 },
   titulo: { px: 146, ancho: 720, grueso: 15, fondo: 11, entre: 158 },
   pie: { alto: 116, px: 60, ancho: 740 },
+  // La faja con más renglones, y lo que se achica el título para que quepan.
+  pies: [
+    { alto: 116, px: 60, k: 1 },
+    { alto: 184, px: 64, k: 0.92 },
+    { alto: 262, px: 66, k: 0.74 },
+  ],
 };
 const TINTES = {
   gano: { claro: TINTAS.oro, oscuro: TINTAS.rojo, cara: TINTAS.papel },
@@ -48,13 +54,58 @@ function sol(g, color) {
       disco(g, x * paso, y * paso, (lejos - borde) * paso, color);
     }
 }
+/** Dónde va cada renglón (px): el centro de lo de arriba, y el título y el pie.
+ * @type {(d: Pick<Dice, "titulo" | "pie">) => { medio: number, p: { alto: number, px: number, ancho: number }, pies: string[], px: number, altos: number[], bajos: number[] }} */
+function renglones({ titulo, pie }) {
+  const [, h] = ETIQUETA.px;
+  const { marco, titulo: t } = ETIQUETA;
+  const pies = [pie].flat();
+  const { k, ...grande } = ETIQUETA.pies[pies.length - 1];
+  const p = { ...ETIQUETA.pie, ...grande };
+  // El centro de lo que queda arriba de la faja.
+  const medio =
+    pies.length > 1 ? (h - p.alto) / 2 + marco.hilo : h * ETIQUETA.sol.y;
+  const entre = t.entre * k;
+  const y0 = medio - ((titulo.length - 1) * entre) / 2;
+  const yPie = h - (p.alto + marco.orilla) / 2;
+  return {
+    medio,
+    p,
+    pies,
+    px: t.px * k,
+    altos: titulo.map((_, i) => y0 + i * entre),
+    bajos: pies.map((_, i) => yPie + (i - (pies.length - 1) / 2) * p.px),
+  };
+}
+// Lo que mide una letra, en partes de su tamaño: el ancho, de sobra, y medio alto.
+const MIDE = { titulo: [0.8, 0.42], pie: [0.62, 0.4] };
+/** Lo que ocupa cada renglón escrito: x, y, ancho y alto, en partes de la etiqueta.
+ * @type {(d: Pick<Dice, "titulo" | "pie">) => number[][]} */
+export function letras(d) {
+  const [w, h] = ETIQUETA.px;
+  const { p, pies, px, altos, bajos } = renglones(d);
+  /** @type {(texto: string, y: number, px: number, tope: number, mide: number[]) => number[]} */
+  const ocupa = (texto, y, px, tope, [ancho, medio]) => {
+    const largo = Math.min(tope, texto.length * ancho * px);
+    const alto = medio * px;
+    return [(w - largo) / 2 / w, (y - alto) / h, largo / w, (2 * alto) / h];
+  };
+  return [
+    ...d.titulo.map((s, i) =>
+      ocupa(s, altos[i], px, ETIQUETA.titulo.ancho, MIDE.titulo),
+    ),
+    ...pies.map((s, i) => ocupa(s, bajos[i], p.px, p.ancho, MIDE.pie)),
+  ];
+}
 /** @type {(g: G, d: Dice) => void} */
-export function etiqueta(g, { gano, titulo, pie }) {
+export function etiqueta(g, d) {
+  const { gano, titulo } = d;
   const [w, h] = ETIQUETA.px;
   const { claro, oscuro, cara } = gano ? TINTES.gano : TINTES.perdio;
-  const { marco, titulo: t, pie: p } = ETIQUETA;
+  const { marco, titulo: t } = ETIQUETA;
+  const { medio, p, pies, px, altos, bajos } = renglones(d);
   g.save();
-  g.translate(w / 2, h * ETIQUETA.sol.y);
+  g.translate(w / 2, medio);
   rayos(g, w, claro, oscuro, ETIQUETA.rayos);
   sol(g, oscuro);
   g.restore();
@@ -67,12 +118,10 @@ export function etiqueta(g, { gano, titulo, pie }) {
   g.font = FUENTES.bloque(p.px);
   g.textAlign = "center";
   g.textBaseline = "middle";
-  const yPie = h - (p.alto + marco.orilla) / 2;
-  g.fillText(pie, w / 2, yPie, p.ancho);
+  pies.forEach((renglon, i) => g.fillText(renglon, w / 2, bajos[i], p.ancho));
   const letra = /** @type {const} */ ("bloque");
-  const y0 = h * ETIQUETA.sol.y - ((titulo.length - 1) * t.entre) / 2;
   titulo.forEach((r, i) =>
-    rotula(g, r, w / 2, y0 + i * t.entre, { ...t, letra, cara }),
+    rotula(g, r, w / 2, altos[i], { ...t, px, letra, cara }),
   );
   // El marco, de papel con su hilo de tinta.
   const { orilla, w: grueso, hilo, aparta } = marco;

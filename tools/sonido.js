@@ -8,7 +8,7 @@ import { chromium } from "playwright";
 import { SONIDOS } from "../src/efectos/recetas.js";
 import { final, sigueFinal, suenaEnFinal } from "../src/partida/final.js";
 import { suenan, zumbidos } from "../src/sucesos.js";
-import { juega } from "./juega.js";
+import { juegan } from "./juega.js";
 
 const HZ = 44100;
 const SALE = "artifacts/sonido";
@@ -170,6 +170,7 @@ function guarda(nombre, canales) {
   fs.writeFileSync(`${SALE}/${nombre}.wav`, b);
 }
 
+const punto = (lado) => ({ que: "punto", como: lado ? "suyo" : "mio" });
 const IGUAL = { punta: "bola", cuerpo: "panzon", cabeza: "plana" };
 /** Lo que el juego le pediría a la consola, con su hora (s): la misma ronda de
  * siempre, con sus golpes, sus avisos y el final. */
@@ -186,7 +187,7 @@ export function guion(semilla, armados = [IGUAL, IGUAL], hz = 60) {
   const oye = suenan(oido);
   const cada = 1 / hz;
   let cuadro = 0;
-  let puestos = [false, false];
+  let puestos = [];
   const mira = (r) => {
     t = r.mundo.t;
     puestos = r.lados.map((l, i) => {
@@ -199,12 +200,14 @@ export function guion(semilla, armados = [IGUAL, IGUAL], hz = 60) {
     zumban(r, () => ({}));
   };
   // `juega` se queda los sucesos; aquí se oyen en su momento.
-  const j = juega(...armados.map((armado) => ({ armado, mano: "experto" })), {
+  const quienes = armados.map((armado) => ({ armado, mano: "experto" }));
+  const j = juegan(quienes, {
     semilla,
     mira,
     pasa: (r, s) => {
       t = r.mundo.t;
       oye(r, s);
+      if (s.que === "punto") oido.suena(punto(s.lado));
     },
   });
   const r = j.ronda;
@@ -317,6 +320,9 @@ const PEDIDOS = {
   "pierde-partida": { que: "remate", como: "adios" },
   "gana-pieza": { que: "premio", como: "ganas" },
   "pierde-pieza": { que: "premio", como: "pierdes" },
+  "sale-de-la-bolita": { que: "fuera", lado: 1 },
+  "punto-tuyo": punto(0),
+  "punto-suyo": punto(1),
 };
 const GOLPES = [500, 1500, 4000, 12000].flatMap((f) =>
   ["trompo", "punta", "bordo"].map((contra) => [
@@ -371,6 +377,16 @@ async function mideTodo() {
   console.log(
     `los dos raspando: ${fondo.toFixed(1)} dB en la banda de teléfono`,
   );
+  const tres = junta(
+    await toca(
+      raspando([1, 1, 1], "clavo", () => [150, 0.75], 2),
+      2,
+    ),
+  ).subarray(HZ / 2);
+  console.log(
+    `los tres fallando: pico ${mide(tres).pico.toFixed(2)}, ${fuerte(tres).toFixed(1)} dB`,
+  );
+  pide(mide(tres).pico < PIDE.pico, "tres raspando saturan");
   const sueltos = [
     ...Object.entries(PEDIDOS).map(([n, s]) => [n, [[0.01, "suena", s, 0]]]),
     ...GOLPES.map(([n, f, contra]) => [n, [[0.01, "golpea", f, contra, 0]]]),
@@ -392,18 +408,29 @@ async function mideTodo() {
       pide(pronto > PIDE.aviso - 3, `${nombre} tarda en oírse`);
     }
   }
-  for (const semilla of [3, 8, 21]) {
-    const { pide: g, dura, acaba, motivo } = guion(semilla);
+  const PUNTAS = ["clavo", "bola", "chata"];
+  const BOLITA = PUNTAS.map((punta) => ({ ...IGUAL, punta }));
+  for (const [semilla, armados, nombre] of [
+    [3],
+    [8],
+    [21],
+    [5, BOLITA, "bolita-5"],
+    [9, BOLITA, "bolita-9"],
+  ]) {
+    const { pide: g, dura, acaba, motivo } = guion(semilla, armados);
     const c = await toca(g, dura);
-    guarda(`ronda-${semilla}`, c);
+    guarda(nombre ?? `ronda-${semilla}`, c);
     const m = c.map((x) => mide(x));
     const pico = Math.max(...m.map((q) => q.pico));
     renglon(
-      `ronda-${semilla}`,
+      nombre ?? `ronda-${semilla}`,
       { ...m[0], pico },
       `${acaba.toFixed(1)} s, ${motivo}, ${g.length} pedidos`,
     );
-    pide(pico < PIDE.pico, `la ronda ${semilla} satura: ${pico}`);
+    pide(
+      pico < PIDE.pico,
+      `${nombre ?? "la ronda"} ${semilla} satura: ${pico}`,
+    );
   }
   // Lo peor que puede pasar: todo a la vez.
   const todo = Object.values(PEDIDOS).map((s) => [0.01, "suena", s, 0]);

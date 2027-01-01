@@ -51,6 +51,7 @@ test("cada jugada tiene su voz", () => {
     { que: "remate", como: "adios" },
     { que: "premio", como: "ganas" },
     { que: "premio", como: "pierdes" },
+    { que: "punto", como: "mio" },
   ].map((s) => vozDe({ ...s, lado: 1 })?.cual);
   assert.ok(voces.every((v) => v && v in RECETAS));
   assert.equal(new Set(voces).size, voces.length);

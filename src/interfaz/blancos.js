@@ -3,6 +3,7 @@
 // pantalla (ADR 0025).
 import { entre } from "../base/num.js";
 import { GRUPOS } from "./opciones.js";
+/** @import { Bolita, Devis } from "../piezas/trofeos.js" */
 /** @import { Eleccion, Grupo } from "./opciones.js" */
 
 // Lo mínimo que se toca con el dedo (px).
@@ -65,25 +66,32 @@ export function llena(elige) {
       );
 }
 
-/** La reta como está escogida. `hay`: si se ofrece de a devis; `falta`: por qué no
- * se puede; `espera`: con quién hay una pendiente, y entonces nada se mueve.
- * @type {(elige: Eleccion, hay: boolean, falta: string, espera: string) => void} */
-export function marcaReta(elige, hay, falta, espera) {
+/** La reta como está escogida: lo que no se puede, apagado, y por qué. Con una
+ * pendiente nada se mueve.
+ * @type {(elige: Eleccion, devis: Devis, bolita: Bolita) => void} */
+export function marcaReta(elige, devis, bolita) {
+  const { espera } = devis;
+  /** @type {Record<string, string>} */
+  const falta = {
+    devis: devis.hay ? devis.falta : "",
+    bolita: bolita.hay ? bolita.falta : "",
+  };
   for (const { id } of GRUPOS.reta) {
     const caja = /** @type {HTMLFieldSetElement} */ (
       document.getElementById(`grupo-${id}`)
     );
-    if (id === "va") caja.hidden = !hay;
+    if (id === "va") caja.hidden = !bolita.hay;
     for (const o of caja.querySelectorAll("input")) {
       o.checked = o.value === elige.de(id);
-      const no = !!espera || (o.value === "devis" && !!falta);
-      o.ariaDisabled = String(no);
+      o.ariaDisabled = String(!!espera || !!falta[o.value]);
     }
   }
   const dice = /** @type {HTMLElement} */ (
     document.getElementById("reta-dice")
   );
-  const texto = espera ? `Te espera ${espera}` : hay ? falta : "";
+  const texto = espera
+    ? `Te espera ${espera}`
+    : Object.values(falta).filter(Boolean).join(". ");
   if (dice.textContent !== texto) dice.textContent = texto;
 }
 

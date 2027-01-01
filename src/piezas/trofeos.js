@@ -60,6 +60,11 @@ export const pintasPuestas = (c) =>
  * @property {string} espera  con quién hay una reta pendiente; vacío, si no hay
  * @property {boolean} dano   si trae puesto algo dañado
  */
+/**
+ * @typedef {object} Bolita  jugar contra dos (ADR 0036)
+ * @property {boolean} hay   si se ofrece
+ * @property {string} falta  por qué no se puede en este lugar; vacío, si se puede
+ */
 /** Con qué se distingue de las demás de su lugar.
  * @type {(e: Ejemplar) => string} */
 export const valorDe = (e) => (e.inicial ? e.modelo : e.id);

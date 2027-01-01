@@ -310,8 +310,8 @@ test("check:repo no deja un recorrido ni una parte sin correr", () => {
     assert.match(quejas(file, cambia).join("\n"), que);
   dice(parts, (t) => t.replace('"menu"', '"menu", "sonido"'), /en 2 partes/);
   dice(parts, (t) => t.replace('"menu"', '"menu", "nada"'), /«nada» no existe/);
-  dice(workflow, (t) => t.replace(", k]", "]"), /«k» de e2e no corre/);
-  dice(workflow, (t) => t.replace(", k]", ", k, l]"), /e2e pide «l»/);
+  dice(workflow, (t) => t.replace(", l]", "]"), /«l» de e2e no corre/);
+  dice(workflow, (t) => t.replace(", l]", ", l, m]"), /e2e pide «m»/);
   dice("test/e2e/nuevo.js", () => "export default 1;", /nuevo.js: ningún/);
   dice(workflow, () => null, /no está versionado/);
   dice(parts, () => "{", /no se puede leer/);
