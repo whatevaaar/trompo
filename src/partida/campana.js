@@ -134,7 +134,7 @@ export function empieza(j, semillas, mia, cual = {}) {
   if (motivo || !paso) return no(motivo ?? "terminada");
   const valen =
     semillas.length === paso.contra.length &&
-    semillas.every(Number.isSafeInteger);
+    semillas.every((n) => Number.isSafeInteger(n));
   if (!valen) return no("rivales-invalidos");
   if ((pide(j, cual)?.id ?? null) !== mia) return no("cambio-el-trato");
   const n = j.jugadas + 1;
@@ -254,7 +254,7 @@ function vence(j, p, { premio, n, de }) {
   const sano = {
     ...j,
     partida: null,
-    ganadas: [...j.ganadas.map(compuesta), ...regresan],
+    ganadas: [...j.ganadas.map((e) => compuesta(e)), ...regresan],
     campanas: { ...j.campanas, [p.campana]: va },
   };
   const con = revancha ? sano : premia(sano, p, premio);

@@ -76,7 +76,7 @@ export function avanceDe(a, entraron) {
       if (!esEstado(esta) || !esEstado(peor) || peor < antes[l]) return false;
       return peor === ROTA ? esta !== ROTA : esta === peor;
     });
-  if (!entraron.every(sirve)) return null;
+  if (!entraron.every((antes, i) => sirve(antes, i))) return null;
   /** @type {(de: Estados[]) => Estados[]} */
   const copia = (de) => entraron.map((_, i) => porLugar((l) => de[i][l]));
   return {
@@ -142,7 +142,7 @@ function progresoDe(id, va) {
   return {
     paso,
     prendas: [],
-    estampas: Object.fromEntries(conEstampa(c).flatMap(estampa)),
+    estampas: Object.fromEntries(conEstampa(c).flatMap((v) => estampa(v))),
     completa: va?.completa === true,
   };
 }
@@ -190,7 +190,8 @@ function leFalta(id, { paso, estampas }, vecino) {
 function trompos(d, j, semilla) {
   const crudos = listaDe(d.trompos).filter((t) => t && typeof t === "object");
   const numeros = crudos.map((t) => Number(/^t([1-9]\d*)$/.exec(t.id)?.[1]));
-  let libre = Math.max(0, ...numeros.filter(Number.isSafeInteger)) + 1;
+  let libre =
+    Math.max(0, ...numeros.filter((n) => Number.isSafeInteger(n))) + 1;
   const vistos = new Set();
   // Una ganada va en un solo trompo: en el primero que la traiga.
   const usadas = new Set();

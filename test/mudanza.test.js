@@ -228,6 +228,22 @@ test("lo de una versión futura no se pisa", () => {
   assert.equal(a.hay.get(LLAVES.juego), futuro);
 });
 
+test("lo nuevo roto sin dónde apartarlo, o con lo de antes futuro, no se pisa", () => {
+  const roto = '{"v":2,"gana';
+  const hay = { ...DE_SIEMPRE, [LLAVES.juego]: roto };
+  const cabe = Object.values(hay).join("").length + 3;
+  const lleno = aparato(hay, cabe);
+  const caja = abre(lleno);
+  assert.equal(caja.aviso(), "sin-lugar");
+  lleno.cabe = Infinity;
+  assert.equal(ok(caja.haz((j) => nombra(j, "t1", "Otro"))).guardado, false);
+  assert.deepEqual(Object.fromEntries(lleno.hay), hay);
+
+  const a = aparato({ ...hay, [LLAVES.coleccion]: '{"v":3}' });
+  assert.equal(abre(a).aviso(), "futuro");
+  assert.equal(a.hay.get(LLAVES.juego), roto);
+});
+
 test("dos pestañas: cada acción parte de lo último", () => {
   const a = aparato(DE_SIEMPRE);
   const [una, otra] = [abre(a), abre(a)];
