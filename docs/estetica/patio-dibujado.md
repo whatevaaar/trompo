@@ -47,11 +47,13 @@ Patio, Carpintería, Cancha y Azotea (ADR 0022). Cada uno se reconoce en tres co
 
 Una caja de cerillos en el suelo del lugar (ADR 0025).
 
-- El cielo es azul y papel, en todos los lugares. Rojo solo la lija, que es lo que se aprieta; así «Jugar» manda.
+- El cielo es azul y papel, en todos los lugares. Rojo solo la lija, que es lo que se raspa; así «Jugar» manda.
 - Los colores salen de las escalas de Lotería (`src/piezas/tintas.js`): sombra, base y luz de cada uno. Nada de hexadecimales sueltos.
 - Lo escogido va en oro y con paloma: nunca solo el color.
 - El letrero y el nombre van siempre completos. Si el trompo crece, el letrero sube.
-- Cada cosa que se toca se mueve al tocarla. Lo que se arrastra se asoma o tiembla solo.
+- Cada cosa que se toca se mueve al tocarla. Lo que se arrastra se asoma solo.
+- Lo que se hace con un gesto no lleva botón ni parece uno: el objeto invita. Raspar deja raya, chispas de papel y oro con contorno, y humo dibujado; nada borroso.
+- La franja que se raspa mide de alto lo que un pulgar necesita, y su letra nunca toca la orilla.
 
 ## Letras
 

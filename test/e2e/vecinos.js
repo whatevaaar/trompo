@@ -25,7 +25,7 @@ const tapado = (page) =>
 
 async function juega(page, lugar) {
   await page.evaluate((id) => window.__trompo.lugar.cambia(id), lugar);
-  await page.locator("#jugar").click();
+  await page.press("#jugar", "Enter");
   await fase(page, "lanza");
 }
 async function sale(page) {

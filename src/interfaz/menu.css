@@ -89,7 +89,8 @@ button:focus-visible {
  * Se ve en 3D: aquí van los botones, transparentes y encima de cada cosa. */
 #menu {
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto;
+  height: 100dvh;
   overflow: hidden;
   touch-action: none;
 }
@@ -143,17 +144,22 @@ fieldset {
   inset: 0;
   overflow: hidden;
 }
-/* Del tamaño de la pantalla y recortado: uno que la rebase pesa de más. */
+/* Del tamaño de la pantalla y recortadas: una que la rebase pesa de más. */
 #telon i {
   position: absolute;
   inset: 0;
-  background: radial-gradient(
-    circle at 50% 78%,
-    var(--papel) 0 36vmax,
-    var(--oro) 36.4vmax 62vmax,
-    var(--rojo) 62.4vmax 82vmax,
-    var(--tinta) 82.4vmax
-  );
+  background: var(--tinta);
+  /* Hasta que le toca, no se ve. */
+  clip-path: circle(0);
+}
+#telon i:nth-child(2) {
+  background: var(--rojo);
+}
+#telon i:nth-child(3) {
+  background: var(--oro);
+}
+#telon i:nth-child(4) {
+  background: var(--papel);
 }
 
 /* --- Su nombre ------------------------------------------------------------- */

@@ -28,9 +28,14 @@ export function cosa(que, grueso) {
 // Lo menos opaco que cuenta: las esquinas redondas se recortan.
 const RECORTE = 0.4;
 /** Una cara pintada. `plana`: sin luz, para que lo escrito conserve su color, y
- * con sus esquinas recortadas.
- * @type {(w: number, h: number, dibuja: Dibuja | null, o?: { px?: number, plana?: boolean }) => Cara} */
-export function cara(w, h, dibuja, { px = 64, plana = false } = {}) {
+ * con sus esquinas recortadas; `maciza`, sin recortar nada.
+ * @type {(w: number, h: number, dibuja: Dibuja | null, o?: { px?: number, plana?: boolean, maciza?: boolean }) => Cara} */
+export function cara(
+  w,
+  h,
+  dibuja,
+  { px = 64, plana = false, maciza = false } = {},
+) {
   const g = lienzo(Math.round(w * px), Math.round(h * px));
   g.scale(px, px);
   dibuja?.(g, w, h);
@@ -39,8 +44,8 @@ export function cara(w, h, dibuja, { px = 64, plana = false } = {}) {
     ? new THREE.MeshBasicMaterial({
         map,
         toneMapped: false,
-        transparent: true,
-        alphaTest: RECORTE,
+        transparent: !maciza,
+        alphaTest: maciza ? 0 : RECORTE,
       })
     : entinta(new THREE.MeshLambertMaterial({ map }), UMBRAL.mate);
   return {

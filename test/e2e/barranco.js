@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 
 const W = 360;
 const H = 640;
+const CON_BARRA = 560;
 // El CI dibuja sin GPU: todo tarda más (ms).
 const LENTO = 180000;
 const fase = (page, ...f) =>
@@ -33,8 +34,23 @@ async function escoge(page) {
     return m && Math.abs(m.y - antes) < 0.01;
   });
   await foto(page, "reta");
+  // También con la barra del navegador puesta.
+  for (const alto of [CON_BARRA, H]) {
+    await page.setViewportSize({ width: W, height: alto });
+    await page.waitForFunction((alto) => {
+      const m = window.__trompo.cerillera.marco("aviso");
+      return m.x >= 0 && m.x + m.w <= innerWidth && m.y + m.h <= alto;
+    }, alto);
+    await foto(page, `reta-${alto}`);
+  }
+  // Se vuelve a quedar quieto.
+  await page.waitForFunction(() => {
+    const { y } = window.__trompo.cerillera.marco("aviso");
+    const antes = window.__antes;
+    window.__antes = y;
+    return y > innerHeight * 0.8 && Math.abs(y - antes) < 0.01;
+  });
   const m = await marco();
-  assert.ok(m.x >= 0 && m.x + m.w <= W && m.y + m.h <= H, JSON.stringify(m));
   const encima = await page.evaluate(({ x, y, w, h }) => {
     const e = document.elementFromPoint(x + w / 2, y + (h * 3) / 4);
     return e?.closest("button, input")?.id ?? "";
@@ -134,7 +150,7 @@ export default async function barranco({ browser, url }) {
   await page.goto(url);
   await escoge(page);
   await page.getByRole("radio", { name: "novato", exact: true }).click();
-  await page.getByRole("button", { name: "Éntrale" }).click();
+  await page.getByRole("button", { name: "Éntrale" }).press("Enter");
   await fase(page, "lanza");
   await apunta(page);
   await jala(page);

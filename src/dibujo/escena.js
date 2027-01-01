@@ -63,6 +63,8 @@ import { late, ponPunto } from "./tinta.js";
  */
 
 const DPR = 2;
+// En el menú hay letra chica: ahí no baja de esto, vaya como vaya el aparato.
+const DPR_MENU = 1.5;
 // Vueltas para dar con el hoyito, que no es plano.
 const BUSCA = 4;
 // Cuánto se avanza en la pantalla para saber el rumbo de un trazo (px).
@@ -196,8 +198,7 @@ export function creaEscena(canvas, puesto) {
   let parte = 1;
   function resuelve() {
     const suya = Math.min(DPR, devicePixelRatio);
-    // En el menú hay letra chica: ahí no baja de un punto por pixel de la página.
-    const menos = menu.grupo.visible ? Math.min(1, suya) : 0;
+    const menos = menu.grupo.visible ? Math.min(DPR_MENU, suya) : 0;
     const dpr = Math.max(menos, parte * suya);
     render.setPixelRatio(dpr);
     render.setSize(canvas.clientWidth, canvas.clientHeight, false);
@@ -246,7 +247,14 @@ export function creaEscena(canvas, puesto) {
       const { clientWidth: w, clientHeight: h } = canvas;
       resuelve();
       mira.mide(w, h);
-      menu.mide(w / h);
+      const { scrollPaddingTop, scrollPaddingBottom } =
+        getComputedStyle(canvas);
+      menu.mide(
+        w / h,
+        [scrollPaddingTop, scrollPaddingBottom].map(
+          (px) => (Number.parseFloat(px) || 0) / h,
+        ),
+      );
       portada.visible = menu.acostado();
       mira.ponCaja(caja.mirada(w / h));
     },

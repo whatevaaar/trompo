@@ -2,6 +2,8 @@
 // nacen, se mueven y se apagan. La madera suena a varias notas que no son
 // armónicas entre sí; el barro y la cuerda, a ruido con color.
 
+import { CERILLO, PRENDE } from "./recetas-cerillo.js";
+
 /**
  * @typedef {object} Capa  con `q` es ruido alrededor de `hz`; sin ella, tono
  * @property {number} hz
@@ -66,16 +68,6 @@ const TRUENAN = [1.05, 1.77, 2.05];
 
 // La caja del remate tarda 0.2 s en caer (`CAIDA`, en src/dibujo/remate.js).
 const PEGA = { madera: [262, 0.05, 0.9], veces: [0.2] };
-/** @type {Capa} */
-const PRENDE = {
-  hz: 2400,
-  a: 5200,
-  en: 0.1,
-  q: 0.7,
-  decae: 0.07,
-  nivel: 0.8,
-  veces: [0.25],
-};
 /** @type {Capa} */
 const APAGA = {
   hz: 3000,
@@ -259,15 +251,8 @@ export const RECETAS = {
       { hz: 760, q: 0.7, decae: 0.055, nivel: 1.2 },
     ],
   },
-  // --- El menú: el raspón y la llama que agarra ---
-  prende: {
-    dura: 0.7,
-    capas: [
-      { hz: 3400, a: 2200, en: 0.12, q: 0.8, decae: 0.05, nivel: 0.8 },
-      { ...PRENDE, veces: [0.09] },
-      { hz: 900, q: 0.6, decae: 0.2, nivel: 0.5, ataque: 0.05, veces: [0.12] },
-    ],
-  },
+  // --- El menú ---
+  ...CERILLO,
   // --- El final ---
   // El que pierde se va de lado: rueda, y da dos golpecitos de panza.
   tumba: {

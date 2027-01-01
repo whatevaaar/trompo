@@ -8,6 +8,7 @@ import { vitrina } from "./dibujo/vitrina.js";
 import { relieveDe } from "./fisica/relieve.js";
 import { cargaEstampas } from "./dibujo/cerillera/estampas.js";
 import { aquieta, siente } from "./efectos/haptica.js";
+import { efectosDeMenu } from "./efectos/menu.js";
 import { sonido } from "./efectos/sonido.js";
 import { app } from "./interfaz/app.js";
 import { apagador } from "./interfaz/bocina.js";
@@ -86,8 +87,7 @@ apagador("tiembla", quieto, (si) => {
 aquieta(quieto.recuerda());
 vista.menu.voltea("sonido", !mudo.recuerda());
 vista.menu.voltea("vibra", !quieto.recuerda());
-/** En el menú, lo que pasa se oye. @type {(como: string) => void} */
-const suena = (como) => oido.suena({ que: "menu", como });
+const { suena, ...efectos } = efectosDeMenu(oido);
 const elMenu = menu(elige, {
   escoge,
   otraMano() {
@@ -106,10 +106,7 @@ const elMenu = menu(elige, {
   juega: reta,
   otraVez: () => reto.otraVez(),
   sale,
-  avisa(que) {
-    suena(que);
-    if (que === "prende") siente(que);
-  },
+  ...efectos,
   cerillera: vista.menu,
   caja: {
     ...vista.caja,
@@ -312,7 +309,8 @@ const argolla = cuerda($("cuerda"), (jalon) => {
 });
 /** Lo que cada dedo traía a medias, se olvida. */
 const suelten = () => [mesa, picada, argolla].forEach((olvida) => olvida());
-addEventListener("resize", vista.mide);
+// También cuando se esconde la barra del navegador, que no siempre avisa.
+new ResizeObserver(vista.mide).observe(lienzo);
 // Solo para mirar desde la consola y los recorridos.
 const { caja, careo, lugar, linea, menu: cerillera } = vista;
 const portada = () => vista.encuadre(modelos[0].grupo);

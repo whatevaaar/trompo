@@ -46,7 +46,9 @@ const PARTE_LA_LUZ = `{
   float r = length(fract(q) - .5);
   float k = smoothstep(UMBRAL + .32, UMBRAL - .3, luz);
   float lleno = min(k, TOPE) * .76;
-  float punto = 1. - smoothstep(lleno - .06, lleno + .02, r);
+  // Con pocos pixeles la orilla del punto se suaviza: si no, se ve mordida.
+  float orilla = max(.08, .9 / celda);
+  float punto = 1. - smoothstep(lleno + .02 - orilla, lleno + .02, r);
   vec3 claro = diffuseColor.rgb * vec3(1.42, 1.3, 1.1);
   vec3 sombra = mix(diffuseColor.rgb * vec3(.62, .44, .5), tinta, .12);
   vec3 c = mix(claro, sombra, punto * step(.02, k));

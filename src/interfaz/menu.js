@@ -1,9 +1,10 @@
 // El menú: la caja de cerillos y la salida de la partida (ADR 0025). Dice qué se
 // pidió, con el dedo o con el teclado; hacerlo le toca a quien lo usa.
 import { ESCENARIOS } from "../piezas/escenarios.js";
-import { gesto } from "./arrastre.js";
+import { gesto, sinDedo } from "./arrastre.js";
 import { bautizo } from "./bautizo.js";
 import { blancos, llena } from "./blancos.js";
+import { sabeRaspar } from "./guardado.js";
 import { caja } from "./caja.js";
 import { camino } from "./camino.js";
 import { telon } from "./telon.js";
@@ -24,11 +25,22 @@ import { telon } from "./telon.js";
  * @property {(clave: string) => void} brinca
  * @property {(dx: number) => void} lleva  el dedo trae la funda
  * @property {(vx: number) => Caja | "tesoros"} suelta  → en cuál queda
- * @property {(dx: number) => void} raspa  el dedo raspa el cerillo
- * @property {(vx: number) => boolean} sueltaCerillo  → si prende
- * @property {() => void} prende
+ * @property {Cerillo} cerillo
+ *
+ * @typedef {object} Cerillo  dónde va el dedo se dice en partes de la lija
+ * @property {(u: number, v: number) => void} toma
+ * @property {(u: number, v: number) => void} lleva
+ * @property {() => void} suelta
+ * @property {() => void} brinca  lo tocaron sin raspar
+ * @property {() => void} prende  se raspa solo
  * @property {() => void} apaga
+ * @property {(si: boolean) => void} sabe  si ya no hay que enseñarle
+ * @property {() => Roce} roce
+ * @property {() => number} ganas  con cuántas prendió, de 0 a 1
  * @property {(f: () => void) => void} alPrender
+ *
+ * @typedef {{ rapidez: number, calor: number, corrio: number }} Roce  cómo va
+ *   raspando: cm/s, de 0 a 1, y cm
  *
  * @typedef {object} Pedidos
  * @property {(grupo: string, id: string) => void} escoge
@@ -40,7 +52,8 @@ import { telon } from "./telon.js";
  * @property {() => void} juega      partida nueva, contra lo que diga La reta
  * @property {() => void} otraVez    los mismos trompos y el mismo rival
  * @property {() => void} sale
- * @property {(que: "corre" | "prende") => void} avisa  que se oiga y se
+ * @property {(r: Roce) => void} roza  cada cuadro, lo que raspa el cerillo
+ * @property {(que: "corre" | "chispa" | "prende" | "llamarada") => void} avisa  que se oiga y se
  *   sienta
  * @property {Cerillera} cerillera
  * @property {Dibujo} caja  quién dibuja la caja de Tesoros
@@ -70,10 +83,15 @@ const MIAS = ["inicio", "taller", "reta"];
 const LIJAS = ["jugar", "entrale"];
 // Bajar el dedo así (px) cierra la caja.
 const BAJA = 50;
+// Dos toques al cerillo antes de esto (ms) lo prenden, y con estas ganas ya es
+// llamarada.
+const SEGUIDO = 3000;
+const LLAMARADA = 0.5;
 
 /** @type {(elige: Eleccion, on: Pedidos) => Menu} */
 export function menu(elige, on) {
   const { cerillera } = on;
+  const { cerillo } = cerillera;
   const salida = /** @type {HTMLDialogElement} */ ($("salida"));
   const pantallas = MIAS.map($);
   const rotula = bautizo((n) => on.nombra(n));
@@ -99,7 +117,7 @@ export function menu(elige, on) {
       rotula.cierra();
       if (antes === "juego") {
         enPartida = false;
-        cerillera.apaga();
+        cerillo.apaga();
         on.sale();
       } else if (p !== "juego") on.avisa("corre");
       const enCaja = tesoros.pon(p);
@@ -134,23 +152,42 @@ export function menu(elige, on) {
   function raspa() {
     if (raspado) return;
     raspado = true;
-    cerillera.prende();
+    cerillo.prende();
   }
-  cerillera.alPrender(() => {
+  let tocado = -Infinity;
+  /** Un toque enseña cómo se raspa; dos seguidos lo hacen por ti. Sin dedo, a la
+   * primera. @type {(e: MouseEvent) => void} */
+  function toca(e) {
+    const ya = e.timeStamp - tocado < SEGUIDO;
+    if (raspado) return;
+    if (sinDedo(e) || ya) return raspa();
+    tocado = e.timeStamp;
+    cerillo.brinca();
+    on.avisa("chispa");
+  }
+  cerillo.sabe(sabeRaspar.recuerda());
+  cerillo.alPrender(() => {
+    // Con el dedo: ya aprendió.
+    if (!raspado) {
+      sabeRaspar.guarda(true);
+      cerillo.sabe(true);
+    }
     raspado = true;
+    tocado = -Infinity;
     const de = pantalla;
-    on.avisa("prende");
+    const ganas = cerillo.ganas();
+    on.avisa(ganas > LLAMARADA ? "llamarada" : "prende");
     // Recién cambiado, el lugar puede tardar un instante. Si mientras tanto te
     // regresas, ya no se juega.
     on.listo(async () => {
       const sigue = () => pantalla === de;
-      if (sigue()) await cubre.cierra();
+      if (sigue()) await cubre.cierra(cerillera.marco("llama"), ganas);
       raspado = false;
       if (sigue()) {
         // Primero la partida: su «Salir», que recibe el foco, sale con ella.
         on.juega();
         va.juega();
-      } else cerillera.apaga();
+      } else cerillo.apaga();
       cubre.abre();
     });
   });
@@ -160,11 +197,17 @@ export function menu(elige, on) {
   /** De dónde salió, y qué trae: la funda, el cerillo o nada. */
   let [x0, y0] = [0, 0];
   let trae = "";
+  /** Dónde va el dedo en la lija. @type {(x: number, y: number) => [number, number]} */
+  const enLija = (x, y) => {
+    const m = cerillera.marco(boton);
+    return m ? [(x - m.x) / m.w, (y - m.y) / m.h] : [1, 1];
+  };
   gesto(
     $("menu"),
     {
       empieza(x, y, cual) {
         [x0, y0, boton, trae] = [x, y, cual, ""];
+        if (LIJAS.includes(cual) && !raspado) cerillo.toma(...enLija(x, y));
       },
       arranca() {},
       mueve(x, y) {
@@ -172,22 +215,21 @@ export function menu(elige, on) {
         if (raspado) return;
         if (!trae && LIJAS.includes(boton)) trae = "cerillo";
         trae ||= Math.abs(dx) > Math.abs(dy) ? "funda" : "nada";
-        if (trae === "cerillo") cerillera.raspa(dx / innerWidth);
+        if (trae === "cerillo") cerillo.lleva(...enLija(x, y));
         else if (trae === "funda") cerillera.lleva(dx / innerWidth);
       },
       suelta(x, y, vx) {
-        const v = vx / innerWidth;
-        if (trae === "cerillo") cerillera.sueltaCerillo(v);
-        else if (trae === "funda") {
-          const a = cerillera.suelta(v);
+        if (trae === "funda") {
+          const a = cerillera.suelta(vx / innerWidth);
           if (a !== pantalla) abre(a);
-        } else if (y - y0 > BAJA) abre("inicio");
+        } else if (trae === "nada" && y - y0 > BAJA) abre("inicio");
       },
       toca: () => abre("inicio"),
       corta() {
-        if (trae === "cerillo") cerillera.sueltaCerillo(0);
-        else if (trae === "funda") cerillera.suelta(0);
+        cerillo.suelta();
+        if (trae === "funda") cerillera.suelta(0);
       },
+      alza: cerillo.suelta,
     },
     true,
   );
@@ -196,7 +238,7 @@ export function menu(elige, on) {
   addEventListener("popstate", va.regresa);
   for (const p of ["taller", "reta", "tesoros"])
     $(`a-${p}`).addEventListener("click", () => abre(p));
-  for (const id of LIJAS) $(id).addEventListener("click", raspa);
+  for (const id of LIJAS) $(id).addEventListener("click", toca);
   for (const id of ["cierra-taller", "cierra-reta"])
     $(id).addEventListener("click", va.cierra);
   $("echa").addEventListener("click", on.echa);
@@ -249,6 +291,7 @@ export function menu(elige, on) {
       // Lo de adentro no se toca hasta que la funda lo destapa.
       $(pantalla).classList.toggle("lista", cerillera.llego(pantalla));
       coloca();
+      on.roza(cerillo.roce());
     },
     dice(suyo) {
       const nombre = elige.nombre() || suyo;

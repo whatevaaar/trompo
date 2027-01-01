@@ -17,7 +17,16 @@ const MS = 1000;
  * @property {(x: number, y: number, vx: number, vy: number) => void} suelta
  * @property {(x: number, y: number) => void} toca
  * @property {() => void} corta
+ * @property {() => void} [alza]  se levantó, haya hecho lo que haya hecho
  */
+
+/** Si el clic no lo dio un dedo ni un ratón, sino el teclado o un lector de
+ * pantalla. El de Android manda un clic con el botón apretado; los demás, sin
+ * decir con qué. @type {(e: MouseEvent) => boolean} */
+export const sinDedo = (e) =>
+  !e.detail ||
+  e.buttons === 1 ||
+  (e instanceof PointerEvent && e.pointerType === "");
 
 /** Los botones de adentro tienen su propio clic: el toque es suyo. Si además no
  * `arrastran`, el gesto ni empieza ahí.
@@ -61,6 +70,7 @@ export function gesto(sobre, on, arrastran = false) {
   sobre.addEventListener("pointerup", (e) => {
     if (e.pointerId !== dedo) return;
     dedo = -1;
+    on.alza?.();
     if (!arrastra) {
       if (!boton) on.toca(e.clientX, e.clientY);
       return;

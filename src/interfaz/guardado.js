@@ -12,6 +12,7 @@ const PISTAS = "trompo.pistas";
 const VECES = "trompo.tesoros.veces";
 const MUDO = "trompo.mudo";
 const QUIETO = "trompo.quieto";
+const RASPA = "trompo.raspa";
 const INVITADO = "trompo.invitado";
 const CIERRA = "trompo.tesoros.cierra";
 
@@ -83,8 +84,8 @@ export function guardaPistas(s) {
     localStorage.setItem(PISTAS, JSON.stringify(s));
   } catch {}
 }
-/** Un sí o no que así se queda. @type {(llave: string) => { recuerda: () => boolean, guarda: (si: boolean) => void }} */
-const apagado = (llave) => ({
+/** Un sí o no que se queda. @type {(llave: string) => { recuerda: () => boolean, guarda: (si: boolean) => void }} */
+const seQueda = (llave) => ({
   recuerda() {
     try {
       return localStorage.getItem(llave) === "1";
@@ -100,7 +101,9 @@ const apagado = (llave) => ({
   },
 });
 /** El sonido y la vibración, si los apagó. */
-export const mudo = apagado(MUDO);
-export const quieto = apagado(QUIETO);
+export const mudo = seQueda(MUDO);
+export const quieto = seQueda(QUIETO);
+/** Si ya raspó el cerillo con el dedo alguna vez. */
+export const sabeRaspar = seQueda(RASPA);
 /** Si ya se le invitó a instalar. */
-export const invitado = apagado(INVITADO);
+export const invitado = seQueda(INVITADO);

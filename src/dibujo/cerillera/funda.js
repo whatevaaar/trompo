@@ -17,9 +17,12 @@ import { lija } from "./fosforo.js";
 const { fondo, texto, mio, puesto, lugar: verde } = OFICIOS;
 
 /** Por fuera, y lo grueso del cartón (cm). */
-export const FUNDA = { w: 14.6, h: 3.7, d: 11, g: 0.35 };
+export const FUNDA = { w: 14.6, h: 6.9, d: 11, g: 0.35 };
 const { w: W, h: H, d: D, g: R } = FUNDA;
-const PEGA = { px: 80, orilla: 0.1, encima: 0.03 };
+const PEGA = { orilla: 0.1, encima: 0.03 };
+// Lo impreso va sin luz ni trama: así se lee en cualquier aparato.
+const PLANA = { px: 80, plana: true, maciza: true };
+const LIJA = { w: W - PEGA.orilla, h: H - PEGA.orilla };
 
 // La etiqueta: las orillas con su flecha y las dos mitades.
 const ETIQUETA = {
@@ -143,7 +146,9 @@ const etiqueta = (q) => (g, ancho, h) => {
   }
 };
 
-/** @type {(q: Puesto) => { grupo: THREE.Group, pinta: (q: Puesto) => void }} */
+/** Dónde se raspa, y lo que mide (cm).
+ * @typedef {{ de: THREE.Object3D, w: number, h: number }} Lija */
+/** @type {(q: Puesto) => { grupo: THREE.Group, pinta: (q: Puesto) => void, lija: Lija }} */
 export function funda(q) {
   const color = CARTON.caja;
   const grupo = cosa([
@@ -152,12 +157,16 @@ export function funda(q) {
     { caja: [W, H, R], en: [0, H / 2, (D - R) / 2], color },
     { caja: [W, H, R], en: [0, H / 2, (R - D) / 2], color },
   ]);
-  const { px, orilla, encima } = PEGA;
-  const arriba = cara(W - orilla, D - orilla, etiqueta(q), { px });
+  const { orilla, encima } = PEGA;
+  const arriba = cara(W - orilla, D - orilla, etiqueta(q), PLANA);
   arriba.malla.rotation.x = -Math.PI / 2;
   arriba.malla.position.y = H + encima;
-  const frente = cara(W - orilla, H - orilla, lija("Jugar"), { px }).malla;
+  const frente = cara(LIJA.w, LIJA.h, lija("Jugar"), PLANA).malla;
   frente.position.set(0, H / 2, D / 2 + encima);
   grupo.add(arriba.malla, frente);
-  return { grupo, pinta: (q) => arriba.pinta(etiqueta(q)) };
+  return {
+    grupo,
+    pinta: (q) => arriba.pinta(etiqueta(q)),
+    lija: { de: frente, ...LIJA },
+  };
 }

@@ -3,6 +3,11 @@
 import assert from "node:assert/strict";
 
 const TAMANOS = [
+  // Lo que deja ver el navegador de un teléfono, con su barra.
+  ["360x560", 360, 560],
+  ["393x600", 393, 600],
+  ["390x664", 390, 664],
+  ["412x740", 412, 740],
   ["360x640", 360, 640],
   ["390x844", 390, 844],
   ["430x932", 430, 932],
@@ -11,6 +16,8 @@ const TAMANOS = [
 ];
 // Lo mínimo que se toca con el dedo (px).
 const DEDO = 44;
+// Lo menos que mide de alto donde se raspa (px).
+const LIJA = 88;
 // El CI dibuja sin GPU: todo tarda más (ms).
 const LENTO = 180000;
 // Una ficha como la escribía la versión anterior al menú.
@@ -115,6 +122,8 @@ const foto = (page, que) =>
 async function recorre(page, nombre) {
   await cuadros(page, 3);
   await cabe(page, `inicio ${nombre}`);
+  const lija = await page.locator("#jugar").boundingBox();
+  assert.ok(lija.height >= LIJA, `${nombre}: la lija mide ${lija.height}`);
   await foto(page, `inicio-${nombre}`);
   await abre(page, "taller");
   await cuadros(page, 2);
@@ -129,7 +138,7 @@ async function recorre(page, nombre) {
   await cuadros(page, 2);
   await cabe(page, `reta ${nombre}`);
   await foto(page, `reta-${nombre}`);
-  await page.click("#entrale");
+  await page.press("#entrale", "Enter");
   await enFase(page, "lanza");
   await cabe(page, `partida ${nombre}`);
   await foto(page, `partida-${nombre}`);
@@ -257,17 +266,55 @@ async function dedo(page) {
   await page.mouse.click(195, 30);
   await en(page, "inicio");
   await lista(page, "inicio");
-  // Raspar poquito no prende; de corrido, sí.
-  const [jx, jy] = await medio("jugar");
-  await jala(jx + 90, jy, jx + 75, jy);
+}
+
+/** El cerillo: la franja es alta, se raspa para los dos lados, un toque enseña y
+ * dos seguidos lo prenden. */
+async function raspa(page) {
+  const suya = await page.locator("#jugar").boundingBox();
+  const [medio, y] = [suya.x + suya.width / 2, suya.y + suya.height * 0.7];
+  const calor = () =>
+    page.evaluate(() => window.__trompo.cerillera.cerillo.roce().calor);
+  const sale = async () => {
+    await enFase(page, "lanza");
+    await boton(page, "Salir de la partida").click();
+    await boton(page, "Salir").click();
+    await enFase(page, "arma");
+    await enfocado(page, "jugar");
+    await cuadros(page, 3);
+  };
+  // Un jaloncito calienta, no prende.
+  await page.mouse.move(medio + 90, y);
+  await page.mouse.down();
+  await page.mouse.move(medio + 70, y, { steps: 3 });
+  await cuadros(page, 3);
+  await page.mouse.up();
   await cuadros(page, 10);
   assert.equal(await fase(page), "arma");
-  await jala(jx + 90, jy, jx - 90, jy);
-  await enFase(page, "lanza");
-  await boton(page, "Salir de la partida").click();
-  await boton(page, "Salir").click();
-  await enFase(page, "arma");
-  await enfocado(page, "jugar");
+  // De ida y vuelta, sin soltar, prende: para cualquier lado cuenta.
+  for (const hacia of [-1, 1]) {
+    await page.mouse.move(medio - hacia * 120, y);
+    await page.mouse.down();
+    const antes = await calor();
+    for (let i = 1; (await calor()) < 1; i++) {
+      assert.ok(i < 40, "nunca prendió");
+      await page.mouse.move(medio + (i % 2 ? hacia : -hacia) * 120, y);
+      await cuadros(page, 2);
+      if (i === 1) assert.ok((await calor()) > antes, "se calienta");
+      if (
+        await page.evaluate(() => window.__trompo.cerillera.cerillo.prendido())
+      )
+        break;
+    }
+    await page.mouse.up();
+    await sale();
+  }
+  // Un toque no juega; otro enseguida, sí.
+  await page.mouse.click(medio, y);
+  await cuadros(page, 20);
+  assert.equal(await fase(page), "arma", "un toque solo enseña");
+  await page.mouse.click(medio, y);
+  await sale();
 }
 
 /** Sin ver y sin dedo: todo tiene nombre y se alcanza. */
@@ -306,7 +353,7 @@ async function vibra(page) {
 
 /** De Inicio a jugar, un toque. A media partida, salir se confirma. */
 async function sale(page) {
-  await page.click("#jugar");
+  await page.press("#jugar", "Enter");
   await enFase(page, "lanza");
   assert.deepEqual(await pantalla(page), []);
   // Atrás pregunta; atrás otra vez, o «Seguir», regresa a la partida.
@@ -341,7 +388,7 @@ async function sale(page) {
 }
 
 async function otraVez(page) {
-  await page.click("#jugar");
+  await page.press("#jugar", "Enter");
   await enFase(page, "lanza");
   const antes = await mesa(page);
   await gana(page);
@@ -364,7 +411,7 @@ async function otraVez(page) {
   await boton(page, "Salir").click();
   await enFase(page, "arma");
   await page.waitForFunction(() => history.state.hondo === 0);
-  await page.click("#jugar");
+  await page.press("#jugar", "Enter");
   await enFase(page, "lanza");
   await gana(page);
   await atras(page);
@@ -390,7 +437,7 @@ async function recuerda(page) {
   await abre(page, "reta");
   await opcion(page, "novato").click();
   // Recargar a media partida regresa a Inicio, y atrás no se atora.
-  await page.click("#entrale");
+  await page.press("#entrale", "Enter");
   await enFase(page, "lanza");
   await page.reload();
   await enFase(page, "arma");
@@ -421,6 +468,7 @@ export default async function menu({ browser, url }) {
   await regresa(page);
   await arma(page);
   await dedo(page);
+  await raspa(page);
   await teclado(page);
   await vibra(page);
   await sale(page);

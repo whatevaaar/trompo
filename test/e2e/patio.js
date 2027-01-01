@@ -278,7 +278,7 @@ export default async function patio({ browser, url }) {
   await page.click("#cierra-taller");
   await page.click("#a-reta");
   await page.getByRole("radio", { name: "novato" }).click();
-  await page.click("#entrale");
+  await page.press("#entrale", "Enter");
 
   for (let ronda = 0; ronda < 3; ronda++) {
     await fase(page, "lanza", "fin");

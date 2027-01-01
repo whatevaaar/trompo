@@ -1,6 +1,7 @@
 // Los cerillos del menú, la llama y la lija donde se raspan.
 import * as THREE from "three";
 import { OFICIOS, oro, papel, rojo, tinta } from "../../piezas/tintas.js";
+import { azar, rango } from "../../base/rng.js";
 import { TONO } from "../bulto.js";
 import { disco } from "../lienzo.js";
 import { en, escribe, traza } from "./cosas.js";
@@ -89,32 +90,39 @@ export function llama(alto) {
 }
 
 const LIJA = {
-  grano: 0.26,
-  // El radio del grano, y lo que cambia de uno a otro.
-  radio: [0.055, 0.03],
-  ritmo: [9, 5],
-  marco: { orilla: 0.1, w: 0.3 },
+  // El grano: cuántos por cm², su tamaño y cuáles brillan.
+  granos: 26,
+  radio: [0.025, 0.075],
+  brilla: 0.16,
+  semilla: 12,
+  marco: { orilla: 0.12, w: 0.22, dentro: 0.32, fino: 0.07 },
   // Dónde van la palabra y las flechas, en partes de lo ancho.
-  letra: { x: 0.36, px: 0.74, ancho: 0.6, grueso: 0.2, macizo: 0.16 },
-  flechas: { x: 0.79, aparta: 0.62, k: 0.17, cuantas: 3, w: 0.16 },
+  letra: { x: 0.345, px: 0.5, ancho: 0.53, grueso: 0.2, macizo: 0.2 },
+  flechas: { x: 0.735, aparta: 0.72, k: 0.13, cuantas: 3, w: 0.17 },
 };
 const FLECHA = "M.42 -1L0 0L.42 1L.72 1L.3 0L.72 -1Z";
 /** La lija, roja porque es jugar. Las flechas dicen para dónde se raspa.
  * @type {(dice: string) => Dibuja} */
 export const lija = (dice) => (g, w, h) => {
-  const { grano, radio, ritmo, marco, letra, flechas } = LIJA;
+  const { granos, radio, brilla, marco, letra, flechas } = LIJA;
+  const r = azar(LIJA.semilla);
   g.fillStyle = juega;
   g.fillRect(0, 0, w, h);
-  for (let f = 0; f * grano < h; f++)
-    for (let c = 0; c * grano < w; c++) {
-      const [x, y] = [(c + (f % 2) / 2) * grano, f * grano];
-      const r = radio[0] + radio[1] * Math.sin(x * ritmo[0] + y * ritmo[1]);
-      disco(g, x, y, r, peligro);
-    }
-  const { orilla } = marco;
+  for (let i = 0; i < granos * w * h; i++)
+    disco(
+      g,
+      r() * w,
+      r() * h,
+      rango(r, radio),
+      r() < brilla ? rojo.luz : peligro,
+    );
   g.strokeStyle = texto;
   g.lineWidth = marco.w;
+  const { orilla, dentro, fino } = marco;
   g.strokeRect(orilla, orilla, w - 2 * orilla, h - 2 * orilla);
+  g.strokeStyle = fondo;
+  g.lineWidth = fino;
+  g.strokeRect(dentro, dentro, w - 2 * dentro, h - 2 * dentro);
   escribe(g, dice, w * letra.x, h / 2, {
     ...letra,
     px: h * letra.px,

@@ -40,7 +40,7 @@ async function gana(page) {
   await enFase(page, "fin");
 }
 async function juega(page) {
-  await page.click("#jugar");
+  await page.press("#jugar", "Enter");
   await enFase(page, "lanza");
 }
 
