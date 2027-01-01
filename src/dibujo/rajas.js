@@ -128,7 +128,7 @@ function mejor(una) {
   /** @type {(rayas: Raya[]) => number} */
   const vale = (rayas) =>
     rayas.reduce((s, { pts }, i) => s + mide(pts) / (i ? 2 : 1), 0);
-  return todas.reduce((a, b) => (vale(b) > vale(a) ? b : a));
+  return todas.reduce((a, b) => (vale(b) > vale(a) ? b : a), todas[0]);
 }
 /** Un tramo de una raya, en partes de su largo.
  * @type {(raya: Raya, tramo: number[], w: number) => Raya} */
