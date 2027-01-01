@@ -30,7 +30,7 @@ export const esPuro = (conf, file) =>
 // Lo que importa un fuente (import, export … from e import()), sin repetir:
 // los módulos del juego, desde la raíz, y los paquetes de fuera. Un
 // `Array.from("…")` no es un import.
-const IMPORTA = /(?<![\w$.])(?:from\s*|import\s*\(?\s*)"#(\d+)"/g;
+const IMPORTA = /(?<![\w$.])(?:from\s*|import\s*(?:\(\s*)?)"#(\d+)"/g;
 function destinos(file, { code, literals }, juego) {
   const modulos = new Set();
   const paquetes = new Set();

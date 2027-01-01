@@ -45,7 +45,9 @@ export function alcance(raices, archivos, lee) {
   const busca = (ruta) =>
     todos.has(ruta)
       ? [ruta]
-      : archivos.filter((f) => f.startsWith(ruta.replace(/\/*$/, "/")));
+      : archivos.filter((f) =>
+          f.startsWith(ruta.endsWith("/") ? ruta : `${ruta}/`),
+        );
   const visto = new Set();
   const cola = raices.flatMap((r) => {
     const hay = busca(r);

@@ -23,8 +23,15 @@ const conf = ci.plan;
 const ESPERA = 20000;
 const MEGAS = 64 * 1024 * 1024;
 
+// Donde lo deja su instalador, y no el primero que salga en el PATH: esto corre
+// con el token del CI.
+const GIT =
+  process.platform === "win32"
+    ? "C:/Program Files/Git/cmd/git.exe"
+    : "/usr/bin/git";
+
 const git = (...args) =>
-  execFileSync("git", args, { encoding: "utf8", maxBuffer: MEGAS });
+  execFileSync(GIT, args, { encoding: "utf8", maxBuffer: MEGAS });
 const lista = (...args) =>
   git(...args)
     .split("\0")
@@ -43,7 +50,7 @@ const esAncestro = (sha) => {
 function commit(rev) {
   const archivos = lista("ls-tree", "-rz", "--name-only", rev);
   const fuentes = archivos.filter((f) => /\.(js|css)$/.test(f));
-  const todo = execFileSync("git", ["cat-file", "--batch"], {
+  const todo = execFileSync(GIT, ["cat-file", "--batch"], {
     input: fuentes.map((f) => `${rev}:${f}\n`).join(""),
     maxBuffer: MEGAS,
   });

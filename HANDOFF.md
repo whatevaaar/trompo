@@ -35,14 +35,13 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 - Falta oír el resto en iPhone y Android: volumen, si cansa, y que regrese después de una llamada.
 - Los vecinos nadie los ha visto en un teléfono: falta saber si sus gestos se notan sin distraer y si la presentación cansa (`TIEMPO`, en `src/dibujo/rivales/careo.js`).
 - El gesto solo se ha probado con mouse simulado: sus umbrales (`GESTO` y `LATIGO`, en `src/entrada/gesto.js`) piden dedos reales. Sobre todo, dónde empieza «con madre» y qué tan rápido hay que ir para despegarse estando plantado (`ultimo`).
-- Pruebas propias para `tools/check-*.js`. En Volteazo las tienen; aquí se portó el código sin ellas.
 - El barranco solo lo han jugado manos simuladas. Falta sentirlo en un teléfono: si la orilla da miedo, si la cámara de la caída marea y si «con madre» ahí es demasiado (ADR 0026).
 - Los nombres de piezas y acciones son provisionales.
 
 ## Cómo se trabaja
 
 - Ningún color se escribe fuera de `src/piezas/tintas.js`; lo revisa `npm run check:repo` (ADR 0024). Los oficios de cada tinta ya están, pero el menú todavía no los usa todos.
-- Una rama y un PR por fase, y se integra solo en verde (ADR 0003).
+- Una rama y un PR por fase, y se integra solo en verde (ADR 0003). En borrador el CI solo corre lo barato: márcalo como listo y espera la corrida completa.
 - Cada función trae sus pruebas. Al tocar física, piezas, acciones o manos, corre `npm run balance`.
 - El tuning vive en tablas con nombre: `PISO`, `BORDO` y `BARRANCO` (`src/fisica/relieve.js`), `CHOQUE` (`src/fisica/mundo.js`), `ORILLA` (`src/partida/orilla.js`), `CUERDA` y `JALON` (`src/partida/lanzar.js`), `EMBESTIDA` (`src/partida/embestida.js`), `PLANTARSE` (`src/partida/plantarse.js`), `PICADA` (`src/partida/picada.js`), `AGUANTE` (`src/partida/dano.js`) y el catálogo (`src/piezas/catalogo.js`).
 - Para cambiar un sonido, edita su receta (`src/efectos/recetas.js`) y corre `npm run sonido`: lo mide y deja los WAV en `artifacts/sonido/`.

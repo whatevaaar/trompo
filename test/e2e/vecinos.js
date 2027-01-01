@@ -131,11 +131,11 @@ async function reacciona(page) {
 const gasto = (page) =>
   page.evaluate(async () => {
     const IGUALES = 12;
-    let antes = "";
-    for (let n = 0; n < IGUALES; n++) {
+    let [antes, iguales] = ["", 0];
+    while (iguales < IGUALES) {
       await new Promise(requestAnimationFrame);
       const va = JSON.stringify(window.__gasta);
-      if (va !== antes) n = 0;
+      iguales = va === antes ? iguales + 1 : 0;
       antes = va;
     }
     return JSON.parse(antes);
