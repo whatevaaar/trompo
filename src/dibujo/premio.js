@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { mezcla, rampa } from "../base/num.js";
 import { alturaPiso, BORDO } from "../fisica/relieve.js";
 import { mide, pieza, suelta } from "./cerillera/trofeo.js";
+import { deCorrido } from "./pintura.js";
 /** @import { Vec } from "../base/vec.js" */
 /** @import { Relieve } from "../fisica/relieve.js" */
 /** @import { Ejemplar } from "../piezas/coleccion.js" */
@@ -80,7 +81,7 @@ export function premio(calma, { aterriza, enfoca, acostado, prepara, piso }) {
   /** @type {(e: Ejemplar) => void} */
   function arma(e) {
     const { grupo: que, pasos } = pieza(e, true);
-    while (pasos && !pasos.next().done);
+    if (pasos) deCorrido(pasos);
     const { centro, tam } = mide(que);
     const k = PIEZA.mide / Math.max(tam.x, tam.y, tam.z);
     que.position.copy(centro).multiplyScalar(-k);
