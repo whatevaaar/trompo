@@ -5,22 +5,22 @@ import { LUGARES } from "../piezas/catalogo.js";
 import {
   busca,
   esEstado,
-  existe,
   inicialDe,
+  mete,
   no,
   pendiente,
   porLugar,
   puestas,
-  recibe,
+  rivalDe,
   si,
 } from "../piezas/coleccion.js";
 import { ROTA } from "../piezas/estados.js";
+import { regala } from "./regalo.js";
 /** @import { Azar } from "../base/rng.js" */
 /** @import { Lugar } from "../piezas/catalogo.js" */
-/** @import { Coleccion, Ejemplar, Resultado } from "../piezas/coleccion.js" */
+/** @import { Coleccion, Ejemplar, Resultado, Rival } from "../piezas/coleccion.js" */
 /** @import { Piezas } from "./dano.js" */
 
-/** @typedef {Record<Lugar, { modelo: string, estado: number }>} Rival  lo que trae puesto */
 /**
  * @typedef {object} Fin
  * @property {boolean} gano
@@ -48,35 +48,34 @@ export const peor = (a, b) => ({
 });
 
 /** Empieza la reta: el rival te escoge una al azar y tú a él la de
- * `quiero`. Mientras dure, no se cambia ni se repara nada.
+ * `quiero`. Mientras dure, no se cambia ni se repara nada. Se
+ * guarda antes de pelear: si se cierra el juego, al volver se juega esa misma.
  * @type {(c: Coleccion, rival: Rival, quiero: Lugar, azar: Azar) => Resultado} */
 export function apuesta(c, rival, quiero, azar) {
   const falta = pendiente(c);
   if (falta) return no(falta);
   const mias = apostables(c);
   if (!mias.length) return no("puras-iniciales");
-  const suya = { lugar: quiero, ...rival[quiero] };
-  if (!existe(suya) || !esEstado(suya.estado)) return no("pieza-invalida");
-  if (suya.estado === ROTA) return no("rota");
-  const { lugar, modelo, estado } = suya;
-  return si({
-    ...c,
-    reta: { mia: una(azar, mias).id, suya: { lugar, modelo, estado } },
-  });
+  const suyo = rivalDe(rival);
+  if (!suyo) return no("rival-invalido");
+  if (!LUGARES.includes(quiero)) return no("pieza-invalida");
+  return si({ ...c, reta: { mia: una(azar, mias).id, quiero, rival: suyo } });
 }
 
 /** Acaba la reta: se queda el daño y la pieza apostada cambia de dueño. La
  * puesta que se rompió o se perdió deja su lugar a la inicial del mismo modelo.
- * @type {(c: Coleccion, fin: Fin) => Resultado} */
-export function termina(c, { gano, mias, suyas }) {
+ * Si ganas, aquí mismo va el regalo del vecino, si toca.
+ * @type {(c: Coleccion, fin: Fin, azar: Azar) => Resultado} */
+export function termina(c, { gano, mias, suyas }, azar) {
   if (!c.reta) return no("sin-reta");
-  const { mia, suya } = c.reta;
+  const { mia, quiero, rival } = c.reta;
   const antes = danoDe(c);
   /** Una pelea no compone piezas. @type {(n: number, desde: number) => boolean} */
   const vale = (n, desde) => esEstado(n) && n >= desde;
   if (
-    !LUGARES.every((l) => vale(mias[l], antes[l]) && esEstado(suyas[l])) ||
-    !vale(suyas[suya.lugar], suya.estado)
+    !LUGARES.every(
+      (l) => vale(mias[l], antes[l]) && vale(suyas[l], rival.piezas[l].estado),
+    )
   )
     return no("dano-invalido");
 
@@ -95,12 +94,16 @@ export function termina(c, { gano, mias, suyas }) {
         : inicialDe(l, busca(c, c.puestas[l])?.modelo);
     }),
   };
-  return gano
-    ? recibe(despues, { ...suya, estado: suyas[suya.lugar] })
-    : si(despues);
+  if (!gano) return si(despues);
+  const { vecino, semilla, piezas } = rival;
+  const { modelo } = piezas[quiero];
+  const suya = { lugar: quiero, modelo, estado: suyas[quiero] };
+  return regala(mete(despues, suya, { vecino, semilla }), rival, azar);
 }
 
-/** La reta no se jugó: cada quien se queda con lo suyo, como estaba.
+/** Solo para una reta que ya no se puede reanudar, por ejemplo porque ese
+ * vecino ya no existe. No es un botón de cancelar: con él se podría escoger qué
+ * te apuestan. Cada quien se queda con lo suyo, como estaba.
  * @type {(c: Coleccion) => Resultado} */
 export const deshace = (c) =>
   c.reta ? si({ ...c, reta: null }) : no("sin-reta");

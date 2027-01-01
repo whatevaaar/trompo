@@ -17,6 +17,7 @@ import {
 } from "../src/partida/apuesta.js";
 import { ROTA, sanas } from "../src/partida/dano.js";
 import { anota, partida } from "../src/partida/partida.js";
+import { gana } from "../src/partida/regalo.js";
 import { PRECIO, pagos, precio, repara } from "../src/partida/taller.js";
 import { LUGARES, armados } from "../src/piezas/catalogo.js";
 import { escribe, lee } from "../src/piezas/cofre.js";
@@ -36,11 +37,13 @@ import {
 } from "../src/piezas/coleccion.js";
 
 const BOLA = { lugar: "punta", modelo: "bola", estado: 0 };
-const RIVAL = {
+const PIEZAS = {
   punta: { modelo: "clavo", estado: 0 },
   cuerpo: { modelo: "ancho", estado: 1 },
   cabeza: { modelo: "domo", estado: 2 },
 };
+const RIVAL = { vecino: "tona", semilla: 35, piezas: PIEZAS };
+const SUYA = { vecino: "tona", semilla: 35 };
 const fin = (gano, mias = {}, suyas = {}) => ({
   gano,
   mias: { ...sanas(), ...mias },
@@ -60,19 +63,20 @@ const mal = (r, motivo) => assert.deepEqual(r, { ok: false, motivo });
 const con = (...estados) =>
   estados.reduce(
     (c, estado) => bien(recibe(c, { ...BOLA, estado })),
-    hielo(nueva()),
+    hielo({ ...nueva(), regalaron: ["tona"] }),
   );
 const reta = (c, quiero = "punta") => bien(apuesta(c, RIVAL, quiero, () => 0));
+const acaba = (c, f) => termina(c, f, () => 0);
 const ids = (c) => c.ganadas.map((e) => e.id);
 
 /** Lo que siempre es cierto, pase lo que pase. */
 function sano(c) {
-  const todos = [...ejemplares(c), ...(c.espera ? [c.espera] : [])];
+  const todos = [...ejemplares(c), ...c.espera];
   assert.equal(new Set(todos.map((e) => e.id)).size, todos.length);
   assert.deepEqual(ejemplares(c).slice(0, INICIALES.length), INICIALES);
   assert.ok(c.ganadas.length <= LIMITE);
-  if (c.espera) assert.equal(c.ganadas.length, LIMITE);
-  for (const e of [...c.ganadas, ...(c.espera ? [c.espera] : [])]) {
+  if (c.espera.length) assert.equal(c.ganadas.length, LIMITE);
+  for (const e of [...c.ganadas, ...c.espera]) {
     assert.ok(Number(e.id.slice(1)) < c.sigue);
     assert.ok(e.estado >= 0 && e.estado <= ROTA && !e.inicial);
   }
@@ -80,7 +84,8 @@ function sano(c) {
     assert.equal(e.lugar, LUGARES[i]);
     assert.notEqual(e.estado, ROTA);
   });
-  if (c.reta) assert.ok(estaPuesta(c, c.reta.mia) && !c.espera);
+  assert.equal(new Set(c.regalaron).size, c.regalaron.length);
+  if (c.reta) assert.ok(estaPuesta(c, c.reta.mia) && !c.espera.length);
 }
 
 test("el juego inicial trae una de cada modelo y arma los 27", () => {
@@ -125,17 +130,21 @@ test("el rival escoge cualquiera de las ganadas puestas, nunca una inicial", () 
     escogidas.add(bien(apuesta(c, RIVAL, "punta", r)).reta.mia);
   assert.deepEqual([...escogidas].sort(), ["g1", "g2"]);
 });
-test("una pieza del rival que no existe o está rota no se apuesta", () => {
+test("un rival que no se entiende o trae algo roto no apuesta", () => {
   const c = bien(pon(con(0), "punta", "g1"));
-  const ve = (p, quiero = "punta") =>
-    apuesta(c, { ...RIVAL, punta: p }, quiero, () => 0);
-  mal(ve({ modelo: "clavo", estado: ROTA }), "rota");
-  mal(ve({ modelo: "laser", estado: 0 }), "pieza-invalida");
-  mal(ve(RIVAL.punta, "mano"), "pieza-invalida");
+  const ve = (cambio, quiero = "punta") =>
+    apuesta(c, { ...RIVAL, ...cambio }, quiero, () => 0);
+  const punta = (p) => ve({ piezas: { ...PIEZAS, punta: p } });
+  mal(punta({ modelo: "clavo", estado: ROTA }), "rival-invalido");
+  mal(punta({ modelo: "laser", estado: 0 }), "rival-invalido");
+  mal(punta(undefined), "rival-invalido");
+  mal(ve({ vecino: "" }), "rival-invalido");
+  mal(ve({ semilla: 0.5 }), "rival-invalido");
+  mal(ve({}, "mano"), "pieza-invalida");
 });
 test("ganar se lleva la que escogiste, rota si la rompiste, y el daño se queda", () => {
   const c = reta(bien(pon(con(0), "punta", "g1")), "cuerpo");
-  const g = bien(termina(c, fin(true, { punta: 1, cuerpo: 2 }, { cuerpo: 3 })));
+  const g = bien(acaba(c, fin(true, { punta: 1, cuerpo: 2 }, { cuerpo: 3 })));
   assert.deepEqual(
     g.ganadas.map(({ id, modelo, estado }) => [id, modelo, estado]),
     [
@@ -143,26 +152,27 @@ test("ganar se lleva la que escogiste, rota si la rompiste, y el daño se queda"
       ["g2", "ancho", ROTA],
     ],
   );
-  mal(termina(g, fin(true)), "sin-reta");
+  assert.deepEqual(g.ganadas[1].origen, SUYA);
+  mal(acaba(g, fin(true)), "sin-reta");
 });
 test("perder entrega solo la apostada y su lugar lo toma la inicial igual", () => {
   const c = reta(bien(pon(con(1, 1), "punta", "g2")));
-  const p = bien(termina(c, fin(false, { punta: 1 })));
+  const p = bien(acaba(c, fin(false, { punta: 1 })));
   assert.deepEqual(ids(p), ["g1"]);
   assert.equal(p.puestas.punta, "inicial-punta-bola");
 });
 test("la que se rompe ganando se queda, rota y fuera del trompo", () => {
   const c = reta(bien(pon(con(2), "punta", "g1")));
-  const g = bien(termina(c, fin(true, { punta: ROTA })));
+  const g = bien(acaba(c, fin(true, { punta: ROTA })));
   assert.equal(busca(g, "g1").estado, ROTA);
   assert.equal(g.puestas.punta, "inicial-punta-bola");
 });
 test("una pelea no compone piezas", () => {
   const c = reta(bien(pon(con(2), "punta", "g1")), "cuerpo");
-  mal(termina(c, fin(true)), "dano-invalido");
-  mal(termina(c, fin(true, { punta: 2 }, { cuerpo: 0 })), "dano-invalido");
-  mal(termina(c, fin(true, { punta: 4 })), "dano-invalido");
-  mal(termina(c, fin(true, { punta: NaN })), "dano-invalido");
+  mal(acaba(c, fin(true)), "dano-invalido");
+  mal(acaba(c, fin(true, { punta: 2 }, { cuerpo: 0 })), "dano-invalido");
+  mal(acaba(c, fin(true, { punta: 4 })), "dano-invalido");
+  mal(acaba(c, fin(true, { punta: NaN })), "dano-invalido");
 });
 test("a media reta no se cambia, no se repara y no se empieza otra", () => {
   const antes = bien(pon(con(1, 0), "punta", "g1"));
@@ -191,7 +201,7 @@ test("juntar el daño de cada ronda recuerda lo que `anota` repone", () => {
   ronda(0);
   ronda(0);
   assert.equal(p.gana, 0);
-  assert.equal(busca(bien(termina(c, fin(true, mias))), "g1").estado, ROTA);
+  assert.equal(busca(bien(acaba(c, fin(true, mias))), "g1").estado, ROTA);
 });
 
 test("reparar cuesta 1, 2 o 3 del mismo lugar y siempre queda sana", () => {
@@ -207,7 +217,7 @@ test("reparar cuesta 1, 2 o 3 del mismo lugar y siempre queda sana", () => {
 });
 test("el taller dice por qué no acepta un pago", () => {
   let c = bien(
-    recibe(con(1, 0, ROTA, 0), { ...RIVAL.cuerpo, lugar: "cuerpo" }),
+    recibe(con(1, 0, ROTA, 0), { ...PIEZAS.cuerpo, lugar: "cuerpo" }),
   );
   c = bien(pon(c, "punta", "g4"));
   mal(repara(c, "g1", ["g1"]), "se-paga-sola");
@@ -227,11 +237,11 @@ test("el taller dice por qué no acepta un pago", () => {
 
 test("si no cabe, espera a que escojas cuál se va", () => {
   let c = con(1, ...Array(LIMITE - 1).fill(0));
-  assert.equal(c.espera, null);
+  assert.deepEqual(c.espera, []);
   c = bien(pon(c, "punta", "g2"));
-  const llena = bien(termina(reta(c), fin(true)));
+  const llena = bien(acaba(reta(c), fin(true)));
   assert.equal(llena.ganadas.length, LIMITE);
-  assert.equal(llena.espera.id, "g61");
+  assert.equal(llena.espera[0].id, "g61");
   mal(recibe(llena, BOLA), "falta-escoger");
   mal(
     apuesta(llena, RIVAL, "punta", () => 0),
@@ -243,31 +253,121 @@ test("si no cabe, espera a que escojas cuál se va", () => {
   mal(escoge(c, "g1"), "nada-que-escoger");
 
   const sale = bien(escoge(llena, "g3"));
-  assert.ok(busca(sale, "g61") && !busca(sale, "g3") && !sale.espera);
+  assert.ok(busca(sale, "g61") && !busca(sale, "g3") && !sale.espera.length);
   const nada = bien(escoge(llena, "g61"));
   assert.deepEqual(ids(nada), ids(c));
   // Pagar en el taller también abre lugar.
   const paga = bien(repara(llena, "g1", ["g5"]));
-  assert.ok(busca(paga, "g61") && !paga.espera);
+  assert.ok(busca(paga, "g61") && !paga.espera.length);
+});
+
+test("cada vecino regala una vez, sana y de las que trae", () => {
+  const r = azar(3);
+  const lugares = new Set();
+  for (let i = 0; i < 40; i++) {
+    const { coleccion: c, regalo } = gana(hielo(nueva()), RIVAL, r);
+    const e = busca(c, regalo);
+    assert.equal(e.modelo, PIEZAS[e.lugar].modelo);
+    assert.equal(e.estado, 0);
+    assert.deepEqual(e.origen, SUYA);
+    assert.deepEqual(c.regalaron, ["tona"]);
+    lugares.add(e.lugar);
+    // La misma partida, cobrada dos veces, no da otro.
+    assert.deepEqual(gana(hielo(c), RIVAL, r), { ok: true, coleccion: c });
+    const otro = bien(gana(c, { ...RIVAL, vecino: "chuy" }, r));
+    assert.equal(otro.ganadas.length, 2);
+  }
+  assert.equal(lugares.size, 3);
+  mal(gana(nueva(), { ...RIVAL, vecino: 7 }, r), "rival-invalido");
+});
+test("sin ninguna ganada útil, quien ya regaló vuelve a dar", () => {
+  const da = (c) => gana(c, RIVAL, () => 0).regalo;
+  assert.equal(da(con()), "g1");
+  assert.equal(da(con(ROTA, ROTA)), "g3");
+  assert.equal(da(con(ROTA, 2)), undefined);
+});
+test("de a devis, el regalo va aparte de lo apostado y solo si ganas", () => {
+  const c = { ...reta(bien(pon(con(0), "punta", "g1"))), regalaron: [] };
+  const g = acaba(hielo(c), fin(true));
+  assert.deepEqual(ids(g.coleccion), ["g1", "g2", "g3"]);
+  assert.equal(g.regalo, "g3");
+  const p = bien(acaba(hielo(c), fin(false)));
+  assert.deepEqual([p.ganadas, p.regalaron], [[], []]);
+  // Ya había regalado, y todo acabó roto: también toca.
+  const roto = fin(true, { punta: ROTA }, { punta: ROTA });
+  assert.equal(acaba({ ...c, regalaron: ["tona"] }, roto).regalo, "g3");
+});
+test("con la caja llena esperan las dos: la ganada y la regalada", () => {
+  const llena = bien(pon(con(...Array(LIMITE).fill(0)), "punta", "g1"));
+  const c = hielo({ ...reta(llena), regalaron: [] });
+  const g = bien(acaba(c, fin(true)));
+  assert.deepEqual(
+    g.espera.map((e) => e.id),
+    ["g61", "g62"],
+  );
+  assert.deepEqual(lee(escribe(g)), { coleccion: g, aviso: null });
+  const una = bien(escoge(g, "g5"));
+  assert.ok(busca(una, "g61") && una.espera.length === 1);
+  assert.equal(bien(escoge(una, "g62")).espera.length, 0);
+});
+test("una reta pendiente se guarda completa y se reanuda igual", () => {
+  const c = reta(bien(pon(con(1), "punta", "g1")), "cuerpo");
+  const { coleccion, aviso } = lee(escribe(c));
+  assert.equal(aviso, null);
+  assert.deepEqual(coleccion.reta, {
+    mia: "g1",
+    quiero: "cuerpo",
+    rival: RIVAL,
+  });
+  assert.deepEqual(danoDe(coleccion), { ...sanas(), punta: 1 });
+  mal(
+    gana(coleccion, RIVAL, () => 0),
+    "hay-reta",
+  );
+  mal(
+    apuesta(coleccion, RIVAL, "punta", () => 0),
+    "hay-reta",
+  );
 });
 
 // Lleva la cuenta aparte: qué ejemplares debe haber después de cada acción.
 test("al azar, ningún ejemplar se duplica ni se pierde", () => {
   let hechas = 0;
   let llenas = 0;
+  let regalos = 0;
+  let dobles = 0;
   const vistas = new Set();
-  for (let semilla = 1; semilla <= 20; semilla++) {
+  for (let semilla = 1; semilla <= 18; semilla++) {
     const r = azar(semilla);
-    let c = hielo(nueva());
+    // Unas empiezan con la caja llena; otras viven solo de regalos y apuestas.
+    const pobre = semilla % 3 === 1;
+    const llena = semilla % 3 === 0 ? Array(LIMITE).fill(0) : [];
+    let c = hielo({ ...con(...llena), regalaron: [] });
     const estado = () => Math.floor(r() * 4);
-    const pieza = (peor = 4) => {
+    const pieza = () => {
       const { lugar, modelo } = una(r, INICIALES);
-      return { lugar, modelo, estado: Math.floor(r() * peor) };
+      return { lugar, modelo, estado: estado() };
     };
     const alguna = () =>
-      r() < 0.1
-        ? "g9999"
-        : una(r, [...ejemplares(c), c.espera ?? INICIALES[0]]).id;
+      r() < 0.1 ? "g9999" : una(r, [...ejemplares(c), ...c.espera]).id;
+    const unRival = () => ({
+      vecino: una(r, ["tona", "chuy", "lola"]),
+      semilla: Math.floor(r() * 1000),
+      piezas: Object.fromEntries(
+        LUGARES.map((l) => {
+          const de = INICIALES.filter((e) => e.lugar === l);
+          const estado = Math.floor(r() * 3);
+          return [l, { modelo: una(r, de).modelo, estado }];
+        }),
+      ),
+    });
+    // Cuántos regalos tocan, contados aparte de las reglas.
+    const dio = new Set();
+    const toca = (vecino, quedan) => {
+      const si = !dio.has(vecino) || quedan.every((e) => e.estado === ROTA);
+      dio.add(vecino);
+      return si ? 1 : 0;
+    };
     // Cada una → [resultado, las que se deben ir, cuántas llegan].
     const acciones = {
       recibe: () => [recibe(c, pieza()), [], 1],
@@ -276,21 +376,31 @@ test("al azar, ningún ejemplar se duplica ni se pierde", () => {
         const e = una(r, c.ganadas) ?? INICIALES[0];
         return [pon(c, e.lugar, e.id), [], 0];
       },
-      apuesta() {
-        const rival = Object.fromEntries(LUGARES.map((l) => [l, {}]));
-        const p = pieza(3);
-        rival[p.lugar] = p;
-        return [apuesta(c, rival, p.lugar, r), [], 0];
+      apuesta: () => [apuesta(c, unRival(), una(r, LUGARES), r), [], 0],
+      gana() {
+        const rival = unRival();
+        const llegan = c.reta
+          ? 0
+          : toca(rival.vecino, [...c.ganadas, ...c.espera]);
+        return [gana(c, rival, r), [], llegan];
       },
       termina() {
-        const gano = r() < 0.6;
+        const gano = r() < (pobre ? 0.3 : 0.6);
         const sube = (n) => Math.min(ROTA, n + estado());
         const mias = danoDe(c);
-        for (const l of LUGARES) mias[l] = sube(mias[l]);
         const suyas = sanas();
-        if (c.reta) suyas[c.reta.suya.lugar] = sube(c.reta.suya.estado);
-        const van = gano || !c.reta ? [] : [c.reta.mia];
-        return [termina(c, { gano, mias, suyas }), van, gano ? 1 : 0];
+        for (const l of LUGARES) {
+          mias[l] = sube(mias[l]);
+          suyas[l] = sube(c.reta?.rival.piezas[l].estado ?? 0);
+        }
+        const res = termina(c, { gano, mias, suyas }, r);
+        if (!c.reta) return [res, [], 0];
+        if (!gano) return [res, [c.reta.mia], 0];
+        const quedan = c.ganadas.map((e) =>
+          estaPuesta(c, e.id) ? { estado: mias[e.lugar] } : e,
+        );
+        quedan.push({ estado: suyas[c.reta.quiero] });
+        return [res, [], 1 + toca(c.reta.rival.vecino, quedan)];
       },
       deshace: () => [deshace(c), [], 0],
       repara() {
@@ -307,9 +417,12 @@ test("al azar, ningún ejemplar se duplica ni se pierde", () => {
         return [escoge(c, id), [id], 0];
       },
     };
-    const nombres = [...Object.keys(acciones), "recibe", "recibe", "termina"];
-    const todas = (x) =>
-      [...x.ganadas, ...(x.espera ? [x.espera] : [])].map((e) => e.id).sort();
+    const nombres = Object.keys(acciones).filter(
+      (n) => !pobre || n !== "recibe",
+    );
+    if (!pobre) nombres.push("recibe", "recibe");
+    nombres.push("termina");
+    const todas = (x) => [...x.ganadas, ...x.espera].map((e) => e.id).sort();
     for (let i = 0; i < 400; i++) {
       const cual = una(r, nombres);
       const antes = escribe(c);
@@ -320,8 +433,10 @@ test("al azar, ningún ejemplar se duplica ni se pierde", () => {
         continue;
       }
       const debe = todas(c).filter((id) => !van.includes(id));
-      if (llegan) debe.push(`g${c.sigue}`);
-      const previas = new Map([...c.ganadas, c.espera].map((e) => [e?.id, e]));
+      for (let k = 0; k < llegan; k++) debe.push(`g${c.sigue + k}`);
+      const previas = new Map(
+        [...c.ganadas, ...c.espera].map((e) => [e.id, e]),
+      );
       // Solo la pelea daña, solo lo puesto; solo el taller compone.
       const cambia = (e, a) =>
         cual === "termina"
@@ -334,20 +449,28 @@ test("al azar, ningún ejemplar se duplica ni se pierde", () => {
         const a = previas.get(e.id);
         if (!a) continue;
         assert.equal(e.modelo, a.modelo);
+        assert.deepEqual(e.origen, a.origen);
         assert.ok(e.estado === a.estado || cambia(e, a), cual);
       }
       sano(c);
       const { coleccion, aviso } = lee(escribe(c));
       assert.equal(aviso, null);
       assert.deepEqual(coleccion, c);
+      assert.deepEqual(new Set(c.regalaron), dio);
       hechas++;
-      if (c.espera) llenas++;
+      if (c.espera.length) llenas++;
+      if (c.espera.length > 1) dobles++;
+      if (res.regalo) regalos++;
       vistas.add(cual);
     }
   }
-  // Que de veras haya pasado por todo.
-  assert.equal(vistas.size, 8);
-  assert.ok(hechas > 2500 && llenas > 50, `${hechas} hechas, ${llenas} llenas`);
+  // Que de veras haya pasado por todo: más regalos que primeras veces, también.
+  assert.equal(vistas.size, 9);
+  const cuenta = { hechas, llenas, dobles, regalos };
+  assert.ok(
+    hechas > 2000 && llenas > 50 && dobles > 5 && regalos > 3 * 18,
+    JSON.stringify(cuenta),
+  );
 });
 
 test("sin guardado, o si no se entiende, está el juego inicial", () => {
@@ -375,7 +498,8 @@ test("se rescata cada pieza que sirva", () => {
         3,
       ],
       puestas: { punta: "g6", cuerpo: "g5", cabeza: "inicial-cabeza-domo" },
-      reta: { mia: "g5", suya: BOLA },
+      reta: { mia: "g5", quiero: "punta", rival: RIVAL },
+      regalaron: ["tona", 3, "tona", ""],
     }),
   );
   assert.equal(aviso, "rescatada");
@@ -394,6 +518,7 @@ test("se rescata cada pieza que sirva", () => {
     cabeza: "domo",
   });
   assert.equal(c.reta, null);
+  assert.deepEqual(c.regalaron, ["tona"]);
   sano(c);
 });
 test("un guardado descompuesto al azar nunca truena ni rompe las reglas", () => {
@@ -402,7 +527,7 @@ test("un guardado descompuesto al azar nunca truena ni rompe las reglas", () => 
   );
   const r = azar(31);
   const basura = [null, -1, 1e300, 2.5, "g1", "g3", [], {}, "rota", true];
-  for (let i = 0; i < 3000; i++) {
+  for (let i = 0; i < 4000; i++) {
     const d = JSON.parse(base);
     for (let k = 0; k < 3; k++) {
       let en = d;

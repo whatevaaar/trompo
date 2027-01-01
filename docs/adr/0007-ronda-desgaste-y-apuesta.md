@@ -21,9 +21,10 @@ Queremos riesgo sin bola de nieve: perder no debe hacerte perder más. Lo decidi
 
 Cómo funcionan y qué falta está en el ADR 0031.
 
-- **De a mentís** nada se conserva. **De a devis** el desgaste se queda entre partidas.
+- **De a mentís** nada se conserva, aunque ganar puede traer un regalo. **De a devis** el desgaste se queda entre partidas.
 - **La apuesta** es la única forma de que te quiten una pieza para siempre: lo demás que se va lo escoges tú, en el taller o por falta de lugar. El rival escoge una de las tres que traes puestas; las iniciales no cuentan. Si ganas, te llevas una de las suyas que tú escoges.
 - **Una pieza rota no se destruye:** queda inservible hasta pasar por el taller. Si rompes la que apostó tu rival, te la llevas rota.
+- **Los vecinos regalan** una pieza la primera vez que les ganas, y otra si ya no te queda ninguna ganada útil.
 - **El taller** acepta como pago repetidas del mismo lugar: 1 por una marcada, 2 por una rajada y 3 por una rota.
 - **El juego inicial** no se desgasta ni se pierde. Con puras iniciales puestas, la partida es de a mentís.
 

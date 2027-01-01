@@ -1,7 +1,6 @@
 // La colección como texto (ADR 0031). Al leer se rescata lo que sirva; el
 // juego inicial no se guarda, así que no se puede perder.
 import {
-  LIMITE,
   acomoda,
   busca,
   esEstado,
@@ -9,8 +8,11 @@ import {
   existe,
   inicialDe,
   nueva,
+  origenDe,
   porLugar,
+  rivalDe,
 } from "./coleccion.js";
+import { LUGARES } from "./catalogo.js";
 import { ROTA } from "./estados.js";
 /** @import { Coleccion, Ejemplar, Pieza, Reta } from "./coleccion.js" */
 
@@ -38,6 +40,9 @@ function abre(texto) {
 }
 /** @type {(texto: string | null) => boolean} */
 export const esFutura = (texto) => abre(texto)?.v > VERSION;
+
+/** @type {(x: unknown) => any[]} */
+const listaDe = (x) => (Array.isArray(x) ? x : []);
 
 /** El número de un ejemplar ganado, o 0 si no se entiende.
  * @type {(id: unknown) => number} */
@@ -67,7 +72,12 @@ function rescata(crudas, sigue) {
     const id = numero(p.id) ? p.id : `g${n++}`;
     if (vistas.has(id)) continue;
     vistas.add(id);
-    sanas.push({ id, ...limpia(p), inicial: false });
+    sanas.push({
+      id,
+      ...limpia(p),
+      origen: origenDe(p.origen),
+      inicial: false,
+    });
   }
   return { sanas, sigue: n };
 }
@@ -76,10 +86,10 @@ function rescata(crudas, sigue) {
  * @type {(c: Coleccion, r: any) => Reta | null} */
 function retaDe(c, r) {
   const mia = busca(c, r?.mia);
-  if (c.espera || !mia || mia.inicial || !estaPuesta(c, mia.id)) return null;
-  if (!existe(r.suya) || !esEstado(r.suya.estado) || r.suya.estado === ROTA)
-    return null;
-  return { mia: mia.id, suya: limpia(r.suya) };
+  const rival = rivalDe(r?.rival);
+  if (c.espera.length || !rival || !LUGARES.includes(r.quiero)) return null;
+  if (!mia || mia.inicial || !estaPuesta(c, mia.id)) return null;
+  return { mia: mia.id, quiero: r.quiero, rival };
 }
 
 /** Lee lo guardado. `puesto` es el armado de la ficha: lo que se trae si no
@@ -90,14 +100,18 @@ export function lee(texto, puesto) {
   if (texto === null) return { coleccion: base, aviso: null };
   if (esFutura(texto)) return { coleccion: base, aviso: "futura" };
   const d = abre(texto);
-  const ganadas = Array.isArray(d?.ganadas) ? d.ganadas : [];
-  // La que esperaba va al final: si hay lugar, entra; si no, sigue esperando.
-  const { sanas, sigue } = rescata([...ganadas, d?.espera], d?.sigue);
+  // Las que esperaban van al final: entran si hay lugar; si no, esperan.
+  const crudas = [...listaDe(d?.ganadas), ...listaDe(d?.espera)];
+  const { sanas, sigue } = rescata(crudas, d?.sigue);
   const c = acomoda({
     ...base,
     sigue,
-    ganadas: sanas.slice(0, LIMITE),
-    espera: sanas[LIMITE] ?? null,
+    ganadas: sanas,
+    regalaron: [
+      ...new Set(
+        listaDe(d?.regalaron).filter((v) => v && typeof v === "string"),
+      ),
+    ],
   });
   c.puestas = porLugar((l) => {
     const e = busca(c, d?.puestas?.[l]);
