@@ -171,6 +171,16 @@ test("un golpe solo escoge qué se ve, y sin decir nada queda sano", () => {
   suyas.pon({});
   assert.equal(cuantas() + rapidas.geometry.drawRange.count, 0);
 });
+test("al soltarlas no queda nada", () => {
+  const { suyas, quietas, rapidas } = pon(4, armados()[0]);
+  const sueltas = [];
+  for (const { geometry, material } of [quietas, rapidas])
+    for (const o of [geometry, material])
+      o.addEventListener("dispose", () => sueltas.push(o));
+  suyas.libera();
+  assert.equal(sueltas.length, 4);
+  assert.ok(!quietas.parent && !rapidas.parent);
+});
 test("quieto se ven las de la madera; a giro rápido, las que no parpadean", () => {
   const { suyas, quietas, rapidas } = pon(4, armados()[0]);
   for (const [k, q, g] of [

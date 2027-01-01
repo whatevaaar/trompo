@@ -31,7 +31,7 @@ import { silueta, tornea } from "./torno.js";
  * @property {(quieto: THREE.Texture, bulto: THREE.Texture) => void} viste
  *   cambia lo pintado, sin soltar lo anterior
  * @property {(e?: Estados) => void} raja  cómo está cada pieza; sin decir,
- *   sanas. La primera vez arma las grietas: que no sea en un golpe
+ *   suelta las grietas. La primera vez las arma: que no sea en un golpe
  * @property {() => void} libera
  */
 
@@ -184,9 +184,13 @@ export function modelo(f, p) {
       pintado.bumpMap = bulto;
     },
     raja(estados) {
-      if (estados)
-        rotas ??= grietas(p.pinta.semilla, f, forma, material, { gira, grupo });
-      rotas?.pon(estados ?? {});
+      if (!estados) {
+        rotas?.libera();
+        rotas = null;
+        return;
+      }
+      rotas ??= grietas(p.pinta.semilla, f, forma, material, { gira, grupo });
+      rotas.pon(estados);
     },
     libera() {
       grupo.traverse((o) => {

@@ -17,6 +17,7 @@ import { barridas, ESTADOS, rajas } from "./rajas.js";
  * @typedef {object} Grietas
  * @property {(e: Estados) => void} pon
  * @property {(k: number) => void} barre  de 0, quieto, a 1, a giro rápido
+ * @property {() => void} libera
  */
 /** De un punto de la pintura al trompo, con su normal y cuántos cm mide ahí
  * cada unidad. @typedef {(x: number, y: number) => { en: number[], n: number[], cm: P }} Mapa */
@@ -252,6 +253,13 @@ export function grietas(semilla, f, forma, material, { gira, grupo }) {
     pon(e) {
       quietas.pon(e);
       rapidas.pon(e);
+    },
+    libera() {
+      for (const { malla } of [quietas, rapidas]) {
+        malla.removeFromParent();
+        malla.geometry.dispose();
+        /** @type {THREE.Material} */ (malla.material).dispose();
+      }
     },
     barre(k) {
       /** @type {[THREE.Mesh, number][]} */
