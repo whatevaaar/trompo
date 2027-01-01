@@ -31,8 +31,22 @@ async function escoge(page) {
   await page.getByRole("button", { name: "Éntrale" }).press("Enter");
   await enFase(page, "lanza");
 }
+/** Al empezar, la cámara sigue donde estaba en el menú hasta el cuadro que viene.
+ * Ya en la mesa y quieta, no se mueve mientras se apunta. */
+const quieta = (page) =>
+  page.evaluate(async () => {
+    const IGUALES = 3;
+    let [antes, iguales] = ["", 0];
+    while (iguales < IGUALES) {
+      await new Promise(requestAnimationFrame);
+      const ve = JSON.stringify(window.__trompo.linea(0, 0));
+      iguales = ve === antes ? iguales + 1 : 0;
+      antes = ve;
+    }
+  });
 /** Se apunta a la cima que se ve, y ahí queda la marca. */
 async function apunta(page) {
+  await quieta(page);
   const en = await page.evaluate(() => {
     const { r, linea } = window.__trompo;
     const [, m] = r.mundo.relieve.montones;
@@ -60,22 +74,32 @@ async function apunta(page) {
   await foto(page, "marca");
   await page.mouse.up();
 }
-/** Parado casi en la cima, la pendiente se lo lleva. */
+/** Parado casi en la cima, la pendiente se lo lleva. Cuadro a cuadro se cuida que
+ * sea ella: el rival espera del otro lado, aunque apenas vaya a lanzar. */
 async function resbala(page) {
   await page.evaluate(() => {
     const { r } = window.__trompo;
     const [m] = r.mundo.relieve.montones;
-    const [{ trompo: t }] = r.lados;
-    const y = (m.x ** 2 + m.z ** 2) / 200 + m.alto + t.forma.cm;
-    t.pos = { x: m.x + 0.3, y, z: m.z };
-    t.vel = { x: 0, y: 0, z: 0 };
+    const [yo, el] = r.lados.map((l) => l.trompo);
+    const pon = (t, x, z, sube) => {
+      t.pos = { x, y: (x ** 2 + z ** 2) / 200 + sube + t.forma.cm, z };
+      t.vel = { x: 0, y: 0, z: 0 };
+    };
+    const cuida = () => {
+      if (el.dentro) pon(el, 0, 20, 0);
+      const lejos = Math.hypot(yo.pos.x - m.x, yo.pos.z - m.z);
+      if (lejos > m.radio)
+        window.__bajo = { gana: r.gana, sigue: r === window.__trompo.r };
+      else requestAnimationFrame(cuida);
+    };
+    pon(yo, m.x + 0.3, m.z, m.alto);
+    cuida();
   });
   await foto(page, "cima");
-  await page.waitForFunction(() => {
-    const { r } = window.__trompo;
-    const [m] = r.mundo.relieve.montones;
-    const { x, z } = r.lados[0].trompo.pos;
-    return Math.hypot(x - m.x, z - m.z) > m.radio;
+  await page.waitForFunction(() => window.__bajo);
+  assert.deepEqual(await page.evaluate(() => window.__bajo), {
+    gana: null,
+    sigue: true,
   });
 }
 
