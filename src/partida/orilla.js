@@ -8,6 +8,7 @@ import { faltaAlFilo } from "../fisica/relieve.js";
 import { aguanta } from "./caida.js";
 import { EMBESTIDA, rapidezDe } from "./embestida.js";
 import { PICADA } from "./picada.js";
+import { rival } from "./rival.js";
 /** @import { Azar } from "../base/rng.js" */
 /** @import { Lugar } from "./caida.js" */
 /** @import { Mano } from "./manos.js" */
@@ -39,7 +40,7 @@ const cree = (r, p, rumbo, m, rand) =>
  * @type {(r: Ronda, i: number) => boolean} */
 export function loTira(r, i) {
   if (!r.mundo.relieve.filo) return false;
-  const [a, b] = [r.lados[i], r.lados[1 - i]].map((l) => l.trompo.pos);
+  const [a, b] = [r.lados[i], r.lados[rival(r, i)]].map((l) => l.trompo.pos);
   const rumbo = { x: b.x - a.x, z: b.z - a.z };
   return (
     aguanta(b, rumbo, r.mundo.relieve) <
@@ -54,7 +55,7 @@ export function medida(r, i, rumbo, m, rand) {
   // En el aire no hay piso que lo frene.
   if (enElAire(l.trompo, r.mundo.relieve)) return null;
   const { pos } = l.trompo;
-  const otro = r.lados[1 - i];
+  const otro = r.lados[rival(r, i)];
   const o = otro.trompo.pos;
   const cerca = Math.hypot(o.x - pos.x, o.z - pos.z) < ORILLA.segura;
   const orillado = faltaAlFilo(o, r.mundo.relieve) < ORILLA.arrinconado;

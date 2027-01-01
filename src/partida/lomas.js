@@ -2,6 +2,7 @@
 // ella y el otro hay subida o si lo tiene cuesta abajo. Donde no hay, no pinta nada.
 import { entre } from "../base/num.js";
 import { loma } from "../fisica/relieve.js";
+import { rival } from "./rival.js";
 /** @import { Ronda } from "./ronda.js" */
 
 export const CAMINO = {
@@ -16,7 +17,7 @@ export const CAMINO = {
 export function camino(r, i) {
   const { montones } = r.mundo.relieve;
   if (!montones) return 1;
-  const [a, b] = [r.lados[i], r.lados[1 - i]].map((l) => l.trompo.pos);
+  const [a, b] = [r.lados[i], r.lados[rival(r, i)]].map((l) => l.trompo.pos);
   const aqui = loma(a.x, a.z, montones).alto;
   const [dx, dz] = [b.x - a.x, b.z - a.z];
   const d2 = dx * dx + dz * dz || 1;

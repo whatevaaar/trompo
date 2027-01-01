@@ -9,6 +9,8 @@ import { MANOS } from "./manos.js";
  * @property {Armado} armado
  * @property {Partial<Mano>} estilo
  * @property {Partial<Mano>} [novato]  lo que cambia en el nivel de bienvenida
+ * @property {Partial<Record<keyof typeof MANOS, Partial<Mano>>>} [bolita]  y lo que
+ *   cambia en cada nivel con más de dos (ADR 0035)
  */
 /** @type {(punta: string, cuerpo: string, cabeza: string) => Armado} */
 const trae = (punta, cuerpo, cabeza) => ({ punta, cuerpo, cabeza });
@@ -70,6 +72,11 @@ export const MANAS = {
     },
     // No siempre le sale con madre, trae menos prisa y se avienta ya ladeada.
     novato: { madre: 0.7, brio: [0.8, 2], osadia: 0.55 },
+    // Con tres le sobraba giro: los demás no le pegan y se quedaba al último.
+    bolita: {
+      novato: { madre: 0.15, reflejo: 0.012 },
+      aprendiz: { madre: 0.7 },
+    },
   },
   // Picadora: guarda la picada para quien está plantado o rajado.
   aguja: {
@@ -116,10 +123,11 @@ export const MANAS = {
   },
 };
 
-/** La mano del nivel, con la maña encima.
- * @type {(nivel: keyof typeof MANOS, mana: Mana) => Mano} */
-export const conMana = (nivel, { estilo, novato }) => ({
+/** La mano del nivel, con la maña encima. `n`: cuántos juegan.
+ * @type {(nivel: keyof typeof MANOS, mana: Mana, n?: number) => Mano} */
+export const conMana = (nivel, { estilo, novato, bolita }, n = 2) => ({
   ...MANOS[nivel],
   ...estilo,
   ...(nivel === "novato" && novato),
+  ...(n > 2 && bolita?.[nivel]),
 });

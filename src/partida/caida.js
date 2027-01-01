@@ -78,15 +78,17 @@ export function sigueCayendo(t, { filo }) {
   if (t.pos.y < -filo.hondo) t.dentro = false;
 }
 
-/** El lado que se cayó en este paso, o null. Si se fueron los dos a la vez, el
- * que va más abajo; y si van igual, el que gira menos.
- * @type {(r: Ronda) => number | null} */
-export function quienCayo({ mundo, lados }) {
-  if (!mundo.relieve.filo) return null;
-  const [a, b] = lados.map((l) => cayo(l.trompo, mundo.relieve));
-  if (!a && !b) return null;
-  if (a !== b) return Number(b);
-  const [t, o] = lados.map((l) => l.trompo);
-  if (t.pos.y !== o.pos.y) return Number(o.pos.y < t.pos.y);
-  return Number(Math.abs(giro(o)) < Math.abs(giro(t)));
+/** Los que se cayeron en este paso, en el orden en que salen: primero el que va
+ * más abajo; si van igual, el que gira menos; y si no, el de número más bajo.
+ * @type {(r: Ronda) => number[]} */
+export function caidos({ mundo, lados }) {
+  if (!mundo.relieve.filo) return [];
+  return lados
+    .flatMap((l, lado) =>
+      !l.fuera && cayo(l.trompo, mundo.relieve)
+        ? [{ lado, y: l.trompo.pos.y, gira: Math.abs(giro(l.trompo)) }]
+        : [],
+    )
+    .sort((a, b) => a.y - b.y || a.gira - b.gira || a.lado - b.lado)
+    .map((c) => c.lado);
 }

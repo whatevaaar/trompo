@@ -5,6 +5,7 @@ import { giro, inclina } from "../fisica/cuerpo.js";
 import { ROTA } from "./dano.js";
 import { giroNominal } from "./lanzar.js";
 import { plantado } from "./plantarse.js";
+import { distancia, otros, rival } from "./rival.js";
 /** @import { Mano } from "./manos.js" */
 /** @import { Lado, Ronda } from "./ronda.js" */
 
@@ -15,6 +16,8 @@ export const ESTILO = {
   viene: 4,
   // Plantado, aguanta hasta que se aleje tantas veces más.
   terco: 1.2,
+  // Con más de uno enfrente, espera a quien tenga así de más cerca.
+  varios: 0.5,
   // Desde más cerca que esto (cm), al saltar lo roza y falla.
   pegado: 7,
   // Clavado de veras es que ya no corre más que esto (cm/s). Quieto del todo no
@@ -43,9 +46,9 @@ export const firme = (o) =>
  * @type {(r: Ronda, i: number, m: Mano) => number} */
 export function hambre(r, i, m) {
   if (m.guarda === undefined) return 1;
-  const [l, o] = [r.lados[i], r.lados[1 - i]];
-  const [a, b] = [l.trompo.pos, o.trompo.pos];
-  const pegado = Math.hypot(b.x - a.x, b.z - a.z) < ESTILO.pegado;
+  const j = rival(r, i);
+  const o = r.lados[j];
+  const pegado = distancia(r, i, j) < ESTILO.pegado;
   return !pegado && (firme(o) || rajado(o)) ? 1 : m.guarda;
 }
 
@@ -53,11 +56,20 @@ export function hambre(r, i, m) {
  * la embestida: ese lo contesta con su reflejo, como cualquiera.
  *
  * @type {(r: Ronda, i: number, m: Mano) => boolean} */
-export function espera(r, i, m) {
-  const [l, o] = [r.lados[i], r.lados[1 - i]];
-  if (!m.espera || !o.lanzado || l.embiste || l.pica) return false;
+export const espera = (r, i, m) =>
+  !!m.espera &&
+  esperaA(
+    r,
+    i,
+    m.espera * (otros(r, i).length > 1 ? ESTILO.varios : 1),
+    rival(r, i),
+  );
+/** @type {(r: Ronda, i: number, cerca: number, j: number) => boolean} */
+function esperaA(r, i, cerca, j) {
+  const [l, o] = [r.lados[i], r.lados[j]];
+  if (!o.lanzado || l.embiste || l.pica) return false;
   // De la picada que ya vio, mejor se quita; la que no vio lo agarra clavado.
-  if (o.pica) return l.mente.actua === Infinity && !!l.planta;
+  if (o.pica) return l.mente.avisos[j].actua === Infinity && !!l.planta;
   const { pos: a, vel: v } = l.trompo;
   const { pos: b, vel: w } = o.trompo;
   const [x, z] = [b.x - a.x, b.z - a.z];
@@ -65,14 +77,14 @@ export function espera(r, i, m) {
   if (inclina(o.trompo) > ESTILO.tambalea || brio(l) < ESTILO.sobra)
     return false;
   // Ya plantado, ahí se queda mientras ande cerca.
-  if (l.planta) return d < m.espera * ESTILO.terco;
+  if (l.planta) return d < cerca * ESTILO.terco;
   const cierra = -((w.x - v.x) * x + (w.z - v.z) * z) / (d || 1);
-  return d < m.espera && cierra > ESTILO.viene;
+  return d < cerca && cierra > ESTILO.viene;
 }
 /** Cuántas veces más (o menos) se le antoja embestir ahora.
  * @type {(r: Ronda, i: number, m: Mano) => number} */
 export function antojo(r, i, m) {
-  const [l, o] = [r.lados[i], r.lados[1 - i]];
+  const [l, o] = [r.lados[i], r.lados[rival(r, i)]];
   let veces = 1;
   if (m.brio && brio(l) > m.brio[0]) veces *= m.brio[1];
   if (m.empuja)
@@ -82,3 +94,15 @@ export function antojo(r, i, m) {
 /** Si empujar de `a` a `b` es llevarlo a la orilla.
  * @type {(a: { x: number, z: number }, b: { x: number, z: number }) => boolean} */
 export const haciaFuera = (a, b) => b.x * (b.x - a.x) + b.z * (b.z - a.z) > 0;
+
+/** Si j es de los que busca su maña: el rajado o clavado de quien guarda la
+ * picada, el plantado que da coraje, el que se tambalea para el paciente o el
+ * que tiene la orilla atrás.
+ * @type {(r: Ronda, i: number, m: Mano, j: number) => boolean} */
+export function gusta(r, i, m, j) {
+  const [l, o] = [r.lados[i], r.lados[j]];
+  if (m.guarda !== undefined && aPunto(o)) return true;
+  if (m.coraje && firme(o)) return true;
+  if (m.paciente && inclina(o.trompo) > ESTILO.tambalea) return true;
+  return !!m.empuja && haciaFuera(l.trompo.pos, o.trompo.pos);
+}

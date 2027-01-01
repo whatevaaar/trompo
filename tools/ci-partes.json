@@ -18,7 +18,8 @@
     "b": ["acciones", "mesa"],
     "c": ["embestida", "barranco"],
     "d": ["manas"],
-    "e": ["monticulos"]
+    "e": ["monticulos"],
+    "f": ["bolita"]
   },
   "campo": {
     "1": ["1/3"],

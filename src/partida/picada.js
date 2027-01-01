@@ -11,6 +11,7 @@ import {
 } from "../fisica/cuerpo.js";
 import { DT, G, alturaPiso, detenido, enElAire } from "../fisica/mundo.js";
 import { plantado } from "./plantarse.js";
+import { tocado } from "./rival.js";
 /** @import { Ronda } from "./ronda.js" */
 
 export const PICADA = {
@@ -48,7 +49,7 @@ export const PICADA = {
 export function pica(r, i, x, z) {
   const l = r.lados[i];
   const t = l.trompo;
-  if (l.pico || l.embiste || !t.dentro || detenido(t)) return false;
+  if (l.fuera || l.pico || l.embiste || !t.dentro || detenido(t)) return false;
   if (enElAire(t, r.mundo.relieve)) return false;
   if (inclina(t) > PICADA.tope) return false;
   const empieza = r.mundo.t;
@@ -59,8 +60,9 @@ export function pica(r, i, x, z) {
 }
 
 /** Un paso de la picada del lado i, después de la física.
- * → lo que acaba de pasar, o null.
- * @type {(r: Ronda, i: number) => "avisa" | "sale" | "acierta" | "falla" | null} */
+ * → lo que acaba de pasar y, si le cayó a alguien, a quién; o null.
+ * @typedef {{ como: "avisa" | "sale" | "falla" } | { como: "acierta", a: number }} Pico
+ * @type {(r: Ronda, i: number) => Pico | null} */
 export function siguePicada(r, i) {
   const l = r.lados[i];
   const p = l.pica;
@@ -72,7 +74,8 @@ export function siguePicada(r, i) {
     const queda = 1 - PICADA.frena * DT;
     t.vel.x *= queda;
     t.vel.z *= queda;
-    return Math.round((ahora - p.empieza) / DT) === 1 ? "avisa" : null;
+    const empieza = Math.round((ahora - p.empieza) / DT) === 1;
+    return empieza ? { como: "avisa" } : null;
   }
   if (ahora - p.sale < DT) {
     const s = PICADA.vuela;
@@ -82,16 +85,16 @@ export function siguePicada(r, i) {
       (y - t.pos.y) / s + (G * s) / 2,
       (p.z - t.pos.z) / s,
     );
-    return "sale";
+    return { como: "sale" };
   }
   // Rozarse al despegar es un choque cualquiera: solo cuenta lo que pasa al caer.
   if (ahora < p.cae - PICADA.vuela / 2) return null;
-  const golpe = r.mundo.golpes.reduce((s, g) => s + g.fuerza, 0);
-  if (golpe) encaja(r, 1 - i, golpe);
+  const toque = tocado(r, i);
+  if (toque) encaja(r, toque.lado, toque.fuerza);
   else if (enElAire(t, r.mundo.relieve)) return null;
   else ponGiro(t, giro(t) * (1 - PICADA.falla));
   l.pica = null;
-  return golpe ? "acierta" : "falla";
+  return toque ? { como: "acierta", a: toque.lado } : { como: "falla" };
 }
 /** Le cayó encima: lo ladea según el golpe, y más si no podía ceder.
  * @type {(r: Ronda, i: number, golpe: number) => void} */
