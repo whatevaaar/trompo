@@ -159,10 +159,9 @@ export function retas({
   function empieza(c, dice) {
     const va = c && desdeDonde(c);
     jugada = c && va ? clave(c) : "";
-    reto().otraVez(va ?? undefined);
     const deMentis = armario.devis().dano ? DICE.sano : "";
     const deVeras = c?.reta?.avance ? `Le siguen: van ${van(c)}` : DICE.devis;
-    escribe("consejo", dice ?? (jugada ? deVeras : deMentis));
+    reto().otraVez(va ?? undefined, dice ?? (jugada ? deVeras : deMentis));
   }
   function propone() {
     const c = armario.lee();

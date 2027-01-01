@@ -108,13 +108,15 @@ export function pelea({
     salio: maestro.salio,
   });
 
-  function otraRonda() {
+  /** `dice`: lo que hay que saber antes de lanzar. Si toca una pista, ella gana.
+   * @type {(dice?: string) => void} */
+  function otraRonda(dice = "") {
     r = ronda(equipo[0], equipo[1], p.piezas, relieve());
     sobra = piensaEn = pausa = 0;
     meta = { x: 0, z: 0 };
     vista.limpia();
     raja(p.piezas);
-    escribe("consejo", "");
+    escribe("consejo", dice);
     const mia = p.abre === 0;
     falta = mia ? Infinity : ESPERA.rival[0];
     avisa(mia ? "Tú abres: apunta y jala la cuerda" : "Abre el rival");
@@ -215,10 +217,10 @@ export function pelea({
       r = ronda(equipo[0], equipo[1]);
       marcador();
     },
-    /** @type {(va?: Partial<Avance>) => void} */
-    otraVez(va) {
+    /** @type {(va?: Partial<Avance>, dice?: string) => void} */
+    otraVez(va, dice) {
       nueva(va);
-      otraRonda();
+      otraRonda(dice);
     },
     /** Un cuadro. @type {(f: string | undefined, dt: number) => void} */
     avanza(f, dt) {

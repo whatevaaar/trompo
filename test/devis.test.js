@@ -277,6 +277,17 @@ test("la pelea cobra una vez, antes del remate y con el daño de todas las ronda
   assert.deepEqual(otras, [fin]);
 });
 
+test("el aviso de la reta no le quita su lugar a la pista de la orilla", () => {
+  const consejos = [];
+  const escribe = (donde, texto) => {
+    if (donde === "consejo") consejos.push(texto);
+  };
+  unaPelea({ escribe }).otraVez(undefined, "Aviso");
+  assert.equal(consejos.at(-1), "Aviso");
+  unaPelea({ escribe, relieve: () => BARRANCO }).otraVez(undefined, "Aviso");
+  assert.match(consejos.at(-1), /no hay bordo/);
+});
+
 /** La reta de verdad, sin página: con lo guardado y la pelea, y lo demás de
  * mentiras. */
 function mesa(t, c) {
