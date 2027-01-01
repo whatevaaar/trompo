@@ -15,6 +15,7 @@
     "balance": "node tools/balance.js",
     "sonido": "node tools/sonido.js",
     "icono": "node tools/icono.js",
+    "familias": "node tools/familias.js",
     "build": "node tools/build.js",
     "dev": "node tools/build.js --servir"
   },

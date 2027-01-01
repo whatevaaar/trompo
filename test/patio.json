@@ -1,0 +1,19 @@
+{
+  "$comment": "Las órdenes con que se pintaba cada semilla en 4135d68, antes de haber familias (test/familias.test.js). Solo cambian si se decide cambiarle la cara a los trompos guardados (ADR 0013 y 0040).",
+  "semillas": {
+    "0": "cadc6d7b52627278",
+    "1": "bfdc4720d571543a",
+    "2": "3b58b0a8f7bd1ef1",
+    "3": "74184e852ee0e242",
+    "7": "34fd71a04f92751b",
+    "21": "fccffc58f004fb69",
+    "77": "851552ce9bd1db6a",
+    "123": "ee255471108bda64",
+    "1001": "1a0adf007d1de65a",
+    "5150": "c5c52ab892868021",
+    "48201": "60d49cc40ac60e1d",
+    "777777": "97ded3fee3d80d18",
+    "999999999": "e00a3836185c8dfc"
+  },
+  "ganada": "b70ae65103fb4a9b"
+}

@@ -8,11 +8,12 @@
     "adr": "0001",
     "allowed": [
       "README.md",
-      "HANDOFF.md"
+      "HANDOFF.md",
+      "docs/estetica/familias/README.md"
     ],
     "patterns": [
       "^docs/adr/\\d{4}-[a-z0-9-]+\\.md$",
-      "^docs/estetica/[a-z0-9-]+\\.md$"
+      "^docs/estetica/(familias/)?[a-z0-9-]+\\.md$"
     ],
     "temporary": []
   },
@@ -89,13 +90,19 @@
       {
         "label": "primera descarga",
         "dir": "dist",
-        "match": "^(?!(icono|recortable|iphone|pestana)-)",
+        "match": "^(?!(icono|recortable|iphone|pestana|arte)-)",
         "max": 1048576
       },
       {
         "label": "íconos de la app, que solo bajan si el navegador los pide (ADR 0028)",
         "dir": "dist",
         "match": "^(icono|recortable|iphone|pestana)-",
+        "max": 102400
+      },
+      {
+        "label": "el arte de las familias, que baja aparte (ADR 0040)",
+        "dir": "dist",
+        "match": "^arte-",
         "max": 102400
       }
     ]

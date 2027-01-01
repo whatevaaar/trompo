@@ -64,16 +64,21 @@ test("size: los topes del ADR 0001", () => {
     assert.deepEqual(malos("size", { path, [medida]: max + 1 }), [path]);
   }
 });
-test("bundle: 1 MB de primera descarga y 100 KB de íconos, aparte", () => {
-  const pesa = (juego, icono) =>
+test("bundle: 1 MB de primera descarga y aparte, 100 KB de íconos y 100 de arte", () => {
+  const pesa = (juego, icono, arte = 1) =>
     checkBundle(
       REGLAS,
-      (f) => (f === "dist/main.js" ? juego : icono),
-      () => ["main.js", "icono-512.png"],
+      (f) => ({ "dist/main.js": juego, "dist/arte-A.js": arte })[f] ?? icono,
+      () => ["main.js", "icono-512.png", "arte-A.js"],
     ).map((p) => p.file);
   const [descarga, iconos] = [KB * KB, 100 * KB];
   assert.deepEqual(pesa(descarga, iconos), []);
   assert.match(pesa(descarga + 1, iconos).join(), /^dist\/ \(primera descarga/);
+  assert.deepEqual(pesa(descarga, iconos, iconos), []);
+  assert.match(
+    pesa(descarga, iconos, iconos + 1).join(),
+    /^dist\/ \(el arte de las familias/,
+  );
   assert.match(pesa(descarga, iconos + 1).join(), /^dist\/ \(íconos/);
 });
 test("adrs: uno mal nombrado falla", () => {
