@@ -54,4 +54,4 @@ Mano y maña expertas, 1500 rondas por cifra, con error de 1.3 puntos en lo que 
 
 ## Verificación
 
-`test/manas.test.js`: que cada vecino traiga la suya, que sean puro dato, que nadie conteste antes que la experta, que sin maña salgan las rondas de antes y que cada quien haga lo suyo. El bloque `manas` de `npm run balance` cuida lo que gana cada quien, su contra, su rasgo y los dos lados del triángulo que sí se ven. La tabla completa, por nivel: `node tools/manas.js`.
+`test/manas.test.js`: que cada vecino traiga la suya, que sean puro dato, que nadie conteste antes que la experta, que sin maña salgan las rondas de antes y que cada quien haga lo suyo. El bloque `manas` de `npm run balance` cuida lo que gana cada quien, su contra, su rasgo y los dos lados del triángulo que sí se ven, con 600 rondas por cifra para no encarecer el CI. Son las primeras de las 1500 de arriba. La tabla completa, por nivel: `node tools/manas.js`.
