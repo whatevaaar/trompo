@@ -2,7 +2,7 @@
 
 Estado: aceptada (2026-12-31)
 
-Ajustada por el ADR 0026: la azotea tiene su propio relieve, con barranco. Los otros tres siguen siendo solo aspecto.
+Ajustada por el ADR 0026, la azotea tiene barranco, y por el 0033, la carpintería tiene montones. El Patio y la Cancha siguen siendo solo aspecto.
 
 ## Contexto
 

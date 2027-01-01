@@ -5,6 +5,7 @@ import { azar } from "../base/rng.js";
 import { bordo } from "./bordo.js";
 import { bultos } from "./bulto.js";
 import { etiquetas } from "./cerillos.js";
+import { ponMontones } from "./montones.js";
 import { lienzoTelon, telon } from "./telon.js";
 import { terreno } from "./terreno.js";
 import { vacio } from "./vacio.js";
@@ -25,10 +26,12 @@ export function* lugar(a, rel) {
   portada.add(...(yield* bultos(a.portada)), ...etiquetas(a.portada));
   return { suelo, portada, mesa: new THREE.Group() };
 }
-/** Pone la mesa: bordo o vacío, cosas y fondo.
+/** Pone la mesa: bordo o vacío, montones, cosas y fondo.
  * @type {(a: Acabado, mesa: THREE.Group, rel: Relieve) => Pausado<void>} */
 export function* ponMesa(a, mesa, rel) {
   if (a.borde) bordo(mesa, a.borde);
+  if (a.monton && rel.montones)
+    mesa.add(yield* ponMontones(rel.montones, rel, a.monton));
   if (a.vacio) mesa.add(yield* vacio(a.vacio, rel));
   yield;
   mesa.add(...(yield* bultos(a.mesa, rel)), ...etiquetas(a.mesa));

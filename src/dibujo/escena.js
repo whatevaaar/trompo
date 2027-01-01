@@ -346,8 +346,9 @@ export function creaEscena(canvas, puesto) {
       toca.set(0, 0, 0);
       for (let i = 0; i < BUSCA; i++) {
         // Fuera del círculo el piso sube mucho: se busca a la altura del borde.
-        const q = Math.min(rel.circulo, Math.hypot(toca.x, toca.z));
-        plano.set(ARRIBA, -alturaPiso(q, 0, rel));
+        const q = Math.hypot(toca.x, toca.z) || 1;
+        const k = Math.min(1, rel.circulo / q);
+        plano.set(ARRIBA, -alturaPiso(toca.x * k, toca.z * k, rel));
         rayo.ray.intersectPlane(plano, toca);
       }
       const q = Math.hypot(toca.x, toca.z) || 1;

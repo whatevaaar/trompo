@@ -9,7 +9,8 @@ import {
   Worker,
   workerData,
 } from "node:worker_threads";
-import { BARRANCO } from "../src/fisica/relieve.js";
+import { enElAire } from "../src/fisica/mundo.js";
+import { loma, relieveDe } from "../src/fisica/relieve.js";
 import { ROTA, sanas } from "../src/partida/dano.js";
 import { aPunto, haciaFuera } from "../src/partida/estilo.js";
 import { MANAS, conMana } from "../src/partida/manas.js";
@@ -58,6 +59,14 @@ export function quien(id) {
   return { armado: COMUN, mano: { ...mano, ...sabe }, piezas };
 }
 
+/** Si anda sobre un montón (ADR 0033). */
+function encima({ dentro, pos, ...t }, { montones, ...rel }) {
+  if (!montones || !dentro || !loma(pos.x, pos.z, montones).alto) return false;
+  return !enElAire({ pos, ...t }, { montones, ...rel });
+}
+// Cada cuántos pasos se fija en qué pisan.
+const MIRA = 8;
+
 /** Una ronda → si ganó el primero y qué hizo. Un lado es su nombre, o directo lo
  * que trae. Se turnan quién abre y también de qué lado juegan: en `juega`, el
  * lado 1 piensa después y alcanza a ver antes el aviso del otro. */
@@ -67,12 +76,13 @@ function una([a, b, donde], k) {
     typeof q === "string" ? quien(q) : q,
   );
   const hizo = { embiste: 0, afuera: 0, topa: 0, pica: 0, aPunto: 0, atina: 0 };
-  let [clavado, pasos] = [0, 0];
+  let [clavado, pasos, arriba] = [0, 0, 0];
+  const relieve = relieveDe(donde);
   const j = juega(...lados, {
     semilla: SEMILLA + k,
     abre: k % 2,
     piezas: lados.map((l) => l.piezas ?? sanas()),
-    relieve: donde === "azotea" ? BARRANCO : undefined,
+    relieve,
     pasa(r, s) {
       if (s.lado !== yo) return;
       const el = r.lados[1 - yo];
@@ -93,6 +103,8 @@ function una([a, b, donde], k) {
       if (!r.lados[yo].lanzado) return;
       pasos++;
       clavado += Number(plantado(r.lados[yo]));
+      if (pasos % MIRA === 0 && r.lados.every((l) => l.lanzado))
+        arriba += Number(r.lados.some((l) => encima(l.trompo, relieve)));
     },
   });
   const { zona } = j.ronda.lados[yo];
@@ -107,9 +119,14 @@ function una([a, b, donde], k) {
     cae: Number(cae && j.gana !== yo),
     tira: Number(cae && j.gana === yo),
     dura: j.dura,
+    abre: Number(j.gana === k % 2),
+    encuentros: j.encuentros,
+    pisa: Number(arriba > 0),
+    arriba: (arriba * MIRA) / pasos,
   };
 }
 
+const mediana = (l) => l.toSorted((a, b) => a - b)[Math.floor(l.length / 2)];
 const media = (l) => l.reduce((s, x) => s + x, 0) / l.length;
 /** Cada pareja [uno, otro, dónde], n rondas, en hilos. El resultado no depende
  * de cuántos haya: cada ronda tiene su semilla. */
@@ -139,9 +156,14 @@ export async function parejas(casos, n) {
   const todas = trozos.flat();
   return casos.map((_, c) => {
     const suyas = todas.filter((q) => q.c === c);
-    return Object.fromEntries(
-      Object.keys(suyas[0]).map((k) => [k, media(suyas.map((q) => q[k]))]),
-    );
+    const junta = Object.keys(suyas[0]).map((k) => [
+      k,
+      media(suyas.map((q) => q[k])),
+    ]);
+    return {
+      ...Object.fromEntries(junta),
+      mediana: mediana(suyas.map((q) => q.dura)),
+    };
   });
 }
 /** Dónde juega cada quien. */

@@ -3,12 +3,13 @@
 // todos. Es una cosa del patio, con su sombra y su tinta, no un letrero.
 import * as THREE from "three";
 import { lista, mezcla } from "../base/num.js";
-import { alturaPiso, BORDO, CERCADO } from "../fisica/relieve.js";
+import { BORDO, CERCADO } from "../fisica/relieve.js";
 /** @import { Relieve } from "../fisica/relieve.js" */
 import { SIN_TINTE, TINTA, TINTAS } from "../piezas/tintas.js";
 import { TONO } from "./bulto.js";
 import { ETIQUETA, etiqueta, humo, llamas } from "./etiqueta.js";
 import { lienzo, textura } from "./lienzo.js";
+import { asienta } from "./montones.js";
 import { delinea, entinta, GRUESO, UMBRAL } from "./tinta.js";
 /** @import { Vec } from "../base/vec.js" */
 /** @import { Dice } from "./etiqueta.js" */
@@ -314,7 +315,8 @@ export function remate(calma, { aterriza, enfoca, acostado, prepara, piso }) {
       const rel = piso();
       const mio = arriba(tuyo, rel);
       const { x, z } = dondeCae(mio, otro, como, escala, rel);
-      grupo.position.set(x, alturaPiso(x, z, rel), z);
+      const [w, , d] = CAJA.cm.map((cm) => cm * escala);
+      grupo.position.set(x, asienta({ x, z }, [w, d], rel), z);
       grupo.visible = true;
       t = calma ? CAIDA.dura : 0;
       cayo = calma;

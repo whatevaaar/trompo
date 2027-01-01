@@ -6,6 +6,7 @@ import { CARPINTERIA } from "./carpinteria.js";
 import { PATIO } from "./hogar.js";
 /** @import { Escenario } from "../piezas/escenarios.js" */
 /** @import { Puesta } from "./bulto.js" */
+/** @import { PintaMonton } from "./montones.js" */
 /** @import { PintaTelon } from "./telon.js" */
 /** @import { Vacio } from "./vacio.js" */
 /** @import { Suelo } from "./terreno.js" */
@@ -15,6 +16,7 @@ import { PATIO } from "./hogar.js";
  * @property {Suelo} suelo
  * @property {string[]} [borde]  los colores del bordo, que se turnan
  * @property {Vacio} [vacio]  o, donde se acaba el piso, cómo se ven sus lados
+ * @property {PintaMonton} [monton]  cómo se pinta cada uno, donde los hay
  * @property {string} surco  la raya que deja la punta
  * @property {PintaTelon} telon  lo que se ve al fondo de la mesa
  * @property {number} alcance  hasta dónde hay sombras en la mesa (cm)

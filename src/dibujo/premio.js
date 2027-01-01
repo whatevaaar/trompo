@@ -2,8 +2,9 @@
 // remate, con la pintura y el daño del trompo del que salió.
 import * as THREE from "three";
 import { mezcla, rampa } from "../base/num.js";
-import { alturaPiso, BORDO } from "../fisica/relieve.js";
+import { BORDO } from "../fisica/relieve.js";
 import { mide, pieza, suelta } from "./cerillera/trofeo.js";
+import { asienta } from "./montones.js";
 import { deCorrido } from "./pintura.js";
 /** @import { Vec } from "../base/vec.js" */
 /** @import { Relieve } from "../fisica/relieve.js" */
@@ -75,7 +76,7 @@ export function dondeQueda(caja, trompos, rel) {
 export function premio(calma, { aterriza, enfoca, acostado, prepara, piso }) {
   const grupo = new THREE.Group();
   grupo.visible = false;
-  /** @type {{ de: Ejemplar, grupo: THREE.Group, alto: number }[]} */
+  /** @type {{ de: Ejemplar, grupo: THREE.Group, alto: number, pisa: number[] }[]} */
   let listas = [];
   let [t, cayo, bueno] = [0, false, true];
   /** @type {(e: Ejemplar) => void} */
@@ -89,7 +90,12 @@ export function premio(calma, { aterriza, enfoca, acostado, prepara, piso }) {
     const suya = new THREE.Group().add(que);
     suya.visible = false;
     grupo.add(suya);
-    listas.push({ de: e, grupo: suya, alto: (tam.y * k) / 2 });
+    listas.push({
+      de: e,
+      grupo: suya,
+      alto: (tam.y * k) / 2,
+      pisa: [tam.x * k, tam.z * k],
+    });
   }
   function quita() {
     for (const l of listas) {
@@ -115,7 +121,7 @@ export function premio(calma, { aterriza, enfoca, acostado, prepara, piso }) {
       listas.forEach((l, j) => (l.grupo.visible = i === j));
       const rel = piso();
       const { x, z } = dondeQueda(caja, trompos, rel);
-      grupo.position.set(x, alturaPiso(x, z, rel), z);
+      grupo.position.set(x, asienta({ x, z }, listas[i].pisa, rel), z);
       grupo.visible = true;
       bueno = gana;
       cayo = calma;

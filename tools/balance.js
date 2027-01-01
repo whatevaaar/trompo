@@ -3,7 +3,7 @@
 //
 //   npm run balance                  todo
 //   npm run balance -- --parte a       una parte (tools/ci-partes.json)
-//   npm run balance -- --campo 1/2     la mitad de las parejas del campo, a
+//   npm run balance -- --campo 1/3     una parte de las parejas del campo, a
 //                                      artifacts/campo/; --campo junta las une
 import { fork } from "node:child_process";
 import fs from "node:fs";
@@ -20,6 +20,7 @@ import { SITIOS, embestida, rondas } from "./barranco.js";
 import { juegaCampo, resume } from "./campo.js";
 import { contra } from "./contras.js";
 import { juega } from "./juega.js";
+import { mideMontones } from "./monticulos.js";
 import { mideManas, peorDeNovato } from "./manas.js";
 
 // Una pieza de cada una: el trompo de los duelos entre manos.
@@ -113,6 +114,8 @@ export const N = {
   barranco: 2500,
   manas: 600,
   novato: 400,
+  monticulos: 1500,
+  extremos: 1500,
   campo: 100,
 };
 const MS = 1000;
@@ -196,6 +199,8 @@ export const BLOQUES = {
     ...(await mideManas(N.manas)),
     novato: await peorDeNovato(N.novato),
   }),
+  // La Carpintería con montones (ADR 0033).
+  monticulos: () => mideMontones(N.monticulos, N.extremos),
   campo: async () => {
     const c = resume(await juegaCampo(N.campo, {}));
     return extremos(c);

@@ -10,7 +10,7 @@ Con el piso de siempre y sin bordo no servía: 97 % de las rondas entre expertos
 
 ## Decisión
 
-- **El relieve es un dato** (`src/fisica/relieve.js`): curva, bordo, filo y franja. El mundo lo recibe y la física nunca pregunta en qué lugar se juega. Si no se da, es el de siempre y sale idéntico, paso por paso. Los montículos entrarán por aquí.
+- **El relieve es un dato** (`src/fisica/relieve.js`): curva, bordo, filo y franja. El mundo lo recibe y la física nunca pregunta en qué lugar se juega. Si no se da, es el de siempre y sale idéntico, paso por paso. Los montones de la Carpintería entraron por aquí (ADR 0033).
 - **La azotea es una losa rodeada de vacío**, a 25 cm del centro (el bordo está a 28). Su curva es más honda, de 77 cm de radio en vez de 100: los regresa al centro.
 - **La orilla frena.** Los últimos 7 cm son grava suelta que quita rapidez a quien la cruza rodando. Es lo que hace que cuente la posición, y además se ve: empieza donde se pinta.
 - **Se cae de verdad.** El filo y el canto tocan a las tres bolas del trompo. La punta se sale primero y la panza todavía puede detenerse en el filo.

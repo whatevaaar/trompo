@@ -1,6 +1,7 @@
 // La azotea sin bordo (ADR 0026): se avisa al escogerla, la marca no se queda en el vacío sin avisar,
 // una caída se ve completa y pierde la ronda, y sigue la que sigue.
 import assert from "node:assert/strict";
+import { jala } from "./comunes.js";
 
 const W = 360;
 const H = 640;
@@ -90,14 +91,6 @@ async function apunta(page) {
     return Math.hypot(x, z) < 12;
   });
   await page.mouse.up();
-}
-async function jala(page) {
-  const { x, y, width, height } = await page.locator("#cuerda").boundingBox();
-  await page.mouse.move(x + width / 2, y + height / 2);
-  await page.mouse.down();
-  await page.mouse.move(x + width / 2, y + height / 2 + 90, { steps: 3 });
-  await page.mouse.up();
-  await fase(page, "juega");
 }
 /** Lo que se le ve a Paloma en la cara. */
 const cara = (page, c) =>

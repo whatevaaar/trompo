@@ -27,9 +27,9 @@ import { diana, estacas, tache } from "./vinetas.js";
 // La punta raya la tierra si está a menos de esto (cm).
 const RAYA = 0.5;
 const META = { tam: 9, alza: 0.2, gira: 0.8 };
-// La diana se amolda a la hondonada: en cuántos cuadros se parte por lado, y su
+// Lo pintado se amolda al relieve: en cuántos cuadros se parte por lado, y su
 // orden, encima de lo demás que hay en el piso.
-const DIANA = { cuadros: 10, orden: 1 };
+const HOJA = { cuadros: 16, orden: 1 };
 // La de una picada llega grande y se cierra sobre el punto (cm).
 const CAE = { tam: [20, 9], color: [TINTAS.papel, OFICIOS.rival] };
 const PLANTA = {
@@ -50,9 +50,23 @@ const calca = (mapa, color = SIN_TINTE) =>
     depthWrite: false,
     toneMapped: false,
   });
-/** @type {(cuadros?: number) => THREE.PlaneGeometry} */
-const hoja = (cuadros = 1) =>
-  new THREE.PlaneGeometry(1, 1, cuadros, cuadros).rotateX(-Math.PI / 2);
+const hoja = () =>
+  new THREE.PlaneGeometry(1, 1, HOJA.cuadros, HOJA.cuadros).rotateX(
+    -Math.PI / 2,
+  );
+const PLANA = hoja().attributes.position;
+/** Acuesta una hoja de ese tamaño (cm) sobre el piso, girada `ang`.
+ * @type {(g: THREE.BufferGeometry, p: Lugar, tam: number, rel: Relieve, ang?: number) => void} */
+function acuesta(g, { x, z }, tam, rel, ang = 0) {
+  const { position } = g.attributes;
+  const [c, s] = [Math.cos(ang), Math.sin(ang)];
+  for (let i = 0; i < position.count; i++) {
+    const [a, b] = [PLANA.getX(i) * tam, PLANA.getZ(i) * tam];
+    const [u, v] = [x + a * c + b * s, z + b * c - a * s];
+    position.setXYZ(i, u, alturaPintada(u, v, rel) + META.alza, v);
+  }
+  position.needsUpdate = true;
+}
 
 /**
  * Una diana pintada en el piso. Lo que le tape un trompo se trasluce sobre él:
@@ -65,38 +79,28 @@ const hoja = (cuadros = 1) =>
  */
 /** @type {(mapa: THREE.Texture, piso: () => Relieve, color?: string) => Pintada} */
 function pintada(mapa, piso, color) {
-  const plana = hoja(DIANA.cuadros).attributes.position;
-  const g = hoja(DIANA.cuadros);
-  const { position } = g.attributes;
+  const g = hoja();
   const grupo = new THREE.Group();
   const tintas = [calca(mapa, color), trasluce(calca(mapa, color))];
   for (const m of tintas) {
     const malla = new THREE.Mesh(g, m);
     malla.frustumCulled = false;
-    malla.renderOrder = DIANA.orden;
+    malla.renderOrder = HOJA.orden;
     grupo.add(malla);
   }
   grupo.visible = false;
-  let [x, z, tam] = [0, 0, 1];
+  let [en, tam] = [{ x: 0, z: 0 }, 1];
   return {
     grupo,
     pon(p, cuanto) {
       grupo.visible = !!p;
-      if (p) [x, z, tam] = [p.x, p.z, cuanto];
+      if (p) [en, tam] = [{ x: p.x, z: p.z }, cuanto];
     },
     pinta(cual) {
       for (const m of tintas) m.map = cual;
     },
     gira(seg) {
-      if (!grupo.visible) return;
-      const rel = piso();
-      const [c, s] = [Math.cos(seg * META.gira), Math.sin(seg * META.gira)];
-      for (let i = 0; i < position.count; i++) {
-        const [a, b] = [plana.getX(i) * tam, plana.getZ(i) * tam];
-        const [u, v] = [x + a * c + b * s, z + b * c - a * s];
-        position.setXYZ(i, u, alturaPintada(u, v, rel) + META.alza, v);
-      }
-      position.needsUpdate = true;
+      if (grupo.visible) acuesta(g, en, tam, piso(), seg * META.gira);
     },
   };
 }
@@ -110,7 +114,7 @@ export function marcas(escena, piso) {
   const mapaE = estacas();
   const clavos = lista(2, () => {
     const m = new THREE.Mesh(hoja(), calca(mapaE));
-    m.visible = false;
+    m.visible = m.frustumCulled = false;
     return { m, k: 0, quiere: 0 };
   });
   escena.add(...[meta, ...caen].map((d) => d.grupo), ...clavos.map((c) => c.m));
@@ -127,12 +131,8 @@ export function marcas(escena, piso) {
       c.quiere = k;
       const tam = t.forma.radio * PLANTA.tam * mezcla(PLANTA.chico, 1, c.k);
       if (!c.m.visible) return;
-      const { x, z } = t.pos;
-      const rel = piso();
-      c.m.position.set(x, alturaPiso(x, z, rel) + META.alza, z);
-      c.m.scale.setScalar(tam);
-      // Acostadas sobre la hondonada: si no, la tierra se come la mitad.
-      c.m.rotation.set(-z / rel.hondonada, 0, x / rel.hondonada);
+      // Sobre el relieve: si no, la tierra se come la mitad.
+      acuesta(c.m.geometry, t.pos, tam, piso());
     },
     limpia() {
       for (const d of caen) d.pon(null, 0);
