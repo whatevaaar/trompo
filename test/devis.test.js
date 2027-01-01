@@ -145,6 +145,25 @@ test("de a devis se ofrece desde la primera ganada, y si no se puede dice por qu
   hay.set(COLECCION, '{"v":2}');
   assert.equal(suyo().devis().hay, false, "de una versión futura");
 });
+test("la bolita sale con la primera pieza o, sin dónde guardar, de una vez", (t) => {
+  const { hay, estado } = aparato(t);
+  const enBolita = (l) => l !== "azotea";
+  const reglas = { precio, pagos, repara, enBolita };
+  const ofrece = (lugar) => {
+    const elige = eleccion(null, "");
+    elige.pon("lugar", lugar);
+    return tuTrompo(elige, 7, reglas).bolita();
+  };
+  assert.equal(ofrece("patio").hay, false);
+  hay.set(COLECCION, escribe(con([g(1, "punta", "bola")])));
+  assert.deepEqual(ofrece("patio"), { hay: true, falta: "" });
+  assert.equal(ofrece("azotea").falta, "Aquí solo de a dos");
+  hay.set(COLECCION, '{"v":2}');
+  assert.equal(ofrece("patio").hay, false, "de una versión futura");
+  hay.delete(COLECCION);
+  estado.falla = true;
+  assert.equal(ofrece("patio").hay, true, "sin dónde guardar");
+});
 test("lo de la apuesta solo vale si quedó guardado", (t) => {
   const c = con([g(1, "punta", "bola")], { punta: "g1" });
   const { estado, guardada } = aparato(t, c);
@@ -320,7 +339,12 @@ function mesa(t, c) {
     delete globalThis.IntersectionObserver;
   });
   const elige = eleccion(null, "");
-  const mio = tuTrompo(elige, 7, { precio, pagos, repara });
+  const mio = tuTrompo(elige, 7, {
+    precio,
+    pagos,
+    repara,
+    enBolita: () => true,
+  });
   const pintas = [{ pinta: mio.pinta() }, { pinta: pinta(1) }];
   const equipo = [mio.armario.armado(), mio.armario.armado()];
   const vista = new Proxy(
@@ -342,9 +366,8 @@ function mesa(t, c) {
     semilla: () => 35,
     reto: () => reto,
     equipo,
-    pintas,
+    mesa: { pintas, viste() {} },
     repinta: (i, p) => (pintas[i] = { pinta: p }),
-    viste() {},
     fase: () => "lanza",
     ponFase() {},
     avisa() {},

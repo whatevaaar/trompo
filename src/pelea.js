@@ -8,9 +8,10 @@ import { peor } from "./partida/apuesta.js";
 import { estado, sanas } from "./partida/dano.js";
 import { zonaDe } from "./partida/lanzar.js";
 import { PIENSA, piensa, tiroDe } from "./partida/manos.js";
-import { anota, partida } from "./partida/partida.js";
-import { avanza, ronda, tira } from "./partida/ronda.js";
+import { anota, partidaDe } from "./partida/partida.js";
+import { SEGUIDO, avanza, rondaDe, tira, turnos } from "./partida/ronda.js";
 import { LUGARES } from "./piezas/catalogo.js";
+import { puntaje } from "./puntaje.js";
 import { cierres, estaCerca, jalaste, relata, zumbidos } from "./sucesos.js";
 /** @import { Azar } from "./base/rng.js" */
 /** @import { Fin } from "./partida/apuesta.js" */
@@ -18,6 +19,7 @@ import { cierres, estaCerca, jalaste, relata, zumbidos } from "./sucesos.js";
 /** @import { Relieve } from "./fisica/relieve.js" */
 /** @import { Oido } from "./efectos/sonido.js" */
 /** @import { Jalon } from "./entrada/gesto.js" */
+/** @import { Tablero } from "./interfaz/tablero.js" */
 /** @import { Piezas } from "./partida/dano.js" */
 /** @import { Mano } from "./partida/manos.js" */
 /** @import { Armado } from "./piezas/catalogo.js" */
@@ -30,19 +32,27 @@ const ESPERA = {
   // Lo que dura un aviso.
   aviso: 1.4,
 };
+// Ya fuera de la bolita, cuántas veces más rápido va lo que falta. Son los mismos
+// pasos: acaba igual. De cada diez veces, en nueve tarda menos de 4 s.
+const APURA = 4;
+// Antes de esto (s) un toque todavía es de tu pelea.
+const ATIENDE = 0.5;
 /**
  * @typedef {"arma" | "apuesta" | "lanza" | "juega" | "acabo" | "premio" | "fin"} Fase
  * @typedef {object} Pone
  * @property {Escena} vista
  * @property {Oido} oido
- * @property {() => string} rival  cómo se llama
+ * @property {(i: number) => string} rival  cómo se llama ese lado
  * @property {Azar} rand
- * @property {[Armado, Armado]} equipo  lo que trae cada quien; puede cambiar
- * @property {() => Mano} suMano
+ * @property {Armado[]} equipo  lo que trae cada quien; puede cambiar. Con tres, es
+ *   la bolita (ADR 0036)
+ * @property {(i: number) => Mano} suMano
+ * @property {Tablero} tablero  el marcador de la bolita
  * @property {() => boolean} zurda
  * @property {() => Relieve} relieve  el piso de donde se juega
  * @property {(donde: string, texto: string) => void} escribe  en ese elemento
- * @property {(texto: string, s?: number) => void} avisa
+ * @property {(texto: string, s?: number, ademas?: string) => void} avisa  `ademas`:
+ *   lo que solo se oye
  * @property {(f: Fase) => void} ponFase
  * @property {(piezas: Piezas[]) => void} raja  cómo se ven las de cada quien
  * @property {(f: Fin) => void} cobra  se decidió la partida: antes de enseñarlo
@@ -58,6 +68,7 @@ export function pelea({
   rand,
   equipo,
   suMano,
+  tablero,
   zurda,
   relieve,
   escribe,
@@ -68,10 +79,17 @@ export function pelea({
   anotada,
   luego,
 }) {
-  let p = partida(0);
+  let p = partidaDe(equipo.length, 0);
   /** Lo peor que ha estado cada pieza de cada quien. */
   let cuenta = [sanas(), sanas()];
-  let r = ronda(equipo[0], equipo[1]);
+  let r = rondaDe(equipo);
+  const bolita = () => r.lados.length > 2;
+  /** Los que faltan por lanzar, en orden. @type {number[]} */
+  let faltan = [];
+  /** A cuál vecino le toca pensar primero: se turnan (ADR 0035). */
+  let vez = 0;
+  /** Ya te sacaron y lo que falta va aprisa; y cuánto llevas mirando (s). */
+  let [aprisa, mirando] = [false, 0];
   let sobra = 0;
   let piensaEn = 0;
   /** Lo que falta (s) para el tiro que se espera. */
@@ -81,7 +99,18 @@ export function pelea({
   /** Dónde va a caer tu tiro (cm). */
   let meta = { x: 0, z: 0 };
 
+  /** @type {Tablero["pon"]} */
+  const pon = (...como) => tablero.pon(...como);
+  const puntos = puntaje({ oido, quien: rival, avisa, pon });
+  /** Tu daño, en corto: lo peor que traes. */
+  function miDano() {
+    const mal = LUGARES.filter((l) => p.piezas[0][l]).sort(
+      (a, b) => p.piezas[0][b] - p.piezas[0][a],
+    );
+    return mal.length ? estado(mal[0], p.piezas[0][mal[0]]) : "";
+  }
   function marcador() {
+    if (bolita()) return tablero.danado(miDano());
     escribe("marcador", p.marcador.join(" – "));
     p.piezas.forEach((piezas, i) => {
       const mal = LUGARES.filter((l) => piezas[l]);
@@ -89,8 +118,10 @@ export function pelea({
       escribe(`piezas-${i}`, como || "todo sano");
     });
   }
+  /** En la bolita, lo que una pista tapó mientras se leía. */
+  let fondo = "";
   const maestro = pistas(recuerdaPistas(), {
-    dice: (texto) => escribe("consejo", texto),
+    dice: (texto) => escribe("consejo", texto || fondo),
     guarda: guardaPistas,
   });
   const zumban = zumbidos(oido);
@@ -98,7 +129,9 @@ export function pelea({
   const sucede = relata({
     vista,
     oido,
-    avisa: (texto) => avisa(texto, ESPERA.aviso),
+    avisa(texto) {
+      if (!puntos.habla(r)) avisa(texto, ESPERA.aviso);
+    },
     marcador() {
       marcador();
       raja(p.piezas);
@@ -111,18 +144,37 @@ export function pelea({
   /** `dice`: lo que hay que saber antes de lanzar. Si toca una pista, ella gana.
    * @type {(dice?: string) => void} */
   function otraRonda(dice = "") {
-    r = ronda(equipo[0], equipo[1], p.piezas, relieve());
-    sobra = piensaEn = pausa = 0;
+    r = rondaDe(equipo, p.piezas, relieve(), p.marcador);
+    sobra = piensaEn = pausa = mirando = 0;
+    aprisa = false;
+    faltan = turnos(p.abre, equipo.length);
     meta = { x: 0, z: 0 };
     vista.limpia();
     raja(p.piezas);
     escribe("consejo", dice);
+    fondo = bolita() ? dice : "";
     const mia = p.abre === 0;
     falta = mia ? Infinity : ESPERA.rival[0];
-    avisa(mia ? "Tú abres: apunta y jala la cuerda" : "Abre el rival");
+    const quien = bolita() ? rival(p.abre) : "el rival";
+    avisa(mia ? "Tú abres: apunta y jala la cuerda" : `Abre ${quien}`);
     ponFase("lanza");
     marcador();
     if (r.mundo.relieve.filo) maestro.toca("orilla");
+    if (!bolita()) return;
+    puntos.empieza(p.marcador);
+    maestro.toca("bolita");
+  }
+  /** A quién le toca ahora, y cuánto se le espera. */
+  function sigue() {
+    const van = equipo.length - faltan.length;
+    if (!faltan.length) falta = Infinity;
+    else if (faltan[0]) {
+      const [a, b] = van > 1 ? SEGUIDO : ESPERA.rival;
+      falta = a + rand() * (b - a);
+    } else {
+      falta = ESPERA.tuya;
+      avisa("¡Te toca! Apunta y jala la cuerda");
+    }
   }
   /** @type {(t: Jalon) => void} */
   function lanzoYo(t) {
@@ -130,34 +182,52 @@ export function pelea({
     tira(r, 0, { ...meta, ...t, mano, ladeo: rand() * 2 * Math.PI });
     avisa(jalaste(oido, zonaDe(t.jalon)), ESPERA.aviso);
     ponFase("juega");
-    const [a, b] = ESPERA.rival;
-    falta = r.lados[1].lanzado ? Infinity : a + rand() * (b - a);
+    fondo = "";
+    faltan = faltan.filter((i) => i);
+    sigue();
   }
   /** Llegó la hora del tiro que se esperaba. */
   function toca() {
-    if (!r.lados[1].lanzado) {
-      tira(r, 1, tiroDe(r, 1, suMano(), rand));
-      falta = r.lados[0].lanzado ? Infinity : ESPERA.tuya;
-      if (!r.lados[0].lanzado) avisa("¡Te toca! Apunta y jala la cuerda");
-    } else lanzoYo(SIN_JALAR);
+    const i = faltan[0];
+    if (!i) return lanzoYo(SIN_JALAR);
+    faltan.shift();
+    tira(r, i, tiroDe(r, i, suMano(i), rand));
+    sigue();
   }
-  /** @returns {[Piezas, Piezas]} */
-  const cuentas = () => [
-    peor(cuenta[0], p.piezas[0]),
-    peor(cuenta[1], p.piezas[1]),
-  ];
+  /** Los vecinos que ya lanzaron y siguen, piensan; si son dos, se turnan quién
+   * primero. */
+  function piensan() {
+    const suyos = turnos(vez % (equipo.length - 1), equipo.length - 1)
+      .map((k) => k + 1)
+      .filter((i) => r.lados[i].lanzado && !r.lados[i].fuera);
+    if (!suyos.length) return;
+    for (const i of suyos) piensa(r, i, suMano(i), rand);
+    vez++;
+    piensaEn = PIENSA;
+  }
+  /** Si ya te sacaron y los demás siguen. */
+  const meSacaron = () => !!r.lados[0].fuera && r.gana === null;
+  const cuentas = () =>
+    /** @type {[Piezas, Piezas]} */ (
+      cuenta.map((c, i) => peor(c, p.piezas[i]))
+    );
+  /** Lo apostado: si ya se decidió, se cobra; si no, se guarda por dónde va.
+   * @type {(mias: Piezas, suyas: Piezas) => void} */
+  function guarda(mias, suyas) {
+    const { gana, marcador, abre, piezas } =
+      /** @type {import("./partida/partida.js").Partida} */ (p);
+    if (gana !== null) cobra({ gano: !gana, mias, suyas });
+    else anotada({ marcador, abre, piezas, cuenta: [mias, suyas] });
+  }
   function acaba() {
     maestro.calla();
     // Antes de anotar: ahí la rota se cambia por un repuesto (ADR 0031).
     cuenta = cuentas();
     anota(p, r);
     const [mias, suyas] = cuenta;
-    if (p.gana !== null) cobra({ gano: !p.gana, mias, suyas });
-    else {
-      const { marcador, abre, piezas } = p;
-      anotada({ marcador, abre, piezas, cuenta: [mias, suyas] });
-    }
-    cierre.empieza(r, p, rival());
+    // La bolita siempre es de a mentís: ni se cobra ni se guarda.
+    if (!bolita()) guarda(mias, suyas);
+    cierre.empieza(r, p, rival, puntos.cobros());
     avisa("");
     ponFase("acabo");
   }
@@ -165,7 +235,9 @@ export function pelea({
   function cierra(dt) {
     const hora = cierre.avanza(r, dt);
     if (hora === "sigue") otraRonda();
+    if (hora === "tumba") puntos.cierra();
     if (hora !== "remate") return;
+    puntos.cierra(true);
     marcador();
     avisa(cierre.letrero());
     escribe("consejo", "Toca para seguir");
@@ -173,6 +245,10 @@ export function pelea({
   }
   /** @type {(dt: number) => void} */
   function juega(dt) {
+    if (meSacaron()) {
+      mirando += dt;
+      if (aprisa) dt *= APURA;
+    }
     falta -= dt;
     if (falta <= 0) toca();
     maestro.avanza(dt);
@@ -180,11 +256,12 @@ export function pelea({
     pausa -= dt;
     if (pausa > 0) return;
     for (sobra += dt; sobra >= DT && r.gana === null; sobra -= DT) {
-      avanza(r, (s) => sucede(r, p.piezas, s));
+      avanza(r, (s) => {
+        sucede(r, p.piezas, s);
+        puntos.oye(r, s);
+      });
       piensaEn -= DT;
-      if (piensaEn > 0 || !r.lados[1].lanzado) continue;
-      piensa(r, 1, suMano(), rand);
-      piensaEn = PIENSA;
+      if (piensaEn <= 0) piensan();
     }
     if (r.gana !== null) acaba();
   }
@@ -194,13 +271,13 @@ export function pelea({
   function nueva(va = {}) {
     const {
       marcador: m,
-      abre = rand() < 1 / 2 ? 0 : 1,
+      abre = Math.floor(rand() * equipo.length),
       piezas,
       cuenta: q,
     } = va;
-    p = partida(abre);
-    if (m) p.marcador = [m[0], m[1]];
-    if (piezas) p.piezas = [{ ...piezas[0] }, { ...piezas[1] }];
+    p = partidaDe(equipo.length, abre);
+    if (m) p.marcador = [...m];
+    if (piezas) p.piezas = piezas.map((e) => ({ ...e }));
     cuenta = (q ?? p.piezas).map((e) => ({ ...e }));
   }
   return {
@@ -214,7 +291,7 @@ export function pelea({
     /** Los trompos del taller, sin partida. @type {(piezas?: [Piezas, Piezas]) => void} */
     prueba(piezas) {
       nueva({ abre: 0, piezas });
-      r = ronda(equipo[0], equipo[1]);
+      r = rondaDe(equipo);
       marcador();
     },
     /** @type {(va?: Partial<Avance>, dice?: string) => void} */
@@ -228,6 +305,15 @@ export function pelea({
       else if (f === "acabo" || f === "premio" || f === "fin") cierra(dt);
     },
     adelanta: cierre.adelanta,
+    /** Si solo estás mirando y un toque todavía lo puede apurar. */
+    meSacaron,
+    esperando: () => meSacaron() && !aprisa && mirando > ATIENDE,
+    /** Lo que falta, más rápido. */
+    apura() {
+      if (meSacaron() && mirando > ATIENDE) aprisa = true;
+    },
+    /** Quién se ve como ganador: el de la partida, o el que quedó girando. */
+    gana: () => p.gana ?? r.gana,
     /** @type {(f: string | undefined) => void} */
     zumba: (f) => zumban(f === "arma" ? null : r, cierre.zumba),
   };

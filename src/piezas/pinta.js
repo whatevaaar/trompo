@@ -103,6 +103,25 @@ export function contraria(mia, semilla) {
     suya = pinta(semilla());
   return suya;
 }
+// Estas dos se parecen: no van juntas en una mesa de tres.
+const CLARAS = ["oro", "papel"];
+/** Las de dos vecinos: los tres colores distintos, también para quien confunde el
+ * rojo con el verde o el azul con el amarillo (ADR 0036).
+ * @type {(mia: Pinta, semilla: () => number) => [Pinta, Pinta]} */
+export function contrarias(mia, semilla) {
+  const una = contraria(mia, semilla);
+  const hay = [mia.colores.base, una.colores.base];
+  const claras = hay.filter((c) => CLARAS.includes(c)).length;
+  // Las dos oscuras siempre están, así que solo cabe una clara.
+  if (claras > 1) return contrarias(mia, semilla);
+  let otra = contraria(mia, semilla);
+  while (
+    hay.includes(otra.colores.base) ||
+    (claras && CLARAS.includes(otra.colores.base))
+  )
+    otra = contraria(mia, semilla);
+  return [una, otra];
+}
 /** Tu pinta con lo ganado que traes puesto (ADR 0032): cada pieza se ve como el
  * trompo del que salió, y el nombre sigue siendo el tuyo. El cono va con la punta,
  * como sus grietas. @type {(mia: Pinta, de: Partial<Record<Lugar, Pinta>>) => Pinta} */

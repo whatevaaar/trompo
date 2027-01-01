@@ -1,0 +1,174 @@
+/* El marcador de la bolita (ADR 0036): tres cerillos por jugador, del color de su
+ * trompo. En un solo renglón, para no bajar al ruedo. */
+[data-bolita] :is(.lado, #marcador) {
+  display: none;
+}
+#tablero {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: 5px;
+}
+.cuenta {
+  --suyo: var(--papel);
+  --letra: var(--tinta);
+  display: grid;
+  justify-self: start;
+  min-width: 70px;
+  max-width: 100%;
+  border: 3px solid var(--tinta);
+  border-radius: 6px;
+  background: var(--papel);
+}
+.cuenta[data-tinta="rojo"] {
+  --suyo: var(--rojo);
+  --letra: var(--papel-luz);
+}
+.cuenta[data-tinta="azul"] {
+  --suyo: var(--azul);
+  --letra: var(--papel-luz);
+}
+.cuenta[data-tinta="oro"] {
+  --suyo: var(--oro);
+}
+.cuenta b {
+  padding: 2px 6px 3px;
+  border-bottom: 3px solid var(--tinta);
+  border-radius: 2px 2px 0 0;
+  background: var(--suyo);
+  color: var(--letra);
+  text-align: center;
+  font-size: 17px;
+  line-height: 1;
+  white-space: nowrap;
+}
+/* El tuyo lleva la misma flechita que flota sobre tu trompo. */
+#cuenta-0 b::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 8px;
+  margin-right: 5px;
+  background: currentcolor;
+  clip-path: polygon(0 0, 50% 22%, 100% 0, 50% 100%);
+}
+.cuenta:has(canvas) {
+  grid-template-columns: 42px auto;
+}
+.cuenta:has(canvas) :is(b, .cerillos) {
+  grid-column: 2;
+}
+.cuenta canvas:not(.grande) {
+  grid-row: 1 / 3;
+  width: 46px;
+  height: 55px;
+  margin: -3px -2px -5px -5px;
+  rotate: -2deg;
+  transform-origin: 0 0;
+}
+.cerillos {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  padding: 2px 4px 1px;
+}
+.cerillos svg {
+  width: 17px;
+  height: 31px;
+  overflow: visible;
+  stroke: var(--tinta);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  /* El que falta se ve, pero sin fuego. */
+  opacity: 0.55;
+}
+.cerillos svg.arde {
+  opacity: 1;
+  animation: prende 0.45s ease-out;
+}
+.palo {
+  fill: var(--papel-sombra);
+}
+.cabeza {
+  fill: var(--rojo);
+}
+.flama {
+  fill: var(--oro);
+}
+@keyframes prende {
+  from {
+    scale: 0.6;
+  }
+  35% {
+    scale: 1.7;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cerillos svg.arde {
+    animation: none;
+  }
+}
+/* A quien ya sacaron se le apaga el nombre. */
+.cuenta.fuera b {
+  background: var(--papel-sombra);
+  color: var(--tinta);
+  text-decoration: line-through 2px;
+}
+#mi-dano {
+  padding: 0 5px 3px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1;
+}
+#mi-dano:empty {
+  display: none;
+}
+
+/* Los dos juntos, al presentarse: uno un poco más arriba que el
+ * otro, y los dos nombres completos. */
+.cuenta canvas.grande {
+  position: fixed;
+  inset: calc(env(safe-area-inset-top) + 84px) auto auto 1.5vw;
+  z-index: 1;
+  width: min(48vw, 36dvh);
+  aspect-ratio: 5 / 6;
+  rotate: -3deg;
+}
+#estampa-1.grande {
+  inset: calc(env(safe-area-inset-top) + 84px + 7dvh) 1.5vw auto auto;
+  z-index: 2;
+  rotate: 3deg;
+}
+[data-bolita] header:has(canvas.grande) #salir {
+  opacity: 0;
+}
+@media (orientation: landscape) {
+  .cuenta canvas.grande {
+    inset: 8vh auto auto calc(50% - 62vh);
+    width: 58vh;
+  }
+  #estampa-1.grande {
+    inset: 14vh auto auto calc(50% + 4vh);
+  }
+}
+
+/* --- Ya te sacaron: solo se mira, y se puede apurar ------------------------- */
+[data-mirando] :is(#picada, #consejo) {
+  display: none;
+}
+#adelanta {
+  position: fixed;
+  inset: auto 16px calc(env(safe-area-inset-bottom) + 24px);
+  width: fit-content;
+  margin: auto;
+  border-color: transparent;
+  background: none;
+  color: var(--papel);
+  font-size: 23px;
+  -webkit-text-stroke: 6px var(--tinta);
+  paint-order: stroke fill;
+}
+body:not([data-fase="juega"]) #adelanta {
+  display: none;
+}

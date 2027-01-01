@@ -14,7 +14,9 @@ const MESA = {
   sube: [0.66, 0.5],
   tope: [29.5, 32],
   minimo: 8.5,
+  // Con más de dos hay más a quién perder de vista: otro poco de aire.
   aire: 6.5,
+  aireDeVarios: 8,
   solo: 5,
   // Lo hondo ocupa distinto que lo ancho.
   hondo: [0.72, 1.15],
@@ -31,6 +33,11 @@ const VIAJE = { va: 0.46, vuelve: 0.4, asoma: [1.1, 0.9], sigue: 5 };
 const VERTICAL = 0.8;
 /** @type {(fov: number) => number} */
 const mitad = (fov) => Math.tan((fov * Math.PI) / 360);
+
+/** @type {(v: number[]) => number} */
+const promedio = (v) => v.reduce((s, q) => s + q, 0) / v.length;
+/** @type {(v: number[]) => number} */
+const enMedio = (v) => (Math.min(...v) + Math.max(...v)) / 2;
 
 /** Con `calma`, salta a donde se le pide.
  * @param {boolean} calma */
@@ -136,20 +143,23 @@ export function camara(calma) {
       quiere = { ...ve };
       enfoca = 0;
     },
-    /** Encuadra estos puntos; sin puntos, el círculo. @type {(p: Vec[]) => void} */
-    sigue(p) {
+    /** Encuadra estos puntos; sin puntos, el círculo. `varios`: son más de dos, y
+     * se centra en lo que ocupan para no alejarse de más.
+     * @type {(p: Vec[], varios?: boolean) => void} */
+    sigue(p, varios = false) {
       const i = cual();
       const tope = MESA.tope[i];
       enfoca = 0;
       quiere = { x: 0, y: MESA.mira, z: 0, ancho: tope, sube: 0 };
       if (!p.length) return;
-      const x = p.reduce((s, q) => s + q.x, 0) / p.length;
-      const z = p.reduce((s, q) => s + q.z, 0) / p.length;
+      const centro = varios ? enMedio : promedio;
+      const [x, z] = [centro(p.map((q) => q.x)), centro(p.map((q) => q.z))];
       const lejos = p.map((q) =>
         Math.max(Math.abs(q.x - x), Math.abs(q.z - z) * MESA.hondo[i]),
       );
       const d = p.length > 1 ? Math.max(...lejos) : MESA.solo;
-      const ancho = entre(d + MESA.aire, MESA.minimo, tope);
+      const aire = varios ? MESA.aireDeVarios : MESA.aire;
+      const ancho = entre(d + aire, MESA.minimo, tope);
       quiere = { x, y: MESA.mira, z, ancho, sube: 0 };
     },
     /** Se va a ver algo en particular: qué punto, con cuánto a los lados (cm) y

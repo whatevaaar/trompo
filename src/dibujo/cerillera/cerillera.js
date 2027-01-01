@@ -25,12 +25,12 @@ import { acomoda } from "./vistas.js";
 /** @import { Escenario } from "../../piezas/escenarios.js" */
 /** @import { Tinta } from "../../piezas/pinta.js" */
 /** @import { Mirada } from "../mirador.js" */
-/** @import { Cajon as EnCajon, Devis } from "../../piezas/trofeos.js" */
+/** @import { Bolita, Cajon as EnCajon, Devis } from "../../piezas/trofeos.js" */
 /** @import { Blanco } from "./casilla.js" */
 /** @import { Acomodo } from "./vistas.js" */
 
 /** Lo escogido, como se pinta en la caja.
- * @typedef {{ punta: string, cuerpo: string, cabeza: string, mano: string, rival: string, lugar: Escenario, nombre: string, base: Tinta, va: string, cajon: EnCajon, devis: Devis }} Puesto */
+ * @typedef {{ punta: string, cuerpo: string, cabeza: string, mano: string, rival: string, lugar: Escenario, nombre: string, base: Tinta, va: string, cajon: EnCajon, devis: Devis, bolita: Bolita }} Puesto */
 /** @typedef {"inicio" | "taller" | "paga" | "reta" | "tesoros"} Pantalla */
 
 const { smoothstep } = THREE.MathUtils;
@@ -381,7 +381,7 @@ export function cerillera(inicial, caja, calma) {
       for (const f of Object.values(fichas)) f.avanza(dt);
       mueveFosforo(dt, seg);
       const { cerrada, abierta: normal, reta } = a.miradas;
-      const abierta = corre.x < 0 && puesto.devis.hay ? reta : normal;
+      const abierta = corre.x < 0 && puesto.bolita.hay ? reta : normal;
       mira.ojo.lerpVectors(cerrada.ojo, abierta.ojo, o);
       mira.mira.lerpVectors(cerrada.mira, abierta.mira, o);
       if (!calma) mira.ojo.x += Math.sin(seg * MECE.ritmo) * MECE.cm * (1 - o);

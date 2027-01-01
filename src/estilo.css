@@ -4,6 +4,7 @@
 @import "./interfaz/caja.css";
 @import "./interfaz/invita.css";
 @import "./interfaz/trato.css";
+@import "./interfaz/tablero.css";
 @font-face {
   font-family: "Alfa Slab One";
   src: url("../node_modules/@fontsource/alfa-slab-one/files/alfa-slab-one-latin-400-normal.woff2");
@@ -254,10 +255,10 @@ body[data-fase="carga"] header {
   }
 }
 /* Mientras se presenta, va encima de todo y nadie más habla. */
-header:has(#retrato.grande) {
+header:has(canvas.grande) {
   z-index: 1;
 }
-header:has(#retrato.grande) ~ :is(#aviso, #consejo) {
+header:has(canvas.grande) ~ :is(#aviso, #consejo) {
   opacity: 0;
 }
 /* El aviso le deja su carril. */

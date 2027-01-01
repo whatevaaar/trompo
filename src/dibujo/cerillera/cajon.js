@@ -143,11 +143,11 @@ export function cajon(calma) {
   }
   function marca() {
     if (!puesto) return;
-    const { nombre, mano, lugar, cajon: c, devis, va: como } = puesto;
+    const { nombre, mano, lugar, cajon: c, devis, bolita, va: como } = puesto;
     suya.pinta(nombre, c);
-    va.pon(como, devis);
+    va.pon(como, devis, bolita);
     ojo.dice(devis.espera ? espera(devis) : ESCENARIOS[lugar].aviso);
-    ojo.malla.position.y = -h - (devis.hay ? CUELGAN : 0);
+    ojo.malla.position.y = -h - (bolita.hay ? CUELGAN : 0);
     dice.dice(c.dice);
     if (!lados) return;
     lados.trompo.cuerda(mano);

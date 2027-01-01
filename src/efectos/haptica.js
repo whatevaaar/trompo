@@ -28,6 +28,9 @@ const PATRON = {
   // Una pieza que cae al ruedo: la tuya brinca; la que se llevan, no.
   premio: [46, 50, 16, 40, 16, 40, 70],
   seVa: [46, 120, 12],
+  // La bolita: un punto tuyo, y que te sacaron.
+  punto: [14, 40, 30],
+  teSacan: [70, 50, 26],
   // En la caja: al levantar un trompo, al caer en su lugar y al pegar la tapa.
   toma: [6],
   cae: [16],

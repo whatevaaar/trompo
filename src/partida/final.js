@@ -49,7 +49,7 @@ export function final(r) {
 }
 
 /** El último en salir: el que se ve caer. @type {(r: Ronda, gana: number) => number} */
-const ultimo = (r, gana) => r.fuera.at(-1)?.lado ?? otros(r, gana)[0];
+export const ultimo = (r, gana) => r.fuera.at(-1)?.lado ?? otros(r, gana)[0];
 
 /** Un paso después de acabar: el ganador sigue y el otro se cae. Si alguien salió
  * apenas antes, termina lo suyo.

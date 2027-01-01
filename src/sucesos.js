@@ -1,24 +1,29 @@
 // Lo que se ve, se oye, se siente y se lee de la ronda. No decide reglas.
+import { lista } from "./base/num.js";
 import { largo, menos } from "./base/vec.js";
 import { golpea, siente } from "./efectos/haptica.js";
 import { apuro } from "./efectos/tierra.js";
 import { giro, inclina } from "./fisica/cuerpo.js";
 import { BORDO, enElAire } from "./fisica/mundo.js";
 import { estado } from "./partida/dano.js";
+import { esParaEl } from "./partida/atiende.js";
 import {
   FINAL,
   adelanta,
   final,
   sigueFinal,
   suenaEnFinal,
+  ultimo,
 } from "./partida/final.js";
 import { plantado } from "./partida/plantarse.js";
+import { otros } from "./partida/rival.js";
+import { comoAcabaron } from "./puntaje.js";
 /** @import { Escena } from "./dibujo/escena.js" */
 /** @import { Dice } from "./dibujo/etiqueta.js" */
 /** @import { Oido } from "./efectos/sonido.js" */
 /** @import { Hora } from "./partida/final.js" */
 /** @import { Zona } from "./partida/lanzar.js" */
-/** @import { Partida } from "./partida/partida.js" */
+/** @import { PartidaDe } from "./partida/partida.js" */
 /** @import { Gesto } from "./interfaz/pistas.js" */
 /** @import { Piezas } from "./partida/dano.js" */
 /** @import { Ronda, Suceso } from "./partida/ronda.js" */
@@ -44,6 +49,10 @@ export const JALASTE = {
   bueno: "¡Buen jalón!",
   madre: "¡Con madre! Sale bravo y ladeado",
 };
+/** Si un aviso de ese lado es contra ti: lo puedes contestar.
+ * @type {(r: Ronda, quien: number) => boolean} */
+const teAvisa = (r, quien) =>
+  !!quien && !r.lados[0].fuera && esParaEl(r, 0, quien);
 /** De qué lado se oye, de -1 a 1. @type {(p: { x: number }) => number} */
 const lado = ({ x }) => x / BORDO.radio;
 
@@ -66,65 +75,75 @@ export const suenan = (oido) => (r, s) => {
     const pica = conA === "punta" || conB === "punta";
     oido.golpea(fuerza, pica ? "punta" : "trompo", lado(donde));
   } else if (s.que === "bordo") oido.golpea(s.fuerza, "bordo", lado(s.donde));
+  // Este suena con sus cerillos (puntaje.js).
+  else if (s.que === "punto") return;
   else oido.suena(s, lado(r.lados[s.lado].trompo.pos));
 };
 
 /** @type {(on: Oye) => (r: Ronda, piezas: Piezas[], s: Suceso) => void} */
 export function relata({ vista, oido, avisa, marcador, pausa, toca, salio }) {
   const oye = suenan(oido);
-  /** @type {(r: Ronda, quien: number, como: string) => void} */
-  function embestida(r, quien, como) {
+  // Lo que se hacen dos vecinos entre ellos se ve y se oye, pero ni se te dice ni
+  // se siente: no te tocó a ti.
+  /** @type {(r: Ronda, quien: number, como: string, a?: number) => void} */
+  function embestida(r, quien, como, a) {
     const { pos } = r.lados[quien].trompo;
-    if (como === "avisa" && quien) siente("aviso");
+    const mia = !quien || a === 0;
+    const aviso = como === "avisa" && teAvisa(r, quien);
+    if (aviso) siente("aviso");
     if (como === "avisa" || como === "sale") vista.arranca(pos);
-    if (como === "avisa" && quien && r.lados[0].planta < 1) toca("mantener");
+    if (aviso && r.lados[0].planta < 1) toca("mantener");
     else if (como === "acierta" && !quien) salio("latigazo");
     else if (como === "falla" && !quien) avisa("Embestida al aire");
     else if (como === "rebota") {
       vista.jugada("rebota", pos);
-      siente("rebota");
       pausa(PAUSA.jugada);
-      avisa(DICE.rebota[quien]);
+      if (!mia) return;
+      siente("rebota");
+      avisa(DICE.rebota[Math.min(1, quien)]);
       if (quien) salio("mantener");
     }
   }
-  /** @type {(r: Ronda, quien: number, como: string) => void} */
-  function picada(r, quien, como) {
+  /** @type {(r: Ronda, quien: number, como: string, a?: number) => void} */
+  function picada(r, quien, como, a) {
     const { pos } = r.lados[quien].trompo;
-    if (como === "avisa" && quien) siente("chifla");
+    if (como === "avisa" && teAvisa(r, quien)) siente("chifla");
     if (como !== "acierta") {
       vista.arranca(pos);
       if (como === "falla" && !quien) avisa("Picaste en la tierra");
       return;
     }
     vista.jugada("pica", pos);
-    siente("pica");
     pausa(PAUSA.jugada);
-    avisa(DICE.acierta[quien]);
+    if (quien && a !== 0) return;
+    siente("pica");
+    avisa(DICE.acierta[Math.min(1, quien)]);
   }
   return (r, piezas, s) => {
     oye(r, s);
     vista.careo.siente(s);
+    const dos = r.lados.length === 2;
     if (s.que === "golpe") {
-      const { donde, fuerza } = s.golpe;
+      const { donde, fuerza, a, b } = s.golpe;
       vista.golpe(donde, fuerza);
-      golpea(fuerza);
+      if (!a || !b) golpea(fuerza);
       if (fuerza > PAUSA.desde)
         pausa(PAUSA.dura * Math.min(1, fuerza / PAUSA.tope));
     } else if (s.que === "marca" || s.que === "rompe") {
+      marcador();
+      if (!dos && s.lado) return;
       siente(s.que);
       avisa(`${QUIEN[s.lado]} ${estado(s.lugar, piezas[s.lado][s.lugar])}`);
-      marcador();
     } else if (s.que === "bordo") {
       if (s.fuerza < BORDAZO) return;
       vista.golpe(s.donde, s.fuerza);
-      golpea(s.fuerza, true);
+      if (dos || !s.lado) golpea(s.fuerza, true);
     } else if (s.que === "asoma") {
       vista.asoma(r.lados[s.lado].trompo.pos);
       if (!s.lado) siente("asoma");
     } else if (s.que === "caida") siente("caida");
-    else if (s.que === "embestida") embestida(r, s.lado, s.como);
-    else if (s.que === "picada") picada(r, s.lado, s.como);
+    else if (s.que === "embestida") embestida(r, s.lado, s.como, s.a);
+    else if (s.que === "picada") picada(r, s.lado, s.como, s.a);
   };
 }
 
@@ -134,9 +153,14 @@ export const seCae = ({ lanzado, trompo: t }) =>
 
 /** Lo tienes cerca y nadie anda en otra cosa: buen momento para un latigazo.
  * @type {(r: Ronda) => boolean} */
-export function estaCerca({ lados: [a, b] }) {
-  if (!b.lanzado || a.embiste || a.pica || a.aprieta || b.pica) return false;
-  return largo(menos(a.trompo.pos, b.trompo.pos)) < CERCA;
+export function estaCerca(r) {
+  const [a] = r.lados;
+  if (a.fuera || a.embiste || a.pica || a.aprieta) return false;
+  return otros(r, 0).some((i) => {
+    const b = r.lados[i];
+    const lejos = largo(menos(a.trompo.pos, b.trompo.pos));
+    return b.lanzado && !b.pica && lejos < CERCA;
+  });
 }
 
 /** El raspado de cada quien, cuadro a cuadro, y lo que se oye de su estado: que
@@ -146,13 +170,16 @@ export function estaCerca({ lados: [a, b] }) {
 export function zumbidos(oido) {
   /** @type {Ronda | null} */
   let de = null;
-  let antes = [false, false].map(() => ({ piso: false, clavado: false }));
+  const nuevos = (/** @type {number} */ n) =>
+    lista(n, () => ({ piso: false, clavado: false }));
+  let antes = nuevos(2);
   return (r, como) => {
-    if (r !== de) antes = antes.map(() => ({ piso: false, clavado: false }));
+    if (r && r !== de) antes = nuevos(r.lados.length);
     de = r;
     const van = antes.map((a, i) => {
       const l = r?.lados[i];
-      if (!r || !l?.lanzado) return null;
+      // Quien salió se calla, y quedan los demás.
+      if (!r || !l?.lanzado || l.fuera) return null;
       const { trompo: t } = l;
       const pan = lado(t.pos);
       const piso = !enElAire(t, r.mundo.relieve);
@@ -192,7 +219,7 @@ const PASO = {
   caida: "Se fue pa’ abajo",
 };
 /** Lo que se imprime en la caja del remate.
- * @type {(r: Ronda, p: Partida, rival: string) => Dice} */
+ * @type {(r: Ronda, p: PartidaDe, rival: string) => Dice} */
 export function comoAcabo(r, p, rival) {
   const gano = r.gana === 0;
   const paso = PASO[r.motivo ?? "detenido"];
@@ -226,24 +253,33 @@ export function cierres({ vista, oido }) {
   /** @type {(r: Ronda) => void} */
   function remata(r) {
     const { gano, todo } = dice;
-    const [mio, otro] = r.lados.map((l) => l.trompo.pos);
-    vista.remate.sale(mio, otro);
+    // Junto a tu trompo o, si ya te habían sacado, al que quedó girando.
+    const mio = r.lados[0].fuera ? (r.gana ?? 0) : 0;
+    const resto = r.lados.filter((l, i) => i !== mio && !l.fuera);
+    vista.remate.sale(
+      r.lados[mio].trompo.pos,
+      resto.map((l) => l.trompo.pos),
+    );
     if (gano) siente(todo ? "ganaTodo" : "gana");
     else siente(todo ? "pierdeTodo" : "pierde");
     const [bien, mal] = todo ? ["partida", "adios"] : ["ronda", "perdida"];
     oido.suena({ que: "remate", como: gano ? bien : mal });
   }
   return {
-    /** @type {(r: Ronda, p: Partida, rival: string) => void} */
-    empieza(r, p, rival) {
+    /** `cobros`: en la bolita, los puntos de cada lado en esta ronda.
+     * @type {(r: Ronda, p: PartidaDe, rival: (i: number) => string, cobros: number[]) => void} */
+    empieza(r, p, rival, cobros) {
       va = final(r);
-      dice = comoAcabo(r, p, rival);
+      dice =
+        r.lados.length > 2
+          ? comoAcabaron(r, p, rival, cobros)
+          : comoAcabo(r, p, rival(1));
       vista.remate.prepara(dice);
     },
     /** → lo que acaba de tocar. @type {(r: Ronda, dt: number) => Hora | null} */
     avanza(r, dt) {
       const hora = sigueFinal(r, va, dt, dice.todo);
-      const { pos } = r.lados[dice.gano ? 1 : 0].trompo;
+      const { pos } = r.lados[ultimo(r, r.gana ?? 0)].trompo;
       const cayo = r.motivo === "caida";
       if (va.t < FINAL.lento) vista.mira(pos, cayo);
       if (hora === "tumba") {
@@ -256,6 +292,6 @@ export function cierres({ vista, oido }) {
     adelanta: () => adelanta(va),
     /** Cómo se oye un lado, si ya acabó. @type {(r: Ronda, i: number) => object} */
     zumba: (r, i) => (r.gana === null ? {} : suenaEnFinal(r, va, i)),
-    letrero: () => `${dice.titulo.join(" ")} ${dice.pie}`,
+    letrero: () => [...dice.titulo, dice.pie].flat().join(" "),
   };
 }

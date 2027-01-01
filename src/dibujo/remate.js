@@ -106,9 +106,9 @@ const ARRIMA = 1.15;
 
 /** @typedef {{ x: number, z: number }} Lugar */
 /** Dónde cae la caja (cm) para que se vea tu trompo, sin caerle a nadie y sin
- * montarse en el bordo. `como`: 0, parado; 1, acostado.
- * @type {(mio: Lugar, otro: Lugar, como: number, escala?: number, rel?: Relieve) => Lugar} */
-export function dondeCae(mio, otro, como, escala = 1, rel = CERCADO) {
+ * montarse en el bordo. `como`: 0, parado; 1, acostado. `otros`: uno o varios.
+ * @type {(mio: Lugar, otros: Lugar | Lugar[], como: number, escala?: number, rel?: Relieve) => Lugar} */
+export function dondeCae(mio, otros, como, escala = 1, rel = CERCADO) {
   const [w, , d] = CAJA.cm.map((cm) => cm * escala);
   const { orilla, aire, delante, detras, tuyo, lugares } = DONDE;
   const tope = (rel.filo ?? rel.bordo ?? BORDO).radio - orilla;
@@ -130,7 +130,8 @@ export function dondeCae(mio, otro, como, escala = 1, rel = CERCADO) {
     const q = Math.hypot(p.x, p.z) || 1;
     const k = Math.max(0, 1 - (sobra * ARRIMA) / q);
     const cabe = { x: p.x * k, z: p.z * k };
-    const mal = tuyo * estorba(cabe, mio) + estorba(cabe, otro);
+    let mal = tuyo * estorba(cabe, mio);
+    for (const otro of [otros].flat()) mal += estorba(cabe, otro);
     if (mal < mejor.mal) mejor = { ...cabe, mal };
   }
   return { x: mejor.x, z: mejor.z };
@@ -201,7 +202,7 @@ function cerillo() {
  * @typedef {object} Remate
  * @property {THREE.Group} grupo
  * @property {(d: Dice) => void} prepara  pinta la etiqueta, antes de que caiga
- * @property {(mio: Vec, otro: Vec) => void} sale
+ * @property {(mio: Vec, otros: Vec[]) => void} sale
  * @property {() => Lugar} donde  dónde quedó
  * @property {() => void} quita
  * @property {(dt: number, seg: number) => void} avanza
@@ -280,7 +281,8 @@ export function remate(calma, { aterriza, enfoca, acostado, prepara, piso }) {
       c.llama.visible = false;
     });
     humito.visible = false;
-    escala = todo ? CAJA.grande : 1;
+    // Con más que leer, también es grande.
+    escala = todo || Array.isArray(dice.pie) ? CAJA.grande : 1;
   }
   /** @type {(seg: number) => void} */
   function arde(seg) {
@@ -310,11 +312,11 @@ export function remate(calma, { aterriza, enfoca, acostado, prepara, piso }) {
       acomoda();
       prepara(grupo);
     },
-    sale(tuyo, otro) {
+    sale(tuyo, otros) {
       const como = acostado();
       const rel = piso();
       const mio = arriba(tuyo, rel);
-      const { x, z } = dondeCae(mio, otro, como, escala, rel);
+      const { x, z } = dondeCae(mio, otros, como, escala, rel);
       const [w, , d] = CAJA.cm.map((cm) => cm * escala);
       grupo.position.set(x, asienta({ x, z }, [w, d], rel), z);
       grupo.visible = true;

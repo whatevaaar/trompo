@@ -76,8 +76,8 @@ const CABE = {
   lados: { x: 7.6, z: 1, baja: 0.35 },
   // Abajo de la solapa cuelga el aviso del lugar.
   abierta: { x: [8.2, 8], z: 2.6, baja: 2, alto: 6 },
-  // Lo que además cuelga en La reta, si se ofrece de a devis.
-  cuelga: 2.9,
+  // Lo que además cuelga en La reta, cómo se juega.
+  cuelga: 3.9,
   aparte: [
     [-15.2, 0, 2],
     [-5, -0.2, 8],

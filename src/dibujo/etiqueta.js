@@ -12,7 +12,7 @@ import { trazo } from "./plumilla.js";
  * @property {boolean} gano   si ganaste tú
  * @property {boolean} todo   si se acabó la partida
  * @property {string[]} titulo  uno o dos renglones
- * @property {string} pie     qué pasó
+ * @property {string | string[]} pie  qué pasó; en la bolita, hasta tres renglones
  */
 export const ETIQUETA = {
   px: [832, 602],
@@ -22,6 +22,12 @@ export const ETIQUETA = {
   marco: { orilla: 17, w: 13, hilo: 5, aparta: 17 },
   titulo: { px: 146, ancho: 720, grueso: 15, fondo: 11, entre: 158 },
   pie: { alto: 116, px: 60, ancho: 740 },
+  // La faja con más renglones, y lo que se achica el título para que quepan.
+  pies: [
+    { alto: 116, px: 60, k: 1 },
+    { alto: 184, px: 64, k: 0.92 },
+    { alto: 262, px: 66, k: 0.74 },
+  ],
 };
 const TINTES = {
   gano: { claro: TINTAS.oro, oscuro: TINTAS.rojo, cara: TINTAS.papel },
@@ -52,9 +58,15 @@ function sol(g, color) {
 export function etiqueta(g, { gano, titulo, pie }) {
   const [w, h] = ETIQUETA.px;
   const { claro, oscuro, cara } = gano ? TINTES.gano : TINTES.perdio;
-  const { marco, titulo: t, pie: p } = ETIQUETA;
+  const { marco, titulo: t } = ETIQUETA;
+  const pies = [pie].flat();
+  const { k, ...grande } = ETIQUETA.pies[pies.length - 1];
+  const p = { ...ETIQUETA.pie, ...grande };
+  // El centro de lo que queda arriba de la faja.
+  const medio =
+    pies.length > 1 ? (h - p.alto) / 2 + marco.hilo : h * ETIQUETA.sol.y;
   g.save();
-  g.translate(w / 2, h * ETIQUETA.sol.y);
+  g.translate(w / 2, medio);
   rayos(g, w, claro, oscuro, ETIQUETA.rayos);
   sol(g, oscuro);
   g.restore();
@@ -68,11 +80,19 @@ export function etiqueta(g, { gano, titulo, pie }) {
   g.textAlign = "center";
   g.textBaseline = "middle";
   const yPie = h - (p.alto + marco.orilla) / 2;
-  g.fillText(pie, w / 2, yPie, p.ancho);
+  pies.forEach((renglon, i) =>
+    g.fillText(
+      renglon,
+      w / 2,
+      yPie + (i - (pies.length - 1) / 2) * p.px,
+      p.ancho,
+    ),
+  );
   const letra = /** @type {const} */ ("bloque");
-  const y0 = h * ETIQUETA.sol.y - ((titulo.length - 1) * t.entre) / 2;
+  const [px, entre] = [t.px * k, t.entre * k];
+  const y0 = medio - ((titulo.length - 1) * entre) / 2;
   titulo.forEach((r, i) =>
-    rotula(g, r, w / 2, y0 + i * t.entre, { ...t, letra, cara }),
+    rotula(g, r, w / 2, y0 + i * entre, { ...t, px, letra, cara }),
   );
   // El marco, de papel con su hilo de tinta.
   const { orilla, w: grueso, hilo, aparta } = marco;
