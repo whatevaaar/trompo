@@ -76,4 +76,5 @@ Mudar el guardado sin pantallas dejaría a alguien a medio camino: va todo junto
 - Un trompo de familia es `pintaDe(familia, modelo, nombre)` (`src/piezas/familias.js`) y se dibuja como cualquier pinta, después de esperar a `cargaFamilias()` (`src/dibujo/familias/familias.js`): su arte baja aparte. Para agregar un modelo: sus datos ahí y su `Dibujo` en `src/dibujo/familias/`. `npm run familias` los dibuja para compararlos; con `-- mide`, dice cuánto cuestan.
 - El ícono se vuelve a dibujar con `npm run icono`. Si un service worker sale mal, `SIN_CONEXION = false` en `tools/build.js` y publicar: se retira solo (ADR 0028).
 - La campaña son datos: `CAMPANAS` (`src/piezas/campanas.js`); con qué se pinta un trompo, `OPCIONES` (`src/piezas/pintado.js`). Lo que se agregue a lo guardado sube la versión (ADR 0039).
+- Lo que se lee en la pelea se cuenta con el `dt` del juego, no con la hora: en un aparato lento, lo demás también va lento (`src/interfaz/aviso.js`). Lo que sale de golpe se sube antes a la tarjeta de video, en `cajon()` de `src/dibujo/escena.js`.
 - Este archivo se actualiza reemplazando lo que dejó de ser cierto.

@@ -187,23 +187,54 @@ async function lanza(page) {
     window.__trompo.r.lados.every((l) => l.lanzado),
   );
 }
-/** A ese se le acaba el giro, por obra de `de`, y a los demás no. */
-const saca = (page, quien, de) =>
+/** Los que siguen se quedan girando y sin pelear hasta que se diga otra cosa: entre
+ * paso y paso de un recorrido lento, los vecinos alcanzaban a sacarse de verdad y la
+ * ronda acababa de otra forma. `quien`: a ése no se le toca; `pica`: la que traen todos.
+ * @param {{ quien?: number, pica?: object | null }} como */
+const sostiene = (page, { quien = -1, pica = null } = {}) =>
   page.evaluate(
+    (como) => {
+      const corre = !window.__sostiene;
+      window.__sostiene = { ...como, r: window.__trompo.r };
+      const cuadro = () => {
+        const { r, quien, pica } = window.__sostiene;
+        r.lados.forEach((l, i) => {
+          if (l.fuera || i === quien || r.gana !== null) return;
+          const { trompo: t } = l;
+          for (const k in l.piezas) l.piezas[k] = 0;
+          l.embiste = l.toque = null;
+          l.pica = pica;
+          t.vel = { x: 0, y: 0, z: 0 };
+          t.eje = { x: 0, y: 1, z: 0 };
+          t.L = { x: 0, y: 420 * t.forma.giro, z: 0 };
+        });
+      };
+      cuadro();
+      const sigue = () => {
+        cuadro();
+        requestAnimationFrame(sigue);
+      };
+      if (corre) requestAnimationFrame(sigue);
+    },
+    { quien, pica },
+  );
+/** A ese se le acaba el giro, por obra de `de`, y a los demás no. */
+async function saca(page, quien, de) {
+  await sostiene(page, { quien });
+  await page.evaluate(
     ([quien, de]) => {
       const { r } = window.__trompo;
-      r.lados.forEach((l, i) => {
-        if (l.fuera) return;
-        const { trompo: t } = l;
-        for (const k in l.piezas) l.piezas[k] = 0;
-        l.embiste = l.pica = null;
-        t.eje = { x: 0, y: 1, z: 0 };
-        t.L = { x: 0, y: i === quien ? 0 : 420 * t.forma.giro, z: 0 };
-      });
-      r.lados[quien].toque = de === null ? null : { de, t: r.mundo.t };
+      const l = r.lados[quien];
+      if (l.fuera) throw new Error(`El ${quien} ya había salido`);
+      for (const k in l.piezas) l.piezas[k] = 0;
+      l.embiste = l.pica = null;
+      l.trompo.eje = { x: 0, y: 1, z: 0 };
+      l.trompo.L = { x: 0, y: 0, z: 0 };
+      l.toque = de === null ? null : { de, t: r.mundo.t };
     },
     [quien, de],
   );
+}
 const fuera = (page, quien) =>
   page.waitForFunction((quien) => window.__trompo.r.lados[quien].fuera, quien);
 /** Lo que se ha anunciado, cada vez que cambió. */
@@ -215,6 +246,28 @@ const anuncios = (page) =>
       if (dice) window.__dichos.push(dice);
     }).observe(document.getElementById("aviso"), { childList: true });
   });
+
+const gasta = (page) => page.evaluate(() => ({ ...window.__gasta }));
+/** Las dianas de las picadas y las estacas ya estaban en la tarjeta de video: la
+ * primera vez que salen no suben nada, que es cuando más se notaría el tirón. */
+async function sinTirones(page) {
+  await lanza(page);
+  await sostiene(page);
+  await cuadros(page, 3);
+  const antes = await gasta(page);
+  const t = await page.evaluate(() => window.__trompo.r.mundo.t);
+  const pica = { x: 0, z: 0, ang: 0, empieza: t, sale: t + 99, cae: t + 100 };
+  await sostiene(page, { pica });
+  await cuadros(page, 3);
+  await sostiene(page);
+  const planta = (si) =>
+    page.evaluate((si) => (window.__trompo.r.lados[0].aprieta = si), si);
+  await planta(true);
+  await page.waitForFunction(() => window.__trompo.r.lados[0].planta > 0.5);
+  await cuadros(page, 3);
+  await planta(false);
+  assert.deepEqual(await gasta(page), antes);
+}
 
 /** Sacar a uno prende un cerillo en ese momento, y la pelea sigue. */
 async function unPunto(page) {
@@ -326,7 +379,7 @@ async function noJunta(page) {
       await enFase(page, "arma");
     }
     await cuadros(page, 12);
-    return page.evaluate(() => ({ ...window.__gasta }));
+    return gasta(page);
   };
   await vuelta();
   const antes = await vuelta();
@@ -361,7 +414,10 @@ export default async function bolita({ browser, url }) {
   await escoge(page);
   await pendiente(page);
   const antes = await guardada(page);
+  // Lo que se arma y se sube a ratos, ya acabó.
+  await page.waitForFunction(() => window.__trompo.caja.pintada());
   await sePresentan(page);
+  await sinTirones(page);
   await unPunto(page);
   await teSacan(page);
   await acaba(page);
