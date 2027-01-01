@@ -7,6 +7,7 @@ import path from "node:path";
 import { chromium } from "playwright";
 
 const NO_ESTA = 404;
+const MS = 1000;
 const TIPOS = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -38,14 +39,18 @@ const browser = await chromium.launch({
 });
 let mal = 0;
 for (const id of scripts) {
+  const ini = performance.now();
+  const tarda = () => `${((performance.now() - ini) / MS).toFixed(0)} s`;
   try {
     const { default: corre } = await import(`../test/e2e/${id}.js`);
     await corre({ browser, url });
-    console.log(`ok   ${id}`);
+    console.log(`ok   ${id} · ${tarda()}`);
   } catch (e) {
     mal++;
-    console.log(`MAL  ${id}\n${e.stack}`);
+    console.log(`MAL  ${id} · ${tarda()}\n${e.stack}`);
   }
+  // El que falla deja su página dibujando, y le quita tiempo al que sigue.
+  for (const c of browser.contexts()) await c.close();
 }
 await browser.close();
 sitio.close();

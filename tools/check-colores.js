@@ -4,7 +4,8 @@
 //
 // 1. Fuera de colores.fuente no se escribe ningún color: ni «#rrggbb», ni
 //    rgb(), hsl() y parientes, ni 0xrrggbb, ni un nombre de CSS («white»).
-//    Los comentarios no cuentan. En CSS se mira solo el valor de cada regla.
+//    Los comentarios no cuentan. En CSS se mira solo el valor de cada regla;
+//    en HTML, los atributos y los <style>.
 // 2. Un estilo puesto a mano (`e.style`) mueve o mide: solo las propiedades y
 //    variables de colores.estilos. En HTML no hay atributo `style`.
 import { lexJs } from "./lexer.js";
@@ -12,19 +13,52 @@ import { lexJs } from "./lexer.js";
 const HEX = /#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b/i;
 const FUNCION = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i;
 const NUMERO = /\b0x[\da-f]{6}\b/i;
+// Los 148 nombres de color de CSS. `transparent` y `currentcolor` no pintan.
 const NOMBRES = new Set(
   (
-    "aqua beige black blue brown chocolate coral crimson cyan fuchsia gold " +
-    "goldenrod gray green grey indigo ivory khaki lavender lime linen magenta " +
-    "maroon navy olive orange orchid peru pink plum purple red salmon sienna " +
-    "silver snow tan teal tomato turquoise violet wheat white yellow"
+    "aliceblue antiquewhite aqua aquamarine azure beige bisque black " +
+    "blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse " +
+    "chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan " +
+    "darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta " +
+    "darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen " +
+    "darkslateblue darkslategray darkslategrey darkturquoise darkviolet " +
+    "deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite " +
+    "forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green " +
+    "greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender " +
+    "lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan " +
+    "lightgoldenrodyellow lightgray lightgreen lightgrey lightpink " +
+    "lightsalmon lightseagreen lightskyblue lightslategray lightslategrey " +
+    "lightsteelblue lightyellow lime limegreen linen magenta maroon " +
+    "mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen " +
+    "mediumslateblue mediumspringgreen mediumturquoise mediumvioletred " +
+    "midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive " +
+    "olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise " +
+    "palevioletred papayawhip peachpuff peru pink plum powderblue purple " +
+    "rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown " +
+    "seagreen seashell sienna silver skyblue slateblue slategray slategrey " +
+    "snow springgreen steelblue tan teal thistle tomato turquoise violet " +
+    "wheat white whitesmoke yellow yellowgreen"
   ).split(" "),
 );
+// Lo que acompaña a un color en un valor de CSS: medidas, trazos y degradados.
+const DE_CSS = new RegExp(
+  "^(?:[-+]?[\\d.]+(?:[a-z]+|%)?|px|r?em|%|--[\\w-]+|var|solid|dashed|dotted|" +
+    "double|groove|ridge|inset|outset|thin|medium|thick|none|drop-shadow|" +
+    "(?:repeating-)?(?:linear|radial|conic)-gradient|to|at|from|top|right|" +
+    "bottom|left|center|circle|ellipse)$",
+  "i",
+);
 
+/** Un nombre de color, solo o en un valor de CSS. En una frase («no seas tan
+ * gacho») no cuenta: basta una palabra que no sea de CSS. */
+function nombre(texto) {
+  const partes = texto.split(/[\s,()]+/).filter(Boolean);
+  const color = partes.find((p) => NOMBRES.has(p.toLowerCase()));
+  const deCss = (p) => NOMBRES.has(p.toLowerCase()) || DE_CSS.test(p);
+  return color && partes.every(deCss) ? color : null;
+}
 const literal = (texto) =>
-  HEX.exec(texto)?.[0] ??
-  FUNCION.exec(texto)?.[0] ??
-  (NOMBRES.has(texto.trim().toLowerCase()) ? texto.trim() : null);
+  HEX.exec(texto)?.[0] ?? FUNCION.exec(texto)?.[0] ?? nombre(texto);
 
 /** Los colores escritos en un .js. */
 function enJs({ code, literals }) {
@@ -40,9 +74,23 @@ function enCss(texto) {
     ...valor.split(/[\s,()]+/).filter((p) => NOMBRES.has(p.toLowerCase())),
   ]);
 }
-/** Los de un .html: en los valores de sus atributos. */
-const enHtml = (texto) =>
-  [...texto.matchAll(/=\s*"([^"]*)"/g)].map(([, v]) => literal(v));
+const sinComentarios = (html) => html.replace(/<!--[\s\S]*?(?:-->|$)/g, " ");
+/** Los de un .html: en los valores de sus atributos y en sus <style>. */
+function enHtml(texto) {
+  const colores = [];
+  const resto = texto.replace(
+    /<style\b[^>]*>([\s\S]*?)(?:<\/style\s*>|$)/gi,
+    (_, css) => {
+      colores.push(...enCss(css));
+      return " ";
+    },
+  );
+  for (const [, doble, simple] of resto.matchAll(
+    /=\s*(?:"([^"]*)"|'([^']*)')/g,
+  ))
+    colores.push(literal(doble ?? simple));
+  return colores;
+}
 
 /** Los estilos puestos a mano que no están en la lista. */
 function estilos({ code, literals }, permitidos) {
@@ -50,10 +98,12 @@ function estilos({ code, literals }, permitidos) {
   for (const m of code.matchAll(/\bstyle\b(\s*\??\.\s*(\w+))?/g)) {
     const [, , propiedad] = m;
     const sigue = code.slice(m.index + m[0].length);
-    const nombre = /^\s*\(\s*"#(\d+)"/.exec(sigue);
+    // El nombre va entero: «`--tira${n}`» y «"--tira" + n» son otra variable.
+    const primero = /^\s*\(\s*"#(\d+)"\s*[,)]/.exec(sigue);
+    const entero = primero && literals[Number(primero[1])];
     const cual =
       propiedad === "setProperty" || propiedad === "removeProperty"
-        ? nombre && literals[Number(nombre[1])].text
+        ? entero?.text
         : propiedad;
     if (!permitidos.includes(cual)) fuera.push(cual ?? "style");
   }
@@ -74,8 +124,9 @@ export function checkColores(rules, entries) {
       "la fuente de los colores no existe.",
       "Corrige colores.fuente en tools/repo-rules.json.",
     );
-  for (const { path: file, text } of entries) {
-    if (text == null || !new RegExp(conf.files).test(file)) continue;
+  for (const { path: file, text: crudo } of entries) {
+    if (crudo == null || !new RegExp(conf.files).test(file)) continue;
+    const text = file.endsWith(".html") ? sinComentarios(crudo) : crudo;
     const js = file.endsWith(".js") ? lexJs(text) : null;
     const colores = js
       ? enJs(js)

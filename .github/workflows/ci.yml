@@ -1,63 +1,67 @@
 name: Trompo
-# PR y main corren lo mismo (ADR 0003). `regression` junta los resultados.
+# Cada trabajo se cobra por minuto completo (ADR 0003): `basico` revisa lo barato
+# y decide qué más toca (tools/ci-plan.js); `regression` revisa que todo lo que
+# tocaba haya pasado. En borrador, lo caro espera a que el PR esté listo.
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  # A mano: corre todo.
+  workflow_dispatch:
 permissions:
   contents: read
+# Otro commit al mismo PR cancela la corrida anterior; en main, ninguna.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 jobs:
-  estatico:
+  basico:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      # Para saber cuál fue el último main verde y qué ya se probó.
+      actions: read
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+      e2e: ${{ steps.plan.outputs.e2e }}
+      balance: ${{ steps.plan.outputs.balance }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # El plan compara con un commit anterior.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
+      - id: plan
+        run: node tools/ci.js plan
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - run: npm ci --ignore-scripts
       - run: npm run check:repo
       - if: ${{ !cancelled() }}
         run: npm run lint
       - if: ${{ !cancelled() }}
         run: npm run format:check
-
-  unit:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npm run test:unit
-
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npm run build
-      - run: npm run check:repo -- --bundle
+      - if: ${{ !cancelled() }}
+        run: npm run test:unit
+      - if: ${{ !cancelled() }}
+        run: npm run build
+      - if: ${{ !cancelled() }}
+        run: npm run check:repo -- --bundle
 
   e2e:
+    needs: [basico]
+    if: ${{ needs.basico.outputs.e2e != 'no' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        parte: [a, b]
+        parte: [a, b, c, d, e, f, g, h]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -66,7 +70,8 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      # Sin caché: casi todo se va en apt, y bajar el navegador tarda 3 s.
+      - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run test:e2e -- --parte ${{ matrix.parte }}
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
@@ -74,47 +79,51 @@ jobs:
           name: e2e-${{ matrix.parte }}
           path: artifacts/
           if-no-files-found: ignore
+          retention-days: 14
 
+  # Sin `npm ci`: el balance solo usa Node y el juego.
   balance:
+    needs: [basico]
+    if: ${{ needs.basico.outputs.balance != 'no' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        parte: [duelos, embestida, acciones, mesa]
+        parte: [a, b, c]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci --ignore-scripts
       - run: npm run balance -- --parte ${{ matrix.parte }}
 
-  # Los 27 armados entre sí: cada parte juega un cuarto de las parejas y
+  # Los 27 armados entre sí: cada parte juega la mitad de las parejas y
   # `campo-junto` revisa el total. La muestra es la misma que sin partir.
   campo:
+    needs: [basico]
+    if: ${{ needs.basico.outputs.balance != 'no' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        parte: [1, 2, 3, 4]
+        parte: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npm run balance -- --campo ${{ matrix.parte }}/4
+      - run: npm run balance -- --campo ${{ matrix.parte }}/2
       - uses: actions/upload-artifact@v4
         with:
           name: campo-${{ matrix.parte }}
           path: artifacts/campo/
+          retention-days: 7
 
   campo-junto:
-    needs: [campo]
+    needs: [basico, campo]
+    if: ${{ needs.basico.outputs.balance != 'no' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -122,8 +131,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci --ignore-scripts
       - uses: actions/download-artifact@v4
         with:
           pattern: campo-*
@@ -134,13 +141,20 @@ jobs:
   # El check que exige la protección de main: no cambies su nombre.
   regression:
     if: always()
-    needs: [estatico, unit, build, e2e, balance, campo, campo-junto]
+    needs: [basico, e2e, balance, campo, campo-junto]
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    env:
-      RESULTADOS: ${{ toJSON(needs) }}
     steps:
-      - name: Todos los trabajos terminaron bien
-        run: |
-          echo "$RESULTADOS" | jq -r 'to_entries[] | "\(.value.result)\t\(.key)"'
-          echo "$RESULTADOS" | jq -e 'length > 0 and all(.[]; .result == "success")' > /dev/null
+      - uses: actions/checkout@v4
+      - id: veredicto
+        run: node tools/ci.js veredicto
+        env:
+          RESULTADOS: ${{ toJSON(needs) }}
+      # Lo que este contenido ya probó no se repite al integrarlo.
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.veredicto.outputs.comprobante }}
+        with:
+          name: ${{ steps.veredicto.outputs.comprobante }}
+          path: artifacts/ci/
+          retention-days: 30
+          overwrite: true
