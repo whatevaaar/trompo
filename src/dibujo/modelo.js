@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { rampa } from "../base/num.js";
 import { giro } from "../fisica/cuerpo.js";
 import { TINTA, TINTAS, cuarto, oro, papel } from "../piezas/tintas.js";
+import { grietas } from "./grietas.js";
 import { lienzo, relieve, textura } from "./lienzo.js";
 import {
   enRelieve,
@@ -18,6 +19,7 @@ import { silueta, tornea } from "./torno.js";
 /** @import { Forma } from "../piezas/catalogo.js" */
 /** @import { Pinta } from "../piezas/pinta.js" */
 /** @import { Trompo } from "../fisica/cuerpo.js" */
+/** @import { Estados, Grietas } from "./grietas.js" */
 
 /** @typedef {{ pos: Vec, eje: Vec, fase: number, giro: number }} Pose */
 /**
@@ -28,6 +30,8 @@ import { silueta, tornea } from "./torno.js";
  * @property {(grueso: number) => void} contorno
  * @property {(quieto: THREE.Texture, bulto: THREE.Texture) => void} viste
  *   cambia lo pintado, sin soltar lo anterior
+ * @property {(e?: Estados) => void} raja  cómo está cada pieza; sin decir,
+ *   sanas. La primera vez arma las grietas: que no sea en un golpe
  * @property {() => void} libera
  */
 
@@ -143,6 +147,9 @@ export function modelo(f, p) {
   const capa = pieza(cuerpo, barrido);
   capa.castShadow = false;
   const lineas = vientos(f, grupo);
+  /** Se arman la primera vez que se pregunta cómo está: en el menú, nunca.
+   * @type {Grietas | null} */
+  let rotas = null;
   const eje = new THREE.Vector3();
 
   /** @type {Modelo["posa"]} */
@@ -156,6 +163,7 @@ export function modelo(f, p) {
     const n = Math.floor(seg * CARICATURA.cuadros);
     barrido.opacity = k;
     capa.visible = k > 0;
+    rotas?.barre(k);
     capa.rotation.y = va * n * CARICATURA.paso - q.fase;
     lineas.forEach((l, i) => {
       l.visible = k > AIRE.desde && (n + i) % AIRE.descansa !== 0;
@@ -174,6 +182,11 @@ export function modelo(f, p) {
     viste(quieto, bulto) {
       pintado.map = quieto;
       pintado.bumpMap = bulto;
+    },
+    raja(estados) {
+      if (estados)
+        rotas ??= grietas(p.pinta.semilla, f, forma, material, { gira, grupo });
+      rotas?.pon(estados ?? {});
     },
     libera() {
       grupo.traverse((o) => {

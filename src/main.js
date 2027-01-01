@@ -188,6 +188,7 @@ const reto = pelea({
   escribe: (donde, texto) => ($(donde).textContent = texto),
   avisa,
   ponFase,
+  raja: (piezas) => modelos.forEach((m, i) => m.raja(piezas[i])),
 });
 
 // --- El cuadro --------------------------------------------------------------
@@ -382,6 +383,7 @@ function sale() {
   avisa("");
   vista.careo.quita();
   vista.limpia();
+  modelos[0].raja();
   ponFase("arma");
   escaparate.echa();
 }

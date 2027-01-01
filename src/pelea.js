@@ -16,6 +16,7 @@ import { cierres, estaCerca, jalaste, relata, zumbidos } from "./sucesos.js";
 /** @import { Relieve } from "./fisica/relieve.js" */
 /** @import { Oido } from "./efectos/sonido.js" */
 /** @import { Jalon } from "./entrada/gesto.js" */
+/** @import { Piezas } from "./partida/dano.js" */
 /** @import { Mano } from "./partida/manos.js" */
 /** @import { Armado } from "./piezas/catalogo.js" */
 
@@ -40,6 +41,7 @@ const ESPERA = {
  * @property {(donde: string, texto: string) => void} escribe  en ese elemento
  * @property {(texto: string, s?: number) => void} avisa
  * @property {(f: Fase) => void} ponFase
+ * @property {(piezas: Piezas[]) => void} raja  cómo se ven las de cada quien
  */
 /** @param {Pone} on */
 export function pelea({
@@ -54,6 +56,7 @@ export function pelea({
   escribe,
   avisa,
   ponFase,
+  raja,
 }) {
   let p = partida(0);
   let r = ronda(equipo[0], equipo[1]);
@@ -84,7 +87,10 @@ export function pelea({
     vista,
     oido,
     avisa: (texto) => avisa(texto, ESPERA.aviso),
-    marcador,
+    marcador() {
+      marcador();
+      raja(p.piezas);
+    },
     pausa: (s) => (pausa = Math.max(pausa, s)),
     toca: maestro.toca,
     salio: maestro.salio,
@@ -95,6 +101,7 @@ export function pelea({
     sobra = piensaEn = pausa = 0;
     meta = { x: 0, z: 0 };
     vista.limpia();
+    raja(p.piezas);
     escribe("consejo", "");
     const mia = p.abre === 0;
     falta = mia ? Infinity : ESPERA.rival[0];
