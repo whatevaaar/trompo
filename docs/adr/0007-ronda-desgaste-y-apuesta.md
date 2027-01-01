@@ -17,14 +17,20 @@ Queremos riesgo sin bola de nieve: perder no debe hacerte perder más. Lo decidi
 - **Estados:** sana, marcada, rajada, rota. Rinde igual hasta romperse. Un golpe baja un estado, como máximo.
 - Una pieza rota se cambia por un repuesto sano para la siguiente ronda.
 
+### Con reglas y guardado, sin conectar al juego
+
+Cómo funcionan y qué falta está en el ADR 0031.
+
+- **De a mentís** nada se conserva, aunque ganar puede traer un regalo. **De a devis** el desgaste se queda entre partidas.
+- **La apuesta** es la única forma de que te quiten una pieza para siempre: lo demás que se va lo escoges tú, en el taller o por falta de lugar. El rival escoge una de las tres que traes puestas; las iniciales no cuentan. Si ganas, te llevas una de las suyas que tú escoges.
+- **Una pieza rota no se destruye:** queda inservible hasta pasar por el taller. Si rompes la que apostó tu rival, te la llevas rota.
+- **Los vecinos regalan** una pieza la primera vez que les ganas, y otra si ya no te queda ninguna ganada útil.
+- **El taller** acepta como pago repetidas del mismo lugar: 1 por una marcada, 2 por una rajada y 3 por una rota.
+- **El juego inicial** no se desgasta ni se pierde. Con puras iniciales puestas, la partida es de a mentís.
+
 ### Decidido, sin implementar
 
-- **De a mentís** nada se conserva. **De a devis** el desgaste se queda entre partidas.
-- **La apuesta** es la única forma de perder una pieza para siempre. El rival escoge una de las tres que traes puestas.
-- **Una pieza rota no se destruye:** queda inservible hasta pasar por el taller. Si rompes la que apostó tu rival, te la llevas rota.
-- **El taller** acepta repetidas como pago: por ejemplo, tres puntas de plástico por reparar una de metal.
-- **El juego inicial** no se desgasta ni se pierde.
-- Ningún material es simplemente mejor que otro.
+- **Materiales:** el catálogo todavía no los tiene. Ningún material es simplemente mejor que otro.
 
 ## Consecuencias
 
@@ -32,4 +38,4 @@ Con piezas sanas casi nada se rompe en una partida (0.7 % de las rondas). Con un
 
 ## Verificación
 
-`test/partida.test.js` y los controles `mesa/sanas` y `mesa/rajadas` de `npm run balance`. Lo no implementado traerá sus pruebas.
+`test/partida.test.js` y los controles `mesa/sanas` y `mesa/rajadas` de `npm run balance`. La colección, la apuesta y el taller, en `test/coleccion.test.js`. Lo no implementado traerá sus pruebas.

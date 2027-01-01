@@ -1,12 +1,12 @@
 // Desgaste de las piezas (ADR 0007): lo causan los golpes, no el marcador.
 // Cuatro estados; rinden igual hasta romperse. Un golpe baja uno, como máximo.
+import { ESTADOS, ROTA } from "../piezas/estados.js";
 /** @import { Lugar } from "../piezas/catalogo.js" */
 /** @import { Golpe } from "../fisica/mundo.js" */
 
 /** @typedef {Record<Lugar, number>} Piezas  el estado de cada pieza puesta */
 
-export const ESTADOS = ["sana", "marcada", "rajada", "rota"];
-export const ROTA = ESTADOS.length - 1;
+export { ESTADOS, ROTA };
 /** «punta rajada», «cuerpo rajado». @type {(l: Lugar, n: number) => string} */
 export const estado = (l, n) =>
   `${l} ${l === "cuerpo" ? ESTADOS[n].replace(/a$/, "o") : ESTADOS[n]}`;
