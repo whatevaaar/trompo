@@ -1,13 +1,21 @@
 // Lo que se queda en este aparato. En modo privado puede no haber dónde: se
 // juega igual, solo que no se recuerda.
+import {
+  escribe as escribeColeccion,
+  esFutura,
+  lee as leeColeccion,
+} from "../piezas/cofre.js";
 import { escribe, lee } from "../piezas/ficha.js";
 import { acomodo } from "./acomodo.js";
 import { sabidas } from "./pistas.js";
+/** @import { Lectura } from "../piezas/cofre.js" */
+/** @import { Coleccion } from "../piezas/coleccion.js" */
 /** @import { Ficha } from "../piezas/ficha.js" */
 /** @import { Sabidas } from "./pistas.js" */
 
 const LLAVE = "trompo.mio";
 const CAJA = "trompo.tesoros.1";
+const COLECCION = "trompo.coleccion";
 const PISTAS = "trompo.pistas";
 const VECES = "trompo.tesoros.veces";
 const MUDO = "trompo.mudo";
@@ -65,6 +73,28 @@ export function aprendeACerrar() {
 export function guardaCaja(orden) {
   try {
     localStorage.setItem(CAJA, JSON.stringify(orden));
+    return true;
+  } catch {
+    return false;
+  }
+}
+/** La colección (ADR 0031). La primera vez trae puesto lo del taller. Hay que
+ * leerla antes de cada acción: otra pestaña pudo cambiarla.
+ * @type {() => Lectura} */
+export function recuerdaColeccion() {
+  const puesto = recuerda()?.elige;
+  try {
+    return leeColeccion(localStorage.getItem(COLECCION), puesto);
+  } catch {
+    return leeColeccion(null, puesto);
+  }
+}
+/** → si se pudo guardar. Lo de una versión más nueva no se pisa.
+ * @type {(c: Coleccion) => boolean} */
+export function guardaColeccion(c) {
+  try {
+    if (esFutura(localStorage.getItem(COLECCION))) return false;
+    localStorage.setItem(COLECCION, escribeColeccion(c));
     return true;
   } catch {
     return false;
