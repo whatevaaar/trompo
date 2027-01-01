@@ -68,19 +68,22 @@ export function raya(g, x, y, a, largo, w, color) {
 }
 /**
  * @typedef {{ x: number, y: number, a: number, largo: number, w: number }} Raja
- * @type {(g: G, r: Azar, raja: Raja, color?: string, hijas?: number) => void}
+ * @typedef {{ pts: P[], w: number, hijas: { en: number, rama: Rama }[] }} Rama
+ *   `en`: de qué punto sale cada hija
  */
-export function grieta(g, r, raja, color = SEPIA, hijas = 2) {
+/** Por dónde se abre una grieta, sin dibujarla.
+ * @type {(r: Azar, raja: Raja, hijas?: number) => Rama} */
+export function ramifica(r, raja, hijas = 2) {
   let { x, y, a } = raja;
   const { largo, w } = raja;
   const paso = largo / GRIETA.tramos;
-  /** @type {P[]} */
-  const pts = [[x, y]];
+  /** @type {Rama} */
+  const rama = { pts: [[x, y]], w, hijas: [] };
   for (let i = 0; i < GRIETA.tramos; i++) {
     a += rango(r, [-GRIETA.quiebra, GRIETA.quiebra]);
     x += Math.cos(a) * paso;
     y += Math.sin(a) * paso;
-    pts.push([x, y]);
+    rama.pts.push([x, y]);
     if (!hijas || r() > GRIETA.rama) continue;
     const lado = r() < 1 / 2 ? -1 : 1;
     const hija = {
@@ -90,8 +93,13 @@ export function grieta(g, r, raja, color = SEPIA, hijas = 2) {
       largo: largo * GRIETA.largo,
       w: w * GRIETA.fina,
     };
-    grieta(g, r, hija, color, hijas - 1);
+    rama.hijas.push({ en: i + 1, rama: ramifica(r, hija, hijas - 1) });
   }
+  return rama;
+}
+/** @type {(g: G, rama: Rama, color: string) => void} */
+function pintaRama(g, { pts, w, hijas }, color) {
+  for (const { rama } of hijas) pintaRama(g, rama, color);
   const corre = w * GRIETA.corre;
   const luz = pts.map(
     ([px, py]) => /** @type {P} */ ([px + corre, py + corre]),
@@ -99,6 +107,9 @@ export function grieta(g, r, raja, color = SEPIA, hijas = 2) {
   trazo(g, luz, w * GRIETA.fina, aguada(GRIETA.luz.color, GRIETA.luz.cubre));
   trazo(g, pts, w, color);
 }
+/** @type {(g: G, r: Azar, raja: Raja, color?: string, hijas?: number) => void} */
+export const grieta = (g, r, raja, color = SEPIA, hijas = 2) =>
+  pintaRama(g, ramifica(r, raja, hijas), color);
 /** Rayitas paralelas: la sombra a tinta.
  * @typedef {{ x: number, y: number, a: number, n: number, largo: number, paso: number, w: number }} Achurado
  * @type {(g: G, r: Azar, h: Achurado, color?: string) => void} */

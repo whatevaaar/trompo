@@ -17,7 +17,7 @@ import { raya, trazo } from "./plumilla.js";
 /** @import { Pinta } from "../piezas/pinta.js" */
 /** @import { G } from "./lienzo.js" */
 
-const TEX = { ancho: 2048, alto: 768 };
+export const TEX = { ancho: 2048, alto: 768 };
 // Alturas en el lienzo, de arriba (el hombro) a abajo (la punta).
 const ALTO = {
   petalos: 65,
@@ -58,6 +58,12 @@ const RASTRO = {
   cara: 0.95,
   y: 154,
   alto: 245,
+};
+/** Lo que ocupan los nombres, quietos y barridos: nada se les pone encima. */
+export const LETRERO = {
+  x: [TEX.ancho / NOMBRES, TEX.ancho - TEX.ancho / NOMBRES],
+  medio: NOMBRE.ancho / 2 + NOMBRE.grueso + NOMBRE.fondo,
+  y: [RASTRO.y, RASTRO.y + RASTRO.alto],
 };
 const RAYAS = { cuantas: 58, largo: [90, 510], w: [4, 16], papel: 0.45 };
 // Para el barrido: se mira un pixel de cada tantos, se juntan colores vecinos
