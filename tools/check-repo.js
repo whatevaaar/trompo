@@ -356,7 +356,15 @@ function checkAdrs(rules, entries) {
   }
   // Cada grupo de reglas cita su ADR, y ese ADR dice qué lo verifica.
   for (const [group, value] of Object.entries(rules)) {
-    if (!value?.adr) continue;
+    if (group.startsWith("$")) continue;
+    if (!value?.adr) {
+      bad(
+        RULES,
+        `la regla «${group}» no cita ningún ADR.`,
+        "Agrega `adr` con el número del ADR que la explica (ADR 0002).",
+      );
+      continue;
+    }
     const file = numbers.get(value.adr);
     const text = entries.find((e) => e.path === file)?.text ?? "";
     if (!file)

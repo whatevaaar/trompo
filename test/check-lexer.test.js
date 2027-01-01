@@ -67,13 +67,20 @@ test("resolve: la ruta de un import, desde la raíz", () => {
   assert.equal(resolve("src/a/b.js", "../d/c.js"), "src/d/c.js");
   assert.equal(resolve("src/a/b.js", "../../raiz.js"), "raiz.js");
 });
-test(
-  "dividir después de ++ no esconde la cadena que sigue",
-  { todo: "«++» cuenta como si abriera una expresión regular" },
-  () => assert.deepEqual(textos('a = i++ / 2; b = "x"'), ["x"]),
-);
-test(
-  "una expresión regular después de un if no abre cadenas",
-  { todo: "después de «)» toda «/» cuenta como división" },
-  () => assert.deepEqual(textos('if (a) /"/.test(b); c = "x"'), ["x"]),
-);
+test("después de ++ y -- se divide; después de un + suelto, no", () => {
+  for (const bien of ["i++ / 2", "i-- / 2", "a[i++] = b-- / 2"])
+    assert.deepEqual(textos(`${bien}; b = "x"`), ["x"], bien);
+  assert.deepEqual(textos(`a = b++ + /"/.source + "x"`), ["x"]);
+});
+test("después del paréntesis de un if empieza una expresión regular", () => {
+  for (const antes of [
+    "if (a)",
+    "if (f(a) && (b))",
+    "while (a)",
+    "for (;;)",
+    "else if(a)",
+  ])
+    assert.deepEqual(textos(`${antes} /"/.test(b); c = "x"`), ["x"], antes);
+  for (const division of ["f(a)", "(a)", "if (a) (b)", "a.if(b)", "si(a)"])
+    assert.deepEqual(textos(`${division} / 2; c = "x" / d`), ["x"], division);
+});

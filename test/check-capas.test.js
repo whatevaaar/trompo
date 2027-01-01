@@ -5,7 +5,6 @@ import {
   capaDe,
   checkCapas,
   ciclos,
-  escrituras,
   esPuro,
   ratchetCapas,
 } from "../tools/check-capas.js";
@@ -20,8 +19,7 @@ const conf = (extra = {}) => ({
     { id: "aviso", match: "^src/aviso/", usa: [] },
   ],
   puros: { files: ["^src/reglas/"], salvo: ["^src/reglas/sucio\\.js$"] },
-  estado: { duena: "reglas" },
-  baseline: { imports: {}, estado: {} },
+  baseline: { imports: {} },
   ...extra,
 });
 const archivos = (fuentes) =>
@@ -138,41 +136,6 @@ test("ciclos: los sueltos, los de uno mismo y los rombos", () => {
     ["c", "d"],
   ]);
 });
-test("escrituras: cuenta las que cambian el estado y no las que lo leen", () => {
-  for (const mal of [
-    "state.x = 1",
-    "state?.x.y += 1",
-    "state.x[i] ??= 1",
-    "state.x++",
-    "--state.x",
-    "delete state.x",
-    "state.x.push(1)",
-    "Object.assign(state, a)",
-  ])
-    assert.equal(escrituras(mal), 1, mal);
-  for (const bien of [
-    "a = state.x",
-    "state.x === 1",
-    "state.x >= 1",
-    "state.x.map(f)",
-    "mi.estado = 1",
-    "mistate.x = 1",
-  ])
-    assert.equal(escrituras(bien), 0, bien);
-});
-test("el estado se escribe en su capa; afuera, solo lo anotado", () => {
-  const con = (n, estado) =>
-    revisa(
-      { "src/mesa/a.js": "state.x = 1;\n".repeat(n) },
-      { baseline: { estado } },
-    );
-  assert.deepEqual(revisa({ "src/reglas/b.js": "state.x = 1" }), []);
-  assert.deepEqual(con(2, { "src/mesa/a.js": 2 }), []);
-  const file = "src/mesa/a.js";
-  unico(con(1, {}), file, /1 veces; la línea base dice 0/, /capa «reglas»/);
-  unico(con(3, { [file]: 2 }), file, /3 veces.* dice 2/, /capa «reglas»/);
-  unico(con(1, { [file]: 2 }), file, /bajó de 2 a 1/, /--update-baseline/);
-});
 test("capaDe toma la primera que cumple; esPuro respeta las salvedades", () => {
   assert.equal(capaDe(conf(), "src/mesa/a.js").id, "mesa");
   assert.equal(capaDe(conf(), "src/otro.js"), null);
@@ -186,59 +149,64 @@ test("--update-baseline baja lo que se quitó y nunca agrega", () => {
   const capas = conf({
     baseline: {
       imports: { "src/reglas/sucio.js": ["src/mesa/a.js", "src/mesa/b.js"] },
-      estado: { "src/mesa/a.js": 3, "src/mesa/b.js": 1, "src/mesa/c.js": 1 },
     },
   });
   const cambios = [];
   const fuentes = {
-    "src/mesa/a.js": "state.x = 1",
+    "src/mesa/a.js": "",
     "src/mesa/b.js": "",
-    "src/mesa/c.js": "state.x = 1; state.y = 2",
-    "src/mesa/nuevo.js": "state.x = 1",
+    "src/mesa/c.js": "",
     "src/reglas/sucio.js": 'import "../mesa/a.js"; import "../mesa/c.js";',
   };
   ratchetCapas({ capas }, archivos(fuentes), cambios);
   assert.deepEqual(capas.baseline, {
     imports: { "src/reglas/sucio.js": ["src/mesa/a.js"] },
-    estado: { "src/mesa/a.js": 1, "src/mesa/c.js": 1 },
   });
-  assert.equal(cambios.length, 3);
+  assert.equal(cambios.length, 1);
   assert.match(cambios.join("\n"), /sucio\.js .*src\/mesa\/b\.js/);
-  assert.match(cambios.join("\n"), /a\.js .*3 → 1/);
 });
-test(
-  "sin capa dueña, escribir en `state` avisa en vez de tronar",
-  { todo: "lee conf.estado.duena, y el repo no define capas.estado" },
-  () =>
+test("un módulo que tiene una variable `state` se revisa como cualquiera", () => {
+  const text = "state.x = 1; state.lista.push(2);";
+  assert.deepEqual(revisa({ "src/mesa/a.js": text }), []);
+});
+test("importar sin la extensión, o una carpeta, cuenta igual", () => {
+  const sucio = "src/reglas/sucio.js";
+  for (const [destino, spec] of [
+    ["src/mesa/a.js", "../mesa/a"],
+    ["src/mesa/index.js", "../mesa"],
+    ["src/mesa/index.js", "../mesa/"],
+  ])
     unico(
-      revisa({ "src/mesa/a.js": "state.x = 1" }, { estado: undefined }),
-      "src/mesa/a.js",
-      /escribe directo/,
-      /./,
-    ),
-);
-test(
-  "importar hacia arriba sin la extensión también falla",
-  { todo: "un destino sin .js no se reconoce como módulo del juego" },
-  () =>
-    unico(
-      revisa({
-        "src/mesa/a.js": "",
-        "src/reglas/sucio.js": 'import "../mesa/a";',
-      }),
-      "src/reglas/sucio.js",
+      revisa({ [destino]: "", [sucio]: `import "${spec}";` }),
+      sucio,
       /no importa de «mesa»/,
-      /./,
-    ),
-);
-test(
-  "un módulo puro no importa un paquete de fuera",
-  { todo: "solo se miran las rutas relativas: `three` pasa" },
-  () =>
+      /Puede usar/,
+    );
+});
+test("un puro no importa paquetes de fuera, salvo los permitidos", () => {
+  const b = "src/reglas/b.js";
+  for (const mal of [
+    'import * as T from "three";',
+    'export { a } from "three/addons/a.js";',
+    'const T = await import("three");',
+    'import "node:fs";',
+  ])
     unico(
-      revisa({ "src/reglas/b.js": 'import * as T from "three";' }),
-      "src/reglas/b.js",
-      /./,
-      /./,
-    ),
-);
+      revisa({ [b]: mal }),
+      b,
+      /puro e importa el paquete «(three|node)/,
+      /capas\.puros\.paquetes/,
+    );
+  const three = 'import "three"; import "three/addons/a.js";';
+  assert.deepEqual(revisa({ "src/mesa/a.js": three }), [], "no es puro");
+  const puros = { files: ["^src/reglas/"], paquetes: ["three"] };
+  assert.deepEqual(revisa({ [b]: three }, { puros }), []);
+  unico(revisa({ [b]: 'import "threex";' }, { puros }), b, /«threex»/, /./);
+  for (const bien of [
+    'Array.from("abc")',
+    'x.import("abc")',
+    '// import "three"',
+    'x = "three"',
+  ])
+    assert.deepEqual(revisa({ [b]: bien }), [], bien);
+});

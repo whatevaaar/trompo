@@ -278,14 +278,16 @@ test("adrs: cada grupo cita un ADR que existe y que dice quién lo revisa", () =
     /«Verificación»/,
   );
 });
-test(
-  "adrs: un grupo que no cita ningún ADR falla",
-  { todo: "el ADR 0002 lo pide, pero un grupo sin `adr` se salta" },
-  () => {
-    const root = { ...raiz().root, adr: undefined, dirs: ["docs"] };
-    assert.equal(revisaAdr({}, { root }).length, 1);
-  },
-);
+test("adrs: un grupo que no cita ningún ADR falla; un comentario no", () => {
+  const root = { ...raiz().root, adr: undefined, dirs: ["docs"] };
+  unico(
+    revisaAdr({}, { root }),
+    ["adrs", "tools/repo-rules.json"],
+    /«root» no cita ningún ADR/,
+    /Agrega `adr`/,
+  );
+  assert.deepEqual(revisaAdr({}, { $comment: ["x"] }), []);
+});
 
 // --- Las reglas de otros archivos y el reporte ------------------------------
 
@@ -346,10 +348,10 @@ test("--update-baseline también baja las capas", () => {
   const capas = {
     files: "^src/",
     mapa: [],
-    baseline: { imports: {}, estado: { "src/ido.js": 2 } },
+    baseline: { imports: { "src/ido.js": ["src/otro.js"] } },
   };
   const { rules, changes } = ratchet({ capas }, []);
-  assert.deepEqual(rules.capas.baseline.estado, {});
+  assert.deepEqual(rules.capas.baseline.imports, {});
   assert.equal(changes.length, 1);
 });
 
