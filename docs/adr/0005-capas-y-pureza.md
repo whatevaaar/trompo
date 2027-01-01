@@ -20,7 +20,7 @@ El balance juega decenas de miles de rondas en Node con el mismo código que cor
 | `src/piezas/` | Catálogo y pinta | base |
 | `src/base/` | Vectores, números, azar | nada |
 
-`base`, `piezas`, `fisica`, `partida` y `entrada` son **puros**: reciben el azar y el tiempo, y no tocan el DOM. Los ciclos no tienen excepción.
+`base`, `piezas`, `fisica`, `partida` y `entrada` son **puros**: reciben el azar y el tiempo, y no tocan el DOM ni importan paquetes de fuera. Los ciclos no tienen excepción.
 
 ## Cómo pedir una excepción
 
