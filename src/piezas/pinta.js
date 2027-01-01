@@ -73,12 +73,13 @@ export const COLORES = [
   { base: "papel", cara: "oro", filo: "rojo", tapa: "azul" },
 ];
 /** @type {Letra[]} */
-const LETRAS = ["rotulo", "manuscrita", "bloque", "gorda"];
+export const LETRAS = ["rotulo", "manuscrita", "bloque", "gorda"];
 /** @type {Adorno[]} */
-const ADORNOS = ["estrella", "flor", "ojo", "rayo", "sol"];
+export const ADORNOS = ["estrella", "flor", "ojo", "rayo", "sol"];
 /** @type {Cono[]} */
-const CONOS = ["gajos", "picos", "aros", "espiral"];
-const MADERAS = [MADERA.media, MADERA.tostada, MADERA.clara];
+export const CONOS = ["gajos", "picos", "aros", "espiral"];
+/** Por su clave en `MADERA`: así se guardan. @type {(keyof typeof MADERA)[]} */
+export const MADERAS = ["media", "tostada", "clara"];
 const RASPONES = [24, 64];
 
 /** @type {(semilla: number) => Pinta} */
@@ -91,7 +92,7 @@ export function pinta(semilla) {
     colores: una(r, COLORES),
     adorno: una(r, ADORNOS),
     cono: una(r, CONOS),
-    madera: una(r, MADERAS),
+    madera: MADERA[una(r, MADERAS)],
     raspones: Math.round(rango(r, RASPONES)),
   };
 }

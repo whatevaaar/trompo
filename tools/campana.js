@@ -1,0 +1,238 @@
+// La campaña medida con manos simuladas (ADR 0038): cuánto le gana a cada paso
+// quien trae lo que ya ganó, y las mesas que todavía no se ofrecen.
+//
+//   node tools/campana.js          los niveles propuestos (cerca de un minuto)
+//   node tools/campana.js todos    cada paso en los tres niveles: unos seis minutos.
+//                                  Con PASO=4, solo ese
+//   node tools/campana.js mesas    la Azotea de a tres y la mesa de cuatro
+//   node tools/campana.js parejas  con quiénes se podría en la Azotea
+//
+// Al final, cuánto medir contra lo normal: node tools/campana.js todos 2. Cada
+// parte corre en su proceso; usa un cuarto de los núcleos, o los que diga HILOS.
+import { fork } from "node:child_process";
+import os from "node:os";
+import { fileURLToPath } from "node:url";
+import { relieveDe } from "../src/fisica/relieve.js";
+import { MANAS, conMana } from "../src/partida/manas.js";
+import { MANOS } from "../src/partida/manos.js";
+import { anota, partidaDe } from "../src/partida/partida.js";
+import { CAMPANAS, CUADRA } from "../src/piezas/campanas.js";
+import { lado as enMesa } from "./bolita.js";
+import { juegan } from "./juega.js";
+
+const SEMILLA = 21e6;
+// Semillas que aparta cada partida: con cuatro, más de tantas rondas no hay.
+const JUNTAS = 12;
+const TANDA = 10;
+const MS = 1000;
+const SIEMPRE = { punta: "bola", cuerpo: "panzon", cabeza: "plana" };
+const NIVELES = Object.keys(MANOS);
+const { pasos } = CAMPANAS[CUADRA];
+/** Cuántas partidas por cifra. */
+const CUANTAS = { duelo: 40, junta: 24, mesa: 60, pareja: 24 };
+
+/** Lo que trae quien llega a ese paso: lo último que ganó de cada lugar. */
+export const loGanado = (paso) =>
+  pasos
+    .slice(0, paso)
+    .reduce(
+      (a, { premio: p }) =>
+        p.que === "pieza" ? { ...a, [p.lugar]: p.modelo } : a,
+      SIEMPRE,
+    );
+
+/** Un caso: quiénes se paran. «yo:nivel:paso» es la mano sin maña con lo que ganó;
+ * lo demás, como en tools/bolita.js: «nivel», «nivel+vecino» o «nivel~escondido». */
+function lado(id, n) {
+  if (id.startsWith("yo:")) {
+    const [, nivel, paso] = id.split(":");
+    return { armado: loGanado(Number(paso)), mano: MANOS[nivel] };
+  }
+  const [nivel, cual] = id.split("+");
+  return cual
+    ? { armado: MANAS[cual].armado, mano: conMana(nivel, MANAS[cual], n) }
+    : enMesa(id);
+}
+
+/** Una partida completa. Se turnan el puesto y quién abre. */
+function una({ ids, donde }, k) {
+  const n = ids.length;
+  const gira = Math.floor(k / n) % n;
+  const de = ids.map((_, p) => (p + gira) % n);
+  const lados = de.map((q) => lado(ids[q], n));
+  const p = partidaDe(n, k % n);
+  let [rondas, dura, tarda] = [0, 0, 0];
+  while (p.gana === null) {
+    const antes = performance.now();
+    const j = juegan(lados, {
+      semilla: SEMILLA + k * JUNTAS + rondas,
+      abre: p.abre,
+      piezas: p.piezas,
+      marcador: p.marcador,
+      relieve: relieveDe(donde),
+    });
+    tarda += performance.now() - antes;
+    anota(p, j.ronda);
+    rondas++;
+    dura += j.t;
+  }
+  return { gana: de[p.gana], puesto: p.gana, rondas, dura, tarda };
+}
+
+const media = (l) => l.reduce((s, x) => s + x, 0) / l.length;
+const parteDe = (l, q) => l.toSorted((a, b) => a - b)[Math.floor(l.length * q)];
+const CASI = 0.95;
+function resume({ ids }, todas) {
+  const parte = (clave) =>
+    ids.map((_, i) => media(todas.map((p) => Number(p[clave] === i))));
+  const de = (clave) => todas.map((p) => p[clave]);
+  return {
+    gana: parte("gana"),
+    puesto: parte("puesto"),
+    rondas: parteDe(de("rondas"), 1 / 2),
+    largas: parteDe(de("rondas"), CASI),
+    // Lo que dura una partida (s) y lo que cuesta simular un segundo (ms).
+    dura: media(de("dura")),
+    cuesta: media(de("tarda")) / media(de("dura")),
+  };
+}
+
+/** Cada caso, n partidas, en procesos. El resultado no depende de cuántos haya. */
+export async function mide(casos) {
+  const tandas = casos.flatMap((caso, c) =>
+    Array.from({ length: Math.ceil(caso.n / TANDA) }, (_, i) => ({
+      c,
+      ...caso,
+      desde: i * TANDA,
+      hasta: Math.min(caso.n, (i + 1) * TANDA),
+    })),
+  );
+  const cuarto = Math.floor(os.availableParallelism() / 4);
+  const hilos = Number(process.env.HILOS) || Math.max(1, cuarto);
+  const trozos = await Promise.all(
+    Array.from(
+      { length: hilos },
+      (_, h) =>
+        new Promise((ok, mal) => {
+          const hijo = fork(fileURLToPath(import.meta.url), ["hijo"]);
+          hijo.once("message", ok);
+          hijo.once("error", mal);
+          hijo.once("exit", (codigo) =>
+            mal(new Error(`Un proceso acabó sin contestar (${codigo}).`)),
+          );
+          hijo.send(tandas.filter((_, i) => i % hilos === h));
+        }),
+    ),
+  );
+  const todas = trozos.flat();
+  return casos.map((caso, c) =>
+    resume(
+      caso,
+      todas.filter((q) => q.c === c),
+    ),
+  );
+}
+
+const pct = (x) => `${(100 * x).toFixed(0)}%`.padStart(6);
+/** El error de una cifra así, en puntos. */
+const error = (n) => `± ${(100 * Math.sqrt(1 / 4 / n)).toFixed(0)}`;
+
+async function niveles(veces, quienes = ["novato", "aprendiz"], cuales) {
+  const solo = Number(process.env.PASO);
+  const filas = pasos.flatMap((paso, i) =>
+    solo && solo !== i + 1
+      ? []
+      : (cuales ?? [paso.nivel]).map((nivel) => ({ paso, i, nivel })),
+  );
+  const casos = filas.flatMap(({ paso, i, nivel }) =>
+    quienes.map((q) => ({
+      ids: [`yo:${q}:${i}`, ...paso.contra.map((v) => `${nivel}+${v}`)],
+      donde: paso.donde,
+      n: veces * (paso.contra.length > 1 ? CUANTAS.junta : CUANTAS.duelo),
+    })),
+  );
+  const cifras = await mide(casos);
+  console.log(
+    "Partidas que gana la mano sin maña con lo ganado hasta ahí.\n" +
+      `Error: ${error(veces * CUANTAS.duelo)} puntos; en las juntas, ${error(veces * CUANTAS.junta)}.\n\n` +
+      "paso".padEnd(40) +
+      quienes.map((q) => q.padStart(10)).join(""),
+  );
+  filas.forEach(({ paso, i, nivel }, f) => {
+    const de = quienes.map((_, q) => cifras[f * quienes.length + q].gana[0]);
+    const quien = `${i + 1} ${paso.contra.join(" y ")}, ${paso.donde}, ${nivel}`;
+    console.log(quien.padEnd(40) + de.map((x) => pct(x).padStart(10)).join(""));
+  });
+}
+
+const parejo = (nivel, n) => Array.from({ length: n }, () => nivel);
+async function mesas(veces) {
+  const n = veces * CUANTAS.mesa;
+  const casos = [
+    ["patio", 3],
+    ["azotea", 3],
+    ["patio", 4],
+  ].flatMap(([donde, cuantos]) =>
+    [
+      parejo("experto", cuantos),
+      parejo("novato", cuantos),
+      ["experto~quieto", ...parejo("experto", cuantos - 1)],
+      ["novato", ...parejo("experto", cuantos - 1)],
+    ].map((ids) => ({ ids, donde, n })),
+  );
+  const cifras = await mide(casos);
+  console.log(
+    `Error: ${error(n)} puntos.\n` +
+      "gana el primero · gana cada puesto · rondas (mediana y 95 %) ·\n" +
+      "segundos por partida · ms que cuesta simular un segundo\n",
+  );
+  casos.forEach(({ ids, donde }, i) => {
+    const f = cifras[i];
+    console.log(
+      `${donde}: ${ids.join(" / ")}`.padEnd(54) +
+        `${pct(f.gana[0])} · ${f.puesto.map(pct).join("")} · ${f.rondas} ${f.largas} ·` +
+        ` ${f.dura.toFixed(0)} · ${f.cuesta.toFixed(1)}`,
+    );
+  });
+}
+
+async function parejas(veces) {
+  const casos = Object.keys(MANAS)
+    .filter((v) => v !== "paloma")
+    .flatMap((v) =>
+      NIVELES.map((q) => ({
+        ids: [q, `${q}+paloma`, `${q}+${v}`],
+        donde: "azotea",
+        n: veces * CUANTAS.pareja,
+      })),
+    );
+  const cifras = await mide(casos);
+  console.log(`Error: ${error(veces * CUANTAS.pareja)} puntos.`);
+  casos.forEach(({ ids }, i) =>
+    console.log(ids.join(" / ").padEnd(50) + cifras[i].gana.map(pct).join("")),
+  );
+}
+
+const [, yo, que, cuanto] = process.argv;
+if (que === "hijo" && process.send) {
+  process.once("message", (tandas) => {
+    const hechas = tandas.flatMap(({ c, desde, hasta, ...caso }) =>
+      Array.from({ length: hasta - desde }, (_, i) => ({
+        c,
+        ...una(caso, desde + i),
+      })),
+    );
+    process.send(hechas, () => process.exit());
+  });
+} else if (yo?.endsWith("campana.js")) {
+  const TABLAS = {
+    todos: (v) => niveles(v, NIVELES, NIVELES),
+    mesas,
+    parejas,
+  };
+  const empieza = performance.now();
+  const tabla = TABLAS[que] ?? ((v) => niveles(v));
+  await tabla(Number(cuanto ?? que) || 1);
+  const s = (performance.now() - empieza) / MS;
+  console.log(`\n${s.toFixed(0)} s`);
+}
