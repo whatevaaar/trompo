@@ -14,7 +14,8 @@ import { resorte } from "./resorte.js";
  * @property {Blanco} blanco
  * @property {() => void} brinca
  * @property {(si: boolean) => void} marca
- * @property {(si: boolean) => void} [rotula]  si se le ve el letrero
+ * @property {(si: boolean, k: number) => void} [rotula]  si se le ve el letrero, y
+ *   qué tan angosta va la casilla: el letrero no se achica con ella
  * @property {(dt: number, seg: number) => void} avanza
  *
  * @typedef {object} Hecha
@@ -33,6 +34,9 @@ import { resorte } from "./resorte.js";
 const ALTO = { papel: 0.33, toca: [0.3, 1.2] };
 const BRINCO = { v: 9, jala: 210, frena: 12, sube: 1.6 };
 const SUYA = { sube: 0.3, gira: 0.4, ritmo: 1.4 };
+// En una hilera que se recorre, el letrero crece a lo que queda y se viene al
+// frente: si no, su pieza lo tapa (cm).
+const APRETADA = { y: 0.42, z: 0.3, ancho: 1.05 };
 const RECORTE = 0.12;
 /** Con esto se inclina lo que se lee, hacia quien mira (rad). */
 export const VE = -0.92;
@@ -70,6 +74,7 @@ export function casilla(h, calma) {
   if (h.letrero) grupo.add(h.letrero.malla);
   const brinco = resorte(0, BRINCO.jala, BRINCO.frena, calma);
   let suya = false;
+  let apretada = false;
   const [abajo, arriba] = ALTO.toca;
   return {
     clave: h.clave,
@@ -78,8 +83,18 @@ export function casilla(h, calma) {
       de: grupo,
       caja: [-w / 2, abajo, -d / 2, w / 2, arriba, d / 2],
     },
-    rotula(si) {
-      if (h.letrero) h.letrero.malla.visible = si;
+    rotula(si, k) {
+      if (!h.letrero) return;
+      const { malla } = h.letrero;
+      malla.visible = si;
+      const aprieta = k < 1;
+      if (aprieta === apretada) return;
+      apretada = aprieta;
+      const { y, z, ancho } = APRETADA;
+      const m = aprieta ? 1 : 0;
+      malla.scale.set(1 + m * (ancho - 1), 1 + m * (1 / k - 1), 1);
+      malla.position.y += (2 * m - 1) * y;
+      malla.position.z += (2 * m - 1) * z;
     },
     brinca() {
       if (!calma) brinco.v = BRINCO.v;

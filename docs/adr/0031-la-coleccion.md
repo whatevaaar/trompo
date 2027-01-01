@@ -11,7 +11,7 @@ El ADR 0007 decidió que el desgaste se quede entre partidas, que se apueste y q
 ### Hecho
 
 - **Una pieza de la colección es un ejemplar:** número propio, lugar, modelo del catálogo, estado, pinta de origen y si es inicial. Dos iguales son dos ejemplares. El número no se reutiliza, aunque la pieza ya no esté.
-- **Una ganada se ve como el trompo del que salió.** Guarda de qué vecino era y la semilla de su pinta, para dibujarla siempre igual. Es la razón para ponérsela mientras no haya materiales. No juega (ADR 0010), y las iniciales no traen.
+- **Una ganada se ve como el trompo del que salió.** Guarda de qué vecino era y la semilla de su pinta, para dibujarla siempre igual. Es la razón para ponérsela mientras no haya materiales. No juega (ADR 0010), y las iniciales no traen. El vecino se guarda por su id: `clavo`, `chicharo`, `paloma`, `cuete`, `chispa`, `aguja` o `seno` (`VECINOS`, en `src/piezas/trofeos.js`). Queda en los teléfonos: no se cambia.
 - **El juego inicial** es una de cada modelo, nueve en total. No se guarda: se arma del catálogo cada vez, así que no hay forma de perderlo. Con él salen los 27 armados.
 - **Toda acción es una función pura:** recibe la colección y devuelve otra nueva, o el motivo por el que no se pudo. Nunca modifica la que recibió.
 - **La reta tiene principio y fin.** Antes de la pelea, el rival escoge al azar una de tus ganadas puestas y tú una de las suyas. Queda anotada en la colección. Mientras dure, no se cambia, no se repara y no se empieza otra. Terminarla la borra: no se puede cobrar dos veces.

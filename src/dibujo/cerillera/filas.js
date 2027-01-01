@@ -37,5 +37,5 @@ export const NOMBRE = {
   mide: [2.95, 0.92],
   // En los renglones de las orillas va más arriba: ahí la pieza es chica.
   orilla: { y: 1.35, z: 0.57 },
-  medio: { y: 0.95, z: 0.77 },
+  medio: { y: 1.15, z: 0.92 },
 };

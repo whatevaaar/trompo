@@ -12,7 +12,7 @@ La colección ya tenía reglas y guardado (ADR 0031), pero no se veía. Además 
 
 - **En el cajón «Tu trompo», no en un inventario aparte.** Las ganadas van en la hilera de su lugar, después de las iniciales. La caja de Tesoros no cambia.
 - **Quien no ha ganado nada ve lo de siempre:** ni huecos, ni candados, ni contadores.
-- **Si no caben, la hilera se recorre con el dedo.** Las casillas se angostan un poco para que se asome la siguiente, en chico y sin letrero, y una flecha de oro dice para dónde hay más. Jalar una hilera así no mueve la funda; en las demás, sí, como antes.
+- **Si no caben, la hilera se recorre con el dedo.** Las casillas se angostan un poco para que se asome la siguiente, en chico y sin letrero, y una flecha de oro dice para dónde hay más. Los letreros no se achican con su casilla y van delante de la pieza, para leerse completos. Jalar una hilera así no mueve la funda; en las demás, sí, como antes.
 - **Lo que no se ve no existe.** Solo se arman las casillas a la vista y una de cada lado (`src/dibujo/cerillera/hilera.js`), y se pintan a ratos.
 
 ### Cómo se ve

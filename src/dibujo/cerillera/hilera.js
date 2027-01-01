@@ -96,7 +96,7 @@ export function hilera(h, fijas, crea, calma) {
     c.grupo.visible = k > SE_VE;
     c.grupo.position.x = x;
     c.grupo.scale.setScalar((k ** ASOMA.crece * paso()) / h.paso);
-    c.rotula?.(k > ASOMA.letrero);
+    c.rotula?.(k > ASOMA.letrero, paso() / h.paso);
   }
   /** Arma las que se van a ver y suelta las demás. → si nació alguna. */
   function revisa() {
