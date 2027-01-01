@@ -139,7 +139,11 @@ async function noJunta(page) {
         await paso(page, "puesto");
         await sale(page);
       }
-    return page.evaluate(() => ({ ...window.__gasta }));
+    // Ya con el menú dibujado: lo suyo sube hasta que se ve.
+    return page.evaluate(async () => {
+      for (let n = 0; n < 5; n++) await new Promise(requestAnimationFrame);
+      return { ...window.__gasta };
+    });
   };
   await vuelta();
   const antes = await vuelta();

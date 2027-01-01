@@ -268,6 +268,37 @@ async function dedo(page) {
   await lista(page, "inicio");
 }
 
+/** De un lado al otro de la lija en unos 90 ms, y suelta. */
+const flick = (page, medio, lado, y) =>
+  page.evaluate(
+    async ([de, a, y]) => {
+      const sobre = document.getElementById("jugar");
+      const manda = (tipo, clientX) =>
+        sobre.dispatchEvent(
+          new PointerEvent(tipo, {
+            pointerId: 1,
+            pointerType: "mouse",
+            isPrimary: true,
+            bubbles: true,
+            clientX,
+            clientY: y,
+          }),
+        );
+      const t0 = performance.now();
+      manda("pointerdown", de);
+      for (let k = 0; k < 1;) {
+        await new Promise(requestAnimationFrame);
+        k = Math.min(1, (performance.now() - t0) / 90);
+        manda("pointermove", de + (a - de) * k);
+      }
+      manda("pointerup", a);
+      // El de mentiras no suelta el ratón de verdad: se comería el que sigue.
+      const menu = document.getElementById("menu");
+      if (menu.hasPointerCapture(1)) menu.releasePointerCapture(1);
+    },
+    [medio - lado, medio + lado, y],
+  );
+
 /** El cerillo: la franja es alta, se raspa para los dos lados, un toque enseña y
  * dos seguidos lo prenden. */
 async function raspa(page) {
@@ -307,6 +338,11 @@ async function raspa(page) {
         break;
     }
     await page.mouse.up();
+    await sale();
+  }
+  // Uno cortito y decidido, a la primera: la cabeza acaba sola al soltar.
+  for (const hacia of [-1, 1]) {
+    await flick(page, medio, hacia * suya.width * 0.35, y);
     await sale();
   }
   // Un toque no juega; otro enseguida, sí.

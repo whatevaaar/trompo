@@ -14,13 +14,15 @@ import { raya } from "./raya.js";
 const REPOSO = { x: 0.86, y: -0.84 };
 const MANO = { y: [-0.92, -0.7], ladea: -1.9, orilla: 0.75 };
 const DEDO = {
-  // La cabeza va tantito adelante (cm), para que el dedo no la tape.
-  corre: -1,
+  // A dónde llega la cabeza con el dedo en la orilla derecha (cm desde ella).
+  orilla: 1,
   // Lo que tarda en brincar al dedo (cm por segundo) y lo que se alza.
   vuela: 150,
   alza: 1.1,
   salta: 0.25,
 };
+// De paseo y a todo (cm/s), para qué tan marcada queda la raya.
+const RAYA = [7, 42];
 // Lo que se arquea por cada cm que se atrasa, y cuánto tiembla corriendo.
 const CEDE = { arco: 0.34, tiembla: 0.11 };
 const VUELVE = { dura: 0.3, alza: 1 };
@@ -76,6 +78,8 @@ export function raspado(calma) {
   const mano = { x: 0, y: 0, deX: 0, deY: 0, falta: 0, dura: 1, alza: 0 };
   /** A dónde lleva la cabeza quien la mueva. */
   let quiere = 0;
+  /** Ya no hay dedo, y la cabeza acaba de llegar. */
+  let suelto = false;
   let hacia = -1;
   let prendido = 0;
   let sabe = false;
@@ -86,6 +90,24 @@ export function raspado(calma) {
   /** @type {Roce} */
   let roce = { rapidez: 0, calor: 0, corrio: 0, saltos: 0 };
   let alPrender = () => {};
+
+  // Lo que sale hasta que prende se dibuja un cuadro, chiquito, con el menú: si no,
+  // su primera vez sube a la tarjeta de video a media llama.
+  /** @type {THREE.Object3D[]} */
+  const estrenan = [];
+  grupo.traverse((o) => {
+    if (!o.visible) estrenan.push(o);
+  });
+  let estrenados = false;
+  function estrena() {
+    if (!estrenan.length) return;
+    for (const o of estrenan) {
+      o.visible = !estrenados;
+      o.scale.setScalar(estrenados ? 1 : 1 / MS);
+    }
+    if (estrenados) estrenan.length = 0;
+    estrenados = true;
+  }
 
   const reposo = () => ({ x: w * REPOSO.x, y: h * REPOSO.y });
   const tope = () => w - MANO.orilla;
@@ -106,14 +128,23 @@ export function raspado(calma) {
   }
   function regresa() {
     modo = "quieto";
+    suelto = false;
     const { x, y } = reposo();
     ve(x, y, calma ? 0 : VUELVE.dura, VUELVE.alza);
     marca.corta();
     espera = sabe ? TIEMBLA.cada : SENA.cada;
   }
+  /** Acabó el intento. */
+  function acaba() {
+    suya.levanta();
+    mano.x = suya.x() - MANO.ladea;
+    regresa();
+  }
   /** Empieza a raspar solo, desde donde está. @type {(m: Modo) => void} */
   function solo(m) {
     modo = m;
+    // El toque que lo pide llega junto con el dedo que se alza.
+    suelto = false;
     const f = m === "sena" ? muestra : suya;
     quiere = entre(donde().x + MANO.ladea, -tope(), tope());
     hacia = quiere > 0 ? -1 : 1;
@@ -190,6 +221,7 @@ export function raspado(calma) {
      * @type {(u: number, v: number) => void} */
     toma(u, v) {
       if (prendido || modo === "solo") return;
+      if (suelto) acaba();
       modo = "mano";
       this.lleva(u, v);
       const x = quiere - MANO.ladea;
@@ -202,16 +234,19 @@ export function raspado(calma) {
     },
     /** @type {(u: number, v: number) => void} */
     lleva(u, v) {
-      if (modo !== "mano") return;
-      quiere = entre((2 * u - 1) * w + DEDO.corre, -tope(), tope());
+      if (modo !== "mano" || suelto) return;
+      quiere = mezcla(-tope(), w - DEDO.orilla, entre(u, 0, 1));
+      suya.lleva(quiere);
       if (mano.falta > 0) mano.x = quiere - MANO.ladea;
       else mano.y = entre((1 - 2 * v) * h, MANO.y[0] * h, MANO.y[1] * h);
     },
+    /** Lo que le faltaba por raspar lo acaba con el vuelo que traía. */
     suelta() {
-      if (modo !== "mano" || prendido) return;
-      suya.levanta();
-      mano.x = quiere - MANO.ladea;
-      regresa();
+      if (modo !== "mano" || prendido || suelto) return;
+      suelto = true;
+      suya.avienta(tope());
+      quiere = suya.meta();
+      if (mano.falta > 0) mano.x = quiere - MANO.ladea;
     },
     /** Lo tocaron sin raspar: brinca, chispea y enseña cómo. */
     brinca() {
@@ -260,6 +295,7 @@ export function raspado(calma) {
       const quietos = prendido > 0;
       mano.falta = Math.max(0, mano.falta - dt);
       if (!quietos) anda(dt);
+      if (suelto && !quietos && mano.falta <= 0 && suya.llego()) acaba();
       const f = modo === "sena" ? muestra : suya;
       const raspa = !quietos && modo !== "quieto" && mano.falta <= 0;
       if (raspa) f.lleva(quiere);
@@ -288,11 +324,7 @@ export function raspado(calma) {
       const calor = suya.calor();
       palo.calienta(quietos ? 1 : calor);
       if (raspa) {
-        marca.pasa(
-          cabeza,
-          alto,
-          rampa(rapidez, CALOR.rapidez[0], CALOR.rapidez[1]),
-        );
+        marca.pasa(cabeza, alto, rampa(rapidez, RAYA[0], RAYA[1]));
         suelta.raspa(cabeza, alto, paso.corrio, rapidez);
         if (paso.saltos && rapidez > CHASCA.desde)
           suelta.chasca(conGanas(rapidez));
@@ -310,6 +342,7 @@ export function raspado(calma) {
       };
       if (paso.prendio && modo !== "sena") prende();
       if (prendido) arde(dt, seg);
+      else estrena();
     },
   };
 }

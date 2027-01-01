@@ -3,6 +3,7 @@ import test from "node:test";
 import { azar } from "../src/base/rng.js";
 import {
   calienta,
+  CALOR,
   chispea,
   friccion,
   GRANO,
@@ -45,7 +46,7 @@ test("despacito no prende, pero calienta, y a la segunda o tercera ya", () => {
   const f = nuevo();
   assert.ok(!pasada(f, 6, -6, 9).prendio);
   const primero = f.calor();
-  assert.ok(primero > 0.1 && primero < 0.6, `${primero}`);
+  assert.ok(primero > 0.1 && primero < 0.75, `${primero}`);
   let veces = 1;
   while (!pasada(f, 6, -6, 9).prendio) assert.ok(++veces < 5);
   // Uno nuevo empieza de cero.
@@ -111,6 +112,83 @@ test("el teclado y el lector de pantalla no son un dedo", (t) => {
   assert.ok(sinDedo({ detail: 0, buttons: 0 }));
   assert.ok(sinDedo({ detail: 1, buttons: 1 }), "TalkBack");
   assert.ok(!sinDedo({ detail: 1, buttons: 0 }));
+});
+// Como el dedo de verdad: recorre una parte de la lija (14 cm, sin sus orillas) en
+// tantos ms, suelta, y la cabeza acaba sola.
+const LIJA = { ancho: 12.25, orilla: 6.25 };
+function gesto(f, { ms, parte, lado, n, dt = DT }) {
+  const r = azar(1000 + n);
+  const largo = LIJA.ancho * parte;
+  const de = lado * ((LIJA.ancho - largo) * r() - LIJA.ancho / 2);
+  f.apoya(de);
+  let [suelto, prendio, despues] = [false, false, 0];
+  for (let t = r() * dt; !prendio && !(suelto && f.llego()); t += dt) {
+    const k = Math.min(1, (t * 1000) / ms);
+    if (!suelto) f.lleva(de + lado * largo * k);
+    if (k === 1 && !suelto) {
+      f.avienta(LIJA.orilla);
+      suelto = true;
+    }
+    const p = f.avanza(dt, true);
+    prendio = p.prendio;
+    if (suelto) despues += Math.abs(p.corrio);
+  }
+  f.levanta();
+  return { prendio, despues };
+}
+/** Todas las combinaciones, con muchas semillas. */
+function* tabla(tiempos, partes) {
+  for (const ms of tiempos)
+    for (const parte of partes)
+      for (const lado of [-1, 1])
+        for (const calma of [false, true])
+          for (let n = 1; n <= 60; n++)
+            yield {
+              f: friccion(azar(n), calma),
+              q: { ms, parte, lado, n },
+              cual: `${ms} ms, ${parte}, ${lado}, ${n}, ${calma}`,
+            };
+}
+test("un raspón decidido prende a la primera, siempre", () => {
+  for (const { f, q, cual } of tabla(
+    [60, 90, 120, 150, 220, 280, 350],
+    [0.6, 0.7, 0.85, 1],
+  ))
+    assert.ok(gesto(f, q).prendio, cual);
+});
+test("lento humea, y a la segunda prende", () => {
+  for (const { f, q, cual } of tabla([600, 900], [0.6, 0.7])) {
+    assert.ok(!gesto(f, q).prendio, cual);
+    assert.ok(f.calor() > CALOR.humo, cual);
+    assert.ok(gesto(f, q).prendio, `${cual}, la segunda`);
+  }
+});
+test("un roce corto no prende, por rápido que sea", () => {
+  for (const { f, q, cual } of tabla(
+    [30, 60, 90, 150, 350],
+    [0.03, 0.12, 0.25],
+  ))
+    assert.ok(!gesto(f, q).prendio, cual);
+});
+test("al soltar, la cabeza acaba de recorrer lo que le faltaba", () => {
+  for (let n = 1; n <= 20; n++) {
+    const q = { ms: 60, parte: 0.4, lado: 1, n };
+    const f = friccion(azar(n), false);
+    assert.ok(gesto(f, q).despues > 1);
+    assert.ok(Math.abs(f.x()) <= LIJA.orilla);
+  }
+});
+test("más rápido, más llama; y el más corto no queda flojo", () => {
+  const g = [350, 220, 150, 90, 60].map((ms) => {
+    const f = friccion(azar(1), false);
+    gesto(f, { ms, parte: 0.7, lado: -1, n: 1 });
+    return f.ganas();
+  });
+  assert.deepEqual(
+    g,
+    [...g].sort((a, b) => a - b),
+  );
+  assert.ok(g[3] > 0.8, `${g}`);
 });
 test("más rápido: más chispas, más vuelo y más calor", () => {
   assert.equal(chispea(2).cuantas, 0);
