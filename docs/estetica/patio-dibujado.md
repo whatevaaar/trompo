@@ -42,6 +42,7 @@ Patio, Carpintería, Cancha y Azotea (ADR 0022). Cada uno se reconoce en tres co
 - Lo más reconocible va atrás y al centro, entre el bordo y la pared: es lo que se ve en un teléfono parado.
 - Cada lugar tiene un color que manda: la tierra y la bugambilia en el Patio, la madera en la Carpintería, el nopal en la Cancha, y el barro rosado en la Azotea.
 - El Patio es el de una casa: barda oro y almagre descarapelada, puerta azul, lavadero y silla de lámina. El ruedo va cercado con ladrillo enterrado en diagonal. Los cerillos y su cajita salen siempre: son la firma.
+- Lo que tiene altura en el ruedo se pinta como bulto: falda clara, contorno más grueso del lado de la sombra y puntos detrás (ADR 0033).
 - Un objeto es de un solo lugar. La ropa tendida y el nopal son de la Azotea.
 
 ## El menú

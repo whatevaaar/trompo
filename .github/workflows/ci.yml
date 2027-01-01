@@ -90,7 +90,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [a, b, c, d]
+        parte: [a, b, c, d, e]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -98,8 +98,8 @@ jobs:
           node-version: 24
       - run: npm run balance -- --parte ${{ matrix.parte }}
 
-  # Los 27 armados entre sí: cada parte juega la mitad de las parejas y
-  # `campo-junto` revisa el total. La muestra es la misma que sin partir.
+  # Los 27 armados entre sí: cada parte juega un tercio de las parejas
+  # y `campo-junto` revisa el total. La muestra es la misma que sin partir.
   campo:
     needs: [basico]
     if: ${{ needs.basico.outputs.balance != 'no' }}
@@ -108,13 +108,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [1, 2]
+        parte: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm run balance -- --campo ${{ matrix.parte }}/2
+      - run: npm run balance -- --campo ${{ matrix.parte }}/3
       - uses: actions/upload-artifact@v4
         with:
           name: campo-${{ matrix.parte }}

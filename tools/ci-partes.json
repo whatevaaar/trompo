@@ -10,16 +10,18 @@
     "g": ["portada"],
     "h": ["lugares"],
     "i": ["sonido"],
-    "j": ["tesoros"]
+    "j": ["tesoros", "monticulos"]
   },
   "balance": {
     "a": ["duelos", "piso", "contras"],
     "b": ["acciones", "mesa"],
     "c": ["embestida", "barranco"],
-    "d": ["manas"]
+    "d": ["manas"],
+    "e": ["monticulos"]
   },
   "campo": {
-    "1": ["1/2"],
-    "2": ["2/2"]
+    "1": ["1/3"],
+    "2": ["2/3"],
+    "3": ["3/3"]
   }
 }

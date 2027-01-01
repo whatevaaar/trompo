@@ -458,6 +458,84 @@
       "muestra": 400
     }
   },
+  "monticulos": {
+    "usan": {
+      "que": "montones: rondas entre expertos en que alguno pisa uno",
+      "min": 0.8,
+      "max": 1,
+      "hoy": 0.989,
+      "error": 0.0027,
+      "muestra": 1500
+    },
+    "maestria": {
+      "que": "montones: rondas que el experto le gana al novato",
+      "min": 0.75,
+      "max": 0.9,
+      "hoy": 0.891,
+      "error": 0.008,
+      "muestra": 1500,
+      "filo": "Con montones se encuentran más y el novato no contesta. Entre 0.6 y 0.8 cm de alto no cambia: no depende del tamaño (ADR 0033)."
+    },
+    "abrir": {
+      "que": "montones: rondas que gana quien abre",
+      "min": 0.45,
+      "max": 0.55,
+      "hoy": 0.51,
+      "error": 0.0129,
+      "muestra": 1500
+    },
+    "dura": {
+      "que": "montones: mediana de lo que dura la ronda entre expertos",
+      "min": 8,
+      "max": 15,
+      "hoy": 10.65,
+      "error": 0.21,
+      "muestra": 1500,
+      "unidad": "s"
+    },
+    "encuentros": {
+      "que": "montones: encuentros por ronda entre expertos",
+      "min": 3,
+      "max": 6,
+      "hoy": 4.37,
+      "error": 0.07,
+      "muestra": 1500,
+      "unidad": "encuentros"
+    },
+    "clavo": {
+      "que": "montones: Don Clavo en su casa, rondas que le gana a la mano experta",
+      "min": 0.35,
+      "max": 0.6,
+      "hoy": 0.373,
+      "error": 0.0125,
+      "muestra": 1500,
+      "filo": "Plantado en una falda se resbala, y es lo que se quiere: nadie vive arriba. Gana menos que en el ruedo liso, y sigue sobre el piso (ADR 0033)."
+    },
+    "picada": {
+      "que": "montones: lo que le gana a Don Clavo en su casa quien lo espera clavado y le pica",
+      "min": 0.6,
+      "max": 0.9,
+      "hoy": 0.77,
+      "error": 0.0109,
+      "muestra": 1500
+    },
+    "mejor": {
+      "que": "montones: el mejor armado (clavo-alto-domo) contra el resto",
+      "min": 0.5,
+      "max": 0.6,
+      "hoy": 0.552,
+      "error": 0.0127,
+      "muestra": 1508
+    },
+    "peor": {
+      "que": "montones: el peor armado (chata-ancho-corona) contra el resto",
+      "min": 0.4,
+      "max": 0.5,
+      "hoy": 0.468,
+      "error": 0.0127,
+      "muestra": 1508
+    }
+  },
   "campo": {
     "mejor": {
       "que": "el mejor armado contra el resto",

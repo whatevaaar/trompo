@@ -93,16 +93,18 @@ export function* terreno({ repite, loseta, circulo }, rel) {
   yield;
   yield* circulo(color, azar(DISCO.px));
   yield;
+  // Los montones van en su propia malla, más fina (montones.js).
+  const liso = { ...rel, montones: null };
   const cerca = new THREE.RingGeometry(0, radio, DISCO.lados, DISCO.anillos);
   const fuera = (repite * LOSETA) / 2;
   return [
-    malla(amolda(cerca, rel), {
+    malla(amolda(cerca, liso), {
       map: textura(color),
     }),
     malla(
       amolda(
         new THREE.RingGeometry(dentro, fuera, lados, anillos),
-        rel,
+        liso,
         baja,
         rel.filo ? -rel.filo.hondo : undefined,
       ),

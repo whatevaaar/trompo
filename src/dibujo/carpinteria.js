@@ -3,6 +3,7 @@
 import { lista } from "../base/num.js";
 import { rango, una } from "../base/rng.js";
 import { MADERA, TINTA, TINTAS } from "../piezas/tintas.js";
+import { aserrin } from "./aserrin.js";
 import {
   bote,
   brocha,
@@ -167,7 +168,7 @@ const REGADO = {
   pelos: { n: 210, q: [35, 48], largo: [0.5, 1.7], w: 0.24 },
 };
 /** @type {(g: G, r: Azar) => void} */
-function aserrin(g, r) {
+function regado(g, r) {
   const { montones, tonos, pelos } = REGADO;
   for (let i = 0; i < montones.n; i++) {
     const [x, y] = polar(rango(r, montones.q), r() * VUELTA);
@@ -189,7 +190,7 @@ function aserrin(g, r) {
 function* rodaja(g, r) {
   const { corteza, albura, cara, anillos, tonos, corazon } = TRONCO;
   const { manchas, rajas, raja, quiebra } = TRONCO;
-  aserrin(g, r);
+  regado(g, r);
   yield;
   aro(g, o.corteza, null, corteza.tonos[0]);
   for (let i = 0; i < corteza.n; i++) {
@@ -272,6 +273,7 @@ function* rodaja(g, r) {
 export const CARPINTERIA = {
   suelo: { repite: 7, loseta: duela, circulo: rodaja },
   borde: [MADERA.honda, MADERA.clara, MADERA.parda, MADERA.palida],
+  monton: aserrin,
   surco: MADERA.oscura,
   telon: taller,
   alcance: 60,

@@ -2,7 +2,7 @@
 // Si ganaste, su cerillo prende; si no, se apagó. Ganar la partida los prende
 // todos. Es una cosa del patio, con su sombra y su tinta, no un letrero.
 import * as THREE from "three";
-import { lista, mezcla } from "../base/num.js";
+import { entre, lista, mezcla } from "../base/num.js";
 import { alturaPiso, BORDO, CERCADO } from "../fisica/relieve.js";
 /** @import { Relieve } from "../fisica/relieve.js" */
 import { SIN_TINTE, TINTA, TINTAS } from "../piezas/tintas.js";
@@ -133,6 +133,16 @@ export function dondeCae(mio, otro, como, escala = 1, rel = CERCADO) {
     if (mal < mejor.mal) mejor = { ...cabe, mal };
   }
   return { x: mejor.x, z: mejor.z };
+}
+
+/** A qué altura se asienta ahí: sobre lo más alto que le quede debajo, para que
+ * un montón no la atraviese. @type {(p: Lugar, escala: number, rel: Relieve) => number} */
+export function asienta({ x, z }, escala, rel) {
+  const [w, , d] = CAJA.cm.map((cm) => (cm * escala) / 2);
+  const debajo = (rel.montones ?? []).map((m) =>
+    alturaPiso(entre(m.x, x - w, x + w), entre(m.z, z - d, z + d), rel),
+  );
+  return Math.max(alturaPiso(x, z, rel), ...debajo);
 }
 
 /** De quien se fue al vacío, la orilla por donde se fue: la caja se queda arriba.
@@ -313,7 +323,7 @@ export function remate(calma, { aterriza, enfoca, acostado, prepara, piso }) {
       const rel = piso();
       const mio = arriba(tuyo, rel);
       const { x, z } = dondeCae(mio, otro, como, escala, rel);
-      grupo.position.set(x, alturaPiso(x, z, rel), z);
+      grupo.position.set(x, asienta({ x, z }, escala, rel), z);
       grupo.visible = true;
       t = calma ? CAIDA.dura : 0;
       cayo = calma;

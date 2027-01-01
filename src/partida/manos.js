@@ -7,6 +7,7 @@ import { alturaPiso, mundo, paso } from "../fisica/mundo.js";
 import { EMBESTIDA, embiste } from "./embestida.js";
 import { antojo, espera, firme, hambre, rajado } from "./estilo.js";
 import { JALON } from "./lanzar.js";
+import { camino } from "./lomas.js";
 import { ORILLA, loTira, medida, sePasa } from "./orilla.js";
 import { PICADA, pica } from "./picada.js";
 import { siguePlantado } from "./plantarse.js";
@@ -196,7 +197,7 @@ export function piensa(r, i, m, rand) {
   else if (
     m.embiste === "bien" &&
     conviene(r, i, m) &&
-    rand() < ocasion(r, i, m) * antojo(r, i, m)
+    rand() < ocasion(r, i, m) * antojo(r, i, m) * camino(r, i)
   )
     embisteCon(r, i, m, rand);
 }
