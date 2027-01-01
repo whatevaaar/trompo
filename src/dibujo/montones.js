@@ -2,6 +2,7 @@
 // la altura que pisa la física. Cómo se pintan lo dice el lugar.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { entre } from "../base/num.js";
 import { azar } from "../base/rng.js";
 import { alturaPiso, pendiente } from "../fisica/relieve.js";
 import { lienzo, textura } from "./lienzo.js";
@@ -39,6 +40,16 @@ function forma(m, rel, i, n) {
     uv.setX(k, (uv.getX(k) + i) / n);
   }
   return g;
+}
+/** A qué altura se asienta ahí algo de ese ancho y hondo (cm): sobre lo más alto
+ * que le quede debajo, para que un montón no lo atraviese.
+ * @type {(p: { x: number, z: number }, mide: number[], rel: Relieve) => number} */
+export function asienta({ x, z }, [ancho, hondo], rel) {
+  const [w, d] = [ancho / 2, hondo / 2];
+  const debajo = (rel.montones ?? []).map((m) =>
+    alturaPiso(entre(m.x, x - w, x + w), entre(m.z, z - d, z + d), rel),
+  );
+  return Math.max(alturaPiso(x, z, rel), ...debajo);
 }
 /** Todos en una sola malla. @type {(montones: Monton[], rel: Relieve, pinta: PintaMonton) => Pausado<THREE.Mesh>} */
 export function* ponMontones(montones, rel, pinta) {

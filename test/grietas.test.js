@@ -38,7 +38,7 @@ function pon(semilla, armado) {
     hechos.push(o);
     return entinta(new THREE.MeshStandardMaterial(o));
   };
-  const suyas = grietas(semilla, forma, silueta(forma), material, {
+  const suyas = grietas(() => semilla, forma, silueta(forma), material, {
     gira,
     grupo,
   });
@@ -215,6 +215,9 @@ test("la pelea avisa cómo van las piezas en el golpe, y la otra partida empieza
     avisa() {},
     ponFase() {},
     raja: (piezas) => visto.push(structuredClone(piezas)),
+    cobra() {},
+    anotada() {},
+    luego() {},
   });
   reto.otraVez();
   const sana = { punta: 0, cuerpo: 0, cabeza: 0 };

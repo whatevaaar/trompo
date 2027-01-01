@@ -28,6 +28,8 @@ const ALTO = {
   tinta: 434,
   cono: 460,
 };
+/** Dónde empieza el cono, en partes de lo alto de la pintura. */
+export const CONO = ALTO.cono / TEX.alto;
 const FILETE = { alto: 30, bajo: 9, tinta: 26, sombra: 14 };
 const PETALO = { cuantos: 36, ancho: 10, alto: 24 };
 // Uno por cada lado: van a un cuarto y a tres cuartos del lienzo.
@@ -71,18 +73,24 @@ const RAYAS = { cuantas: 58, largo: [90, 510], w: [4, 16], papel: 0.45 };
 const BARRE = { salto: 4, junta: 4, tinta: [60, 60, 120], manda: 0.78 };
 const RGBA = 4;
 
-/** @typedef {{ base: string, madera: string, tinta: string, cara: string, filo: string }} Tonos */
+/** @typedef {{ base: string, madera: string, palo: string, tinta: string, cara: string, filo: string }} Tonos */
 /** @type {(p: Pinta) => Tonos} */
-const tonos = ({ colores: c, madera }) => ({
+const tonos = ({ colores: c, madera, palo = madera }) => ({
   base: TINTAS[c.base],
   cara: TINTAS[c.cara],
   filo: TINTAS[c.filo],
   madera,
+  palo,
   tinta: TINTA,
 });
 // Cuántas vetas se pintan de una vez.
 const TANDA = 40;
-const EN_ALTURA = { ...ALTURA, base: ALTURA.fondo, madera: ALTURA.fondo };
+const EN_ALTURA = {
+  ...ALTURA,
+  base: ALTURA.fondo,
+  madera: ALTURA.fondo,
+  palo: ALTURA.hondo,
+};
 
 /** @type {(g: G, p: Pinta, c: Tonos) => void} */
 function decora(g, p, c) {
@@ -93,7 +101,7 @@ function decora(g, p, c) {
   g.fillRect(0, 0, ancho, ALTO.cono);
   g.save();
   g.translate(0, ALTO.cono);
-  dibujaCono(g, p.cono, ancho, alto - ALTO.cono);
+  if (p.cono) dibujaCono(g, p.cono, ancho, alto - ALTO.cono);
   g.restore();
   /** @type {(y: number, h: number, color: string) => void} */
   const banda = (y, h, color) => {
@@ -169,7 +177,7 @@ function raspa(g, r, n, color, tinta) {
 function* pinta(p, c, gris, parte) {
   const g = lienzo(TEX.ancho * parte, TEX.alto * parte);
   g.scale(parte, parte);
-  const r = azar(p.semilla);
+  const r = azar((p.de?.cuerpo ?? p).semilla);
   decora(g, p, c);
   seca(g);
   yield;
@@ -181,7 +189,7 @@ function* pinta(p, c, gris, parte) {
     yield;
   }
   // Los raspones van antes que la veta: así caen igual en color y en relieve.
-  raspa(g, r, p.raspones, gris ? ALTURA.hondo : p.madera, !gris);
+  raspa(g, r, p.raspones, c.palo, !gris);
   seca(g);
   yield;
   if (!gris) {

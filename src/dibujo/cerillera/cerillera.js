@@ -4,7 +4,9 @@
 // `src/interfaz/`.
 import * as THREE from "three";
 import { entre, rampa } from "../../base/num.js";
+import { avisos } from "./avisos.js";
 import { cajon } from "./cajon.js";
+import { enPantalla } from "./casilla.js";
 import { cielo } from "./cielo.js";
 import { FUNDA, funda } from "./funda.js";
 import { halo } from "./halo.js";
@@ -23,17 +25,18 @@ import { acomoda } from "./vistas.js";
 /** @import { Escenario } from "../../piezas/escenarios.js" */
 /** @import { Tinta } from "../../piezas/pinta.js" */
 /** @import { Mirada } from "../mirador.js" */
+/** @import { Cajon as EnCajon, Devis } from "../../piezas/trofeos.js" */
 /** @import { Blanco } from "./casilla.js" */
 /** @import { Acomodo } from "./vistas.js" */
 
 /** Lo escogido, como se pinta en la caja.
- * @typedef {{ punta: string, cuerpo: string, cabeza: string, mano: string, rival: string, lugar: Escenario, nombre: string, base: Tinta }} Puesto */
-/** @typedef {"inicio" | "taller" | "reta" | "tesoros"} Pantalla */
+ * @typedef {{ punta: string, cuerpo: string, cabeza: string, mano: string, rival: string, lugar: Escenario, nombre: string, base: Tinta, va: string, cajon: EnCajon, devis: Devis }} Puesto */
+/** @typedef {"inicio" | "taller" | "paga" | "reta" | "tesoros"} Pantalla */
 
 const { smoothstep } = THREE.MathUtils;
 const RESORTE = { funda: [150, 19], golpe: [260, 13] };
 /** Hacia dónde queda la funda en cada pantalla. @type {Record<Pantalla, number>} */
-const LADO = { inicio: 0, taller: 1, reta: -1, tesoros: 0 };
+const LADO = { inicio: 0, taller: 1, paga: 1, reta: -1, tesoros: 0 };
 const CORRE = {
   cm: 13.5,
   tope: 1.04,
@@ -70,7 +73,8 @@ const TESOROS = {
   k: 0.215,
   gira: 0.36,
   ladrillo: 0.5,
-  letrero: { k: 0.74, en: [0, 5.4, 18.6], ladea: -0.35, seVa: 0.4 },
+  // Al acercarse, su letrero se quita.
+  seVa: 0.4,
   blanco: [-14, 0, -17, 14, 12, 19],
 };
 const FICHA = { ladea: 0.95 };
@@ -105,6 +109,8 @@ export function cerillera(inicial, caja, calma) {
   dentro.grupo.position.y = FUNDA.g;
   const palito = raspado(calma);
   mueble.add(tapa.grupo);
+  const avisa = avisos(tapa.grupo);
+  avisa.espera(inicial.devis);
   base.add(mueble);
 
   // --- Lo que la rodea ---
@@ -118,13 +124,7 @@ export function cerillera(inicial, caja, calma) {
     sonido: ficha("sonido", calma),
     vibra: ficha("vibra", calma),
   };
-  const dice = letreroTesoros();
-  {
-    const { k, en, ladea } = TESOROS.letrero;
-    dice.scale.setScalar(k / TESOROS.k);
-    dice.position.set(en[0], en[1], en[2]);
-    dice.rotation.x = ladea;
-  }
+  const dice = letreroTesoros(TESOROS.k);
   caja.scale.setScalar(TESOROS.k);
   caja.rotation.y = TESOROS.gira;
   caja.add(dice);
@@ -158,7 +158,6 @@ export function cerillera(inicial, caja, calma) {
     llama: { de: palito.fuego, caja: [0, 0, 0, 0, 0, 0] },
     "cierra-taller": deFunda(-w / 2, 0, -d / 2, w / 2, h, d / 2),
     "cierra-reta": deFunda(-w / 2, 0, -d / 2, w / 2, h, d / 2),
-    nombrar: dentro.solapa,
     entrale: dentro.solapa,
     aviso: dentro.aviso,
     sonido: fichas.sonido.blanco,
@@ -166,7 +165,9 @@ export function cerillera(inicial, caja, calma) {
   };
   /** @type {(clave: string) => Blanco | undefined} */
   const blancoDe = (clave) =>
-    blancos[clave] ?? dentro.casillas().find((c) => c.clave === clave)?.blanco;
+    blancos[clave] ??
+    dentro.blanco(clave) ??
+    dentro.casillas().find((c) => c.clave === clave)?.blanco;
 
   let asoma = ASOMA.luego;
   let lado = 1;
@@ -257,6 +258,7 @@ export function cerillera(inicial, caja, calma) {
       const antes = puesto;
       puesto = q;
       dentro.pinta(q);
+      avisa.espera(q.devis);
       fondo.pon(q.base);
       const deTapa = /** @type {const} */ ([
         "punta",
@@ -270,10 +272,17 @@ export function cerillera(inicial, caja, calma) {
     voltea: (cual, si) => fichas[cual].pon(si),
     /** @type {(p: Pantalla) => void} */
     ve(p) {
+      const antes = pantalla;
       pantalla = p;
       if (LADO[p]) completa();
+      if (p === "taller" && !LADO[antes]) dentro.abre();
       asoma = ASOMA.luego;
       corre.meta = LADO[p];
+    },
+    /** Dónde quedan las piezas ganadas. @type {(si: boolean) => void} */
+    senala(si) {
+      avisa.senala(si);
+      if (si && !calma) corre.v += ASOMA.v;
     },
     /** Tu trompo salta: le cambiaste algo. */
     salta() {
@@ -286,6 +295,9 @@ export function cerillera(inicial, caja, calma) {
         .find((c) => c.clave === clave)
         ?.brinca();
     },
+    /** Las hileras que no caben, por su lugar: el dedo las recorre como a la
+     * funda. Con el teclado, se asoma la que tiene el foco. */
+    hilera: dentro.hilera(() => a.ancho),
     /** El dedo trae la funda: lo que lleva recorrido (partes del ancho de la
      * pantalla). @type {(dx: number) => void} */
     lleva(dx) {
@@ -342,19 +354,7 @@ export function cerillera(inicial, caja, calma) {
         (enRepisa && a.acostado && Math.abs(corre.x) > LLEGO / 2)
       )
         return null;
-      const c = b.caja;
-      b.de.updateWorldMatrix(true, false);
-      const xs = [];
-      const ys = [];
-      for (const x of [c[0], c[3]])
-        for (const y of [c[1], c[4]])
-          for (const z of [c[2], c[5]]) {
-            v.set(x, y, z).applyMatrix4(b.de.matrixWorld).project(cam);
-            xs.push(((v.x + 1) / 2) * w);
-            ys.push(((1 - v.y) / 2) * h);
-          }
-      const [x, y] = [Math.min(...xs), Math.min(...ys)];
-      return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+      return enPantalla(b, cam, w, h);
     },
     /** `cerca`: qué tanto se acercó a los Tesoros. → desde dónde se mira.
      * @type {(dt: number, seg: number, cerca: number) => Mirada} */
@@ -377,10 +377,11 @@ export function cerillera(inicial, caja, calma) {
       fondo.alza(a.sube * o);
       mueveTrompo(o, seg);
       raiz.visible = cerca < TROMPO.estorba;
-      dice.visible = cerca < TESOROS.letrero.seVa;
+      dice.visible = cerca < TESOROS.seVa;
       for (const f of Object.values(fichas)) f.avanza(dt);
       mueveFosforo(dt, seg);
-      const { cerrada, abierta } = a.miradas;
+      const { cerrada, abierta: normal, reta } = a.miradas;
+      const abierta = corre.x < 0 && puesto.devis.hay ? reta : normal;
       mira.ojo.lerpVectors(cerrada.ojo, abierta.ojo, o);
       mira.mira.lerpVectors(cerrada.mira, abierta.mira, o);
       if (!calma) mira.ojo.x += Math.sin(seg * MECE.ritmo) * MECE.cm * (1 - o);

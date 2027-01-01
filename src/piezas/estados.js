@@ -3,3 +3,5 @@
 
 export const ESTADOS = ["sana", "marcada", "rajada", "rota"];
 export const ROTA = ESTADOS.length - 1;
+/** Con tantas rondas se gana la partida (ADR 0007). */
+export const GANA = 2;

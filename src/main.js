@@ -14,32 +14,29 @@ import { app } from "./interfaz/app.js";
 import { apagador } from "./interfaz/bocina.js";
 import { cuerda } from "./interfaz/cuerda.js";
 import { escucha, saca } from "./interfaz/dedo.js";
-import { guarda, mudo, quieto, recuerda } from "./interfaz/guardado.js";
+import { mudo, quieto, recuerda } from "./interfaz/guardado.js";
 import { menu } from "./interfaz/menu.js";
+import { tuTrompo } from "./interfaz/mio.js";
 import { eleccion } from "./interfaz/opciones.js";
+import { estado } from "./partida/dano.js";
 import { embiste } from "./partida/embestida.js";
-import { MANAS, conMana } from "./partida/manas.js";
-import { riesgosa } from "./partida/orilla.js";
 import { pica } from "./partida/picada.js";
-import { apunta } from "./partida/punteria.js";
+import { marca } from "./marca.js";
+import { pagos, precio, repara } from "./partida/taller.js";
 import { pelea } from "./pelea.js";
 import { armar } from "./piezas/catalogo.js";
-import { contraria, pinta } from "./piezas/pinta.js";
+import { retas } from "./reta.js";
 import { seCae } from "./sucesos.js";
-/** @import { Puesto } from "./dibujo/cerillera/cerillera.js" */
 /** @import { Modelo, Pintura } from "./dibujo/modelo.js" */
 /** @import { Punto } from "./interfaz/dedo.js" */
-/** @import { MANOS } from "./partida/manos.js" */
 /** @import { Fase } from "./pelea.js" */
 /** @import { Armado } from "./piezas/catalogo.js" */
-/** @import { Escenario } from "./piezas/escenarios.js" */
+/** @import { Pinta } from "./piezas/pinta.js" */
 
 // Lo más que avanza un cuadro (s): una pestaña dormida no salta la ronda.
 const CUADRO = 0.05;
 const MS = 1000;
 const SEMILLAS = 1e9;
-// Mientras la marca de tu picada está donde te irías para abajo.
-const VOLADO = "¡Aguas! De ahí te vas pa’ abajo";
 /** @type {(id: string) => HTMLElement} */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const lienzo = /** @type {HTMLCanvasElement} */ ($("mesa"));
@@ -50,31 +47,15 @@ const semilla = () => Math.floor(rand() * SEMILLAS);
 
 const ficha = recuerda();
 const elige = eleccion(ficha);
-/** Tu pinta, con el nombre que le pusiste. @type {(semilla: number) => ReturnType<typeof pinta>} */
-function miPinta(semilla) {
-  const suya = pinta(semilla);
-  return { ...suya, nombre: elige.nombre() || suya.nombre };
-}
-const mia = miPinta(ficha?.semilla ?? semilla());
+const taller = { precio, pagos, repara };
+const mio = tuTrompo(elige, ficha?.semilla ?? semilla(), taller);
 /** @type {Pintura[]} */
 const pintas = [];
-/** Lo escogido, como lo pinta la caja de cerillos. @type {() => Puesto} */
-const puesto = () => {
-  const suya = pintas[0]?.pinta ?? mia;
-  return {
-    ...mio(),
-    mano: elige.de("mano"),
-    rival: elige.de("rival"),
-    lugar: /** @type {Escenario} */ (elige.de("lugar")),
-    nombre: suya.nombre,
-    base: suya.colores.base,
-  };
-};
-const vista = creaEscena(lienzo, puesto());
+const vista = creaEscena(lienzo, mio.puesto());
 vista.modo(true);
 // Mientras la tarjeta de video compila, se pinta tu trompo.
 void vista.prepara();
-pintas.push(pintura(mia));
+pintas.push(pintura(mio.pinta()));
 const oido = sonido(mudo.recuerda());
 apagador("bocina", mudo, (si) => {
   oido.calla(si);
@@ -90,6 +71,9 @@ vista.menu.voltea("sonido", !mudo.recuerda());
 vista.menu.voltea("vibra", !quieto.recuerda());
 const { suena, ...efectos } = efectosDeMenu(oido);
 const elMenu = menu(elige, {
+  armario: mio.armario,
+  estado: (e) => estado(e.lugar, e.estado),
+  cambia,
   escoge,
   otraMano() {
     elige.otraMano();
@@ -104,14 +88,18 @@ const elMenu = menu(elige, {
     escaparate.echa();
   },
   listo: vista.lugar.listo,
-  juega: reta,
-  otraVez: () => reto.otraVez(),
+  juega: () => reta.juega(),
+  otraVez: () => reta.otraVez(),
   sale,
+  enJuego: () => reta.enJuego(),
+  decidida: () => reto.partida().gana !== null,
+  raja: () => reta.raja(),
   ...efectos,
   cerillera: vista.menu,
   caja: {
     ...vista.caja,
-    abre: (orden) => vista.caja.abre({ piel: pintas[0], armado: mio() }, orden),
+    abre: (orden) =>
+      vista.caja.abre({ piel: pintas[0], armado: equipo[0] }, orden),
     siente,
   },
 });
@@ -119,26 +107,19 @@ const elMenu = menu(elige, {
 let modelos = [];
 const escaparate = vitrina();
 /** @type {[Armado, Armado]} */
-const equipo = [mio(), mio()];
+const equipo = [mio.armario.armado(), mio.armario.armado()];
 let avisoHasta = 0;
 /** El dedo mientras apunta. @type {Punto | null} */
 let dedo = null;
 
-/** @returns {Armado} */
-function mio() {
-  const [punta, cuerpo, cabeza] = ["punta", "cuerpo", "cabeza"].map(elige.de);
-  return /** @type {Armado} */ ({ punta, cuerpo, cabeza });
-}
 /** El piso de donde se juega. */
 const relieve = () => relieveDe(vista.lugar.cual());
-let mana = MANAS.chicharo; // la del vecino de enfrente
-const suMano = () =>
-  conMana(/** @type {keyof typeof MANOS} */ (elige.de("rival")), mana);
+/** Ya acabada, la cámara sigue donde estaba. @type {(f?: string) => boolean} */
+const acabada = (f) => ["acabo", "premio", "fin"].includes(f ?? "");
 /** @type {(f: Fase) => void} */
 const ponFase = (f) => {
   document.body.dataset.fase = f;
-  // Al acabar, la cámara sigue donde estaba.
-  if (f !== "acabo" && f !== "fin") {
+  if (!acabada(f)) {
     vista.modo(f === "arma");
     acomoda(f === "arma");
   }
@@ -152,7 +133,9 @@ function avisa(texto, s = Infinity) {
   avisoHasta = performance.now() + s * MS;
 }
 
-/** @type {(lado: number, p: ReturnType<typeof pinta>) => void} */
+/** @type {(donde: string, texto: string) => void} */
+const escribe = (donde, texto) => void ($(donde).textContent = texto);
+/** @type {(lado: number, p: Pinta) => void} */
 function repinta(lado, p) {
   if (pintas[lado]) despinta(pintas[lado]);
   pintas[lado] = pintura(p);
@@ -163,8 +146,10 @@ function repinta(lado, p) {
 let orilla = () => {};
 /** @type {(enMenu: boolean) => void} */
 function acomoda(enMenu) {
-  if (enMenu) orilla = vista.menu.para(modelos[0].grupo);
-  else {
+  if (enMenu) {
+    orilla = vista.menu.para(modelos[0].grupo);
+    modelos[0].raja(mio.armario.dano());
+  } else {
     orilla(false);
     for (const m of modelos) vista.escena.add(m.grupo);
   }
@@ -176,7 +161,7 @@ function viste() {
     m.libera();
   }
   modelos = pintas.map((p, i) => modelo(armar(equipo[i]), p));
-  acomoda(fase() !== "fin" && fase() !== "acabo");
+  acomoda(!acabada(fase()));
 }
 const reto = pelea({
   vista,
@@ -184,13 +169,35 @@ const reto = pelea({
   rival: () => pintas[1].pinta.nombre,
   rand,
   equipo,
-  suMano,
+  suMano: () => reta.mano(),
   zurda: () => elige.de("mano") === "zurda",
   relieve,
-  escribe: (donde, texto) => ($(donde).textContent = texto),
+  escribe,
   avisa,
   ponFase,
   raja: (piezas) => modelos.forEach((m, i) => m.raja(piezas[i])),
+  cobra: (f) => reta.cobra(f),
+  anotada: (a) => reta.anotada(a),
+  luego: () => reta.luego(),
+});
+const reta = retas({
+  mio,
+  elige,
+  vista,
+  oido,
+  rand,
+  semilla,
+  reto: () => reto,
+  equipo,
+  pintas,
+  repinta,
+  viste,
+  fase,
+  ponFase,
+  avisa,
+  escribe,
+  cambia,
+  inicio: elMenu.inicio,
 });
 
 // --- El cuadro --------------------------------------------------------------
@@ -217,32 +224,7 @@ function ponModelos(dt, seg) {
     if (lanzado) vista.rastro(i, pisa(trompo, r.mundo.relieve));
   });
 }
-/** Dónde cae la picada con la marca ahí, y si de ahí te irías al vacío.
- * @type {(p: Punto) => { x: number, z: number, mal: boolean }} */
-function caeEn({ x, y }) {
-  const r = reto.ronda();
-  const p = vista.enPiso(x, y);
-  const en = apunta(r, 0, p, vista.linea(x, y));
-  return { ...en, mal: p.fuera || riesgosa(r, 0, en) };
-}
-/** Si se está avisando que de ahí te vas. */
-let volado = false;
-/** La marca sigue al dedo; al lanzar, se queda donde la dejaste. */
-function marcaMeta() {
-  const lanza = fase() === "lanza";
-  let mal = false;
-  if (lanza && dedo) {
-    const p = vista.enPiso(dedo.x, dedo.y);
-    mal = p.fuera;
-    reto.apunta(p);
-  }
-  const pica = fase() === "juega" && !reto.ronda().lados[0].pico;
-  const cae = pica && dedo ? caeEn(dedo) : null;
-  vista.meta(lanza ? reto.meta() : cae, mal || cae?.mal);
-  if (volado === !!cae?.mal) return;
-  volado = !volado;
-  avisa(volado ? VOLADO : "");
-}
+const suMarca = marca({ vista, reto, avisa });
 let antes = performance.now();
 /** @type {(t: number) => void} */
 function cuadro(t) {
@@ -254,7 +236,10 @@ function cuadro(t) {
   antes = t;
   const f = fase();
   const { gana, lados } = reto.ronda();
-  if (!vista.careo.avanza(dt, gana, seCae(lados[1]))) reto.avanza(f, dt);
+  if (!vista.careo.avanza(dt, gana, seCae(lados[1]))) {
+    reto.avanza(f, dt);
+    reta.avanza(f, dt);
+  }
   oido.espera(espera);
   oido.cuadro();
   reto.zumba(fase());
@@ -266,10 +251,10 @@ function cuadro(t) {
     const { x, z } = l.pica ?? l.trompo.pos;
     return [l.trompo.pos, { x, y: 0, z }];
   });
-  if (f !== "acabo" && f !== "fin") vista.sigue(juntos ? mira : []);
+  if (!acabada(f)) vista.sigue(juntos ? mira : []);
   if (t > avisoHasta) avisa("");
   $("picada").classList.toggle("gastada", r.lados[0].pico);
-  marcaMeta();
+  suMarca.sigue(fase(), dedo);
   vista.pinta(dt, t / MS);
   elMenu.cuadro();
   requestAnimationFrame(cuadro);
@@ -298,12 +283,13 @@ const mesa = escucha(lienzo, {
   },
   toca() {
     if (fase() === "acabo") reto.adelanta();
+    else if (fase() === "premio") reta.adelanta();
   },
 });
 const picada = saca($("picada"), {
   arrastra,
   suelta(p) {
-    const { x, z } = caeEn(p);
+    const { x, z } = suMarca.caeEn(p);
     if (fase() === "juega" && pica(reto.ronda(), 0, x, z)) siente("embiste");
   },
 });
@@ -325,6 +311,7 @@ Object.defineProperty(window, "__trompo", {
     p: reto.partida(),
     meta: reto.meta(),
     pinta: pintas[0].pinta,
+    suya: pintas[1]?.pinta,
   }),
 });
 
@@ -332,61 +319,54 @@ Object.defineProperty(window, "__trompo", {
 
 /** Guarda tu trompo tal como está, y con quién y dónde juegas. */
 function guardaMio() {
-  const { semilla } = pintas[0].pinta;
-  vista.menu.pinta(puesto());
-  elMenu.dice(pinta(semilla).nombre);
-  $("nombre-0").textContent = pintas[0].pinta.nombre;
-  guarda({ semilla, nombre: elige.nombre(), elige: elige.todo() });
+  reta.ajusta();
+  const suyo = mio.guarda();
+  vista.menu.pinta(mio.puesto());
+  elMenu.dice(suyo);
+  $("nombre-0").textContent = mio.pinta().nombre;
 }
-const PIEZAS = ["punta", "cuerpo", "cabeza"];
-/** @type {(grupo: string, id: string) => void} */
-function escoge(grupo, id) {
-  if (!elige.pon(grupo, id)) return;
-  siente("escoge");
-  suena(PIEZAS.includes(grupo) ? "pieza" : "toca");
-  if (PIEZAS.includes(grupo)) {
-    equipo[0] = mio();
+/** Algo de tu trompo o de su cajón. Si él cambió, se vuelve a armar y suena.
+ * @type {(como?: string) => void} */
+function cambia(como) {
+  const { pinta: otra, algo } = mio.cambio();
+  if (otra) repinta(0, mio.pinta());
+  if (algo) {
+    equipo[0] = mio.armario.armado();
     reto.prueba();
     viste();
     vista.menu.salta();
     escaparate.echa();
-  } else if (grupo === "lugar") vista.lugar.cambia(puesto().lugar);
+  }
+  guardaMio();
+  if (!como) return;
+  siente("escoge");
+  suena(como);
+}
+/** @type {(grupo: string, id: string) => void} */
+function escoge(grupo, id) {
+  // Con una reta pendiente nada se mueve: se vuelve a marcar lo suyo.
+  if (mio.armario.detenida() || !elige.pon(grupo, id)) return guardaMio();
+  siente("escoge");
+  suena("toca");
+  if (grupo === "lugar") vista.lugar.cambia(mio.puesto().lugar);
   guardaMio();
 }
 /** @type {(nombre: string) => void} */
 function nombra(nombre) {
-  if (!elige.nombra(nombre)) return;
-  repinta(0, miPinta(pintas[0].pinta.semilla));
-  viste();
-  guardaMio();
-  suena("pinta");
-  vista.menu.salta();
-  escaparate.echa();
+  if (elige.nombra(nombre)) cambia("pinta");
 }
 function otraPinta() {
-  repinta(0, miPinta(semilla()));
-  viste();
-  guardaMio();
-  suena("pinta");
-  vista.menu.salta();
-  escaparate.echa();
-}
-/** Un rival nuevo, y a jugar. */
-function reta() {
-  const { nombre, ...vecino } = vista.careo.llega(vista.lugar.cual());
-  mana = MANAS[vecino.mana];
-  equipo[1] = mana.armado;
-  repinta(1, { ...contraria(pintas[0].pinta, semilla), nombre });
-  viste();
-  reto.otraVez();
+  // La reta pendiente es contra este trompo: no se repinta.
+  if (!mio.armario.detenida()) mio.repinta(semilla());
+  cambia("pinta");
 }
 /** Al menú, sin nada de la partida. */
 function sale() {
   avisa("");
   vista.careo.quita();
   vista.limpia();
-  modelos[0].raja();
   ponFase("arma");
+  reta.sale();
   escaparate.echa();
 }
 vista.mide();
@@ -394,7 +374,9 @@ viste();
 acomoda(true);
 await vista.prepara();
 ponFase("arma");
+mio.cambio();
 guardaMio();
 elMenu.arranca();
+reta.revisa();
 escaparate.echa();
 requestAnimationFrame(cuadro);

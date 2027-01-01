@@ -28,6 +28,11 @@ const suNombre = (page) =>
   page.evaluate(() => document.getElementById("nombrar").ariaLabel);
 const guardado = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem("trompo.mio")));
+/** Lo que trae puesto (ADR 0032). */
+const puestas = (page) =>
+  page.evaluate(
+    () => JSON.parse(localStorage.getItem("trompo.coleccion")).puestas,
+  );
 const atras = (page) => page.evaluate(() => history.back());
 const pregunta = (page) => page.getByRole("dialog", { name: "¿Te rajas?" });
 /** Quién juega y con qué. */
@@ -99,7 +104,7 @@ async function arma(page) {
     assert.ok(await opcion(page, que).isChecked());
     const oro = await deOro(page, `${clase}-${que}`);
     assert.ok(oro > antes + 0.15, `${que} se ve escogida: ${antes} → ${oro}`);
-    assert.equal((await guardado(page)).elige[clase], que);
+    assert.equal((await puestas(page))[clase], `inicial-${clase}-${que}`);
   }
   const { mano } = (await guardado(page)).elige;
   await page.click("#mano");
@@ -147,12 +152,12 @@ async function dedo(page) {
   await jala(x, y, x + 200, y);
   await en(page, "taller");
   // Empezar sobre una pieza y arrastrar no la escoge.
-  const { elige } = await guardado(page);
+  const antes = await puestas(page);
   await lista(page, "taller");
   const [px, py] = await medio("cuerpo-alto");
   await jala(px, py, px - 160, py);
   await en(page, "inicio");
-  assert.deepEqual((await guardado(page)).elige, elige);
+  assert.deepEqual(await puestas(page), antes);
   await lista(page, "inicio");
   const [rx, ry] = await medio("a-reta");
   await jala(rx, ry, rx - 200, ry);

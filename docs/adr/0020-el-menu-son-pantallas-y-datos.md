@@ -12,7 +12,7 @@ Nombre, piezas, cuerda, rival y jugar vivían en un solo formulario, ya sin espa
 - **De Inicio a jugar, dos toques.** La reta recuerda lo último que escogiste. Lo nuevo entra con un valor inicial y no agrega un paso.
 - **Un grupo de opciones es un dato** en `GRUPOS` (`src/interfaz/opciones.js`): se dibuja, se guarda en la ficha y se recuerda sin más código. Si no caben, los grupos se recorren y los botones se quedan a la vista. Lo que no existe no se anuncia.
 - **El camino es el historial del navegador** (`src/interfaz/camino.js`), porque «atrás» es un botón del teléfono y no nuestro. Cada pantalla apila una entrada. La partida apila dos: la de abajo recibe el «atrás» y da tiempo de preguntar sin haber salido.
-- **Salir a media partida se confirma** y, mientras pregunta, la ronda espera. El botón va arriba, debajo de tu nombre: lejos del pulgar y de donde se da el latigazo. Acabada la partida no se pregunta: «Otra vez» o «Salir».
+- **Salir a media partida se confirma** y, mientras pregunta, la ronda espera. El botón va arriba, debajo de tu nombre: lejos del pulgar y de donde se da el latigazo. Acabada la partida no se pregunta: «Otra vez» o «Salir». De a devis, salir es dejarla para al rato o rajarse (ADR 0034).
 - **La ficha no cambia de forma** (ADR 0013): lo guardado antes sigue cargando.
 
 ## Consecuencias

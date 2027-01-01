@@ -12,7 +12,7 @@ La Carpintería solo se veía distinta. Es el segundo lugar cuyo relieve cambia 
 - **Son otro dato de `Relieve`** (`montones`, en `src/fisica/relieve.js`). La física no sabe en qué lugar está. El perfil es `alto · (1 − (q/radio)²)²`: ni la altura ni la pendiente dan brincos. Sin montones, todo sale idéntico, ronda por ronda.
 - **Ninguna regla ni número por estar en un montón.** Todo sale de la altura y la pendiente: la subida frena, la bajada no, la falda desvía y la cima suelta a quien se queda arriba, aunque se plante.
 - **Las manos leen el camino** (`src/partida/lomas.js`): si entre ellas y el otro hay subida, embisten cuatro veces menos; si lo tienen cuesta abajo, el doble. Solo donde hay montones. Don Clavo no lleva nada especial.
-- **Se dibujan en su propia malla**, más fina que el piso y a la altura que pisa la física. La luz los ve más parados de lo que están, porque a esa altura, desde arriba, parecían mancha; el contorno engorda del lado de la sombra. La diana, las estacas, los surcos y el polvo siguen el relieve, y la caja del remate se asienta sobre lo más alto que le quede debajo.
+- **Se dibujan en su propia malla**, más fina que el piso y a la altura que pisa la física. La luz los ve más parados de lo que están, porque a esa altura, desde arriba, parecían mancha; el contorno engorda del lado de la sombra. La diana, las estacas, los surcos y el polvo siguen el relieve, y la caja del remate y la pieza ganada (ADR 0034) se asientan sobre lo más alto que les quede debajo.
 - **Se avisa en La reta:** «Con montones: la subida frena». No hay pista en la partida (ADR 0019): se ven antes de lanzar y tocarlos no cuesta la ronda. En el menú no salen: ahí va la caja.
 
 ## Consecuencias

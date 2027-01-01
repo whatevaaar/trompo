@@ -1,22 +1,25 @@
 // El cajón de Tu trompo: sus piezas en el mismo orden que en él, el bote de la
 // pintura y la cuerda.
 import * as THREE from "three";
-import { armar, CABEZAS, CUERPOS, PUNTAS } from "../../piezas/catalogo.js";
+import { armar } from "../../piezas/catalogo.js";
 import { azul, medio, OFICIOS, oro, papel, rojo } from "../../piezas/tintas.js";
 import { TONO } from "../bulto.js";
 import { delinea, entinta, GRUESO, UMBRAL } from "../tinta.js";
 import { silueta, tornea } from "../torno.js";
 import { casilla, divisiones, VE } from "./casilla.js";
 import { cara, carton, cosa, CARTON, escribe, letrero } from "./cosas.js";
+import { BARNIZ, CHATA, FILAS, NEUTRO, NOMBRE, SE_LEE } from "./filas.js";
+import { hilera } from "./hilera.js";
 import { resorte } from "./resorte.js";
+import { trofeo } from "./trofeo.js";
 /** @import { Armado } from "../../piezas/catalogo.js" */
 /** @import { Pieza } from "../bulto.js" */
+/** @import { Ejemplar } from "../../piezas/coleccion.js" */
 /** @import { Casilla } from "./casilla.js" */
 /** @import { Dibuja } from "./cosas.js" */
+/** @import { Hilera } from "./hilera.js" */
 
 /** @typedef {"cabeza" | "cuerpo" | "punta"} Parte */
-const NEUTRO = { punta: "bola", cuerpo: "panzon", cabeza: "plana" };
-const BARNIZ = { roughness: 0.42, metalness: 0, envMapIntensity: 1.4 };
 // Dos rayas de pintura en la panza, para que se vea torneada (cm).
 const CINTAS = { y: [0.55, -0.5], alto: 0.26, encima: 1.004, lados: 48 };
 const COLOR = {
@@ -80,45 +83,17 @@ const REJA = {
     [13.2, 0.2, 0, -1.62],
     [9.9, 0.2, -1.7, 1.62],
   ],
+  // Las dos de en medio se quitan en la hilera que se recorre: quedan estas.
+  medias: 2,
+  media: [0.2, 3.1],
   // El centro de la primera columna, y lo que hay de una a otra.
   x: [-5, 3.3],
   z: 3.24,
   mide: [3.1, 3.04],
   ultima: 5.02,
 };
-/** Cada renglón: a qué tamaño, qué tan inclinada, qué tan alta y qué tan atrás. */
-const FILAS = {
-  cabeza: {
-    ids: Object.keys(CABEZAS),
-    k: 0.86,
-    ladea: -0.35,
-    alto: 1.8,
-    z: -0.5,
-  },
-  cuerpo: {
-    ids: Object.keys(CUERPOS),
-    k: 0.38,
-    ladea: -0.62,
-    alto: 1.62,
-    z: -0.2,
-  },
-  punta: {
-    ids: Object.keys(PUNTAS),
-    k: 1.4,
-    ladea: -0.62,
-    alto: 1.62,
-    z: -0.5,
-  },
-};
-const CHATA = 0.62;
-/** @type {Record<string, string>} */
-const SE_LEE = { panzon: "panzón" };
-const NOMBRE = {
-  mide: [2.95, 0.92],
-  // En los renglones de las orillas va más arriba: ahí la pieza es chica.
-  orilla: { y: 1.35, z: 0.57 },
-  medio: { y: 0.95, z: 0.77 },
-};
+// Por dónde se ve una hilera, y cuánto mide cada casilla cuando no caben.
+const VENTANA = { x: -6.65, ancho: 9.9, junta: 2.85 };
 
 const PINTA = {
   bote: /** @type {Pieza[]} */ ([
@@ -242,19 +217,68 @@ function cuerda(calma) {
   };
 }
 
+/** La división: donde una hilera se recorre, sin las de en medio.
+ * @type {(piso: number) => { grupo: THREE.Group, abre: (cuales: boolean[]) => void }} */
+function reja(piso) {
+  const grupo = new THREE.Group();
+  let clave = "";
+  return {
+    grupo,
+    abre(cuales) {
+      if (clave === cuales.join()) return;
+      clave = cuales.join();
+      for (const o of [...grupo.children]) {
+        o.removeFromParent();
+        o.traverse((m) => {
+          if (!(m instanceof THREE.Mesh)) return;
+          m.geometry.dispose();
+          m.material.dispose();
+        });
+      }
+      const { pone, medias, media, z } = REJA;
+      const van = cuales.some(Boolean)
+        ? [
+            ...pone.slice(medias),
+            ...pone
+              .slice(0, medias)
+              .flatMap(([, , x]) =>
+                cuales.flatMap((corre, f) =>
+                  corre ? [] : [[...media, x, (f - 1) * z]],
+                ),
+              ),
+          ]
+        : pone;
+      grupo.add(divisiones(van, CARTON.crudo, piso));
+    },
+  };
+}
+
+/**
+ * @typedef {object} TuTrompo
+ * @property {THREE.Group} grupo
+ * @property {Casilla[]} casillas  las que no son piezas: la pintura y la cuerda
+ * @property {Record<Parte, Hilera>} hileras
+ * @property {(ganadas: Ejemplar[]) => void} pon
+ * @property {(mano: string) => void} cuerda
+ */
 /** Se arma por pasos: es mucho para un solo cuadro.
- * @type {(piso: number, calma: boolean) => Generator<void, { grupo: THREE.Group, casillas: Casilla[], cuerda: (mano: string) => void }>} */
+ * @type {(piso: number, calma: boolean) => Generator<void, TuTrompo>} */
 export function* tuTrompo(piso, calma) {
   const grupo = new THREE.Group();
   /** @type {Casilla[]} */
   const casillas = [];
-  grupo.add(divisiones(REJA.pone, CARTON.crudo, piso));
+  const division = reja(piso);
+  division.abre([]);
+  grupo.add(division.grupo);
   yield;
-  for (const [f, parte] of /** @type {Parte[]} */ (
-    Object.keys(FILAS)
-  ).entries()) {
+  const hileras = /** @type {Record<Parte, Hilera>} */ ({});
+  const partes = /** @type {Parte[]} */ (Object.keys(FILAS));
+  for (const [f, parte] of partes.entries()) {
     const { ids, k, ladea, alto, z } = FILAS[parte];
     const { y, z: baja } = f === 1 ? NOMBRE.medio : NOMBRE.orilla;
+    const renglon = (f - 1) * REJA.z;
+    /** @type {Casilla[]} */
+    const iniciales = [];
     for (const [i, id] of ids.entries()) {
       const que = suelta(parte, id);
       que.scale.setScalar(k * (id === "chata" ? CHATA : 1));
@@ -262,11 +286,11 @@ export function* tuTrompo(piso, calma) {
       const l = letrero(NOMBRE.mide[0], NOMBRE.mide[1], SE_LEE[id] ?? id);
       l.malla.rotation.x = VE;
       l.malla.position.set(0, y, baja);
-      casillas.push(
+      iniciales.push(
         casilla(
           {
             clave: `${parte}:${id}`,
-            en: [REJA.x[0] + i * REJA.x[1], (f - 1) * REJA.z],
+            en: [REJA.x[0] + i * REJA.x[1], renglon],
             mide: REJA.mide,
             que,
             alto,
@@ -279,6 +303,26 @@ export function* tuTrompo(piso, calma) {
       );
       yield;
     }
+    const { x, ancho, junta } = VENTANA;
+    const [, paso] = REJA.x;
+    const [, hondo] = REJA.mide;
+    hileras[parte] = hilera(
+      { x, z: renglon, ancho, hondo, paso, junta },
+      iniciales,
+      (e) =>
+        trofeo(
+          e,
+          {
+            clave: `${parte}:${e.id}`,
+            en: [0, renglon],
+            mide: REJA.mide,
+            k: 1,
+          },
+          calma,
+        ),
+      calma,
+    );
+    grupo.add(hileras[parte].grupo);
   }
   const { bote, letrero: l } = PINTA;
   const que = cosa(bote, PINTA.contorno);
@@ -305,5 +349,15 @@ export function* tuTrompo(piso, calma) {
   const c = cuerda(calma);
   casillas.push(c.casilla);
   for (const { grupo: g } of casillas) grupo.add(g);
-  return { grupo, casillas, cuerda: c.pinta };
+  return {
+    grupo,
+    casillas,
+    hileras,
+    cuerda: c.pinta,
+    pon(ganadas) {
+      for (const parte of partes)
+        hileras[parte].pon(ganadas.filter((e) => e.lugar === parte));
+      division.abre(partes.map((p) => hileras[p].sobra()));
+    },
+  };
 }

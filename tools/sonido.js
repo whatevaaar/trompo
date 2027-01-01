@@ -315,6 +315,8 @@ const PEDIDOS = {
   "pierde-ronda": { que: "remate", como: "perdida" },
   "gana-partida": { que: "remate", como: "partida" },
   "pierde-partida": { que: "remate", como: "adios" },
+  "gana-pieza": { que: "premio", como: "ganas" },
+  "pierde-pieza": { que: "premio", como: "pierdes" },
 };
 const GOLPES = [500, 1500, 4000, 12000].flatMap((f) =>
   ["trompo", "punta", "bordo"].map((contra) => [

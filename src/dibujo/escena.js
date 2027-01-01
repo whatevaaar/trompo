@@ -10,7 +10,9 @@ import { TITULAR } from "./cerillera/cielo.js";
 import { efectos } from "./efectos.js";
 import { encuadra, puntas } from "./encuadre.js";
 import { ACABADOS } from "./escenarios.js";
+import { fotos } from "./fotos.js";
 import { marcas } from "./marcas.js";
+import { premio } from "./premio.js";
 import { careo } from "./rivales/careo.js";
 import { remate } from "./remate.js";
 import { sitio, texturas } from "./sitio.js";
@@ -59,7 +61,11 @@ import { late, ponPunto } from "./tinta.js";
  * @property {(p: Vec, alVacio?: boolean) => void} mira  de cerca, al que se cae
  * @property {(p: Vec) => void} asoma  avisa que alguien anda en el filo
  * @property {(p: Vec) => void} azota  el que se cayó pegó hasta abajo
- * @property {Pick<Remate, "prepara" | "sale">} remate  la caja que cae al acabar
+ * @property {Pick<Remate, "prepara" | "sale" | "donde">} remate  la caja que cae al
+ *   acabar
+ * @property {Pick<ReturnType<typeof premio>, "prepara" | "sale">} premio  la pieza que
+ *   cambió de manos
+ * @property {ReturnType<typeof fotos>["pide"]} foto  de una pieza, en ese lienzo
  */
 
 const DPR = 2;
@@ -107,14 +113,18 @@ export function creaEscena(canvas, puesto) {
   escena.add(lugar.suelo, mesa);
   const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const mira = camara(calma);
-  const cierre = remate(calma, {
+  const enRuedo = {
     aterriza: deja.aterriza,
     enfoca: mira.enfoca,
     acostado: mira.acostado,
     piso,
+    /** @type {(o: THREE.Object3D) => void} */
     prepara: (o) => void render.compileAsync(o, mira.cam, escena),
-  });
-  escena.add(cierre.grupo);
+  };
+  const cierre = remate(calma, enRuedo);
+  const ganada = premio(calma, enRuedo);
+  const foto = fotos(render);
+  escena.add(cierre.grupo, ganada.grupo);
   /** Dibuja algo donde nadie lo ve, para que sus programas ya estén listos: si
    * se compilan al abrir la caja, la congelan. Va sin el menú, porque el de la
    * sombra depende de quién se dibuja primero; si es parte de él, con todo.
@@ -225,6 +235,7 @@ export function creaEscena(canvas, puesto) {
       deja.limpia();
       marca.limpia();
       cierre.quita();
+      ganada.quita();
     },
     // Con menos movimiento, la cámara se queda donde estaba.
     mira(p, alVacio) {
@@ -242,6 +253,8 @@ export function creaEscena(canvas, puesto) {
     asoma: deja.asoma,
     azota: deja.azota,
     remate: cierre,
+    premio: ganada,
+    foto: foto.pide,
     sigue: mira.sigue,
     mide() {
       const { clientWidth: w, clientHeight: h } = canvas;
@@ -310,6 +323,8 @@ export function creaEscena(canvas, puesto) {
       if (caja.avanza(dt, mira.llego(), falta) || falta) reloj.olvida();
       marca.avanza(dt, t);
       cierre.avanza(dt, t);
+      ganada.avanza(dt, t);
+      foto.avanza();
       render.render(escena, mira.cam);
     },
     linea,

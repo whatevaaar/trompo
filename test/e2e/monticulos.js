@@ -1,19 +1,15 @@
 // Los montones de la Carpintería (ADR 0033): se avisan al escogerla, la marca se
 // amolda a ellos y la cima suelta a quien se sube.
 import assert from "node:assert/strict";
+import { abre, enFase, entra, jala } from "./comunes.js";
 
-// El CI dibuja sin GPU: todo tarda más (ms).
-const LENTO = 180000;
 // La marca va así de arriba del dedo (px).
 const ALZA = 56;
-const fase = (page, f) =>
-  page.waitForFunction((f) => document.body.dataset.fase === f, f);
 const foto = (page, que) =>
   page.screenshot({ path: `artifacts/monticulos-${que}.png` });
 
 async function escoge(page) {
-  await page.click("#a-reta");
-  await page.waitForSelector("#reta.lista");
+  await abre(page, "reta");
   const suya = page.getByRole("radio", { name: "Carpintería", exact: true });
   await suya.click();
   const dice = await suya.getAttribute("aria-describedby");
@@ -33,7 +29,7 @@ async function escoge(page) {
   await foto(page, "reta");
   await page.getByRole("radio", { name: "novato", exact: true }).click();
   await page.getByRole("button", { name: "Éntrale" }).press("Enter");
-  await fase(page, "lanza");
+  await enFase(page, "lanza");
 }
 /** Se apunta a la cima que se ve, y ahí queda la marca. */
 async function apunta(page) {
@@ -64,14 +60,6 @@ async function apunta(page) {
   await foto(page, "marca");
   await page.mouse.up();
 }
-async function jala(page) {
-  const { x, y, width, height } = await page.locator("#cuerda").boundingBox();
-  await page.mouse.move(x + width / 2, y + height / 2);
-  await page.mouse.down();
-  await page.mouse.move(x + width / 2, y + height / 2 + 90, { steps: 3 });
-  await page.mouse.up();
-  await fase(page, "juega");
-}
 /** Parado casi en la cima, la pendiente se lo lleva. */
 async function resbala(page) {
   await page.evaluate(() => {
@@ -91,17 +79,11 @@ async function resbala(page) {
   });
 }
 
-export default async function monticulos({ browser, url }) {
-  const page = await browser.newPage({ viewport: { width: 360, height: 640 } });
-  page.setDefaultTimeout(LENTO);
-  const errores = [];
-  page.on("pageerror", (e) => errores.push(e.message));
-  page.on("console", (m) => m.type() === "error" && errores.push(m.text()));
-  await page.goto(url);
+export default async function monticulos(sitio) {
+  const { page, cierra } = await entra(sitio, 360, 640);
   await escoge(page);
   await apunta(page);
   await jala(page);
   await resbala(page);
-  assert.deepEqual(errores, []);
-  await page.close();
+  await cierra();
 }

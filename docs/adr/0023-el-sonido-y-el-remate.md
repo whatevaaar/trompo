@@ -32,7 +32,7 @@ Una bocina en el **menú** y otra en la **pausa** («¿Te rajas?»). En el menú
 ### El remate
 
 - **0.75 s de cámara lenta** sobre el que cae, 0.3 s de silencio y, con el raspado del ganador ya solo, cae una caja de cerillos junto a tu trompo. Reemplaza al letrero.
-- **La caja dice el resultado:** si ganaste, su cerillo prende; si perdiste, «Se te apagó», doblado y con humo. Con la partida ganada la caja es más grande y prenden los siete.
+- **La caja dice el resultado:** si ganaste, su cerillo prende; si perdiste, «Se te apagó», doblado y con humo. Con la partida ganada la caja es más grande y prenden los siete. Si una pieza cambió de manos, cae junto a ella (ADR 0034).
 - **Es una cosa del lugar,** con su luz, su sombra y su contorno, y no un letrero de interfaz. El texto también está en `#aviso` para el lector de pantalla.
 - **No estorba:** dura 0.7 s más que antes y un toque la adelanta. El último toque de la pelea no cuenta.
 - **No decide nada.** La ronda ya acabó: `src/partida/final.js` solo mueve a los dos trompos y no toca marcador ni piezas.

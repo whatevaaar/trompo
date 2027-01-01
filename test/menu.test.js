@@ -149,15 +149,19 @@ test("en la caja, atrás deshace un paso a la vez", () => {
   assert.equal(h.sal, 0);
 });
 test("recargar con una pieza abierta deja la caja", () => {
-  for (const encima of ["pieza", "acomoda"]) {
+  for (const [encima, abajo] of [
+    ["pieza", "tesoros"],
+    ["acomoda", "tesoros"],
+    ["paga", "taller"],
+  ]) {
     const { h, va } = arma();
-    va.abre("tesoros");
+    va.abre(abajo);
     va.abre(encima);
     const otra = arma(h);
-    assert.deepEqual([otra.v.pantalla, h.state.hondo], ["tesoros", 1]);
+    assert.deepEqual([otra.v.pantalla, h.state.hondo], [abajo, 1]);
     // Adelante tampoco la revive.
     h.go(1);
-    assert.deepEqual([otra.v.pantalla, h.state.hondo], ["tesoros", 1]);
+    assert.deepEqual([otra.v.pantalla, h.state.hondo], [abajo, 1]);
   }
 });
 test("si el navegador tarda en regresar, manda la pantalla que se ve", () => {
@@ -193,11 +197,17 @@ test("la ficha de la versión anterior carga completa", () => {
     elige,
   });
   const ficha = lee(vieja);
-  // Los lugares llegaron después: empieza en el patio y lo demás no cambia.
-  const { lugar, ...resto } = completa(ficha.elige);
-  assert.equal(lugar, "patio");
-  assert.deepEqual(resto, elige);
-  assert.deepEqual(lee(escribe({ ...ficha, elige: resto })), ficha);
+  // Los lugares llegaron después: empieza en el patio y lo demás no cambia. Las
+  // piezas ahora las dice la colección (ADR 0032).
+  const { mano, rival } = elige;
+  assert.deepEqual(completa(ficha.elige), {
+    mano,
+    rival,
+    lugar: "patio",
+    va: "mentis",
+  });
+  assert.deepEqual(ficha.elige, elige);
+  assert.deepEqual(lee(escribe(ficha)), ficha);
 });
 test("lo que falta o ya no existe queda en su inicial", () => {
   const { rival, mano } = completa({ rival: "campeón", mano: "zurda" });
@@ -210,6 +220,7 @@ test("se escoge lo que existe, y avisa si cambió", () => {
   assert.ok(!e.pon("rival", "experto"));
   assert.ok(!e.pon("rival", "campeón"));
   assert.ok(!e.pon("nada", "experto"));
+  assert.ok(!e.pon("punta", "clavo"), "eso es de la colección");
   assert.equal(e.de("rival"), "experto");
   e.otraMano();
   assert.equal(e.de("mano"), "zurda");

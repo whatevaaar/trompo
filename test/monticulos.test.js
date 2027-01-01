@@ -2,8 +2,9 @@
 // escalones, y todo lo que provocan sale de la altura y la pendiente.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { asienta } from "../src/dibujo/remate.js";
-import { azar } from "../src/base/rng.js";
+import { asienta } from "../src/dibujo/montones.js";
+import { dondeQueda } from "../src/dibujo/premio.js";
+import { CAJA, dondeCae } from "../src/dibujo/remate.js";
 import { largo, menos, vec } from "../src/base/vec.js";
 import { energia, ponGiro, trompo } from "../src/fisica/cuerpo.js";
 import { DT, G, detenido, mundo, paso } from "../src/fisica/mundo.js";
@@ -207,14 +208,34 @@ test("la mano lee el camino: cuesta arriba se aguanta y cuesta abajo se anima", 
   assert.equal(va([-3, 0], [3, 0]), 1);
   assert.equal(va(antes, cima, CERCADO), 1, "sin montones, como siempre");
 });
-test("la caja del remate no queda atravesada por un montón", () => {
-  const r = azar(4);
-  for (let k = 0; k < 200; k++) {
-    const p = { x: 30 * r() - 15, z: 30 * r() - 15 };
-    const y = asienta(p, 1, LOMAS);
-    assert.ok(y >= alturaPiso(p.x, p.z, LOMAS));
-    assert.ok(y < 1.5 + FONDO.alto + BORDO.radio ** 2 / 200);
+test("ni la caja ni el premio quedan atravesados por un montón", () => {
+  const [w, , d] = CAJA.cm;
+  const nunca = { x: 99, z: 99 };
+  for (const mide of [
+    [w, d],
+    [w * CAJA.grande, d * CAJA.grande],
+    [8.4, 8.4],
+    [3, 3],
+  ])
+    for (const m of montones)
+      for (let dx = -9; dx <= 9; dx += 1.5)
+        for (let dz = -9; dz <= 9; dz += 1.5) {
+          const p = { x: m.x + dx, z: m.z + dz };
+          const y = asienta(p, mide, LOMAS);
+          // Lo más cerca de la cima que pisa: ahí es donde más asomaría.
+          const cerca = (v, en, ancho) =>
+            Math.min(en + ancho / 2, Math.max(en - ancho / 2, v));
+          const x = cerca(m.x, p.x, mide[0]);
+          const z = cerca(m.z, p.z, mide[1]);
+          assert.ok(y >= alturaPiso(x, z, LOMAS));
+          assert.ok(y <= alturaPiso(p.x, p.z, CERCADO) + 2);
+        }
+  // Sin montones, a la altura de su centro, como siempre.
+  assert.equal(asienta({ x: 9, z: 4 }, [13, 4], CERCADO), alturaPiso(9, 4));
+  // Y la pieza cae junto a la caja, no encima, en cualquiera de los tres.
+  for (const m of montones) {
+    const caja = dondeCae(m, nunca, 0, CAJA.grande, LOMAS);
+    const p = dondeQueda(caja, [m], LOMAS);
+    assert.ok(Math.abs(p.x - caja.x) > (w * CAJA.grande) / 2 + 2);
   }
-  const junto = { x: FONDO.x + 5, z: FONDO.z };
-  assert.ok(asienta(junto, 1, LOMAS) >= alturaPiso(FONDO.x, FONDO.z, LOMAS));
 });

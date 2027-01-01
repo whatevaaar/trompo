@@ -14,7 +14,7 @@ El menú eran una portada y dos hojas de papel con botones encima del patio. Fun
 - **Los botones son de verdad.** Encima de cada cosa hay un `<button>` o un `<input type="radio">` sin dibujo, que la sigue en cada cuadro (`src/interfaz/blancos.js`). Mide al menos 46 px y no se sale de la pantalla. De ahí salen el foco, las flechas y el lector de pantalla. Lo que la funda tapa no se toca.
 - **El cielo es Azul y papel, siempre** (`CIELO.menu`, en `src/piezas/tintas.js`). Es la firma del menú y lo que deja respirar a los rojos, oros y maderas. No cambia con el lugar: así ninguno lo vuelve cálido. Lo que sí cambia con el lugar es el suelo, la estampa y el listón de la tapa, y acostado, una cosa suya junto a la caja. El único cambio del cielo es el sol: si tu trompo es de papel, se vuelve celeste para que no se pierda.
 - **Tu trompo lleva orilla de papel**, como estampa recortada. Resalta contra el cielo sea cual sea su pinta.
-- **La interfaz dice qué; el dibujo, cómo.** `src/interfaz/menu.js` decide pantallas y pedidos; `src/dibujo/cerillera/` mueve y pinta. No se conocen: los une `main.js`. Lo escogido vive en `eleccion` (`src/interfaz/opciones.js`), no en la página.
+- **La interfaz dice qué; el dibujo, cómo.** `src/interfaz/menu.js` decide pantallas y pedidos; `src/dibujo/cerillera/` mueve y pinta. No se conocen: los une `main.js`. Lo escogido vive en `eleccion` (`src/interfaz/opciones.js`) y las piezas, en la colección (ADR 0032); nunca en la página.
 - **Se arma a ratos y una carga a la vez.** Primero lo que se ve con la caja cerrada, que se compila en la tarjeta de video sin trabar la página mientras se pinta tu trompo. Después el cajón, la mesa y lo de Tesoros, en ese orden, unos milisegundos por cuadro. Si abren la caja antes, el cajón se acaba de una vez.
 - **En el menú la resolución no baja de 1.5 puntos por pixel de la página:** ahora la letra chica es parte del dibujo.
 
@@ -34,6 +34,8 @@ Con el menú ya en su teléfono, el dueño acababa tocando el cerillo: raspar no
 
 ## Consecuencias
 
+- Las piezas ganadas van en el cajón de Tu trompo, en hileras que se recorren, y ahí mismo se reparan (ADR 0032).
+- La caja cerrada avisa dos cosas: que te espera una reta y dónde quedó tu primera pieza ganada (ADR 0034).
 - Ya no hay barda por lugar: `Acabado` perdió `barda`, y su `portada` es solo lo que se ve acostado.
 - `trompo.quieto` guarda la vibración apagada. Sin vibración en el aparato, su corcholata no sale. La ficha no cambió de forma.
 - Agregar una pieza, un lugar o un rival ya no es solo un dato: también pide su casilla en `piezas.js` o `reta.js`.

@@ -2,13 +2,14 @@
 // Si ganaste, su cerillo prende; si no, se apagó. Ganar la partida los prende
 // todos. Es una cosa del patio, con su sombra y su tinta, no un letrero.
 import * as THREE from "three";
-import { entre, lista, mezcla } from "../base/num.js";
-import { alturaPiso, BORDO, CERCADO } from "../fisica/relieve.js";
+import { lista, mezcla } from "../base/num.js";
+import { BORDO, CERCADO } from "../fisica/relieve.js";
 /** @import { Relieve } from "../fisica/relieve.js" */
 import { SIN_TINTE, TINTA, TINTAS } from "../piezas/tintas.js";
 import { TONO } from "./bulto.js";
 import { ETIQUETA, etiqueta, humo, llamas } from "./etiqueta.js";
 import { lienzo, textura } from "./lienzo.js";
+import { asienta } from "./montones.js";
 import { delinea, entinta, GRUESO, UMBRAL } from "./tinta.js";
 /** @import { Vec } from "../base/vec.js" */
 /** @import { Dice } from "./etiqueta.js" */
@@ -135,16 +136,6 @@ export function dondeCae(mio, otro, como, escala = 1, rel = CERCADO) {
   return { x: mejor.x, z: mejor.z };
 }
 
-/** A qué altura se asienta ahí: sobre lo más alto que le quede debajo, para que
- * un montón no la atraviese. @type {(p: Lugar, escala: number, rel: Relieve) => number} */
-export function asienta({ x, z }, escala, rel) {
-  const [w, , d] = CAJA.cm.map((cm) => (cm * escala) / 2);
-  const debajo = (rel.montones ?? []).map((m) =>
-    alturaPiso(entre(m.x, x - w, x + w), entre(m.z, z - d, z + d), rel),
-  );
-  return Math.max(alturaPiso(x, z, rel), ...debajo);
-}
-
 /** De quien se fue al vacío, la orilla por donde se fue: la caja se queda arriba.
  * @type {(p: Lugar, rel: Relieve) => Lugar} */
 function arriba({ x, z }, { filo }) {
@@ -211,6 +202,7 @@ function cerillo() {
  * @property {THREE.Group} grupo
  * @property {(d: Dice) => void} prepara  pinta la etiqueta, antes de que caiga
  * @property {(mio: Vec, otro: Vec) => void} sale
+ * @property {() => Lugar} donde  dónde quedó
  * @property {() => void} quita
  * @property {(dt: number, seg: number) => void} avanza
  *
@@ -323,7 +315,8 @@ export function remate(calma, { aterriza, enfoca, acostado, prepara, piso }) {
       const rel = piso();
       const mio = arriba(tuyo, rel);
       const { x, z } = dondeCae(mio, otro, como, escala, rel);
-      grupo.position.set(x, asienta({ x, z }, escala, rel), z);
+      const [w, , d] = CAJA.cm.map((cm) => cm * escala);
+      grupo.position.set(x, asienta({ x, z }, [w, d], rel), z);
       grupo.visible = true;
       t = calma ? CAIDA.dura : 0;
       cayo = calma;
@@ -339,6 +332,7 @@ export function remate(calma, { aterriza, enfoca, acostado, prepara, piso }) {
       const lejos = junto && !como ? lado : 1;
       enfoca(centro, anchos[como] * lejos * escala, ritmo);
     },
+    donde: () => grupo.position,
     quita() {
       grupo.visible = false;
     },

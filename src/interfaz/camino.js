@@ -1,7 +1,7 @@
 // El camino entre pantallas, sobre el historial del navegador: así «atrás»
 // regresa una pantalla y no saca del juego (ADR 0025).
 
-/** @typedef {"inicio" | "taller" | "reta" | "juego" | "tesoros" | "pieza" | "acomoda"} Pantalla */
+/** @typedef {"inicio" | "taller" | "paga" | "reta" | "juego" | "tesoros" | "pieza" | "acomoda"} Pantalla */
 /** @typedef {Pick<History, "state" | "pushState" | "replaceState" | "go">} Historia */
 /**
  * @typedef {object} Avisos
@@ -29,6 +29,7 @@ const PARTIDA = 2;
 const HONDO = {
   inicio: 0,
   taller: MENU,
+  paga: MENU + 1,
   reta: MENU,
   juego: PARTIDA,
   tesoros: MENU,
@@ -37,7 +38,7 @@ const HONDO = {
 };
 /** Las que van encima de otra, y sin ella no se abren.
  * @type {Partial<Record<Pantalla, Pantalla>>} */
-const BAJO = { pieza: "tesoros", acomoda: "tesoros" };
+const BAJO = { paga: "taller", pieza: "tesoros", acomoda: "tesoros" };
 
 /** @type {(historia: Historia, on: Avisos) => Camino} */
 export function camino(historia, on) {

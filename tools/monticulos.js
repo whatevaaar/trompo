@@ -80,7 +80,7 @@ async function main(que) {
     const todos = armados();
     const gana = await contraTodos(todos, CAMPO);
     const orden = todos.map((a, i) => [gana[i], nombre(a)]);
-    for (const [g, quien] of orden.sort((a, b) => b[0] - a[0]))
+    for (const [g, quien] of orden.toSorted((a, b) => b[0] - a[0]))
       console.log(`${(100 * g).toFixed(1)}%  ${quien}`);
     return;
   }
