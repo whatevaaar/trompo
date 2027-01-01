@@ -208,6 +208,9 @@ test("la mano lee el camino: cuesta arriba se aguanta y cuesta abajo se anima", 
   assert.equal(va([-3, 0], [3, 0]), 1);
   assert.equal(va(antes, cima, CERCADO), 1, "sin montones, como siempre");
 });
+/** Lo más cerca de `v` que llega algo centrado en `en`, así de ancho. */
+const cerca = (v, en, ancho) =>
+  Math.min(en + ancho / 2, Math.max(en - ancho / 2, v));
 test("ni la caja ni el premio quedan atravesados por un montón", () => {
   const [w, , d] = CAJA.cm;
   const nunca = { x: 99, z: 99 };
@@ -223,8 +226,6 @@ test("ni la caja ni el premio quedan atravesados por un montón", () => {
           const p = { x: m.x + dx, z: m.z + dz };
           const y = asienta(p, mide, LOMAS);
           // Lo más cerca de la cima que pisa: ahí es donde más asomaría.
-          const cerca = (v, en, ancho) =>
-            Math.min(en + ancho / 2, Math.max(en - ancho / 2, v));
           const x = cerca(m.x, p.x, mide[0]);
           const z = cerca(m.z, p.z, mide[1]);
           assert.ok(y >= alturaPiso(x, z, LOMAS));
