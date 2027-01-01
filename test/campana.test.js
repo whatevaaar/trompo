@@ -53,12 +53,7 @@ import {
 import { seConoce } from "../src/piezas/familias.js";
 import { escribe, lee } from "../src/piezas/lectura.js";
 import { paraDibujar } from "../src/piezas/pintado.js";
-import {
-  comoHoy,
-  pintaDeTrompo,
-  selloDe,
-  sellosDe,
-} from "../src/piezas/sello.js";
+import { pintaDeTrompo, selloDe, sellosDe } from "../src/piezas/sello.js";
 
 const { pasos, doradas } = CAMPANAS[CUADRA];
 const TODAS = conEstampa(CAMPANAS[CUADRA]);
@@ -443,11 +438,11 @@ test("los trompos de premio existen, y uno desconocido se ve como del patio", as
   const [mio, suyo] = j.trompos;
   // Antes de bajar su arte ya se sabe qué es, y se ve como los de siempre.
   assert.equal(pintaDeTrompo(suyo).familia, "merced");
-  assert.equal(trajeDe(comoHoy(j, suyo)), null);
+  assert.equal(trajeDe(pintaDeTrompo(suyo)), null);
   await cargaFamilias();
   // Sus piezas ganadas no lo repintan: su arte es fijo.
-  assert.ok(trajeDe(comoHoy(j, suyo)));
-  assert.equal(trajeDe(comoHoy(j, mio)), null);
+  assert.ok(trajeDe(pintaDeTrompo(suyo)));
+  assert.equal(trajeDe(pintaDeTrompo(mio)), null);
   const sinNombre = { ...suyo, nombre: "" };
   assert.equal(pintaDeTrompo(sinNombre).nombre, "La Báscula");
   for (const raro of [
@@ -458,7 +453,7 @@ test("los trompos de premio existen, y uno desconocido se ve como del patio", as
     const con = vale({ ...j, trompos: [mio, raro] });
     const leido = lee(escribe(con), 1).juego.trompos[1];
     assert.deepEqual(leido, raro);
-    const p = comoHoy(con, leido);
+    const p = pintaDeTrompo(leido);
     assert.deepEqual(p, paraDibujar(raro.pinta, raro.nombre));
     assert.equal(trajeDe(p), null);
     assert.equal(repinta(con, raro.id, { base: "azul" }).motivo, "arte-fijo");

@@ -1,20 +1,58 @@
 // La caja de Tesoros (ADR 0021): girar, acomodar con y sin arrastrar, cerrarla, que
 // se quede así al recargar y «atrás». Lo demás, en tesoros.js.
 import assert from "node:assert/strict";
+import { completo, enPantalla, pagina } from "./comunes.js";
 
 // El que nadie ocupa cuando se prueba la tapa.
 const HUECO_VACIO = 8;
 // El CI dibuja sin GPU: todo tarda más (ms).
 export const LENTO = 180000;
-const MIA = {
-  v: 1,
-  semilla: 7,
-  nombre: "Doña Mari",
-  elige: { punta: "clavo", cuerpo: "alto", cabeza: "domo" },
+const pieza3 = (n, punta, cuerpo, cabeza) =>
+  [
+    ["punta", punta],
+    ["cuerpo", cuerpo],
+    ["cabeza", cabeza],
+  ].map(([lugar, modelo], i) => ({
+    id: `g${n + i}`,
+    lugar,
+    modelo,
+    estado: 0,
+    origen: { vecino: "seno", semilla: n },
+    inicial: false,
+  }));
+const trompo = (id, nombre, familia, modelo, n) => ({
+  id,
+  nombre,
+  mano: "derecha",
+  familia,
+  modelo,
+  pinta: { semilla: n },
+  puestas: { punta: `g${n}`, cuerpo: `g${n + 1}`, cabeza: `g${n + 2}` },
+});
+/** Tres tuyos: el de siempre y los dos que da la campaña. */
+const MIOS = {
+  v: 2,
+  iniciales: "nueve",
+  sigue: 20,
+  ganadas: [
+    ...pieza3(1, "bola", "alto", "plana"),
+    ...pieza3(4, "clavo", "ancho", "corona"),
+  ],
+  trompos: [
+    {
+      ...trompo("t1", "Doña Mari", "patio", "", 7),
+      puestas: {
+        punta: "inicial-punta-clavo",
+        cuerpo: "inicial-cuerpo-alto",
+        cabeza: "inicial-cabeza-domo",
+      },
+    },
+    trompo("t2", "La Seño", "merced", "bascula", 1),
+    trompo("t3", "Canica 7", "atomicos", "canica-7", 4),
+  ],
+  activo: "t1",
+  caja: ["t1", "t2", null, null, "t3", ...Array(7).fill(null)],
 };
-/** @type {(a: number, b: number) => number} */
-const orden = (a, b) => a - b;
-const INICIAL = [0, 1, -1, -1, 2, 3, 4, -1, 5, 6, 7, -1];
 
 export const boton = (page, name) =>
   page.getByRole("button", { name, exact: true });
@@ -40,7 +78,7 @@ export const nombres = (page) =>
     .locator("#lugares button")
     .evaluateAll((b) => b.map((e) => e.ariaLabel.split(",")[0]));
 const guardado = (page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("trompo.tesoros.1")));
+  page.evaluate(() => JSON.parse(localStorage.getItem("trompo.juego")).caja);
 export const foto = (page, que) =>
   page.screenshot({ path: `artifacts/caja-${que}.png` });
 /** Un trompo de cerca, con su nombre. */
@@ -83,16 +121,16 @@ export async function toca(page, n) {
 }
 /** De cerca se gira con el dedo y con las flechas, y tocarlo no lo suelta. */
 async function gira(page) {
-  await boton(page, "Tesoros").click();
+  await boton(page, "Mis trompos").click();
   await lista(page);
   await cuadros(page, 2);
-  assert.equal((await nombres(page))[0], MIA.nombre);
+  assert.equal((await nombres(page))[0], "Doña Mari");
   await toca(page, 1);
-  await deCerca(page, MIA.nombre);
+  await deCerca(page, "Doña Mari");
   await cuadros(page, 2);
   assert.match(
     await page.locator("#rotulo").textContent(),
-    /Tu trompo · clavo · alto · domo/,
+    /clavo · alto · domo/,
   );
   const frente = await girado(page);
   await page.mouse.move(195, 340);
@@ -149,7 +187,7 @@ async function arrastra(page) {
   await page.mouse.up();
   const queda = await nombres(page);
   assert.deepEqual(queda.slice(0, 3), ["Hueco", antes[0], antes[1]]);
-  assert.deepEqual((await guardado(page)).slice(0, 3), [-1, 0, 1]);
+  assert.deepEqual((await guardado(page)).slice(0, 3), [null, "t1", "t2"]);
 }
 
 /** Con dedos de verdad: el segundo no estorba y un gesto cortado se olvida. */
@@ -212,7 +250,7 @@ async function acomoda(page) {
   await page.keyboard.press("Enter");
   await enLugar(page, 1);
   await hondo(page, 1);
-  assert.deepEqual((await guardado(page)).slice(0, 3), [0, -1, 1]);
+  assert.deepEqual((await guardado(page)).slice(0, 3), ["t1", null, "t2"]);
 }
 
 /** Al recargar, un cuadro puede tardar más que el viaje de la cámara: los botones
@@ -270,7 +308,7 @@ async function regresa(page) {
     await caja(page).waitFor({ state: "hidden" });
     await enfocado(page, "a-tesoros");
     await hondo(page, 0);
-    await boton(page, "Tesoros").click();
+    await boton(page, "Mis trompos").click();
     await lista(page);
   }
   await bajaLaTapa(page);
@@ -315,7 +353,7 @@ async function cierra(page) {
     localStorage.removeItem("trompo.tesoros.veces");
   });
   const abre = async () => {
-    await boton(page, "Tesoros").click();
+    await boton(page, "Mis trompos").click();
     await lista(page);
     await cuadros(page, 2);
   };
@@ -394,34 +432,39 @@ async function cierra(page) {
   await abre();
 }
 
-/** El menú con ese trompo. `cierra` revisa que nada haya tronado. */
-export async function entra({ browser, url }) {
-  const contexto = await browser.newContext({
-    reducedMotion: "reduce",
-    hasTouch: true,
-    viewport: { width: 390, height: 844 },
-  });
-  await contexto.addInitScript(cuenta);
-  await contexto.addInitScript(traba);
-  await contexto.addInitScript((ficha) => {
-    if (!localStorage.getItem("trompo.mio"))
-      localStorage.setItem("trompo.mio", ficha);
-  }, JSON.stringify(MIA));
-  const page = await contexto.newPage();
-  page.setDefaultTimeout(LENTO);
-  const errores = [];
-  page.on("pageerror", (e) => errores.push(e.message));
-  page.on("console", (m) => m.type() === "error" && errores.push(m.text()));
-  await page.goto(url);
-  await page.waitForSelector("[data-fase=arma]");
-  return {
-    page,
-    async cierra() {
-      assert.deepEqual(errores, []);
-      await contexto.close();
-    },
-  };
+/** Con cuál juegas se escoge ahí mismo; y al que es de familia se le ve su arte. */
+async function juegaCon(page) {
+  await toca(page, 5);
+  await deCerca(page, "Canica 7");
+  await boton(page, "Jugar con éste").click();
+  await hondo(page, 1);
+  const activo = () =>
+    page.evaluate(
+      () => JSON.parse(localStorage.getItem("trompo.juego")).activo,
+    );
+  assert.equal(await activo(), "t3");
+  assert.equal(
+    await page.evaluate(() => window.__trompo.pinta.modelo),
+    "canica-7",
+  );
+  await lista(page);
+  await toca(page, 5);
+  await deCerca(page, "Canica 7");
+  assert.ok(!(await page.isVisible("#juega-con")), "con ése ya juegas");
+  await page.keyboard.press("Escape");
+  await hondo(page, 1);
 }
+
+/** El menú con esos tres. `cierra` revisa que nada haya tronado. */
+export const entra = (sitio, reducedMotion = "reduce") =>
+  pagina(sitio, {
+    reducedMotion,
+    width: 390,
+    height: 844,
+    hasTouch: true,
+    al: [cuenta, traba],
+    guardado: { "trompo.juego": completo(MIOS) },
+  });
 
 export default async function laCaja(sitio) {
   const { page, cierra: acaba } = await entra(sitio);
@@ -431,11 +474,17 @@ export default async function laCaja(sitio) {
   await dedos(page);
   await acomoda(page);
   assert.deepEqual(
-    (await guardado(page)).toSorted(orden),
-    INICIAL.toSorted(orden),
+    (await guardado(page)).filter(Boolean).toSorted(),
+    ["t1", "t2", "t3"],
     "no se perdió ninguno",
   );
   await cuadroLargo(page);
   await regresa(page);
+  await boton(page, "Mis trompos").click();
+  await lista(page);
+  await cuadros(page, 2);
+  await juegaCon(page);
+  await page.keyboard.press("Escape");
+  await enPantalla(page, "inicio");
   await acaba();
 }

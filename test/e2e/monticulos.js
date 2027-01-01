@@ -1,36 +1,13 @@
-// Los montones de la Carpintería (ADR 0033): se avisan al escogerla, la marca se
+// Los montones de la Carpintería (ADR 0033): la marca se
 // amolda a ellos y la cima suelta a quien se sube.
 import assert from "node:assert/strict";
-import { abre, enFase, entra, jala } from "./comunes.js";
+import { entra, jala, juegaRapida } from "./comunes.js";
 
 // La marca va así de arriba del dedo (px).
 const ALZA = 56;
 const foto = (page, que) =>
   page.screenshot({ path: `artifacts/monticulos-${que}.png` });
 
-async function escoge(page) {
-  await abre(page, "reta");
-  const suya = page.getByRole("radio", { name: "Carpintería", exact: true });
-  await suya.click();
-  const dice = await suya.getAttribute("aria-describedby");
-  assert.equal(
-    await page.textContent(`#${dice}`),
-    "Con montones: la subida frena",
-  );
-  // Quieto, ya abierta la caja: cabe en la pantalla.
-  await page.waitForFunction(() => {
-    const m = window.__trompo.cerillera.marco("aviso");
-    const antes = window.__antes;
-    window.__antes = m?.y;
-    const cabe =
-      m && m.x >= 0 && m.x + m.w <= innerWidth && m.y + m.h <= innerHeight;
-    return cabe && Math.abs(m.y - antes) < 0.01;
-  });
-  await foto(page, "reta");
-  await page.getByRole("radio", { name: "novato", exact: true }).click();
-  await page.getByRole("button", { name: "Éntrale" }).press("Enter");
-  await enFase(page, "lanza");
-}
 /** Al empezar, la cámara sigue donde estaba en el menú hasta el cuadro que viene.
  * Ya en la mesa y quieta, no se mueve mientras se apunta. */
 const quieta = (page) =>
@@ -105,7 +82,7 @@ async function resbala(page) {
 
 export default async function monticulos(sitio) {
   const { page, cierra } = await entra(sitio, 360, 640);
-  await escoge(page);
+  await juegaRapida(page, { donde: "carpinteria", nivel: "novato" });
   await apunta(page);
   await jala(page);
   await resbala(page);

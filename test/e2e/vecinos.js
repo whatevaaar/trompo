@@ -2,9 +2,17 @@
 // la pelea y no dejan nada en la tarjeta de video.
 import assert from "node:assert/strict";
 import { cuenta } from "./caja.js";
+import {
+  alVecino,
+  cuadros,
+  juegaRapida,
+  noJunta,
+  pagina,
+  raspa,
+  sale,
+  VIEJA,
+} from "./comunes.js";
 
-// El CI dibuja sin GPU: todo tarda más (ms).
-const LENTO = 180000;
 const VECINOS = {
   patio: ["Chícharo", "Doña Aguja"],
   carpinteria: ["Don Clavo"],
@@ -23,17 +31,29 @@ const foto = (page, que) =>
 const tapado = (page) =>
   page.waitForFunction(() => document.getElementById("telon").hidden);
 
-async function juega(page, lugar) {
-  await page.evaluate((id) => window.__trompo.lugar.cambia(id), lugar);
-  await page.press("#jugar", "Enter");
-  await fase(page, "lanza");
-}
-async function sale(page) {
-  await page.locator("#salir").click();
-  await page.getByRole("button", { name: "Salir", exact: true }).click();
-  await fase(page, "arma");
-  await page.locator("#jugar").waitFor();
+const juega = (page, donde) => juegaRapida(page, { donde, dos: false });
+async function regresa(page) {
+  await sale(page);
   assert.ok(await page.locator("#retrato").isHidden(), "en el menú no está");
+}
+/** En su pantalla está en grande, moviéndose, y de ahí se va a su lugar: no se
+ * presenta otra vez. */
+async function teEspera(page) {
+  await alVecino(page);
+  await paso(page, "llega");
+  await cuadros(page, 30);
+  await paso(page, "llega");
+  const grande = await page.locator("#retrato").boundingBox();
+  await foto(page, "espera");
+  await raspa(page, "va");
+  await fase(page, "lanza");
+  await paso(page, "puesto");
+  const chico = await page.locator("#retrato").boundingBox();
+  assert.ok(grande.width > 1.5 * chico.width);
+  await page.click("#salir");
+  await page.click("#me-rajo");
+  await page.getByRole("button", { name: "Sí, me rajo" }).click();
+  await fase(page, "arma");
 }
 /** Se queda en grande sin que la partida corra, y se va solo a su lugar. */
 async function sePresenta(page) {
@@ -141,7 +161,7 @@ const gasto = (page) =>
     return JSON.parse(antes);
   });
 /** Por turnos, y cambiar de rival no junta nada en la tarjeta de video. */
-async function noJunta(page) {
+async function unoTrasOtro(page) {
   const vuelta = async () => {
     for (const [lugar, suyos] of Object.entries(VECINOS))
       for (const quien of suyos) {
@@ -151,50 +171,41 @@ async function noJunta(page) {
         await paso(page, "llega");
         await page.mouse.click(180, 330);
         await paso(page, "puesto");
-        await sale(page);
+        await regresa(page);
       }
     return gasto(page);
   };
-  await vuelta();
-  const antes = await vuelta();
-  assert.equal(antes.contextos, 1);
-  assert.deepEqual(await vuelta(), antes);
+  await noJunta(vuelta);
 }
-export default async function vecinos({ browser, url }) {
-  const errores = [];
-  const abre = async (o) => {
-    const page = await browser.newPage(o);
-    page.setDefaultTimeout(LENTO);
-    page.on("pageerror", (e) => errores.push(e.message));
-    page.on("console", (m) => m.type() === "error" && errores.push(m.text()));
-    await page.addInitScript(cuenta);
-    await page.goto(url);
-    await fase(page, "arma");
-    return page;
-  };
-  const viewport = { width: 360, height: 640 };
-  const page = await abre({ viewport, deviceScaleFactor: 2 });
-  await sePresenta(page);
-  await sale(page);
-  await seAdelanta(page);
-  await reacciona(page);
-  await page.close();
+export default async function vecinos(sitio) {
+  const guardado = { "trompo.mio": VIEJA };
+  const movida = await pagina(sitio, {
+    guardado,
+    deviceScaleFactor: 2,
+    reducedMotion: "no-preference",
+  });
+  await teEspera(movida.page);
+  await sePresenta(movida.page);
+  await regresa(movida.page);
+  await seAdelanta(movida.page);
+  await reacciona(movida.page);
+  await movida.cierra();
 
   // Con menos movimiento: en grande, y luego en su lugar, sin viaje.
-  const calma = await abre({ viewport, reducedMotion: "reduce" });
-  await juega(calma, "azotea");
-  await paso(calma, "llega");
-  assert.equal(await nombre(calma), "Paloma");
-  await calma.mouse.click(180, 330);
+  const calma = await pagina(sitio, { guardado, al: [cuenta] });
+  const { page } = calma;
+  await juega(page, "azotea");
+  await paso(page, "llega");
+  assert.equal(await nombre(page), "Paloma");
+  await page.mouse.click(180, 330);
   assert.deepEqual(
-    await calma.evaluate(() => {
+    await page.evaluate(() => {
       const e = document.getElementById("retrato");
       return [window.__trompo.careo.como().paso, e.getAnimations().length];
     }),
     ["puesto", 0],
   );
-  await sale(calma);
-  await noJunta(calma);
-  await calma.close();
-  assert.deepEqual(errores, []);
+  await regresa(page);
+  await unoTrasOtro(page);
+  await calma.cierra();
 }

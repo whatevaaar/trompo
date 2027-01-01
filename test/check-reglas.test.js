@@ -64,12 +64,24 @@ test("size: los topes del ADR 0001", () => {
     assert.deepEqual(malos("size", { path, [medida]: max + 1 }), [path]);
   }
 });
-test("bundle: 1 MB de primera descarga y aparte, 100 KB de íconos y 100 de arte", () => {
-  const pesa = (juego, icono, arte = 1) =>
+test("bundle: 1 MB de primera descarga y aparte, 100 KB de íconos, de arte y de vecinos", () => {
+  const pesa = (juego, icono, arte = 1, careo = 1) =>
     checkBundle(
       REGLAS,
-      (f) => ({ "dist/main.js": juego, "dist/arte-A.js": arte })[f] ?? icono,
-      () => ["main.js", "icono-512.png", "arte-A.js"],
+      (f) =>
+        ({
+          "dist/main.js": juego,
+          "dist/arte-A.js": arte,
+          "dist/careo-A.js": careo,
+          "dist/cajon-A.js": 0,
+        })[f] ?? icono,
+      () => [
+        "main.js",
+        "icono-512.png",
+        "arte-A.js",
+        "careo-A.js",
+        "cajon-A.js",
+      ],
     ).map((p) => p.file);
   const [descarga, iconos] = [KB * KB, 100 * KB];
   assert.deepEqual(pesa(descarga, iconos), []);
@@ -78,6 +90,10 @@ test("bundle: 1 MB de primera descarga y aparte, 100 KB de íconos y 100 de arte
   assert.match(
     pesa(descarga, iconos, iconos + 1).join(),
     /^dist\/ \(el arte de las familias/,
+  );
+  assert.match(
+    pesa(descarga, iconos, 1, iconos + 1).join(),
+    /^dist\/ \(los vecinos y el cajón/,
   );
   assert.match(pesa(descarga, iconos + 1).join(), /^dist\/ \(íconos/);
 });

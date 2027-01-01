@@ -1,7 +1,8 @@
-// El menú, cerrado y abierto, con el trompo más alto y el más ancho: el letrero
-// cabe completo y nadie lo tapa, y las corcholatas no tocan al trompo.
+// Inicio y el taller, con el trompo más alto y el más ancho: el letrero cabe
+// completo y nadie lo tapa, y el trompo se ve entero sobre lo que se toca.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { alVecino, enPantalla, entra } from "./comunes.js";
 
 const TAMANOS = [
   ["360x560", 360, 560],
@@ -18,8 +19,6 @@ const TAMANOS = [
 ];
 // Lo que se deja a la orilla (px).
 const AIRE = 2;
-// El CI dibuja sin GPU: todo tarda más (ms).
-const LENTO = 180000;
 const TROMPOS = {
   alto: { punta: "clavo", cuerpo: "alto", cabeza: "corona" },
   panzon: { punta: "chata", cuerpo: "panzon", cabeza: "plana" },
@@ -39,7 +38,8 @@ const mide = (page) =>
       trompo: cosa,
       sonido: caja("sonido"),
       vibra: caja("vibra"),
-      tesoros: caja("a-tesoros"),
+      abajo: caja("a-tesoros"),
+      cajita: caja("jugar"),
       pantalla: { left: 0, top: 0, right: innerWidth, bottom: innerHeight },
     };
   });
@@ -72,45 +72,34 @@ async function revisa(page, donde, acostado) {
   }
   if (!cabe(m.trompo, m.pantalla)) mal.push(`trompo cortado · ${como}`);
   for (const que of ["sonido", "vibra"])
-    for (const con of ["letrero", "tesoros"])
-      if (!separados(m[que], m[con])) mal.push(`${que} en ${con} · ${como}`);
-  if (!separados(m.sonido, m.vibra)) mal.push(`se enciman · ${como}`);
+    if (!separados(m[que], m.letrero)) mal.push(`${que} en letrero · ${como}`);
+  for (const que of ["abajo", "cajita"])
+    if (!separados(m[que], m.trompo)) mal.push(`${que} en trompo · ${como}`);
   return mal;
 }
 
-export default async function portada({ browser, url }) {
+export default async function portada(sitio) {
   fs.mkdirSync("artifacts/portada", { recursive: true });
-  const contexto = await browser.newContext({ reducedMotion: "reduce" });
-  const page = await contexto.newPage();
-  page.setDefaultTimeout(LENTO);
-  const errores = [];
-  page.on("pageerror", (e) => errores.push(e.message));
   const mal = [];
   for (const [cual, elige] of Object.entries(TROMPOS)) {
-    await page.goto(url);
-    await page.waitForSelector("[data-fase=arma]");
-    await page.evaluate(
-      (f) => {
-        // Sin colección, se empieza con lo de la ficha (ADR 0032).
-        localStorage.removeItem("trompo.coleccion");
-        localStorage.setItem("trompo.mio", JSON.stringify(f));
+    const { page, cierra } = await entra(sitio, 390, 844, {
+      guardado: {
+        "trompo.mio": { v: 1, semilla: 7, nombre: "Tepachequete", elige },
       },
-      { v: 1, semilla: 7, nombre: "Tepachequete", elige },
-    );
-    await page.reload();
-    await page.waitForSelector("[data-fase=arma]");
+    });
     for (const [nombre, width, height] of TAMANOS) {
       await page.setViewportSize({ width, height });
       const donde = `${cual}-${nombre}`;
       const acostado = width > height;
       mal.push(...(await revisa(page, `${donde}-cerrada`, acostado)));
-      await page.click("#a-taller");
+      await alVecino(page);
+      await page.click("#al-taller");
+      await enPantalla(page, "taller");
       mal.push(...(await revisa(page, `${donde}-abierta`, acostado)));
-      await page.keyboard.press("Escape");
+      await page.evaluate(() => history.go(-2));
+      await enPantalla(page, "inicio");
     }
+    await cierra();
   }
-  // Antes de revisar: si falla, que no se quede dibujando.
-  await contexto.close();
   assert.deepEqual(mal, []);
-  assert.deepEqual(errores, []);
 }

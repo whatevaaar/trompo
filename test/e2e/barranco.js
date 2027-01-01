@@ -1,62 +1,30 @@
-// La azotea sin bordo (ADR 0026): se avisa al escogerla, la marca no se queda en el vacío sin avisar,
+// La azotea sin bordo (ADR 0026): solo cabe uno, la marca no se queda en el vacío sin avisar,
 // una caída se ve completa y pierde la ronda, y sigue la que sigue.
 import assert from "node:assert/strict";
-import { jala } from "./comunes.js";
+import { aLaRapida, cabe, cuadros, entra, jala, raspa } from "./comunes.js";
 
 const W = 360;
 const H = 640;
-const CON_BARRA = 560;
-// El CI dibuja sin GPU: todo tarda más (ms).
-const LENTO = 180000;
 const fase = (page, ...f) =>
   page.waitForFunction((f) => f.includes(document.body.dataset.fase), f);
 const foto = (page, que) =>
   page.screenshot({ path: `artifacts/barranco-${que}.png` });
 
-/** Al escogerla se lee que no hay bordo, y también se oye. */
+/** Al escogerla se ve que solo cabe uno, aunque ibas contra dos. */
 async function escoge(page) {
-  await page.click("#a-reta");
-  await page.waitForSelector("#reta.lista");
-  const marco = () =>
-    page.evaluate(() => window.__trompo.cerillera.marco("aviso"));
-  assert.equal(await marco(), null);
-  const azotea = page.getByRole("radio", { name: "Azotea", exact: true });
-  await azotea.click();
-  const dice = await azotea.getAttribute("aria-describedby");
+  await aLaRapida(page, { donde: "patio", dos: true });
+  assert.match(await page.textContent("#contra"), /^Contra .+ y .+$/);
+  await page.check("[name=donde][value=azotea]");
+  await page.waitForFunction(() => window.__trompo.lugar.cual() === "azotea");
   assert.equal(
-    await page.textContent(`#${dice}`),
-    "Sin bordo: si te caes, pierdes",
+    await page.textContent("#contra"),
+    "Contra Paloma · aquí solo cabe uno",
   );
-  // Quieto, ya abierta la caja: cabe, y no le quita el dedo a nada.
-  await page.waitForFunction(() => {
-    const m = window.__trompo.cerillera.marco("aviso");
-    const antes = window.__antes;
-    window.__antes = m?.y;
-    return m && Math.abs(m.y - antes) < 0.01;
-  });
-  await foto(page, "reta");
-  // También con la barra del navegador puesta.
-  for (const alto of [CON_BARRA, H]) {
-    await page.setViewportSize({ width: W, height: alto });
-    await page.waitForFunction((alto) => {
-      const m = window.__trompo.cerillera.marco("aviso");
-      return m.x >= 0 && m.x + m.w <= innerWidth && m.y + m.h <= alto;
-    }, alto);
-    await foto(page, `reta-${alto}`);
-  }
-  // Se vuelve a quedar quieto.
-  await page.waitForFunction(() => {
-    const { y } = window.__trompo.cerillera.marco("aviso");
-    const antes = window.__antes;
-    window.__antes = y;
-    return y > innerHeight * 0.8 && Math.abs(y - antes) < 0.01;
-  });
-  const m = await marco();
-  const encima = await page.evaluate(({ x, y, w, h }) => {
-    const e = document.elementFromPoint(x + w / 2, y + (h * 3) / 4);
-    return e?.closest("button, input")?.id ?? "";
-  }, m);
-  assert.equal(encima, "");
+  assert.ok(!(await page.isVisible("#otro-rival")));
+  await cuadros(page, 3);
+  await cabe(page, "la Azotea");
+  await page.check("[name=nivel][value=novato]");
+  await foto(page, "rapida");
 }
 /** Con el dedo fuera de la losa, la marca se queda en la orilla. */
 async function apunta(page) {
@@ -134,16 +102,12 @@ async function avienta(page) {
   assert.ok((await page.evaluate(() => window.__fondo)) < -80);
 }
 
-export default async function barranco({ browser, url }) {
-  const page = await browser.newPage({ viewport: { width: W, height: H } });
-  page.setDefaultTimeout(LENTO);
-  const errores = [];
-  page.on("pageerror", (e) => errores.push(e.message));
-  page.on("console", (m) => m.type() === "error" && errores.push(m.text()));
-  await page.goto(url);
+export default async function barranco(sitio) {
+  const { page, cierra } = await entra(sitio, W, H, {
+    reducedMotion: "no-preference",
+  });
   await escoge(page);
-  await page.getByRole("radio", { name: "novato", exact: true }).click();
-  await page.getByRole("button", { name: "Éntrale" }).press("Enter");
+  await raspa(page, "juega-rapida");
   await fase(page, "lanza");
   await apunta(page);
   await jala(page);
@@ -162,6 +126,5 @@ export default async function barranco({ browser, url }) {
   const otra = await page.evaluate(() => window.__trompo.r);
   assert.ok(otra.mundo.relieve.filo);
   await seVaElSuyo(page);
-  assert.deepEqual(errores, []);
-  await page.close();
+  await cierra();
 }

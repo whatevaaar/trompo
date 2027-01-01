@@ -1,14 +1,20 @@
-// Lo ganado en «Tu trompo» (ADR 0032): se ve, se recorre, se pone y se repara, con
-// dedo y con teclado. Las reglas, en test/coleccion.test.js y armario.test.js.
+// El taller con lo ganado (ADR 0032 y 0041): solo está lo que tienes, se recorre, se
+// pone, se pinta y se nombra, con dedo y con teclado. Las reglas, en
+// test/pantallas.test.js y campana.test.js.
 import assert from "node:assert/strict";
 import {
-  abre,
+  alVecino,
   boton,
   cabe,
   cuadros,
   enFase,
+  enPantalla,
+  enfocado,
   entra,
-  lista,
+  foto,
+  juego,
+  pagina,
+  raspa,
   VIEJA,
 } from "./comunes.js";
 
@@ -26,47 +32,60 @@ const g = (n, lugar, estado = 0) => ({
   origen: { vecino: VECINOS[n % 4], semilla: n * 7919 + 13 },
   inicial: false,
 });
-const INICIALES = {
-  punta: "inicial-punta-clavo",
-  cuerpo: "inicial-cuerpo-alto",
-  cabeza: "inicial-cabeza-domo",
-};
-const coleccion = (ganadas) => ({
-  v: 1,
-  sigue: 90,
-  ganadas,
-  puestas: INICIALES,
-  reta: null,
-  espera: [],
-  regalaron: [],
-});
-// Veinte cuerpos, una punta rota sin con qué pagarla y una cabeza rajada.
+// Veinte cuerpos, una punta rota y una cabeza rajada.
 const MUCHAS = [
   ...Array.from({ length: 20 }, (_, i) => g(i + 1, "cuerpo", i === 1 ? 3 : 0)),
   g(30, "punta", 3),
   g(31, "punta"),
   g(40, "cabeza", 2),
-  g(41, "cabeza"),
-  g(42, "cabeza", 1),
-  g(43, "cabeza"),
 ];
-
-const guardada = (page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("trompo.coleccion")));
-const ids = ({ ganadas }) => ganadas.map((e) => e.id);
+const COLECCION = {
+  v: 1,
+  sigue: 90,
+  ganadas: MUCHAS,
+  puestas: {
+    punta: "inicial-punta-clavo",
+    cuerpo: "inicial-cuerpo-alto",
+    cabeza: "inicial-cabeza-domo",
+  },
+  reta: null,
+  espera: [],
+  regalaron: [],
+};
+const puestas = async (page) => (await juego(page)).trompos[0].puestas;
 const dice = (page) => page.textContent("#taller-dice");
 const marco = (page, clave) =>
   page.evaluate((c) => window.__trompo.cerillera.marco(c), clave);
-const vivas = (page) =>
-  page.evaluate(() => window.__trompo.cerillera.hilera.ganadas().vivas);
-const enfocado = (page, id) =>
-  page.waitForFunction((id) => document.activeElement.id === id, id);
+const ganadas = (page) =>
+  page.evaluate(() => window.__trompo.cerillera.hilera.ganadas());
 /** Ya está a la vista, con su botón encima. */
 const seVe = (page, id) => page.waitForSelector(`#${id}:not(.oculto)`);
-const foto = (page, que) =>
-  page.screenshot({ path: `artifacts/coleccion-${que}.png` });
-/** Cabe también con la barra del navegador y acostado. Acaba en el de siempre. */
-async function enCadaTamano(page, que) {
+const alTaller = async (page) => {
+  await alVecino(page);
+  await page.click("#al-taller");
+  await enPantalla(page, "taller");
+};
+
+/** Quien empieza ve tres piezas y lo demás vacío. */
+async function soloLoTuyo(sitio) {
+  const { page, cierra } = await pagina(sitio);
+  await alTaller(page);
+  assert.deepEqual(
+    await page.locator("#taller input").evaluateAll((l) => l.map((e) => e.id)),
+    ["cabeza-plana", "cuerpo-panzon", "punta-bola"],
+  );
+  await cuadros(page, 3);
+  await cabe(page, "con tres");
+  await foto(page, "taller-tres");
+  await cierra();
+}
+
+/** Veinte en la hilera: se recorre con el dedo y solo existe lo que se ve. */
+async function recorre(page) {
+  await alTaller(page);
+  await page.waitForFunction(
+    () => window.__trompo.cerillera.hilera.ganadas().pintadas,
+  );
   for (const [width, height] of [
     [360, 560],
     [640, 360],
@@ -74,52 +93,15 @@ async function enCadaTamano(page, que) {
   ]) {
     await page.setViewportSize({ width, height });
     await cuadros(page, 3);
-    await cabe(page, `${que} ${width}x${height}`);
-    await foto(page, `${que.replace(" ", "-")}-${width}x${height}`);
+    await cabe(page, `con veinte ${width}x${height}`);
   }
-}
-/** Abre el juego otra vez con eso guardado. */
-async function con(page, c) {
-  await page.evaluate(
-    (c) => localStorage.setItem("trompo.coleccion", JSON.stringify(c)),
-    c,
-  );
-  await page.reload();
-  await enFase(page, "arma");
-}
-
-/** Sin ganadas, lo de siempre: y lo que traía en la ficha ya es de la colección. */
-async function estrena(page) {
-  const { ganadas, puestas } = await guardada(page);
-  assert.deepEqual([ganadas, puestas], [[], INICIALES]);
-  const ficha = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("trompo.mio")),
-  );
-  const { mano, rival } = VIEJA.elige;
-  assert.deepEqual(ficha, {
-    ...VIEJA,
-    elige: { mano, rival, lugar: "patio", va: "mentis" },
-  });
-  await abre(page, "taller");
-  assert.equal(await page.locator("#taller input").count(), 9);
-  assert.equal(await page.locator("#taller [data-corre=ganada]").count(), 0);
-  assert.ok(!(await page.isVisible("#reparar")));
-  for (const l of Object.keys(INICIALES))
-    assert.equal(await marco(page, `hilera:${l}`), null, "no se recorre");
-  await page.keyboard.press("Escape");
-}
-
-/** Veinte en la hilera: se recorre con el dedo y solo existe lo que se ve. */
-async function recorre(page) {
-  await abre(page, "taller");
-  await cuadros(page, 3);
-  await cabe(page, "con veinte");
-  const armadas = await vivas(page);
+  const armadas = (await ganadas(page)).vivas;
   assert.ok(
     armadas.every((n) => n < 6),
     `${armadas} armadas`,
   );
   await seVe(page, "cuerpo-g1");
+  const antes = await puestas(page);
   const ultima = page.locator("#cuerpo-g20");
   assert.match(await ultima.getAttribute("class"), /oculto/);
   const m = await marco(page, "hilera:cuerpo");
@@ -132,27 +114,26 @@ async function recorre(page) {
     await page.mouse.up();
     await cuadros(page, 2);
   }
-  await cabe(page, "al final de la hilera");
-  await foto(page, "al-final");
-  assert.ok((await vivas(page)).every((n) => n < 6));
+  await foto(page, "taller-al-final");
+  assert.ok((await ganadas(page)).vivas.every((n) => n < 6));
   // Arrastrar no escoge ninguna, ni cierra la caja.
-  assert.deepEqual((await guardada(page)).puestas, INICIALES);
+  assert.deepEqual(await puestas(page), antes);
   assert.ok(await page.isVisible("#taller"));
 }
 
-/** Se pone: se guarda, es lo que gira y el nombre sigue siendo el tuyo. */
+/** Se pone: se guarda, es lo que gira, y el trompo se sigue viendo como el tuyo. */
 async function pone(page) {
   await page.click("#cuerpo-g20");
-  assert.equal((await guardada(page)).puestas.cuerpo, "g20");
+  assert.equal((await puestas(page)).cuerpo, "g20");
   const { pinta, armado } = await page.evaluate(() => ({
     pinta: window.__trompo.pinta,
     armado: window.__trompo.r.lados[0].armado,
   }));
   assert.equal(armado.cuerpo, MODELOS.cuerpo[20 % 3]);
-  assert.equal(pinta.semilla, VIEJA.semilla);
-  assert.equal(pinta.nombre, VIEJA.nombre);
-  assert.equal(pinta.de.cuerpo.semilla, 20 * 7919 + 13);
-  assert.equal(pinta.colores.base, pinta.de.cuerpo.colores.base);
+  assert.deepEqual(
+    [pinta.semilla, pinta.nombre, pinta.de],
+    [VIEJA.semilla, VIEJA.nombre, undefined],
+  );
   // Con las flechas se pasa a la de junto, y la hilera corre con el foco.
   await page.locator("#cuerpo-g20").focus();
   await page.keyboard.press("ArrowRight");
@@ -161,97 +142,94 @@ async function pone(page) {
   await page.keyboard.press("ArrowLeft");
   await enfocado(page, "cuerpo-g20");
   await seVe(page, "cuerpo-g20");
-  assert.equal((await guardada(page)).puestas.cuerpo, "g20");
   // Al volver a entrar, lo puesto está a la vista.
   await page.reload();
   await enFase(page, "arma");
-  await lista(page, "taller");
+  await enPantalla(page, "taller");
   await seVe(page, "cuerpo-g20");
   assert.ok(await page.isChecked("#cuerpo-g20"));
-}
-
-/** La rota no se pone, y si no alcanza, lo dice y no pasa nada. */
-async function noAlcanza(page) {
-  const antes = await guardada(page);
+  // La rota no se pone, y dice cuándo se compone; la rajada sí.
   await page.locator("#punta-g30").focus();
   await page.keyboard.press("Enter");
-  await seVe(page, "punta-g30");
-  assert.equal(await dice(page), "Te faltan 2 puntas repetidas");
-  const suyo = page.getByRole("button", { name: /^Reparar: punta rota/ });
-  assert.equal(await suyo.getAttribute("aria-disabled"), "true");
-  await enCadaTamano(page, "sin alcanzar");
-  await foto(page, "no-alcanza");
-  await page.press("#reparar", "Enter");
-  assert.ok(!(await page.isVisible("#paga")));
-  assert.deepEqual(await guardada(page), antes);
-}
-
-/** Se escoge con cuáles, se confirma una vez y queda sana. */
-async function repara(page) {
-  const antes = await guardada(page);
+  assert.equal(await dice(page), "Está rota: se compone cuando ganes");
+  await cuadros(page, 3);
+  await foto(page, "taller-rota");
   await page.locator("#cabeza-g40").focus();
   await page.keyboard.press("Space");
-  await seVe(page, "cabeza-g40");
-  assert.equal((await guardada(page)).puestas.cabeza, "g40", "rajada se pone");
-  await page.click("#reparar");
-  await lista(page, "paga");
-  assert.equal(await page.locator("#pagos input").count(), 3);
-  await enCadaTamano(page, "al pagar");
-  // Sin escoger, pagar no hace nada. Atrás regresa al cajón, sin gastar.
-  await page.press("#pagar", "Enter");
-  await page.click("#paga-g41");
-  await page.evaluate(() => history.back());
-  await lista(page, "taller");
-  await enfocado(page, "cabeza-g40");
-  assert.deepEqual(ids(await guardada(page)), ids(antes));
-  await page.click("#reparar");
-  await lista(page, "paga");
-  for (const id of ["g41", "g42"]) {
-    assert.ok(!(await page.isChecked(`#paga-${id}`)));
-    await page.click(`#paga-${id}`);
-  }
-  await foto(page, "pagar");
-  await boton(page, "Pagar: llevas 2 de 2").click();
-  await lista(page, "taller");
-  await enfocado(page, "cabeza-g40");
-  assert.equal(await dice(page), "¡Quedó como nueva!");
-  assert.ok(!(await page.isVisible("#reparar")));
-  const ya = await guardada(page);
-  const quedan = ids(antes).filter((id) => id !== "g41" && id !== "g42");
-  assert.deepEqual(ids(ya), quedan);
-  assert.equal(ya.ganadas.find((e) => e.id === "g40").estado, 0);
+  assert.equal((await puestas(page)).cabeza, "g40");
+  assert.equal(await dice(page), "Se compone cuando ganes");
 }
 
-/** Lo que otra pestaña cambió no se pisa; lo de una versión futura, tampoco. */
-async function otraPestana(page) {
-  const c = await guardada(page);
-  await page.evaluate(
-    (c) => localStorage.setItem("trompo.coleccion", JSON.stringify(c)),
-    { ...c, sigue: 99, ganadas: [...c.ganadas, g(98, "punta")] },
-  );
-  await page.locator("#punta-g31").focus();
-  await page.keyboard.press("Space");
-  const ya = await guardada(page);
-  assert.equal(ya.puestas.punta, "g31");
-  assert.ok(ids(ya).includes("g98"));
-  await page.waitForSelector("#punta-g98", { state: "attached" });
-  const futura = { v: 2, algo: "nuevo" };
-  await con(page, futura);
-  await lista(page, "taller");
-  await page.click("#punta-chata");
-  await page.click("#cabeza-corona");
-  assert.ok(await page.isChecked("#punta-chata"));
-  assert.deepEqual(await guardada(page), futura);
+/** Su nombre, su mano y su pintura. */
+async function esTuyo(page) {
+  await page.click("#nombrar");
+  await page.getByLabel("¿Cómo se llama tu trompo?").fill("El Ñandú");
+  await boton(page, "Rotularlo").click();
+  await boton(page, "El Ñandú: cámbiale el nombre").waitFor();
+  const [antes] = (await juego(page)).trompos;
+  assert.equal(antes.nombre, "El Ñandú");
+  await page.click("#mano");
+  await boton(page, "Otra pinta").click();
+  const [ya] = (await juego(page)).trompos;
+  assert.notEqual(ya.mano, antes.mano);
+  assert.notDeepEqual(ya.pinta, antes.pinta);
+  // Dejar el nombre vacío es quedarse con el de su pinta.
+  await page.click("#nombrar");
+  await page.getByLabel("¿Cómo se llama tu trompo?").fill("");
+  await boton(page, "Rotularlo").click();
+  await boton(page, `${ya.pinta.nombre}: cámbiale el nombre`).waitFor();
 }
 
-export default async function coleccionEnElCajon(sitio) {
-  const { page, cierra } = await entra(sitio, 360, 640);
-  await estrena(page);
-  await con(page, coleccion(MUCHAS));
+/** La caja se cierra jalando la funda de regreso, bajando el dedo o tocando afuera; un
+ * jaloncito no. */
+async function dedo(page) {
+  const jala = async (x0, y0, x1, y1) => {
+    await page.mouse.move(x0, y0);
+    await page.mouse.down();
+    await page.mouse.move(x1, y1, { steps: 6 });
+    await cuadros(page, 6);
+    await page.mouse.up();
+  };
+  const abre = async () => {
+    await page.click("#al-taller");
+    await enPantalla(page, "taller");
+    await cuadros(page, 3);
+  };
+  const m = await marco(page, "nombrar");
+  const [x, y] = [m.x + m.w / 2, m.y + m.h / 2];
+  await jala(x, y, x - 12, y);
+  assert.ok(await page.isVisible("#taller"), "un jaloncito no la cierra");
+  await jala(x, y, x - 200, y);
+  await enPantalla(page, "vecino");
+  await abre();
+  await jala(x, y, x, y + 70);
+  await enPantalla(page, "vecino");
+  await abre();
+  await page.mouse.click(180, 24);
+  await enPantalla(page, "vecino");
+}
+
+/** Con una a medias nada se mueve, y dice por qué. */
+async function aMedias(page) {
+  await raspa(page, "va");
+  await enFase(page, "lanza");
+  const antes = await juego(page);
+  await page.click("#salir");
+  await page.click("#al-rato");
+  await enPantalla(page, "inicio");
+  assert.match(await page.textContent("#inicio-dice"), /te espera/);
+  assert.deepEqual(await juego(page), antes);
+}
+
+export default async function coleccionEnElTaller(sitio) {
+  await soloLoTuyo(sitio);
+  const { page, cierra } = await entra(sitio, 360, 640, {
+    guardado: { "trompo.coleccion": COLECCION },
+  });
   await recorre(page);
   await pone(page);
-  await noAlcanza(page);
-  await repara(page);
-  await otraPestana(page);
+  await esTuyo(page);
+  await dedo(page);
+  await aMedias(page);
   await cierra();
 }

@@ -1,10 +1,9 @@
 // Del taller a una partida completa, en un teléfono.
 import assert from "node:assert/strict";
+import { alVecino, enPantalla, pagina, raspa } from "./comunes.js";
 
 const W = 390;
 const H = 844;
-// El CI dibuja sin GPU: todo tarda más (ms).
-const LENTO = 180000;
 const INTENTOS = 8;
 const fase = (page, ...f) =>
   page.waitForFunction((f) => f.includes(document.body.dataset.fase), f);
@@ -93,7 +92,7 @@ async function latiga(page, dx, dy, { antes, enMedio, tras = 0 } = {}) {
     return como;
   });
 }
-/** Abre «¿Te rajas?» como el botón del teléfono, y espera a que se pinte. */
+/** Abre «¿Te vas?» como el botón del teléfono, y espera a que se pinte. */
 async function atras(page) {
   await page.evaluate(() => history.back());
   await page.waitForFunction(() => document.getElementById("salida").open);
@@ -253,32 +252,30 @@ async function pistas(page) {
   assert.equal(await page.textContent("#consejo"), "");
 }
 
-export default async function patio({ browser, url }) {
-  const page = await browser.newPage({ viewport: { width: W, height: H } });
-  page.setDefaultTimeout(LENTO);
-  const errores = [];
-  page.on("pageerror", (e) => errores.push(e.message));
-  page.on("console", (m) => m.type() === "error" && errores.push(m.text()));
-  await page.goto(url);
-  await page.click("#a-taller");
+export default async function patio(sitio) {
+  // Con movimiento, como en un teléfono, y sin haber jugado nunca.
+  const { page, cierra } = await pagina(sitio, {
+    width: W,
+    height: H,
+    reducedMotion: "no-preference",
+  });
+  await alVecino(page);
+  await page.click("#al-taller");
+  await enPantalla(page, "taller");
   await page.click("#nombrar");
-  // El trompo se queda: con su nombre y sus piezas.
+  // El trompo se queda: con su nombre.
   await page.getByLabel("¿Cómo se llama tu trompo?").fill("La Ñera 🌀");
   await page.keyboard.press("Enter");
-  await page.getByRole("radio", { name: "clavo" }).click();
   const semilla = () => page.evaluate(() => window.__trompo.pinta.semilla);
   const antes = await semilla();
   await page.reload();
-  await page.waitForSelector("[data-fase=arma]");
-  assert.equal(await page.textContent("#nombre-0"), "La Ñera");
-  assert.ok(await page.isChecked("input[value=clavo]"));
-  assert.equal(await semilla(), antes);
   // Recargar te deja en la misma pantalla.
-  await page.waitForSelector("#taller.lista");
+  await enPantalla(page, "taller");
+  assert.equal(await page.textContent("#nombre-0"), "La Ñera");
+  assert.equal(await semilla(), antes);
   await page.click("#cierra-taller");
-  await page.click("#a-reta");
-  await page.getByRole("radio", { name: "novato" }).click();
-  await page.press("#entrale", "Enter");
+  await enPantalla(page, "vecino");
+  await raspa(page, "va");
 
   for (let ronda = 0; ronda < 3; ronda++) {
     await fase(page, "lanza", "fin");
@@ -318,8 +315,5 @@ export default async function patio({ browser, url }) {
   await fase(page, "fin");
   await page.screenshot({ path: "artifacts/fin.png" });
   assert.match(await page.textContent("#marcador"), /^(2 – [01]|[01] – 2)$/);
-  await page.getByRole("button", { name: "Salir", exact: true }).click();
-  await fase(page, "arma");
-  assert.deepEqual(errores, []);
-  await page.close();
+  await cierra();
 }

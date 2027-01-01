@@ -25,7 +25,7 @@ import {
 import { escribe, lee } from "../src/piezas/lectura.js";
 import { muda } from "../src/piezas/mudanza.js";
 import { pinta } from "../src/piezas/pinta.js";
-import { comoHoy } from "../src/piezas/sello.js";
+import { pintaDeTrompo } from "../src/piezas/sello.js";
 
 const { casos, pintas } = JSON.parse(
   fs.readFileSync(new URL("./guardados.json", import.meta.url), "utf8"),
@@ -89,7 +89,11 @@ for (const { de, caso, guardado, armado, pinta: seVeia, dano } of casos)
     if (armado) {
       assert.deepEqual(armadoDe(j, t), armado);
       assert.deepEqual(danoDe(j, t), dano);
-      assert.deepEqual(comoHoy(j, t), seVeia);
+      // La tuya: lo ganado ya no la repinta (ADR 0039).
+      const { de, ...mia } = seVeia;
+      const suya = pintaDeTrompo(t);
+      if (de) assert.equal(suya.nombre, mia.nombre);
+      else assert.deepEqual(suya, mia);
     }
 
     // Otra vez da lo mismo: desde cero y volviendo a abrir.
@@ -111,7 +115,7 @@ test("la pinta no cambia ni por tocar las listas: dos mil como en main", () => {
   assert.equal(huella, pintas);
   for (const p of suyas) {
     const t = activo(nuevo(p.semilla));
-    assert.deepEqual(comoHoy(nuevo(p.semilla), t), p);
+    assert.deepEqual(pintaDeTrompo(t), p);
   }
 });
 

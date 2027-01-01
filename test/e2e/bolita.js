@@ -1,53 +1,22 @@
-// La bolita (ADR 0036): se ofrece con la primera pieza, se escoge, se presentan los
-// dos, los cerillos, que te saquen, apurar, el final y otra vez. Nunca toca la
-// colección. Las reglas, en test/bolita.test.js.
+// Contra dos (ADR 0035, 0036 y 0041): se pone otro rival en la rápida, se presentan
+// juntos, los cerillos, que te saquen, apurar, el final y otra vez. Nunca toca lo
+// guardado. Las reglas, en test/bolita.test.js.
 import assert from "node:assert/strict";
 import { cuenta } from "./caja.js";
-import { abre, boton, cabe, cuadros, enFase, lista } from "./comunes.js";
+import {
+  aLaRapida,
+  boton,
+  cabe,
+  cuadros,
+  enFase,
+  entra,
+  juego,
+  juegaRapida,
+  noJunta,
+  raspa,
+  sale,
+} from "./comunes.js";
 
-// El CI dibuja sin GPU: todo tarda más (ms).
-const LENTO = 180000;
-const g = (n, lugar, modelo) => ({
-  id: `g${n}`,
-  lugar,
-  modelo,
-  estado: 0,
-  origen: { vecino: "paloma", semilla: n * 7919 + 13 },
-  inicial: false,
-});
-const PUESTAS = {
-  punta: "g1",
-  cuerpo: "inicial-cuerpo-alto",
-  cabeza: "inicial-cabeza-domo",
-};
-const coleccion = (otros) => ({
-  v: 1,
-  sigue: 90,
-  ganadas: [g(1, "punta", "clavo")],
-  puestas: PUESTAS,
-  reta: null,
-  espera: [],
-  regalaron: ["chicharo"],
-  ...otros,
-});
-const RETA = {
-  mia: "g1",
-  quiero: "cabeza",
-  rival: {
-    vecino: "clavo",
-    semilla: 5,
-    piezas: {
-      punta: { modelo: "chata", estado: 0 },
-      cuerpo: { modelo: "ancho", estado: 0 },
-      cabeza: { modelo: "plana", estado: 0 },
-    },
-  },
-  donde: "carpinteria",
-  nivel: "aprendiz",
-  avance: null,
-};
-const guardada = (page) =>
-  page.evaluate(() => localStorage.getItem("trompo.coleccion"));
 const texto = (page, id) => page.textContent(`#${id}`);
 const dice = (page, id, que) =>
   page.waitForFunction(
@@ -56,8 +25,6 @@ const dice = (page, id, que) =>
   );
 const foto = (page, que) =>
   page.screenshot({ path: `artifacts/bolita-${que}.png` });
-const enLugar = (page, id) =>
-  page.waitForFunction((id) => window.__trompo.lugar.cual() === id, id);
 /** Los cerillos prendidos de cada quien. */
 const prendidos = (page) =>
   page.evaluate(() =>
@@ -74,77 +41,32 @@ const llevan = (page, quiere) =>
       ),
     quiere,
   );
-/** Recarga con esa colección guardada. */
-async function recarga(page, c) {
-  await page.evaluate(
-    (c) => localStorage.setItem("trompo.coleccion", JSON.stringify(c)),
-    c,
-  );
-  await page.reload();
-  await enFase(page, "arma");
-}
-
-/** Antes de la primera pieza no existe; luego sí, y en la Azotea se ve apagada. */
+/** Con «+ Otro» llega el segundo y con la × se va; se ven en el ruedo y se recuerda. */
 async function escoge(page) {
-  await abre(page, "reta");
-  assert.ok(!(await page.isVisible("#grupo-va")), "todavía no se ofrece");
-  await recarga(page, coleccion());
-  await lista(page, "reta");
-  const suya = page.getByRole("radio", { name: "La bolita" });
-  for (const [width, height] of [
-    [360, 560],
-    [640, 360],
-    [360, 640],
-  ]) {
-    await page.setViewportSize({ width, height });
-    await cuadros(page, 3);
-    await cabe(page, `tres cartones ${width}x${height}`);
-  }
-  await suya.click();
-  assert.ok(await suya.isChecked());
-  // Donde no se puede, regresa a de a mentís y dice por qué.
-  await page.click("#lugar-azotea");
-  await enLugar(page, "azotea");
-  assert.ok(await page.isChecked("#va-mentis"));
-  assert.equal(await suya.getAttribute("aria-disabled"), "true");
-  assert.equal(await texto(page, "reta-dice"), "Aquí solo de a dos");
-  await suya.click({ force: true });
-  assert.ok(await page.isChecked("#va-mentis"), "apagada no se escoge");
+  await aLaRapida(page, { donde: "cancha", dos: false });
+  const van = () => page.evaluate(() => window.__trompo.r.lados.length);
+  assert.equal(await van(), 2);
+  await boton(page, "Poner otro rival").click();
+  assert.equal(await van(), 3);
+  assert.equal(await texto(page, "contra"), "Contra Chispa y La Seño");
   await cuadros(page, 3);
-  await cabe(page, "la Azotea");
-  await foto(page, "azotea");
-  await page.click("#lugar-cancha");
-  await enLugar(page, "cancha");
-  assert.equal(await texto(page, "reta-dice"), "");
-  await suya.click();
-  // Se recuerda.
+  await cabe(page, "los tres en el ruedo");
+  await foto(page, "ruedo");
+  await boton(page, "Quitar a uno").click();
+  assert.equal(await van(), 2);
+  await boton(page, "Poner otro rival").click();
+  await page.keyboard.press("Escape");
+  await enFase(page, "arma");
+  assert.ok(!(await page.isVisible("#tablero")));
   await page.reload();
   await enFase(page, "arma");
-  await lista(page, "reta");
-  assert.ok(await suya.isChecked());
-  await foto(page, "reta");
-}
-
-/** Con una reta pendiente, apagada como lo demás. */
-async function pendiente(page) {
-  const antes = coleccion({ reta: RETA });
-  await recarga(page, antes);
-  await lista(page, "reta");
-  assert.equal(await texto(page, "reta-dice"), "Te espera Don Clavo");
-  const suya = page.locator("#va-bolita");
-  assert.equal(await suya.getAttribute("aria-disabled"), "true");
-  await suya.click({ force: true });
-  assert.ok(await page.isChecked("#va-devis"));
-  await recarga(page, coleccion());
-  await lista(page, "reta");
-  await page.click("#lugar-cancha");
-  await page.click("#va-bolita");
-  await page.keyboard.press("Escape");
+  await aLaRapida(page);
+  assert.equal(await van(), 3, "se recuerda");
 }
 
 /** Los dos juntos, y un toque los adelanta. */
 async function sePresentan(page) {
-  await page.press("#jugar", "Enter");
+  await raspa(page, "juega-rapida");
   await enFase(page, "lanza");
   await page.waitForFunction(() => document.getElementById("telon").hidden);
   const { dos, t, bases } = await page.evaluate(() => {
@@ -301,24 +223,12 @@ async function acaba(page) {
   await dice(page, "aviso", "Será a la otra Chispa barrió Tú 0 · La Seño 0");
   await foto(page, "pierdes");
 }
-async function sale(page) {
-  if ((await page.evaluate(() => document.body.dataset.fase)) === "fin")
-    return boton(page, "Salir").click();
-  await page.click("#salir");
-  assert.equal(
-    await texto(page, "salida-texto"),
-    "Si sales, esta partida se pierde.",
-  );
-  await boton(page, "Salir").click();
-}
-
 /** Entrar y salir no junta nada en la tarjeta de video, ni deja rastro de tres. */
-async function noJunta(page) {
+async function entraYSale(page) {
   const vuelta = async () => {
     // Las tres parejas de la Cancha.
     for (let i = 0; i < 3; i++) {
-      await page.press("#jugar", "Enter");
-      await enFase(page, "lanza");
+      await juegaRapida(page);
       await page.evaluate(() => dispatchEvent(new PointerEvent("pointerdown")));
       await lanza(page);
       await cuadros(page, 3);
@@ -328,48 +238,27 @@ async function noJunta(page) {
     await cuadros(page, 12);
     return page.evaluate(() => ({ ...window.__gasta }));
   };
-  await vuelta();
-  const antes = await vuelta();
-  assert.equal(antes.contextos, 1);
-  assert.deepEqual(await vuelta(), antes);
+  await noJunta(vuelta);
 }
 /** De regreso a dos, todo como siempre. */
 async function dosOtraVez(page) {
-  await abre(page, "reta");
-  await page.click("#va-mentis");
-  await page.keyboard.press("Escape");
-  await page.press("#jugar", "Enter");
-  await enFase(page, "lanza");
+  await juegaRapida(page, { dos: false });
   assert.equal(await page.evaluate(() => window.__trompo.r.lados.length), 2);
   assert.ok(!(await page.isVisible("#tablero")));
   assert.equal(await texto(page, "marcador"), "0 – 0");
 }
 
-export default async function bolita({ browser, url }) {
-  const contexto = await browser.newContext({
-    reducedMotion: "reduce",
-    viewport: { width: 360, height: 640 },
-  });
-  await contexto.addInitScript(cuenta);
-  const page = await contexto.newPage();
-  page.setDefaultTimeout(LENTO);
-  const errores = [];
-  page.on("pageerror", (e) => errores.push(e.message));
-  page.on("console", (m) => m.type() === "error" && errores.push(m.text()));
-  await page.goto(url);
-  await enFase(page, "arma");
+export default async function bolita(sitio) {
+  const { page, cierra } = await entra(sitio, 360, 640, { al: [cuenta] });
   await escoge(page);
-  await pendiente(page);
-  const antes = await guardada(page);
+  const antes = await juego(page);
   await sePresentan(page);
   await unPunto(page);
   await teSacan(page);
   await acaba(page);
   await sale(page);
-  await enFase(page, "arma");
-  await noJunta(page);
-  assert.equal(await guardada(page), antes, "la colección no se entera");
+  await entraYSale(page);
+  assert.deepEqual(await juego(page), antes, "lo guardado no se entera");
   await dosOtraVez(page);
-  await contexto.close();
-  assert.deepEqual(errores, []);
+  await cierra();
 }
