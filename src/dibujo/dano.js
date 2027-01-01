@@ -29,8 +29,20 @@ export function cargaGubia() {
   );
   return baja;
 }
+let pedida = false;
+/** Lo mismo, pero una sola vez: se llama en cada cuadro. */
+export function pideGubia() {
+  if (pedida) return;
+  pedida = true;
+  void cargaGubia();
+}
+// Lo que se talla por cuadro: lo menos (ms), y cuánto por cada segundo que duró.
+const RATO = { menos: 2.5, parte: 120 };
+/** En un cuadro largo talla más: cuesta lo mismo, en proporción.
+ * @type {(dt: number) => number} */
+export const ratoDe = (dt) => Math.max(RATO.menos, dt * RATO.parte);
 /** Talla un rato. → si le queda trabajo.
- * @type {(ms?: number, ahora?: () => number) => boolean} */
+ * @type {(ms: number, ahora?: () => number) => boolean} */
 export const adelanta = (ms, ahora) => !!gubia?.adelanta(ms, ahora);
 /** Una pieza en un solo estado, para verla suelta; `null` mientras no haya con qué.
  * @type {(semilla: number, lugar: Lugar, estado: number, pts: P[]) => THREE.BufferGeometry | null} */

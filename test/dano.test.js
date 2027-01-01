@@ -270,6 +270,24 @@ test("un golpe solo escoge qué tramo se ve, y al soltarlo regresa lo sano", () 
   assert.equal(sueltas, LUGARES.length);
   assert.deepEqual(puestas(), sanas);
 });
+test("su lugar en la tarjeta de video se aparta antes de tallar, de una vez", () => {
+  const todas = mallas(armar(armados()[0]));
+  const suyas = golpeada(() => 4, todas);
+  suyas.pon({ punta: 1, cuerpo: 1, cabeza: 1 });
+  for (const _ of LUGARES) adelanta(0);
+  const sube = () =>
+    LUGARES.map((l) => todas[l].mallas[0].parent.children.at(-1).geometry);
+  const apartado = sube().map((g) => [g.index, ...Object.values(g.attributes)]);
+  assert.ok(apartado.every((a) => a.length > 6));
+  acaba();
+  // Lo demás solo se llena: ni una malla ni un atributo de más.
+  sube().forEach((g, i) =>
+    [g.index, ...Object.values(g.attributes)].forEach((a, k) =>
+      assert.equal(a, apartado[i][k]),
+    ),
+  );
+  suyas.libera();
+});
 test("soltarlo a medias no deja trabajo", () => {
   const suyas = golpeada(() => 4, mallas(armar(armados()[0])));
   suyas.pon({ punta: 1 });

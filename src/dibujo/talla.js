@@ -135,6 +135,24 @@ function vacio(n, estrella) {
   };
 }
 
+/** Cuánto mide la malla de una pieza: es la misma en todos sus estados.
+ * @type {(filas: Renglon[], cols: number, corazon: boolean) => { filas: number, cols: number }} */
+export const mide = (filas, cols, corazon) => ({
+  filas: (corazon ? conTapon(filas) : filas).length,
+  cols: vuelta(cols).length,
+});
+/** Sus caras, de dos en dos. @type {(filas: number, cols: number) => number[]} */
+export function caras(filas, cols) {
+  /** @type {number[]} */
+  const todas = [];
+  for (let j = 1; j < filas; j++)
+    for (let i = 1; i < cols; i++) {
+      const a = (j - 1) * cols + i - 1;
+      const d = a + cols;
+      todas.push(a, a + 1, d, d, a + 1, d + 1);
+    }
+  return todas;
+}
 /** Talla una pieza, por pasos: uno entero se nota en un teléfono.
  * @type {(filas: Renglon[], molde: Molde, golpe: Golpe, cols: number) => Generator<void, Bulto>} */
 export function* talla(filas, molde, golpe, cols) {
@@ -153,12 +171,7 @@ export function* talla(filas, molde, golpe, cols) {
     barridas.push(renglon(donde, fila, fuera, suyas, columnas, molde, golpe));
     if (j % TANDA.filas === 0) yield;
   }
-  for (let j = 1; j < todas.length; j++)
-    for (let i = 1; i < n; i++) {
-      const a = (j - 1) * n + i - 1;
-      const d = a + n;
-      b.caras.push(a, a + 1, d, d, a + 1, d + 1);
-    }
+  b.caras = caras(todas.length, n);
   yield;
   yield* normales(b, todas, n);
   const abierta = rajas.some((raja) => raja(1 / 2, 1).hondo > 0);

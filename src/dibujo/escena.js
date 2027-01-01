@@ -7,7 +7,7 @@ import { calidad } from "./calidad.js";
 import { camara } from "./camara.js";
 import { cerillera } from "./cerillera/cerillera.js";
 import { TITULAR } from "./cerillera/cielo.js";
-import { adelanta, cargaGubia } from "./dano.js";
+import { adelanta, pideGubia, ratoDe } from "./dano.js";
 import { efectos } from "./efectos.js";
 import { encuadra, puntas } from "./encuadre.js";
 import { ACABADOS } from "./escenarios.js";
@@ -200,7 +200,7 @@ export function creaEscena(canvas, puesto) {
     ensaya(marca.grupo);
   }
   const obra = cajon();
-  let [listo, visto, pedida] = [false, false, false];
+  let [listo, visto] = [false, false];
   /** Un rato de eso. → si falta. */
   function avanzaCajon() {
     // El primer cuadro sale solo: es el que se está esperando.
@@ -338,11 +338,10 @@ export function creaEscena(canvas, puesto) {
       const falta = avanzaCajon() || lugar.avanza();
       const pinta = caja.avanza(dt, mira.llego(), falta) || falta;
       // Lo que talla el daño baja cuando ya se ve el menú, y trabaja a ratos.
-      if (!pinta && !pedida) {
-        pedida = true;
-        void cargaGubia();
-      }
-      if (adelanta() || pinta) reloj.olvida();
+      if (!pinta) pideGubia();
+      // En el menú espera a que acabe el cajón; en la mesa, ella va primero.
+      const talla = (!falta || !menu.grupo.visible) && adelanta(ratoDe(dt));
+      if (talla || pinta) reloj.olvida();
       marca.avanza(dt, t);
       cierre.avanza(dt, t);
       ganada.avanza(dt, t);

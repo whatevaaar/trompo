@@ -6,35 +6,40 @@ import { deCorrido } from "./pintura.js";
 import { LUGARES } from "../piezas/catalogo.js";
 import { CADA, herida } from "./heridas.js";
 import { ESTADOS, porLargo } from "./filo.js";
-import { renglones, talla as tallaFilas } from "./talla.js";
+import { caras, mide, renglones, talla as tallaFilas } from "./talla.js";
 /** @import { Lugar } from "../piezas/catalogo.js" */
 /** @import { Golpeada, Molde, Pieza } from "./dano.js" */
 /** @import { Dano } from "./heridas.js" */
 /** @import { P } from "./lienzo.js" */
-/** @import { Bulto } from "./talla.js" */
+/** @import { Bulto, Renglon } from "./talla.js" */
 
-// Lo que se talla por cuadro (ms).
-const RATO = 2.5;
 // Lo que ya no le puede pasar en esta ronda va hasta el final.
 const ATRAS = 10;
+// Y apartar su lugar, antes que todo.
+const APARTA = -1;
 
-/** Talla una pieza en un estado, por pasos.
- * @type {(semilla: number, lugar: Lugar, estado: number, molde: Molde, dano?: Dano) => Generator<void, Bulto>} */
-function* talla(semilla, lugar, estado, molde, dano) {
-  const { paso, cols, largo } = CADA[lugar];
+/** En qué renglones se talla una pieza.
+ * @type {(lugar: Lugar, molde: Molde) => Renglon[]} */
+function enFilas(lugar, molde) {
+  const { paso, largo } = CADA[lugar];
   // Una más larga que eso va con pasos más grandes: la chata tiene el triple de
   // perfil que el clavo y no necesita el triple de caras.
   const grande = Math.max(1, porLargo(molde.pts).largo / largo);
+  return renglones(molde, paso * grande);
+}
+/** Talla una pieza en un estado, por pasos.
+ * @type {(semilla: number, lugar: Lugar, estado: number, molde: Molde, dano?: Dano) => Generator<void, Bulto>} */
+function* talla(semilla, lugar, estado, molde, dano) {
   const golpe = herida(semilla, lugar, estado, molde.pts, dano);
-  const filas = renglones(molde, paso * grande);
-  return yield* tallaFilas(filas, molde, golpe, cols);
+  const filas = enFilas(lugar, molde);
+  return yield* tallaFilas(filas, molde, golpe, CADA[lugar].cols);
 }
 /** Lo que falta por tallar. `va`: qué tan lejos está de hacer falta.
  * @type {{ va: number, pasos: Generator<number> }[]} */
 const cola = [];
 /** Talla un rato. → si le queda trabajo.
- * @type {(ms?: number, ahora?: () => number) => boolean} */
-export function adelanta(ms = RATO, ahora = () => performance.now()) {
+ * @type {(ms: number, ahora?: () => number) => boolean} */
+export function adelanta(ms, ahora = () => performance.now()) {
   if (!cola.length) return false;
   const hasta = ahora() + ms;
   do {
@@ -57,22 +62,29 @@ const MIDE = {
   gira: 3,
   golpe: 3,
 };
-/** Una malla con lugar para tantos bultos como ese.
- * @type {(b: Bulto, cuantos: number) => THREE.BufferGeometry} */
-function lugarPara(b, cuantos) {
+/** Una malla vacía con lugar para tantos estados de esa pieza.
+ * @type {(lugar: Lugar, molde: Molde, cuantos: number, estrella: boolean) => THREE.BufferGeometry} */
+function lugarPara(lugar, molde, cuantos, estrella) {
   const g = new THREE.BufferGeometry();
-  const n = b.uv.length / 2;
-  for (const [nombre, mide] of Object.entries(MIDE))
-    if (b[/** @type {keyof Bulto} */ (nombre)])
+  const corazon = lugar === "cuerpo";
+  const { filas, cols } = mide(
+    enFilas(lugar, molde),
+    CADA[lugar].cols,
+    corazon,
+  );
+  const n = filas * cols;
+  for (const [nombre, cada] of Object.entries(MIDE))
+    if (estrella || nombre !== "golpe")
       g.setAttribute(
         nombre,
-        new THREE.BufferAttribute(new Float32Array(n * mide * cuantos), mide),
+        new THREE.BufferAttribute(new Float32Array(n * cada * cuantos), cada),
       );
-  const caras = new Uint16Array(b.caras.length * cuantos);
+  const una = caras(filas, cols);
+  const todas = new Uint16Array(una.length * cuantos);
   for (let k = 0; k < cuantos; k++)
-    for (let i = 0; i < b.caras.length; i++)
-      caras[k * b.caras.length + i] = b.caras[i] + k * n;
-  g.setIndex(new THREE.BufferAttribute(caras, 1));
+    for (let i = 0; i < una.length; i++)
+      todas[k * una.length + i] = una[i] + k * n;
+  g.setIndex(new THREE.BufferAttribute(todas, 1));
   // Todo cabe donde cabía la sana: no hay que medirlo con lo que aún no se talla.
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
   return g;
@@ -100,12 +112,13 @@ function viste(mallas, g) {
 }
 
 /** Las que se dañan de una pieza, y cómo escoger.
- * @type {(semilla: number, lugar: Lugar, pieza: Pieza) => { lugar: Lugar, pon: (e: number) => void, falta: () => number, talla: () => Generator<void>, libera: () => void }} */
+ * @type {(semilla: number, lugar: Lugar, pieza: Pieza) => { lugar: Lugar, pon: (e: number) => void, falta: () => number, aparta: () => void, talla: () => Generator<void>, libera: () => void }} */
 function una(semilla, lugar, { molde, mallas, dano }) {
   const sana = mallas[0].geometry;
   const listos = new Set();
   let estado = 0;
-  let caras = 0;
+  /** Cuántos índices lleva cada estado. */
+  let cada = 0;
   /** @type {THREE.BufferGeometry | null} */
   let g = null;
   /** La misma malla sin nada que dibujar: con ella se sube a la tarjeta de video
@@ -113,7 +126,7 @@ function una(semilla, lugar, { molde, mallas, dano }) {
   let sube = null;
   const ensena = () => {
     if (estado && !listos.has(estado)) return;
-    if (estado) g?.setDrawRange((estado - 1) * caras, caras);
+    if (estado) g?.setDrawRange((estado - 1) * cada, cada);
     viste(mallas, (estado && g) || sana);
   };
   const lejos = (/** @type {number} */ n) =>
@@ -126,24 +139,25 @@ function una(semilla, lugar, { molde, mallas, dano }) {
       ensena();
     },
     falta: () => Math.min(...faltan().map(lejos)),
+    aparta() {
+      const suyos = lugar === "punta" ? [] : (dano?.[lugar] ?? []);
+      const estrella = suyos.some((e) => e.estrella);
+      g = lugarPara(lugar, molde, ESTADOS, estrella);
+      cada = (g.index?.count ?? 0) / ESTADOS;
+      const nada = new THREE.BufferGeometry();
+      nada.setIndex(g.index);
+      for (const [n, a] of Object.entries(g.attributes))
+        nada.setAttribute(n, a);
+      nada.boundingSphere = g.boundingSphere;
+      nada.setDrawRange(0, 0);
+      sube = new THREE.Mesh(nada, mallas[0].material);
+      mallas[0].parent?.add(sube);
+    },
     *talla() {
       const cual = faltan().sort((a, b) => lejos(a) - lejos(b))[0];
       if (!cual) return;
       const b = yield* talla(semilla, lugar, cual, molde, dano);
-      if (!g) {
-        g = lugarPara(b, ESTADOS);
-        caras = b.caras.length;
-        const nada = new THREE.BufferGeometry();
-        nada.setIndex(g.index);
-        for (const [n, a] of Object.entries(g.attributes))
-          nada.setAttribute(n, a);
-        nada.boundingSphere = g.boundingSphere;
-        nada.setDrawRange(0, 0);
-        sube = new THREE.Mesh(nada, mallas[0].material);
-        mallas[0].parent?.add(sube);
-        yield;
-      }
-      guarda(g, b, cual - 1);
+      if (g) guarda(g, b, cual - 1);
       listos.add(cual);
       ensena();
     },
@@ -162,6 +176,11 @@ function una(semilla, lugar, { molde, mallas, dano }) {
 export function golpeada(semilla, piezas) {
   const suyas = LUGARES.map((l) => una(semilla(l), l, piezas[l]));
   function* todo() {
+    // Primero su lugar en la tarjeta de video: así, tallar solo lo va llenando.
+    for (const s of suyas) {
+      s.aparta();
+      yield APARTA;
+    }
     for (;;) {
       const va = Math.min(...suyas.map((s) => s.falta()));
       if (va === Infinity) return;
@@ -171,7 +190,7 @@ export function golpeada(semilla, piezas) {
       yield va;
     }
   }
-  const obra = { va: 0, pasos: todo() };
+  const obra = { va: APARTA, pasos: todo() };
   cola.push(obra);
   return {
     pon(e) {
@@ -188,7 +207,7 @@ export function golpeada(semilla, piezas) {
  * @type {(semilla: number, lugar: Lugar, estado: number, pts: P[]) => THREE.BufferGeometry} */
 export function suelta(semilla, lugar, estado, pts) {
   const b = deCorrido(talla(semilla, lugar, estado, { pts }));
-  const g = lugarPara(b, 1);
+  const g = lugarPara(lugar, { pts }, 1, false);
   guarda(g, b, 0);
   g.boundingSphere = null;
   return g;

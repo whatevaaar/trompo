@@ -129,16 +129,24 @@ export const RING = {
       golpes: [
         {
           como: "abolla",
-          pega: [0, -0.1, 0.87, 0.55, 0.34],
-          bola: 0.8,
-          tapa: 0.27,
+          pega: [0, -0.3, 0.88, 0.62, 0.44],
+          bola: 0.95,
+          tapa: 0.33,
           filo: [0.08, 0.5],
         },
         {
           como: "abolla",
-          pega: [1, 0.2, 0.9, 0.7, 0.14],
-          bola: 0.7,
-          tapa: 0.1,
+          pega: [1, 0.3, 0.9, 0.7, 0.3],
+          bola: 0.8,
+          tapa: 0.22,
+          filo: [0.05, 0.5],
+        },
+        // El otro lado también tiene frente: ahí va otro nombre.
+        {
+          como: "abolla",
+          pega: [1, -0.35, 0.9, 0.7, 0.3],
+          bola: 0.8,
+          tapa: 0.22,
           filo: [0.05, 0.5],
         },
       ],
