@@ -228,8 +228,9 @@ export function chispas(rand) {
     /** `calor`: lo que humea la cabeza, que está ahí.
      * @type {(dt: number, x: number, y: number, calor: number) => void} */
     avanza(dt, x, y, calor) {
-      luce -= dt;
+      // Primero se ve y luego se gasta: aunque el cuadro tarde, uno sale.
       estalla.visible = luce > 0;
+      luce -= dt;
       estalla.position.set(x, y, CHASCA.z);
       espera -= dt;
       if (calor > 0 && espera <= 0) {
