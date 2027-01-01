@@ -103,24 +103,30 @@ export function contraria(mia, semilla) {
     suya = pinta(semilla());
   return suya;
 }
-// Estas dos se parecen: no van juntas en una mesa de tres.
+// Las dos claras se parecen: en una mesa de tres va una sola.
+/** @type {Tinta[]} */
+const OSCURAS = ["rojo", "azul"];
+/** @type {Tinta[]} */
 const CLARAS = ["oro", "papel"];
 /** Las de dos vecinos: los tres colores distintos, también para quien confunde el
  * rojo con el verde o el azul con el amarillo (ADR 0036).
  * @type {(mia: Pinta, semilla: () => number) => [Pinta, Pinta]} */
 export function contrarias(mia, semilla) {
-  const una = contraria(mia, semilla);
-  const hay = [mia.colores.base, una.colores.base];
-  const claras = hay.filter((c) => CLARAS.includes(c)).length;
-  // Las dos oscuras siempre están, así que solo cabe una clara.
-  if (claras > 1) return contrarias(mia, semilla);
-  let otra = contraria(mia, semilla);
-  while (
-    hay.includes(otra.colores.base) ||
-    (claras && CLARAS.includes(otra.colores.base))
-  )
-    otra = contraria(mia, semilla);
-  return [una, otra];
+  const { base } = mia.colores;
+  const r = azar(semilla());
+  const faltan = OSCURAS.filter((c) => c !== base);
+  // Contra uno oscuro: el otro oscuro y una clara. Contra uno claro, los dos.
+  const bases = [...faltan, una(r, CLARAS)].slice(0, 2);
+  const [a, b] = r() < 1 / 2 ? bases : bases.reverse();
+  /** @type {(de: Tinta) => Pinta} */
+  const de = (base) => ({
+    ...pinta(semilla()),
+    colores: una(
+      r,
+      COLORES.filter((c) => c.base === base),
+    ),
+  });
+  return [de(a), de(b)];
 }
 /** Tu pinta con lo ganado que traes puesto (ADR 0032): cada pieza se ve como el
  * trompo del que salió, y el nombre sigue siendo el tuyo. El cono va con la punta,
