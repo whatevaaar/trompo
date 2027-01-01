@@ -34,7 +34,7 @@ const TOPE = 1e9;
 export const escribe = (c) => JSON.stringify({ v: VERSION, ...c });
 
 /** @type {(texto: string | null) => any} */
-function abre(texto) {
+export function abre(texto) {
   try {
     return JSON.parse(texto ?? "");
   } catch {
@@ -45,11 +45,11 @@ function abre(texto) {
 export const esFutura = (texto) => abre(texto)?.v > VERSION;
 
 /** @type {(x: unknown) => any[]} */
-const listaDe = (x) => (Array.isArray(x) ? x : []);
+export const listaDe = (x) => (Array.isArray(x) ? x : []);
 
 /** El número de un ejemplar ganado, o 0 si no se entiende.
  * @type {(id: unknown) => number} */
-function numero(id) {
+export function numero(id) {
   const n = typeof id === "string" ? Number(/^g([1-9]\d*)$/.exec(id)?.[1]) : 0;
   return n < TOPE ? n : 0;
 }
@@ -63,7 +63,7 @@ const limpia = ({ lugar, modelo, estado }) => ({
 
 /** Las piezas que existen, una por número. La que no trae uno que sirva
  * estrena el suyo. @type {(crudas: any[], sigue: unknown) => { sanas: Ejemplar[], sigue: number }} */
-function rescata(crudas, sigue) {
+export function rescata(crudas, sigue) {
   const buenas = crudas.filter(existe);
   const mayor = Math.max(0, ...buenas.map((p) => numero(p.id)));
   const guardado = Number.isInteger(sigue) ? Number(sigue) : 0;

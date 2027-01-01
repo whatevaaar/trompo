@@ -1,0 +1,1175 @@
+{
+  "$comment": [
+    "Lo que guardó de verdad cada versión del juego en localStorage, sacado con el código de cada commit (`de`).",
+    "`armado`, `pinta` y `dano`: cómo se veía ese trompo ahí mismo. `pintas`: la huella de dos mil pintas de 4135d68."
+  ],
+  "pintas": "b1dc082153640de6c0a46977572e2e598759535d1a13911141b79e670892f03d",
+  "casos": [
+    {
+      "de": "50562f6",
+      "caso": "recién abierto",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":42668221,\"nombre\":\"\",\"elige\":{\"punta\":\"bola\",\"cuerpo\":\"panzon\",\"cabeza\":\"plana\",\"mano\":\"derecha\",\"rival\":\"aprendiz\"}}"
+      }
+    },
+    {
+      "de": "50562f6",
+      "caso": "con lo suyo",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"punta\":\"clavo\",\"cuerpo\":\"alto\",\"cabeza\":\"corona\",\"mano\":\"zurda\",\"rival\":\"experto\"}}"
+      }
+    },
+    {
+      "de": "93f5ceb",
+      "caso": "recién abierto",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":914169476,\"nombre\":\"\",\"elige\":{\"punta\":\"bola\",\"cuerpo\":\"panzon\",\"cabeza\":\"plana\",\"mano\":\"derecha\",\"rival\":\"aprendiz\"}}"
+      }
+    },
+    {
+      "de": "93f5ceb",
+      "caso": "con lo suyo",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"punta\":\"clavo\",\"cuerpo\":\"alto\",\"cabeza\":\"corona\",\"mano\":\"zurda\",\"rival\":\"experto\"}}"
+      }
+    },
+    {
+      "de": "d7dc9b9",
+      "caso": "recién abierto",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":157477476,\"nombre\":\"\",\"elige\":{\"punta\":\"bola\",\"cuerpo\":\"panzon\",\"cabeza\":\"plana\",\"mano\":\"derecha\",\"rival\":\"aprendiz\"}}"
+      }
+    },
+    {
+      "de": "d7dc9b9",
+      "caso": "con lo suyo",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"punta\":\"clavo\",\"cuerpo\":\"alto\",\"cabeza\":\"corona\",\"mano\":\"zurda\",\"rival\":\"experto\"}}",
+        "trompo.tesoros.1": "[-1,1,-1,7,2,3,4,-1,5,6,0,-1]"
+      }
+    },
+    {
+      "de": "a39432a",
+      "caso": "recién abierto",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":563770991,\"nombre\":\"\",\"elige\":{\"punta\":\"bola\",\"cuerpo\":\"panzon\",\"cabeza\":\"plana\",\"mano\":\"derecha\",\"rival\":\"aprendiz\"}}"
+      }
+    },
+    {
+      "de": "a39432a",
+      "caso": "con lo suyo",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"punta\":\"clavo\",\"cuerpo\":\"alto\",\"cabeza\":\"corona\",\"mano\":\"zurda\",\"rival\":\"experto\"}}",
+        "trompo.tesoros.1": "[-1,1,-1,7,2,3,4,-1,5,6,0,-1]"
+      }
+    },
+    {
+      "de": "e5de3a0",
+      "caso": "recién abierto",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":301387996,\"nombre\":\"\",\"elige\":{\"cabeza\":\"plana\",\"cuerpo\":\"panzon\",\"punta\":\"bola\",\"mano\":\"derecha\",\"lugar\":\"patio\",\"rival\":\"aprendiz\"}}"
+      }
+    },
+    {
+      "de": "e5de3a0",
+      "caso": "con lo suyo",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"cabeza\":\"corona\",\"cuerpo\":\"alto\",\"punta\":\"clavo\",\"mano\":\"zurda\",\"lugar\":\"azotea\",\"rival\":\"experto\"}}",
+        "trompo.tesoros.1": "[-1,1,-1,7,2,3,4,-1,5,6,0,-1]"
+      }
+    },
+    {
+      "de": "a77961d",
+      "caso": "recién abierto",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":692255206,\"nombre\":\"\",\"elige\":{\"cabeza\":\"plana\",\"cuerpo\":\"panzon\",\"punta\":\"bola\",\"mano\":\"derecha\",\"lugar\":\"patio\",\"rival\":\"aprendiz\"}}"
+      }
+    },
+    {
+      "de": "a77961d",
+      "caso": "con lo suyo",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"cabeza\":\"corona\",\"cuerpo\":\"alto\",\"punta\":\"clavo\",\"mano\":\"zurda\",\"lugar\":\"azotea\",\"rival\":\"experto\"}}",
+        "trompo.tesoros.1": "[-1,1,-1,7,2,3,4,-1,5,6,0,-1]"
+      }
+    },
+    {
+      "de": "6c3b93e",
+      "caso": "recién abierto",
+      "guardado": {
+        "trompo.coleccion": "{\"v\":1,\"sigue\":1,\"ganadas\":[],\"puestas\":{\"punta\":\"inicial-punta-bola\",\"cuerpo\":\"inicial-cuerpo-panzon\",\"cabeza\":\"inicial-cabeza-plana\"},\"reta\":null,\"espera\":[],\"regalaron\":[]}",
+        "trompo.mio": "{\"v\":1,\"semilla\":174682588,\"nombre\":\"\",\"elige\":{\"mano\":\"derecha\",\"lugar\":\"patio\",\"rival\":\"aprendiz\"}}"
+      }
+    },
+    {
+      "de": "6c3b93e",
+      "caso": "con lo suyo",
+      "guardado": {
+        "trompo.coleccion": "{\"v\":1,\"sigue\":1,\"ganadas\":[],\"puestas\":{\"punta\":\"inicial-punta-bola\",\"cuerpo\":\"inicial-cuerpo-panzon\",\"cabeza\":\"inicial-cabeza-plana\"},\"reta\":null,\"espera\":[],\"regalaron\":[]}",
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"mano\":\"zurda\",\"lugar\":\"azotea\",\"rival\":\"experto\"}}",
+        "trompo.tesoros.1": "[-1,1,-1,7,2,3,4,-1,5,6,0,-1]"
+      }
+    },
+    {
+      "de": "ef0cf07",
+      "caso": "recién abierto",
+      "guardado": {
+        "trompo.coleccion": "{\"v\":1,\"sigue\":1,\"ganadas\":[],\"puestas\":{\"punta\":\"inicial-punta-bola\",\"cuerpo\":\"inicial-cuerpo-panzon\",\"cabeza\":\"inicial-cabeza-plana\"},\"reta\":null,\"espera\":[],\"regalaron\":[]}",
+        "trompo.mio": "{\"v\":1,\"semilla\":172318119,\"nombre\":\"\",\"elige\":{\"mano\":\"derecha\",\"lugar\":\"patio\",\"rival\":\"aprendiz\",\"va\":\"mentis\"}}"
+      }
+    },
+    {
+      "de": "ef0cf07",
+      "caso": "con lo suyo",
+      "guardado": {
+        "trompo.coleccion": "{\"v\":1,\"sigue\":1,\"ganadas\":[],\"puestas\":{\"punta\":\"inicial-punta-bola\",\"cuerpo\":\"inicial-cuerpo-panzon\",\"cabeza\":\"inicial-cabeza-plana\"},\"reta\":null,\"espera\":[],\"regalaron\":[]}",
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"mano\":\"zurda\",\"lugar\":\"azotea\",\"rival\":\"experto\",\"va\":\"mentis\"}}",
+        "trompo.tesoros.1": "[-1,1,-1,7,2,3,4,-1,5,6,0,-1]"
+      }
+    },
+    {
+      "de": "4135d68",
+      "caso": "recién abierto",
+      "guardado": {
+        "trompo.coleccion": "{\"v\":1,\"sigue\":1,\"ganadas\":[],\"puestas\":{\"punta\":\"inicial-punta-bola\",\"cuerpo\":\"inicial-cuerpo-panzon\",\"cabeza\":\"inicial-cabeza-plana\"},\"reta\":null,\"espera\":[],\"regalaron\":[]}",
+        "trompo.mio": "{\"v\":1,\"semilla\":575556929,\"nombre\":\"\",\"elige\":{\"mano\":\"derecha\",\"lugar\":\"patio\",\"rival\":\"aprendiz\",\"va\":\"mentis\"}}"
+      }
+    },
+    {
+      "de": "4135d68",
+      "caso": "con lo suyo",
+      "guardado": {
+        "trompo.coleccion": "{\"v\":1,\"sigue\":1,\"ganadas\":[],\"puestas\":{\"punta\":\"inicial-punta-bola\",\"cuerpo\":\"inicial-cuerpo-panzon\",\"cabeza\":\"inicial-cabeza-plana\"},\"reta\":null,\"espera\":[],\"regalaron\":[]}",
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"mano\":\"zurda\",\"lugar\":\"azotea\",\"rival\":\"experto\",\"va\":\"mentis\"}}",
+        "trompo.tesoros.1": "[-1,1,-1,7,2,3,4,-1,5,6,0,-1]"
+      }
+    },
+    {
+      "de": "a77961d",
+      "caso": "solo iniciales",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"punta\":\"clavo\",\"cuerpo\":\"alto\",\"cabeza\":\"corona\",\"mano\":\"zurda\",\"rival\":\"experto\",\"lugar\":\"carpinteria\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":1,\"ganadas\":[],\"puestas\":{\"punta\":\"inicial-punta-clavo\",\"cuerpo\":\"inicial-cuerpo-alto\",\"cabeza\":\"inicial-cabeza-corona\"},\"reta\":null,\"espera\":[],\"regalaron\":[]}"
+      }
+    },
+    {
+      "de": "a77961d",
+      "caso": "sin nombre",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"\",\"elige\":{\"mano\":\"derecha\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":1,\"ganadas\":[],\"puestas\":{\"punta\":\"inicial-punta-bola\",\"cuerpo\":\"inicial-cuerpo-panzon\",\"cabeza\":\"inicial-cabeza-plana\"},\"reta\":null,\"espera\":[],\"regalaron\":[]}"
+      }
+    },
+    {
+      "de": "a77961d",
+      "caso": "regalos puestos",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"punta\":\"clavo\",\"cuerpo\":\"alto\",\"cabeza\":\"corona\",\"mano\":\"zurda\",\"rival\":\"experto\",\"lugar\":\"carpinteria\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":5,\"ganadas\":[{\"id\":\"g1\",\"lugar\":\"cabeza\",\"modelo\":\"corona\",\"estado\":0,\"origen\":{\"vecino\":\"chicharo\",\"semilla\":1000},\"inicial\":false},{\"id\":\"g2\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"cuete\",\"semilla\":1001},\"inicial\":false},{\"id\":\"g3\",\"lugar\":\"cuerpo\",\"modelo\":\"ancho\",\"estado\":0,\"origen\":{\"vecino\":\"clavo\",\"semilla\":1002},\"inicial\":false},{\"id\":\"g4\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"paloma\",\"semilla\":1003},\"inicial\":false}],\"puestas\":{\"punta\":\"g4\",\"cuerpo\":\"g3\",\"cabeza\":\"g1\"},\"reta\":null,\"espera\":[],\"regalaron\":[\"chicharo\",\"cuete\",\"clavo\",\"paloma\"]}"
+      }
+    },
+    {
+      "de": "a77961d",
+      "caso": "con dano y una rota",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"punta\":\"clavo\",\"cuerpo\":\"alto\",\"cabeza\":\"corona\",\"mano\":\"zurda\",\"rival\":\"experto\",\"lugar\":\"carpinteria\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":8,\"ganadas\":[{\"id\":\"g1\",\"lugar\":\"cabeza\",\"modelo\":\"corona\",\"estado\":0,\"origen\":{\"vecino\":\"chicharo\",\"semilla\":1000},\"inicial\":false},{\"id\":\"g2\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"cuete\",\"semilla\":1001},\"inicial\":false},{\"id\":\"g3\",\"lugar\":\"cuerpo\",\"modelo\":\"ancho\",\"estado\":3,\"origen\":{\"vecino\":\"clavo\",\"semilla\":1002},\"inicial\":false},{\"id\":\"g4\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":2,\"origen\":{\"vecino\":\"paloma\",\"semilla\":1003},\"inicial\":false},{\"id\":\"g5\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":1,\"origen\":{\"vecino\":\"seno\",\"semilla\":1004},\"inicial\":false},{\"id\":\"g6\",\"lugar\":\"punta\",\"modelo\":\"clavo\",\"estado\":0,\"origen\":{\"vecino\":\"aguja\",\"semilla\":50},\"inicial\":false},{\"id\":\"g7\",\"lugar\":\"punta\",\"modelo\":\"clavo\",\"estado\":0,\"origen\":{\"vecino\":\"aguja\",\"semilla\":50},\"inicial\":false}],\"puestas\":{\"punta\":\"g4\",\"cuerpo\":\"inicial-cuerpo-ancho\",\"cabeza\":\"g5\"},\"reta\":null,\"espera\":[],\"regalaron\":[\"chicharo\",\"cuete\",\"clavo\",\"paloma\",\"seno\",\"aguja\"]}"
+      }
+    },
+    {
+      "de": "a77961d",
+      "caso": "reta a medias",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"punta\":\"clavo\",\"cuerpo\":\"alto\",\"cabeza\":\"corona\",\"mano\":\"zurda\",\"rival\":\"experto\",\"lugar\":\"carpinteria\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":6,\"ganadas\":[{\"id\":\"g1\",\"lugar\":\"cabeza\",\"modelo\":\"corona\",\"estado\":0,\"origen\":{\"vecino\":\"chicharo\",\"semilla\":1000},\"inicial\":false},{\"id\":\"g2\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"cuete\",\"semilla\":1001},\"inicial\":false},{\"id\":\"g3\",\"lugar\":\"cuerpo\",\"modelo\":\"ancho\",\"estado\":0,\"origen\":{\"vecino\":\"clavo\",\"semilla\":1002},\"inicial\":false},{\"id\":\"g4\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"paloma\",\"semilla\":1003},\"inicial\":false},{\"id\":\"g5\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":0,\"origen\":{\"vecino\":\"seno\",\"semilla\":1004},\"inicial\":false}],\"puestas\":{\"punta\":\"g4\",\"cuerpo\":\"g3\",\"cabeza\":\"g5\"},\"reta\":{\"mia\":\"g3\",\"quiero\":\"cabeza\",\"rival\":{\"vecino\":\"chispa\",\"semilla\":51,\"piezas\":{\"punta\":{\"modelo\":\"clavo\",\"estado\":0},\"cuerpo\":{\"modelo\":\"alto\",\"estado\":0},\"cabeza\":{\"modelo\":\"corona\",\"estado\":0}}}},\"espera\":[],\"regalaron\":[\"chicharo\",\"cuete\",\"clavo\",\"paloma\",\"seno\"]}"
+      }
+    },
+    {
+      "de": "a77961d",
+      "caso": "perdio la apuesta",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"punta\":\"clavo\",\"cuerpo\":\"alto\",\"cabeza\":\"corona\",\"mano\":\"zurda\",\"rival\":\"experto\",\"lugar\":\"carpinteria\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":4,\"ganadas\":[{\"id\":\"g2\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":1,\"origen\":{\"vecino\":\"cuete\",\"semilla\":1001},\"inicial\":false},{\"id\":\"g3\",\"lugar\":\"cuerpo\",\"modelo\":\"ancho\",\"estado\":1,\"origen\":{\"vecino\":\"clavo\",\"semilla\":1002},\"inicial\":false}],\"puestas\":{\"punta\":\"g2\",\"cuerpo\":\"g3\",\"cabeza\":\"inicial-cabeza-corona\"},\"reta\":null,\"espera\":[],\"regalaron\":[\"chicharo\",\"cuete\",\"clavo\"]}"
+      }
+    },
+    {
+      "de": "6c3b93e",
+      "caso": "solo iniciales",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"mano\":\"zurda\",\"lugar\":\"carpinteria\",\"rival\":\"experto\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":1,\"ganadas\":[],\"puestas\":{\"punta\":\"inicial-punta-clavo\",\"cuerpo\":\"inicial-cuerpo-alto\",\"cabeza\":\"inicial-cabeza-corona\"},\"reta\":null,\"espera\":[],\"regalaron\":[]}"
+      },
+      "armado": { "punta": "clavo", "cuerpo": "alto", "cabeza": "corona" },
+      "pinta": {
+        "semilla": 77,
+        "nombre": "Doña Mari",
+        "letra": "rotulo",
+        "colores": {
+          "base": "oro",
+          "cara": "rojo",
+          "filo": "papel",
+          "tapa": "rojo"
+        },
+        "adorno": "ojo",
+        "cono": "gajos",
+        "madera": "#e3b26f",
+        "raspones": 59
+      },
+      "dano": { "punta": 0, "cuerpo": 0, "cabeza": 0 }
+    },
+    {
+      "de": "6c3b93e",
+      "caso": "sin nombre",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"\",\"elige\":{\"mano\":\"derecha\",\"lugar\":\"patio\",\"rival\":\"aprendiz\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":1,\"ganadas\":[],\"puestas\":{\"punta\":\"inicial-punta-bola\",\"cuerpo\":\"inicial-cuerpo-panzon\",\"cabeza\":\"inicial-cabeza-plana\"},\"reta\":null,\"espera\":[],\"regalaron\":[]}"
+      },
+      "armado": { "punta": "bola", "cuerpo": "panzon", "cabeza": "plana" },
+      "pinta": {
+        "semilla": 77,
+        "nombre": "El Catrín",
+        "letra": "rotulo",
+        "colores": {
+          "base": "oro",
+          "cara": "rojo",
+          "filo": "papel",
+          "tapa": "rojo"
+        },
+        "adorno": "ojo",
+        "cono": "gajos",
+        "madera": "#e3b26f",
+        "raspones": 59
+      },
+      "dano": { "punta": 0, "cuerpo": 0, "cabeza": 0 }
+    },
+    {
+      "de": "6c3b93e",
+      "caso": "regalos puestos",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"mano\":\"zurda\",\"lugar\":\"carpinteria\",\"rival\":\"experto\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":5,\"ganadas\":[{\"id\":\"g1\",\"lugar\":\"cabeza\",\"modelo\":\"corona\",\"estado\":0,\"origen\":{\"vecino\":\"chicharo\",\"semilla\":1000},\"inicial\":false},{\"id\":\"g2\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"cuete\",\"semilla\":1001},\"inicial\":false},{\"id\":\"g3\",\"lugar\":\"cuerpo\",\"modelo\":\"ancho\",\"estado\":0,\"origen\":{\"vecino\":\"clavo\",\"semilla\":1002},\"inicial\":false},{\"id\":\"g4\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"paloma\",\"semilla\":1003},\"inicial\":false}],\"puestas\":{\"punta\":\"g4\",\"cuerpo\":\"g3\",\"cabeza\":\"g1\"},\"reta\":null,\"espera\":[],\"regalaron\":[\"chicharo\",\"cuete\",\"clavo\",\"paloma\"]}"
+      },
+      "armado": { "punta": "bola", "cuerpo": "ancho", "cabeza": "corona" },
+      "pinta": {
+        "semilla": 77,
+        "nombre": "Doña Mari",
+        "letra": "rotulo",
+        "colores": {
+          "base": "azul",
+          "cara": "papel",
+          "filo": "rojo",
+          "tapa": "rojo"
+        },
+        "adorno": "flor",
+        "cono": "aros",
+        "madera": "#e3b26f",
+        "raspones": 38,
+        "palo": "#c88220",
+        "de": {
+          "punta": {
+            "semilla": 1003,
+            "nombre": "Paloma",
+            "letra": "rotulo",
+            "colores": {
+              "base": "papel",
+              "cara": "oro",
+              "filo": "rojo",
+              "tapa": "azul"
+            },
+            "adorno": "sol",
+            "cono": "aros",
+            "madera": "#e3b26f",
+            "raspones": 41
+          },
+          "cuerpo": {
+            "semilla": 1002,
+            "nombre": "Don Clavo",
+            "letra": "bloque",
+            "colores": {
+              "base": "azul",
+              "cara": "papel",
+              "filo": "rojo",
+              "tapa": "oro"
+            },
+            "adorno": "flor",
+            "cono": "picos",
+            "madera": "#c88220",
+            "raspones": 38
+          },
+          "cabeza": {
+            "semilla": 1000,
+            "nombre": "Chícharo",
+            "letra": "gorda",
+            "colores": {
+              "base": "oro",
+              "cara": "rojo",
+              "filo": "papel",
+              "tapa": "rojo"
+            },
+            "adorno": "sol",
+            "cono": "gajos",
+            "madera": "#c88220",
+            "raspones": 36
+          }
+        }
+      },
+      "dano": { "punta": 0, "cuerpo": 0, "cabeza": 0 }
+    },
+    {
+      "de": "6c3b93e",
+      "caso": "con dano y una rota",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"mano\":\"zurda\",\"lugar\":\"carpinteria\",\"rival\":\"experto\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":8,\"ganadas\":[{\"id\":\"g1\",\"lugar\":\"cabeza\",\"modelo\":\"corona\",\"estado\":0,\"origen\":{\"vecino\":\"chicharo\",\"semilla\":1000},\"inicial\":false},{\"id\":\"g2\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"cuete\",\"semilla\":1001},\"inicial\":false},{\"id\":\"g3\",\"lugar\":\"cuerpo\",\"modelo\":\"ancho\",\"estado\":3,\"origen\":{\"vecino\":\"clavo\",\"semilla\":1002},\"inicial\":false},{\"id\":\"g4\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":2,\"origen\":{\"vecino\":\"paloma\",\"semilla\":1003},\"inicial\":false},{\"id\":\"g5\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":1,\"origen\":{\"vecino\":\"seno\",\"semilla\":1004},\"inicial\":false},{\"id\":\"g6\",\"lugar\":\"punta\",\"modelo\":\"clavo\",\"estado\":0,\"origen\":{\"vecino\":\"aguja\",\"semilla\":50},\"inicial\":false},{\"id\":\"g7\",\"lugar\":\"punta\",\"modelo\":\"clavo\",\"estado\":0,\"origen\":{\"vecino\":\"aguja\",\"semilla\":50},\"inicial\":false}],\"puestas\":{\"punta\":\"g4\",\"cuerpo\":\"inicial-cuerpo-ancho\",\"cabeza\":\"g5\"},\"reta\":null,\"espera\":[],\"regalaron\":[\"chicharo\",\"cuete\",\"clavo\",\"paloma\",\"seno\",\"aguja\"]}"
+      },
+      "armado": { "punta": "bola", "cuerpo": "ancho", "cabeza": "plana" },
+      "pinta": {
+        "semilla": 77,
+        "nombre": "Doña Mari",
+        "letra": "rotulo",
+        "colores": {
+          "base": "oro",
+          "cara": "rojo",
+          "filo": "papel",
+          "tapa": "papel"
+        },
+        "adorno": "ojo",
+        "cono": "aros",
+        "madera": "#e3b26f",
+        "raspones": 59,
+        "palo": "#e3b26f",
+        "de": {
+          "punta": {
+            "semilla": 1003,
+            "nombre": "Paloma",
+            "letra": "rotulo",
+            "colores": {
+              "base": "papel",
+              "cara": "oro",
+              "filo": "rojo",
+              "tapa": "azul"
+            },
+            "adorno": "sol",
+            "cono": "aros",
+            "madera": "#e3b26f",
+            "raspones": 41
+          },
+          "cabeza": {
+            "semilla": 1004,
+            "nombre": "La Seño",
+            "letra": "manuscrita",
+            "colores": {
+              "base": "azul",
+              "cara": "papel",
+              "filo": "oro",
+              "tapa": "papel"
+            },
+            "adorno": "rayo",
+            "cono": "aros",
+            "madera": "#d9a56c",
+            "raspones": 46
+          }
+        }
+      },
+      "dano": { "punta": 2, "cuerpo": 0, "cabeza": 1 }
+    },
+    {
+      "de": "6c3b93e",
+      "caso": "reta a medias",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"mano\":\"zurda\",\"lugar\":\"carpinteria\",\"rival\":\"experto\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":6,\"ganadas\":[{\"id\":\"g1\",\"lugar\":\"cabeza\",\"modelo\":\"corona\",\"estado\":0,\"origen\":{\"vecino\":\"chicharo\",\"semilla\":1000},\"inicial\":false},{\"id\":\"g2\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"cuete\",\"semilla\":1001},\"inicial\":false},{\"id\":\"g3\",\"lugar\":\"cuerpo\",\"modelo\":\"ancho\",\"estado\":0,\"origen\":{\"vecino\":\"clavo\",\"semilla\":1002},\"inicial\":false},{\"id\":\"g4\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"paloma\",\"semilla\":1003},\"inicial\":false},{\"id\":\"g5\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":0,\"origen\":{\"vecino\":\"seno\",\"semilla\":1004},\"inicial\":false}],\"puestas\":{\"punta\":\"g4\",\"cuerpo\":\"g3\",\"cabeza\":\"g5\"},\"reta\":{\"mia\":\"g3\",\"quiero\":\"cabeza\",\"rival\":{\"vecino\":\"chispa\",\"semilla\":51,\"piezas\":{\"punta\":{\"modelo\":\"clavo\",\"estado\":0},\"cuerpo\":{\"modelo\":\"alto\",\"estado\":0},\"cabeza\":{\"modelo\":\"corona\",\"estado\":0}}}},\"espera\":[],\"regalaron\":[\"chicharo\",\"cuete\",\"clavo\",\"paloma\",\"seno\"]}"
+      },
+      "armado": { "punta": "bola", "cuerpo": "ancho", "cabeza": "plana" },
+      "pinta": {
+        "semilla": 77,
+        "nombre": "Doña Mari",
+        "letra": "rotulo",
+        "colores": {
+          "base": "azul",
+          "cara": "papel",
+          "filo": "rojo",
+          "tapa": "papel"
+        },
+        "adorno": "flor",
+        "cono": "aros",
+        "madera": "#e3b26f",
+        "raspones": 38,
+        "palo": "#c88220",
+        "de": {
+          "punta": {
+            "semilla": 1003,
+            "nombre": "Paloma",
+            "letra": "rotulo",
+            "colores": {
+              "base": "papel",
+              "cara": "oro",
+              "filo": "rojo",
+              "tapa": "azul"
+            },
+            "adorno": "sol",
+            "cono": "aros",
+            "madera": "#e3b26f",
+            "raspones": 41
+          },
+          "cuerpo": {
+            "semilla": 1002,
+            "nombre": "Don Clavo",
+            "letra": "bloque",
+            "colores": {
+              "base": "azul",
+              "cara": "papel",
+              "filo": "rojo",
+              "tapa": "oro"
+            },
+            "adorno": "flor",
+            "cono": "picos",
+            "madera": "#c88220",
+            "raspones": 38
+          },
+          "cabeza": {
+            "semilla": 1004,
+            "nombre": "La Seño",
+            "letra": "manuscrita",
+            "colores": {
+              "base": "azul",
+              "cara": "papel",
+              "filo": "oro",
+              "tapa": "papel"
+            },
+            "adorno": "rayo",
+            "cono": "aros",
+            "madera": "#d9a56c",
+            "raspones": 46
+          }
+        }
+      },
+      "dano": { "punta": 0, "cuerpo": 0, "cabeza": 0 }
+    },
+    {
+      "de": "6c3b93e",
+      "caso": "perdio la apuesta",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"mano\":\"zurda\",\"lugar\":\"carpinteria\",\"rival\":\"experto\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":4,\"ganadas\":[{\"id\":\"g2\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":1,\"origen\":{\"vecino\":\"cuete\",\"semilla\":1001},\"inicial\":false},{\"id\":\"g3\",\"lugar\":\"cuerpo\",\"modelo\":\"ancho\",\"estado\":1,\"origen\":{\"vecino\":\"clavo\",\"semilla\":1002},\"inicial\":false}],\"puestas\":{\"punta\":\"g2\",\"cuerpo\":\"g3\",\"cabeza\":\"inicial-cabeza-corona\"},\"reta\":null,\"espera\":[],\"regalaron\":[\"chicharo\",\"cuete\",\"clavo\"]}"
+      },
+      "armado": { "punta": "bola", "cuerpo": "ancho", "cabeza": "corona" },
+      "pinta": {
+        "semilla": 77,
+        "nombre": "Doña Mari",
+        "letra": "rotulo",
+        "colores": {
+          "base": "azul",
+          "cara": "papel",
+          "filo": "rojo",
+          "tapa": "rojo"
+        },
+        "adorno": "flor",
+        "cono": "aros",
+        "madera": "#e3b26f",
+        "raspones": 38,
+        "palo": "#c88220",
+        "de": {
+          "punta": {
+            "semilla": 1001,
+            "nombre": "El Cuete",
+            "letra": "manuscrita",
+            "colores": {
+              "base": "rojo",
+              "cara": "papel",
+              "filo": "oro",
+              "tapa": "oro"
+            },
+            "adorno": "flor",
+            "cono": "aros",
+            "madera": "#e3b26f",
+            "raspones": 48
+          },
+          "cuerpo": {
+            "semilla": 1002,
+            "nombre": "Don Clavo",
+            "letra": "bloque",
+            "colores": {
+              "base": "azul",
+              "cara": "papel",
+              "filo": "rojo",
+              "tapa": "oro"
+            },
+            "adorno": "flor",
+            "cono": "picos",
+            "madera": "#c88220",
+            "raspones": 38
+          }
+        }
+      },
+      "dano": { "punta": 1, "cuerpo": 1, "cabeza": 0 }
+    },
+    {
+      "de": "ef0cf07",
+      "caso": "solo iniciales",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"mano\":\"zurda\",\"lugar\":\"carpinteria\",\"rival\":\"experto\",\"va\":\"mentis\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":1,\"ganadas\":[],\"puestas\":{\"punta\":\"inicial-punta-clavo\",\"cuerpo\":\"inicial-cuerpo-alto\",\"cabeza\":\"inicial-cabeza-corona\"},\"reta\":null,\"espera\":[],\"regalaron\":[]}"
+      },
+      "armado": { "punta": "clavo", "cuerpo": "alto", "cabeza": "corona" },
+      "pinta": {
+        "semilla": 77,
+        "nombre": "Doña Mari",
+        "letra": "rotulo",
+        "colores": {
+          "base": "oro",
+          "cara": "rojo",
+          "filo": "papel",
+          "tapa": "rojo"
+        },
+        "adorno": "ojo",
+        "cono": "gajos",
+        "madera": "#e3b26f",
+        "raspones": 59
+      },
+      "dano": { "punta": 0, "cuerpo": 0, "cabeza": 0 }
+    },
+    {
+      "de": "ef0cf07",
+      "caso": "sin nombre",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"\",\"elige\":{\"mano\":\"derecha\",\"lugar\":\"patio\",\"rival\":\"aprendiz\",\"va\":\"mentis\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":1,\"ganadas\":[],\"puestas\":{\"punta\":\"inicial-punta-bola\",\"cuerpo\":\"inicial-cuerpo-panzon\",\"cabeza\":\"inicial-cabeza-plana\"},\"reta\":null,\"espera\":[],\"regalaron\":[]}"
+      },
+      "armado": { "punta": "bola", "cuerpo": "panzon", "cabeza": "plana" },
+      "pinta": {
+        "semilla": 77,
+        "nombre": "El Catrín",
+        "letra": "rotulo",
+        "colores": {
+          "base": "oro",
+          "cara": "rojo",
+          "filo": "papel",
+          "tapa": "rojo"
+        },
+        "adorno": "ojo",
+        "cono": "gajos",
+        "madera": "#e3b26f",
+        "raspones": 59
+      },
+      "dano": { "punta": 0, "cuerpo": 0, "cabeza": 0 }
+    },
+    {
+      "de": "ef0cf07",
+      "caso": "regalos puestos",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"mano\":\"zurda\",\"lugar\":\"carpinteria\",\"rival\":\"experto\",\"va\":\"mentis\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":5,\"ganadas\":[{\"id\":\"g1\",\"lugar\":\"cabeza\",\"modelo\":\"corona\",\"estado\":0,\"origen\":{\"vecino\":\"chicharo\",\"semilla\":1000},\"inicial\":false},{\"id\":\"g2\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"cuete\",\"semilla\":1001},\"inicial\":false},{\"id\":\"g3\",\"lugar\":\"cuerpo\",\"modelo\":\"ancho\",\"estado\":0,\"origen\":{\"vecino\":\"clavo\",\"semilla\":1002},\"inicial\":false},{\"id\":\"g4\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"paloma\",\"semilla\":1003},\"inicial\":false}],\"puestas\":{\"punta\":\"g4\",\"cuerpo\":\"g3\",\"cabeza\":\"g1\"},\"reta\":null,\"espera\":[],\"regalaron\":[\"chicharo\",\"cuete\",\"clavo\",\"paloma\"]}"
+      },
+      "armado": { "punta": "bola", "cuerpo": "ancho", "cabeza": "corona" },
+      "pinta": {
+        "semilla": 77,
+        "nombre": "Doña Mari",
+        "letra": "rotulo",
+        "colores": {
+          "base": "azul",
+          "cara": "papel",
+          "filo": "rojo",
+          "tapa": "rojo"
+        },
+        "adorno": "flor",
+        "cono": "aros",
+        "madera": "#e3b26f",
+        "raspones": 38,
+        "palo": "#c88220",
+        "de": {
+          "punta": {
+            "semilla": 1003,
+            "nombre": "Paloma",
+            "letra": "rotulo",
+            "colores": {
+              "base": "papel",
+              "cara": "oro",
+              "filo": "rojo",
+              "tapa": "azul"
+            },
+            "adorno": "sol",
+            "cono": "aros",
+            "madera": "#e3b26f",
+            "raspones": 41
+          },
+          "cuerpo": {
+            "semilla": 1002,
+            "nombre": "Don Clavo",
+            "letra": "bloque",
+            "colores": {
+              "base": "azul",
+              "cara": "papel",
+              "filo": "rojo",
+              "tapa": "oro"
+            },
+            "adorno": "flor",
+            "cono": "picos",
+            "madera": "#c88220",
+            "raspones": 38
+          },
+          "cabeza": {
+            "semilla": 1000,
+            "nombre": "Chícharo",
+            "letra": "gorda",
+            "colores": {
+              "base": "oro",
+              "cara": "rojo",
+              "filo": "papel",
+              "tapa": "rojo"
+            },
+            "adorno": "sol",
+            "cono": "gajos",
+            "madera": "#c88220",
+            "raspones": 36
+          }
+        }
+      },
+      "dano": { "punta": 0, "cuerpo": 0, "cabeza": 0 }
+    },
+    {
+      "de": "ef0cf07",
+      "caso": "con dano y una rota",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"mano\":\"zurda\",\"lugar\":\"carpinteria\",\"rival\":\"experto\",\"va\":\"mentis\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":8,\"ganadas\":[{\"id\":\"g1\",\"lugar\":\"cabeza\",\"modelo\":\"corona\",\"estado\":0,\"origen\":{\"vecino\":\"chicharo\",\"semilla\":1000},\"inicial\":false},{\"id\":\"g2\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"cuete\",\"semilla\":1001},\"inicial\":false},{\"id\":\"g3\",\"lugar\":\"cuerpo\",\"modelo\":\"ancho\",\"estado\":3,\"origen\":{\"vecino\":\"clavo\",\"semilla\":1002},\"inicial\":false},{\"id\":\"g4\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":2,\"origen\":{\"vecino\":\"paloma\",\"semilla\":1003},\"inicial\":false},{\"id\":\"g5\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":1,\"origen\":{\"vecino\":\"seno\",\"semilla\":1004},\"inicial\":false},{\"id\":\"g6\",\"lugar\":\"punta\",\"modelo\":\"clavo\",\"estado\":0,\"origen\":{\"vecino\":\"aguja\",\"semilla\":50},\"inicial\":false},{\"id\":\"g7\",\"lugar\":\"punta\",\"modelo\":\"clavo\",\"estado\":0,\"origen\":{\"vecino\":\"aguja\",\"semilla\":50},\"inicial\":false}],\"puestas\":{\"punta\":\"g4\",\"cuerpo\":\"inicial-cuerpo-ancho\",\"cabeza\":\"g5\"},\"reta\":null,\"espera\":[],\"regalaron\":[\"chicharo\",\"cuete\",\"clavo\",\"paloma\",\"seno\",\"aguja\"]}"
+      },
+      "armado": { "punta": "bola", "cuerpo": "ancho", "cabeza": "plana" },
+      "pinta": {
+        "semilla": 77,
+        "nombre": "Doña Mari",
+        "letra": "rotulo",
+        "colores": {
+          "base": "oro",
+          "cara": "rojo",
+          "filo": "papel",
+          "tapa": "papel"
+        },
+        "adorno": "ojo",
+        "cono": "aros",
+        "madera": "#e3b26f",
+        "raspones": 59,
+        "palo": "#e3b26f",
+        "de": {
+          "punta": {
+            "semilla": 1003,
+            "nombre": "Paloma",
+            "letra": "rotulo",
+            "colores": {
+              "base": "papel",
+              "cara": "oro",
+              "filo": "rojo",
+              "tapa": "azul"
+            },
+            "adorno": "sol",
+            "cono": "aros",
+            "madera": "#e3b26f",
+            "raspones": 41
+          },
+          "cabeza": {
+            "semilla": 1004,
+            "nombre": "La Seño",
+            "letra": "manuscrita",
+            "colores": {
+              "base": "azul",
+              "cara": "papel",
+              "filo": "oro",
+              "tapa": "papel"
+            },
+            "adorno": "rayo",
+            "cono": "aros",
+            "madera": "#d9a56c",
+            "raspones": 46
+          }
+        }
+      },
+      "dano": { "punta": 2, "cuerpo": 0, "cabeza": 1 }
+    },
+    {
+      "de": "ef0cf07",
+      "caso": "reta a medias",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"mano\":\"zurda\",\"lugar\":\"carpinteria\",\"rival\":\"experto\",\"va\":\"mentis\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":6,\"ganadas\":[{\"id\":\"g1\",\"lugar\":\"cabeza\",\"modelo\":\"corona\",\"estado\":0,\"origen\":{\"vecino\":\"chicharo\",\"semilla\":1000},\"inicial\":false},{\"id\":\"g2\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"cuete\",\"semilla\":1001},\"inicial\":false},{\"id\":\"g3\",\"lugar\":\"cuerpo\",\"modelo\":\"ancho\",\"estado\":0,\"origen\":{\"vecino\":\"clavo\",\"semilla\":1002},\"inicial\":false},{\"id\":\"g4\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"paloma\",\"semilla\":1003},\"inicial\":false},{\"id\":\"g5\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":0,\"origen\":{\"vecino\":\"seno\",\"semilla\":1004},\"inicial\":false}],\"puestas\":{\"punta\":\"g4\",\"cuerpo\":\"g3\",\"cabeza\":\"g5\"},\"reta\":{\"mia\":\"g5\",\"quiero\":\"cabeza\",\"rival\":{\"vecino\":\"chispa\",\"semilla\":51,\"piezas\":{\"punta\":{\"modelo\":\"clavo\",\"estado\":0},\"cuerpo\":{\"modelo\":\"alto\",\"estado\":0},\"cabeza\":{\"modelo\":\"corona\",\"estado\":0}}},\"donde\":\"cancha\",\"nivel\":\"experto\",\"avance\":{\"marcador\":[0,1],\"abre\":1,\"piezas\":[{\"punta\":1,\"cuerpo\":0,\"cabeza\":0},{\"punta\":0,\"cuerpo\":0,\"cabeza\":0}],\"cuenta\":[{\"punta\":1,\"cuerpo\":3,\"cabeza\":0},{\"punta\":0,\"cuerpo\":0,\"cabeza\":0}]}},\"espera\":[],\"regalaron\":[\"chicharo\",\"cuete\",\"clavo\",\"paloma\",\"seno\"]}"
+      },
+      "armado": { "punta": "bola", "cuerpo": "ancho", "cabeza": "plana" },
+      "pinta": {
+        "semilla": 77,
+        "nombre": "Doña Mari",
+        "letra": "rotulo",
+        "colores": {
+          "base": "azul",
+          "cara": "papel",
+          "filo": "rojo",
+          "tapa": "papel"
+        },
+        "adorno": "flor",
+        "cono": "aros",
+        "madera": "#e3b26f",
+        "raspones": 38,
+        "palo": "#c88220",
+        "de": {
+          "punta": {
+            "semilla": 1003,
+            "nombre": "Paloma",
+            "letra": "rotulo",
+            "colores": {
+              "base": "papel",
+              "cara": "oro",
+              "filo": "rojo",
+              "tapa": "azul"
+            },
+            "adorno": "sol",
+            "cono": "aros",
+            "madera": "#e3b26f",
+            "raspones": 41
+          },
+          "cuerpo": {
+            "semilla": 1002,
+            "nombre": "Don Clavo",
+            "letra": "bloque",
+            "colores": {
+              "base": "azul",
+              "cara": "papel",
+              "filo": "rojo",
+              "tapa": "oro"
+            },
+            "adorno": "flor",
+            "cono": "picos",
+            "madera": "#c88220",
+            "raspones": 38
+          },
+          "cabeza": {
+            "semilla": 1004,
+            "nombre": "La Seño",
+            "letra": "manuscrita",
+            "colores": {
+              "base": "azul",
+              "cara": "papel",
+              "filo": "oro",
+              "tapa": "papel"
+            },
+            "adorno": "rayo",
+            "cono": "aros",
+            "madera": "#d9a56c",
+            "raspones": 46
+          }
+        }
+      },
+      "dano": { "punta": 0, "cuerpo": 0, "cabeza": 0 }
+    },
+    {
+      "de": "ef0cf07",
+      "caso": "perdio la apuesta",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"mano\":\"zurda\",\"lugar\":\"carpinteria\",\"rival\":\"experto\",\"va\":\"mentis\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":4,\"ganadas\":[{\"id\":\"g2\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":1,\"origen\":{\"vecino\":\"cuete\",\"semilla\":1001},\"inicial\":false},{\"id\":\"g3\",\"lugar\":\"cuerpo\",\"modelo\":\"ancho\",\"estado\":1,\"origen\":{\"vecino\":\"clavo\",\"semilla\":1002},\"inicial\":false}],\"puestas\":{\"punta\":\"g2\",\"cuerpo\":\"g3\",\"cabeza\":\"inicial-cabeza-corona\"},\"reta\":null,\"espera\":[],\"regalaron\":[\"chicharo\",\"cuete\",\"clavo\"]}"
+      },
+      "armado": { "punta": "bola", "cuerpo": "ancho", "cabeza": "corona" },
+      "pinta": {
+        "semilla": 77,
+        "nombre": "Doña Mari",
+        "letra": "rotulo",
+        "colores": {
+          "base": "azul",
+          "cara": "papel",
+          "filo": "rojo",
+          "tapa": "rojo"
+        },
+        "adorno": "flor",
+        "cono": "aros",
+        "madera": "#e3b26f",
+        "raspones": 38,
+        "palo": "#c88220",
+        "de": {
+          "punta": {
+            "semilla": 1001,
+            "nombre": "El Cuete",
+            "letra": "manuscrita",
+            "colores": {
+              "base": "rojo",
+              "cara": "papel",
+              "filo": "oro",
+              "tapa": "oro"
+            },
+            "adorno": "flor",
+            "cono": "aros",
+            "madera": "#e3b26f",
+            "raspones": 48
+          },
+          "cuerpo": {
+            "semilla": 1002,
+            "nombre": "Don Clavo",
+            "letra": "bloque",
+            "colores": {
+              "base": "azul",
+              "cara": "papel",
+              "filo": "rojo",
+              "tapa": "oro"
+            },
+            "adorno": "flor",
+            "cono": "picos",
+            "madera": "#c88220",
+            "raspones": 38
+          }
+        }
+      },
+      "dano": { "punta": 1, "cuerpo": 1, "cabeza": 0 }
+    },
+    {
+      "de": "4135d68",
+      "caso": "solo iniciales",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"mano\":\"zurda\",\"lugar\":\"carpinteria\",\"rival\":\"experto\",\"va\":\"mentis\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":1,\"ganadas\":[],\"puestas\":{\"punta\":\"inicial-punta-clavo\",\"cuerpo\":\"inicial-cuerpo-alto\",\"cabeza\":\"inicial-cabeza-corona\"},\"reta\":null,\"espera\":[],\"regalaron\":[]}"
+      },
+      "armado": { "punta": "clavo", "cuerpo": "alto", "cabeza": "corona" },
+      "pinta": {
+        "semilla": 77,
+        "nombre": "Doña Mari",
+        "letra": "rotulo",
+        "colores": {
+          "base": "oro",
+          "cara": "rojo",
+          "filo": "papel",
+          "tapa": "rojo"
+        },
+        "adorno": "ojo",
+        "cono": "gajos",
+        "madera": "#e3b26f",
+        "raspones": 59
+      },
+      "dano": { "punta": 0, "cuerpo": 0, "cabeza": 0 }
+    },
+    {
+      "de": "4135d68",
+      "caso": "sin nombre",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"\",\"elige\":{\"mano\":\"derecha\",\"lugar\":\"patio\",\"rival\":\"aprendiz\",\"va\":\"mentis\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":1,\"ganadas\":[],\"puestas\":{\"punta\":\"inicial-punta-bola\",\"cuerpo\":\"inicial-cuerpo-panzon\",\"cabeza\":\"inicial-cabeza-plana\"},\"reta\":null,\"espera\":[],\"regalaron\":[]}"
+      },
+      "armado": { "punta": "bola", "cuerpo": "panzon", "cabeza": "plana" },
+      "pinta": {
+        "semilla": 77,
+        "nombre": "El Catrín",
+        "letra": "rotulo",
+        "colores": {
+          "base": "oro",
+          "cara": "rojo",
+          "filo": "papel",
+          "tapa": "rojo"
+        },
+        "adorno": "ojo",
+        "cono": "gajos",
+        "madera": "#e3b26f",
+        "raspones": 59
+      },
+      "dano": { "punta": 0, "cuerpo": 0, "cabeza": 0 }
+    },
+    {
+      "de": "4135d68",
+      "caso": "regalos puestos",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"mano\":\"zurda\",\"lugar\":\"carpinteria\",\"rival\":\"experto\",\"va\":\"mentis\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":5,\"ganadas\":[{\"id\":\"g1\",\"lugar\":\"cabeza\",\"modelo\":\"corona\",\"estado\":0,\"origen\":{\"vecino\":\"chicharo\",\"semilla\":1000},\"inicial\":false},{\"id\":\"g2\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"cuete\",\"semilla\":1001},\"inicial\":false},{\"id\":\"g3\",\"lugar\":\"cuerpo\",\"modelo\":\"ancho\",\"estado\":0,\"origen\":{\"vecino\":\"clavo\",\"semilla\":1002},\"inicial\":false},{\"id\":\"g4\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"paloma\",\"semilla\":1003},\"inicial\":false}],\"puestas\":{\"punta\":\"g4\",\"cuerpo\":\"g3\",\"cabeza\":\"g1\"},\"reta\":null,\"espera\":[],\"regalaron\":[\"chicharo\",\"cuete\",\"clavo\",\"paloma\"]}"
+      },
+      "armado": { "punta": "bola", "cuerpo": "ancho", "cabeza": "corona" },
+      "pinta": {
+        "semilla": 77,
+        "nombre": "Doña Mari",
+        "letra": "rotulo",
+        "colores": {
+          "base": "azul",
+          "cara": "papel",
+          "filo": "rojo",
+          "tapa": "rojo"
+        },
+        "adorno": "flor",
+        "cono": "aros",
+        "madera": "#e3b26f",
+        "raspones": 38,
+        "palo": "#c88220",
+        "de": {
+          "punta": {
+            "semilla": 1003,
+            "nombre": "Paloma",
+            "letra": "rotulo",
+            "colores": {
+              "base": "papel",
+              "cara": "oro",
+              "filo": "rojo",
+              "tapa": "azul"
+            },
+            "adorno": "sol",
+            "cono": "aros",
+            "madera": "#e3b26f",
+            "raspones": 41
+          },
+          "cuerpo": {
+            "semilla": 1002,
+            "nombre": "Don Clavo",
+            "letra": "bloque",
+            "colores": {
+              "base": "azul",
+              "cara": "papel",
+              "filo": "rojo",
+              "tapa": "oro"
+            },
+            "adorno": "flor",
+            "cono": "picos",
+            "madera": "#c88220",
+            "raspones": 38
+          },
+          "cabeza": {
+            "semilla": 1000,
+            "nombre": "Chícharo",
+            "letra": "gorda",
+            "colores": {
+              "base": "oro",
+              "cara": "rojo",
+              "filo": "papel",
+              "tapa": "rojo"
+            },
+            "adorno": "sol",
+            "cono": "gajos",
+            "madera": "#c88220",
+            "raspones": 36
+          }
+        }
+      },
+      "dano": { "punta": 0, "cuerpo": 0, "cabeza": 0 }
+    },
+    {
+      "de": "4135d68",
+      "caso": "con dano y una rota",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"mano\":\"zurda\",\"lugar\":\"carpinteria\",\"rival\":\"experto\",\"va\":\"mentis\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":8,\"ganadas\":[{\"id\":\"g1\",\"lugar\":\"cabeza\",\"modelo\":\"corona\",\"estado\":0,\"origen\":{\"vecino\":\"chicharo\",\"semilla\":1000},\"inicial\":false},{\"id\":\"g2\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"cuete\",\"semilla\":1001},\"inicial\":false},{\"id\":\"g3\",\"lugar\":\"cuerpo\",\"modelo\":\"ancho\",\"estado\":3,\"origen\":{\"vecino\":\"clavo\",\"semilla\":1002},\"inicial\":false},{\"id\":\"g4\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":2,\"origen\":{\"vecino\":\"paloma\",\"semilla\":1003},\"inicial\":false},{\"id\":\"g5\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":1,\"origen\":{\"vecino\":\"seno\",\"semilla\":1004},\"inicial\":false},{\"id\":\"g6\",\"lugar\":\"punta\",\"modelo\":\"clavo\",\"estado\":0,\"origen\":{\"vecino\":\"aguja\",\"semilla\":50},\"inicial\":false},{\"id\":\"g7\",\"lugar\":\"punta\",\"modelo\":\"clavo\",\"estado\":0,\"origen\":{\"vecino\":\"aguja\",\"semilla\":50},\"inicial\":false}],\"puestas\":{\"punta\":\"g4\",\"cuerpo\":\"inicial-cuerpo-ancho\",\"cabeza\":\"g5\"},\"reta\":null,\"espera\":[],\"regalaron\":[\"chicharo\",\"cuete\",\"clavo\",\"paloma\",\"seno\",\"aguja\"]}"
+      },
+      "armado": { "punta": "bola", "cuerpo": "ancho", "cabeza": "plana" },
+      "pinta": {
+        "semilla": 77,
+        "nombre": "Doña Mari",
+        "letra": "rotulo",
+        "colores": {
+          "base": "oro",
+          "cara": "rojo",
+          "filo": "papel",
+          "tapa": "papel"
+        },
+        "adorno": "ojo",
+        "cono": "aros",
+        "madera": "#e3b26f",
+        "raspones": 59,
+        "palo": "#e3b26f",
+        "de": {
+          "punta": {
+            "semilla": 1003,
+            "nombre": "Paloma",
+            "letra": "rotulo",
+            "colores": {
+              "base": "papel",
+              "cara": "oro",
+              "filo": "rojo",
+              "tapa": "azul"
+            },
+            "adorno": "sol",
+            "cono": "aros",
+            "madera": "#e3b26f",
+            "raspones": 41
+          },
+          "cabeza": {
+            "semilla": 1004,
+            "nombre": "La Seño",
+            "letra": "manuscrita",
+            "colores": {
+              "base": "azul",
+              "cara": "papel",
+              "filo": "oro",
+              "tapa": "papel"
+            },
+            "adorno": "rayo",
+            "cono": "aros",
+            "madera": "#d9a56c",
+            "raspones": 46
+          }
+        }
+      },
+      "dano": { "punta": 2, "cuerpo": 0, "cabeza": 1 }
+    },
+    {
+      "de": "4135d68",
+      "caso": "reta a medias",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"mano\":\"zurda\",\"lugar\":\"carpinteria\",\"rival\":\"experto\",\"va\":\"mentis\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":6,\"ganadas\":[{\"id\":\"g1\",\"lugar\":\"cabeza\",\"modelo\":\"corona\",\"estado\":0,\"origen\":{\"vecino\":\"chicharo\",\"semilla\":1000},\"inicial\":false},{\"id\":\"g2\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"cuete\",\"semilla\":1001},\"inicial\":false},{\"id\":\"g3\",\"lugar\":\"cuerpo\",\"modelo\":\"ancho\",\"estado\":0,\"origen\":{\"vecino\":\"clavo\",\"semilla\":1002},\"inicial\":false},{\"id\":\"g4\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"paloma\",\"semilla\":1003},\"inicial\":false},{\"id\":\"g5\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":0,\"origen\":{\"vecino\":\"seno\",\"semilla\":1004},\"inicial\":false}],\"puestas\":{\"punta\":\"g4\",\"cuerpo\":\"g3\",\"cabeza\":\"g5\"},\"reta\":{\"mia\":\"g5\",\"quiero\":\"cabeza\",\"rival\":{\"vecino\":\"chispa\",\"semilla\":51,\"piezas\":{\"punta\":{\"modelo\":\"clavo\",\"estado\":0},\"cuerpo\":{\"modelo\":\"alto\",\"estado\":0},\"cabeza\":{\"modelo\":\"corona\",\"estado\":0}}},\"donde\":\"cancha\",\"nivel\":\"experto\",\"avance\":{\"marcador\":[0,1],\"abre\":1,\"piezas\":[{\"punta\":1,\"cuerpo\":0,\"cabeza\":0},{\"punta\":0,\"cuerpo\":0,\"cabeza\":0}],\"cuenta\":[{\"punta\":1,\"cuerpo\":3,\"cabeza\":0},{\"punta\":0,\"cuerpo\":0,\"cabeza\":0}]}},\"espera\":[],\"regalaron\":[\"chicharo\",\"cuete\",\"clavo\",\"paloma\",\"seno\"]}"
+      },
+      "armado": { "punta": "bola", "cuerpo": "ancho", "cabeza": "plana" },
+      "pinta": {
+        "semilla": 77,
+        "nombre": "Doña Mari",
+        "letra": "rotulo",
+        "colores": {
+          "base": "azul",
+          "cara": "papel",
+          "filo": "rojo",
+          "tapa": "papel"
+        },
+        "adorno": "flor",
+        "cono": "aros",
+        "madera": "#e3b26f",
+        "raspones": 38,
+        "palo": "#c88220",
+        "de": {
+          "punta": {
+            "semilla": 1003,
+            "nombre": "Paloma",
+            "letra": "rotulo",
+            "colores": {
+              "base": "papel",
+              "cara": "oro",
+              "filo": "rojo",
+              "tapa": "azul"
+            },
+            "adorno": "sol",
+            "cono": "aros",
+            "madera": "#e3b26f",
+            "raspones": 41
+          },
+          "cuerpo": {
+            "semilla": 1002,
+            "nombre": "Don Clavo",
+            "letra": "bloque",
+            "colores": {
+              "base": "azul",
+              "cara": "papel",
+              "filo": "rojo",
+              "tapa": "oro"
+            },
+            "adorno": "flor",
+            "cono": "picos",
+            "madera": "#c88220",
+            "raspones": 38
+          },
+          "cabeza": {
+            "semilla": 1004,
+            "nombre": "La Seño",
+            "letra": "manuscrita",
+            "colores": {
+              "base": "azul",
+              "cara": "papel",
+              "filo": "oro",
+              "tapa": "papel"
+            },
+            "adorno": "rayo",
+            "cono": "aros",
+            "madera": "#d9a56c",
+            "raspones": 46
+          }
+        }
+      },
+      "dano": { "punta": 0, "cuerpo": 0, "cabeza": 0 }
+    },
+    {
+      "de": "4135d68",
+      "caso": "perdio la apuesta",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"mano\":\"zurda\",\"lugar\":\"carpinteria\",\"rival\":\"experto\",\"va\":\"mentis\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":4,\"ganadas\":[{\"id\":\"g2\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":1,\"origen\":{\"vecino\":\"cuete\",\"semilla\":1001},\"inicial\":false},{\"id\":\"g3\",\"lugar\":\"cuerpo\",\"modelo\":\"ancho\",\"estado\":1,\"origen\":{\"vecino\":\"clavo\",\"semilla\":1002},\"inicial\":false}],\"puestas\":{\"punta\":\"g2\",\"cuerpo\":\"g3\",\"cabeza\":\"inicial-cabeza-corona\"},\"reta\":null,\"espera\":[],\"regalaron\":[\"chicharo\",\"cuete\",\"clavo\"]}"
+      },
+      "armado": { "punta": "bola", "cuerpo": "ancho", "cabeza": "corona" },
+      "pinta": {
+        "semilla": 77,
+        "nombre": "Doña Mari",
+        "letra": "rotulo",
+        "colores": {
+          "base": "azul",
+          "cara": "papel",
+          "filo": "rojo",
+          "tapa": "rojo"
+        },
+        "adorno": "flor",
+        "cono": "aros",
+        "madera": "#e3b26f",
+        "raspones": 38,
+        "palo": "#c88220",
+        "de": {
+          "punta": {
+            "semilla": 1001,
+            "nombre": "El Cuete",
+            "letra": "manuscrita",
+            "colores": {
+              "base": "rojo",
+              "cara": "papel",
+              "filo": "oro",
+              "tapa": "oro"
+            },
+            "adorno": "flor",
+            "cono": "aros",
+            "madera": "#e3b26f",
+            "raspones": 48
+          },
+          "cuerpo": {
+            "semilla": 1002,
+            "nombre": "Don Clavo",
+            "letra": "bloque",
+            "colores": {
+              "base": "azul",
+              "cara": "papel",
+              "filo": "rojo",
+              "tapa": "oro"
+            },
+            "adorno": "flor",
+            "cono": "picos",
+            "madera": "#c88220",
+            "raspones": 38
+          }
+        }
+      },
+      "dano": { "punta": 1, "cuerpo": 1, "cabeza": 0 }
+    },
+    {
+      "de": "4135d68",
+      "caso": "caja llena con dos esperando",
+      "guardado": {
+        "trompo.mio": "{\"v\":1,\"semilla\":77,\"nombre\":\"Doña Mari\",\"elige\":{\"mano\":\"zurda\",\"lugar\":\"carpinteria\",\"rival\":\"experto\",\"va\":\"bolita\"}}",
+        "trompo.coleccion": "{\"v\":1,\"sigue\":63,\"ganadas\":[{\"id\":\"g1\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"seno\",\"semilla\":81841019},\"inicial\":false},{\"id\":\"g2\",\"lugar\":\"cuerpo\",\"modelo\":\"alto\",\"estado\":0,\"origen\":{\"vecino\":\"seno\",\"semilla\":973861920},\"inicial\":false},{\"id\":\"g3\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":3,\"origen\":{\"vecino\":\"seno\",\"semilla\":369148677},\"inicial\":false},{\"id\":\"g4\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":2,\"origen\":{\"vecino\":\"seno\",\"semilla\":743346156},\"inicial\":false},{\"id\":\"g5\",\"lugar\":\"cuerpo\",\"modelo\":\"alto\",\"estado\":2,\"origen\":{\"vecino\":\"seno\",\"semilla\":930723269},\"inicial\":false},{\"id\":\"g6\",\"lugar\":\"cuerpo\",\"modelo\":\"alto\",\"estado\":1,\"origen\":{\"vecino\":\"seno\",\"semilla\":788090466},\"inicial\":false},{\"id\":\"g7\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":2,\"origen\":{\"vecino\":\"seno\",\"semilla\":342869205},\"inicial\":false},{\"id\":\"g8\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":1,\"origen\":{\"vecino\":\"seno\",\"semilla\":540020350},\"inicial\":false},{\"id\":\"g9\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":3,\"origen\":{\"vecino\":\"seno\",\"semilla\":404216801},\"inicial\":false},{\"id\":\"g10\",\"lugar\":\"cuerpo\",\"modelo\":\"alto\",\"estado\":0,\"origen\":{\"vecino\":\"seno\",\"semilla\":623754819},\"inicial\":false},{\"id\":\"g11\",\"lugar\":\"cuerpo\",\"modelo\":\"alto\",\"estado\":0,\"origen\":{\"vecino\":\"seno\",\"semilla\":953597121},\"inicial\":false},{\"id\":\"g12\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":1,\"origen\":{\"vecino\":\"seno\",\"semilla\":186181339},\"inicial\":false},{\"id\":\"g13\",\"lugar\":\"cuerpo\",\"modelo\":\"alto\",\"estado\":0,\"origen\":{\"vecino\":\"seno\",\"semilla\":767116409},\"inicial\":false},{\"id\":\"g14\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":1,\"origen\":{\"vecino\":\"seno\",\"semilla\":905053195},\"inicial\":false},{\"id\":\"g15\",\"lugar\":\"cuerpo\",\"modelo\":\"alto\",\"estado\":3,\"origen\":{\"vecino\":\"seno\",\"semilla\":289118679},\"inicial\":false},{\"id\":\"g16\",\"lugar\":\"cuerpo\",\"modelo\":\"alto\",\"estado\":1,\"origen\":{\"vecino\":\"seno\",\"semilla\":701419000},\"inicial\":false},{\"id\":\"g17\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":2,\"origen\":{\"vecino\":\"seno\",\"semilla\":787594360},\"inicial\":false},{\"id\":\"g18\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":1,\"origen\":{\"vecino\":\"seno\",\"semilla\":637752112},\"inicial\":false},{\"id\":\"g19\",\"lugar\":\"cuerpo\",\"modelo\":\"alto\",\"estado\":1,\"origen\":{\"vecino\":\"seno\",\"semilla\":708680037},\"inicial\":false},{\"id\":\"g20\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":3,\"origen\":{\"vecino\":\"seno\",\"semilla\":773132817},\"inicial\":false},{\"id\":\"g21\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":1,\"origen\":{\"vecino\":\"seno\",\"semilla\":979310252},\"inicial\":false},{\"id\":\"g22\",\"lugar\":\"cuerpo\",\"modelo\":\"alto\",\"estado\":0,\"origen\":{\"vecino\":\"seno\",\"semilla\":81494667},\"inicial\":false},{\"id\":\"g23\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":2,\"origen\":{\"vecino\":\"seno\",\"semilla\":117022547},\"inicial\":false},{\"id\":\"g24\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":2,\"origen\":{\"vecino\":\"seno\",\"semilla\":350601100},\"inicial\":false},{\"id\":\"g25\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":3,\"origen\":{\"vecino\":\"seno\",\"semilla\":247869090},\"inicial\":false},{\"id\":\"g26\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":2,\"origen\":{\"vecino\":\"seno\",\"semilla\":863553713},\"inicial\":false},{\"id\":\"g27\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":0,\"origen\":{\"vecino\":\"seno\",\"semilla\":662524768},\"inicial\":false},{\"id\":\"g28\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":1,\"origen\":{\"vecino\":\"seno\",\"semilla\":736871961},\"inicial\":false},{\"id\":\"g29\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":3,\"origen\":{\"vecino\":\"seno\",\"semilla\":30395250},\"inicial\":false},{\"id\":\"g30\",\"lugar\":\"cuerpo\",\"modelo\":\"alto\",\"estado\":3,\"origen\":{\"vecino\":\"seno\",\"semilla\":509387664},\"inicial\":false},{\"id\":\"g31\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":0,\"origen\":{\"vecino\":\"seno\",\"semilla\":899011544},\"inicial\":false},{\"id\":\"g32\",\"lugar\":\"cuerpo\",\"modelo\":\"alto\",\"estado\":1,\"origen\":{\"vecino\":\"seno\",\"semilla\":780648208},\"inicial\":false},{\"id\":\"g33\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":3,\"origen\":{\"vecino\":\"seno\",\"semilla\":997525151},\"inicial\":false},{\"id\":\"g34\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":3,\"origen\":{\"vecino\":\"seno\",\"semilla\":74923935},\"inicial\":false},{\"id\":\"g35\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":1,\"origen\":{\"vecino\":\"seno\",\"semilla\":620113077},\"inicial\":false},{\"id\":\"g36\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":1,\"origen\":{\"vecino\":\"seno\",\"semilla\":888780026},\"inicial\":false},{\"id\":\"g37\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":3,\"origen\":{\"vecino\":\"seno\",\"semilla\":345873538},\"inicial\":false},{\"id\":\"g38\",\"lugar\":\"cuerpo\",\"modelo\":\"alto\",\"estado\":2,\"origen\":{\"vecino\":\"seno\",\"semilla\":428235030},\"inicial\":false},{\"id\":\"g39\",\"lugar\":\"cuerpo\",\"modelo\":\"alto\",\"estado\":2,\"origen\":{\"vecino\":\"seno\",\"semilla\":616939592},\"inicial\":false},{\"id\":\"g40\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":3,\"origen\":{\"vecino\":\"seno\",\"semilla\":930983000},\"inicial\":false},{\"id\":\"g41\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":1,\"origen\":{\"vecino\":\"seno\",\"semilla\":687910231},\"inicial\":false},{\"id\":\"g42\",\"lugar\":\"cuerpo\",\"modelo\":\"alto\",\"estado\":2,\"origen\":{\"vecino\":\"seno\",\"semilla\":885170646},\"inicial\":false},{\"id\":\"g43\",\"lugar\":\"cuerpo\",\"modelo\":\"alto\",\"estado\":1,\"origen\":{\"vecino\":\"seno\",\"semilla\":825585984},\"inicial\":false},{\"id\":\"g44\",\"lugar\":\"cuerpo\",\"modelo\":\"alto\",\"estado\":3,\"origen\":{\"vecino\":\"seno\",\"semilla\":61468641},\"inicial\":false},{\"id\":\"g45\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":0,\"origen\":{\"vecino\":\"seno\",\"semilla\":524338932},\"inicial\":false},{\"id\":\"g46\",\"lugar\":\"cuerpo\",\"modelo\":\"alto\",\"estado\":2,\"origen\":{\"vecino\":\"seno\",\"semilla\":161292954},\"inicial\":false},{\"id\":\"g47\",\"lugar\":\"cuerpo\",\"modelo\":\"alto\",\"estado\":0,\"origen\":{\"vecino\":\"seno\",\"semilla\":112808135},\"inicial\":false},{\"id\":\"g48\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":2,\"origen\":{\"vecino\":\"seno\",\"semilla\":37748312},\"inicial\":false},{\"id\":\"g49\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":2,\"origen\":{\"vecino\":\"seno\",\"semilla\":888368787},\"inicial\":false},{\"id\":\"g50\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":2,\"origen\":{\"vecino\":\"seno\",\"semilla\":990701212},\"inicial\":false},{\"id\":\"g51\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":3,\"origen\":{\"vecino\":\"seno\",\"semilla\":51770531},\"inicial\":false},{\"id\":\"g52\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":2,\"origen\":{\"vecino\":\"seno\",\"semilla\":772282802},\"inicial\":false},{\"id\":\"g53\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":0,\"origen\":{\"vecino\":\"seno\",\"semilla\":717471030},\"inicial\":false},{\"id\":\"g54\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":3,\"origen\":{\"vecino\":\"seno\",\"semilla\":192602258},\"inicial\":false},{\"id\":\"g55\",\"lugar\":\"cuerpo\",\"modelo\":\"alto\",\"estado\":0,\"origen\":{\"vecino\":\"seno\",\"semilla\":347204773},\"inicial\":false},{\"id\":\"g56\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":3,\"origen\":{\"vecino\":\"seno\",\"semilla\":414202762},\"inicial\":false},{\"id\":\"g57\",\"lugar\":\"punta\",\"modelo\":\"bola\",\"estado\":3,\"origen\":{\"vecino\":\"seno\",\"semilla\":649829327},\"inicial\":false},{\"id\":\"g58\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":3,\"origen\":{\"vecino\":\"seno\",\"semilla\":693881916},\"inicial\":false},{\"id\":\"g59\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":2,\"origen\":{\"vecino\":\"seno\",\"semilla\":26998227},\"inicial\":false},{\"id\":\"g60\",\"lugar\":\"cabeza\",\"modelo\":\"plana\",\"estado\":1,\"origen\":{\"vecino\":\"seno\",\"semilla\":449716331},\"inicial\":false}],\"puestas\":{\"punta\":\"g1\",\"cuerpo\":\"inicial-cuerpo-alto\",\"cabeza\":\"inicial-cabeza-corona\"},\"reta\":null,\"espera\":[{\"id\":\"g61\",\"lugar\":\"punta\",\"modelo\":\"clavo\",\"estado\":0,\"origen\":{\"vecino\":\"aguja\",\"semilla\":53},\"inicial\":false},{\"id\":\"g62\",\"lugar\":\"punta\",\"modelo\":\"clavo\",\"estado\":0,\"origen\":{\"vecino\":\"aguja\",\"semilla\":53},\"inicial\":false}],\"regalaron\":[\"aguja\"]}"
+      },
+      "armado": { "punta": "bola", "cuerpo": "alto", "cabeza": "corona" },
+      "pinta": {
+        "semilla": 77,
+        "nombre": "Doña Mari",
+        "letra": "rotulo",
+        "colores": {
+          "base": "oro",
+          "cara": "rojo",
+          "filo": "papel",
+          "tapa": "rojo"
+        },
+        "adorno": "ojo",
+        "cono": "gajos",
+        "madera": "#e3b26f",
+        "raspones": 59,
+        "palo": "#e3b26f",
+        "de": {
+          "punta": {
+            "semilla": 81841019,
+            "nombre": "La Seño",
+            "letra": "bloque",
+            "colores": {
+              "base": "azul",
+              "cara": "papel",
+              "filo": "oro",
+              "tapa": "papel"
+            },
+            "adorno": "flor",
+            "cono": "gajos",
+            "madera": "#e3b26f",
+            "raspones": 27
+          }
+        }
+      },
+      "dano": { "punta": 0, "cuerpo": 0, "cabeza": 0 }
+    }
+  ]
+}

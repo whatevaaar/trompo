@@ -71,7 +71,7 @@ ESCONDIDOS.corre.tiro = ESCONDIDOS.quieto.tiro;
 ESCONDIDOS.distraido = { tiro: ESCONDIDOS.quieto.tiro, mano: { ojo: 0 } };
 
 /** Un lado por su nombre: «nivel», «nivel+vecino» o «nivel~escondido». */
-function lado(id) {
+export function lado(id) {
   const [, nivel, signo, cual] = /^(\w+)(?:([+~])(\w+))?$/.exec(id);
   const mano = MANOS[nivel];
   if (signo === "+")

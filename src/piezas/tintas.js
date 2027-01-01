@@ -18,6 +18,9 @@ export const TINTAS = {
   azul: azul.base,
   oro: oro.base,
   papel: papel.base,
+  // Estas dos se ganan en la campaña (ADR 0038): ninguna pinta sale con ellas.
+  turquesa: turquesa.base,
+  rosa: rosa.base,
 };
 /** Contornos, sombras de las letras y rayas. */
 export const TINTA = tinta.base;
@@ -59,6 +62,32 @@ const enHex = (canales) =>
 /** @type {(color: string) => number[]} */
 const canales = (color) =>
   CANAL.en.map((i) => parseInt(color.slice(i, i + 2), HEX));
+
+// De la fórmula de contraste de WCAG.
+const WCAG = {
+  recto: [0.04045, 12.92],
+  curva: [0.055, 2.4],
+  pesa: [0.2126, 0.7152, 0.0722],
+  piso: 0.05,
+};
+/** @type {(color: string) => number} */
+function brillo(color) {
+  const [hasta, entre] = WCAG.recto;
+  const [corre, potencia] = WCAG.curva;
+  const [r, g, b] = canales(color).map((n, i) => {
+    const v = n / CANAL.max;
+    const recta = v <= hasta;
+    const luz = recta ? v / entre : ((v + corre) / (1 + corre)) ** potencia;
+    return luz * WCAG.pesa[i];
+  });
+  return r + g + b;
+}
+/** Cuánto resalta un color de otro: de 1, nada, a 21.
+ * @type {(a: string, b: string) => number} */
+export function contraste(a, b) {
+  const [x, y] = [brillo(a), brillo(b)];
+  return (Math.max(x, y) + WCAG.piso) / (Math.min(x, y) + WCAG.piso);
+}
 
 /** `n` cuartos de `b` sobre `a`. @type {(a: string, b: string, n: number) => string} */
 function mezcla(a, b, n) {
