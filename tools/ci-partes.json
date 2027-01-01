@@ -1,8 +1,13 @@
 {
   "$comment": "Qué corre en cada parte de las matrices del CI (ADR 0003). balance: los bloques de una parte van a la vez, cada uno en su proceso. campo: qué fracción de las parejas.",
   "e2e": {
-    "a": ["patio", "menu", "caja", "instalable"],
-    "b": ["lugares", "sonido", "portada", "barranco", "vecinos"]
+    "a": ["caja", "barranco"],
+    "b": ["tamanos", "instalable"],
+    "c": ["menu", "sonido"],
+    "d": ["patio"],
+    "e": ["lugares"],
+    "f": ["portada"],
+    "g": ["vecinos"]
   },
   "balance": {
     "a": ["duelos", "piso", "mesa", "barranco"],

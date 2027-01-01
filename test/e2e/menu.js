@@ -1,42 +1,20 @@
-// El menú (ADR 0025): la caja de cerillos en cuatro tamaños, con el dedo y con el
-// teclado; el botón de atrás, la salida a media partida y «Otra vez».
+// El menú (ADR 0025): la caja de cerillos con el dedo y con el teclado; el botón
+// de atrás, la salida a media partida y «Otra vez». Que quepa, en tamanos.js.
 import assert from "node:assert/strict";
+import {
+  abre,
+  boton,
+  cabe,
+  cuadros,
+  enFase,
+  entra,
+  foto,
+  lista,
+  VIEJA,
+} from "./comunes.js";
 
-const TAMANOS = [
-  // Lo que deja ver el navegador de un teléfono, con su barra.
-  ["360x560", 360, 560],
-  ["393x600", 393, 600],
-  ["390x664", 390, 664],
-  ["412x740", 412, 740],
-  ["360x640", 360, 640],
-  ["390x844", 390, 844],
-  ["430x932", 430, 932],
-  ["acostado", 844, 390],
-  ["acostado-chico", 640, 360],
-];
-// Lo mínimo que se toca con el dedo (px).
-const DEDO = 44;
-// Lo menos que mide de alto donde se raspa (px).
-const LIJA = 88;
-// El CI dibuja sin GPU: todo tarda más (ms).
-const LENTO = 180000;
-// Una ficha como la escribía la versión anterior al menú.
-const VIEJA = {
-  v: 1,
-  semilla: 7,
-  nombre: "La Tía Lolaa",
-  elige: {
-    punta: "clavo",
-    cuerpo: "alto",
-    cabeza: "domo",
-    mano: "zurda",
-    rival: "experto",
-  },
-};
-const boton = (page, name) => page.getByRole("button", { name, exact: true });
 const opcion = (page, name) => page.getByRole("radio", { name, exact: true });
 const fase = (page) => page.evaluate(() => document.body.dataset.fase);
-const enFase = (page, f) => page.waitForSelector(`[data-fase=${f}]`);
 const enfocado = (page, id) =>
   page.waitForFunction((id) => document.activeElement.id === id, id);
 const pantalla = (page) =>
@@ -48,18 +26,8 @@ const pantalla = (page) =>
 /** El nombre que se lee en la caja. */
 const suNombre = (page) =>
   page.evaluate(() => document.getElementById("nombrar").ariaLabel);
-/** Lo de adentro ya se alcanza. */
-const lista = (page, id) => page.waitForSelector(`#${id}.lista`);
 const guardado = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem("trompo.mio")));
-const cuadros = (page, n) =>
-  page.evaluate(async (n) => {
-    while (n--) await new Promise(requestAnimationFrame);
-  }, n);
-const abre = async (page, id) => {
-  await page.click(`#a-${id}`);
-  await lista(page, id);
-};
 const atras = (page) => page.evaluate(() => history.back());
 const pregunta = (page) => page.getByRole("dialog", { name: "¿Te rajas?" });
 /** Quién juega y con qué. */
@@ -77,76 +45,6 @@ async function gana(page) {
     window.__trompo.r.gana = 0;
   });
   await enFase(page, "fin");
-}
-
-/** Lo que se toca cabe, no se encima y tiene buen tamaño. */
-async function cabe(page, donde) {
-  const mal = await page.evaluate((min) => {
-    const abre = document.querySelector("dialog[open]");
-    const abierta =
-      !document.querySelector("#taller[hidden]") ||
-      !document.querySelector("#reta[hidden]");
-    const todo = [...(abre ?? document).querySelectorAll("button, input")]
-      .map((e) => [e.id || e.textContent.trim(), e.getBoundingClientRect(), e])
-      .filter(
-        ([, r, e]) =>
-          r.width && e.checkVisibility({ visibilityProperty: true }),
-      );
-    const mal = [];
-    for (const [quien, r, e] of todo) {
-      if (r.width < min || r.height < min) mal.push(`${quien}: chico`);
-      if (
-        r.left < 0 ||
-        r.top < 0 ||
-        r.right > innerWidth ||
-        r.bottom > innerHeight
-      )
-        mal.push(`${quien}: se sale`);
-      if (e.scrollWidth > e.clientWidth + 1) mal.push(`${quien}: se corta`);
-      // La funda abierta tapa a medias lo que rodea a la caja: a propósito.
-      if (abierta && e.closest("#siempre")) continue;
-      const en = document.elementFromPoint(
-        (r.left + r.right) / 2,
-        (r.top + r.bottom) / 2,
-      );
-      if (!e.contains(en) && !en?.contains(e) && !e.parentElement.contains(en))
-        mal.push(`${quien}: tapado`);
-    }
-    return mal;
-  }, DEDO);
-  assert.deepEqual(mal, [], donde);
-}
-const foto = (page, que) =>
-  page.screenshot({ path: `artifacts/menu-${que}.png` });
-
-async function recorre(page, nombre) {
-  await cuadros(page, 3);
-  await cabe(page, `inicio ${nombre}`);
-  const lija = await page.locator("#jugar").boundingBox();
-  assert.ok(lija.height >= LIJA, `${nombre}: la lija mide ${lija.height}`);
-  await foto(page, `inicio-${nombre}`);
-  await abre(page, "taller");
-  await cuadros(page, 2);
-  await cabe(page, `taller ${nombre}`);
-  await foto(page, `taller-${nombre}`);
-  await page.click("#nombrar");
-  await cabe(page, `nombre ${nombre}`);
-  await foto(page, `nombre-${nombre}`);
-  await page.keyboard.press("Escape");
-  await boton(page, "Cerrar la caja").click();
-  await abre(page, "reta");
-  await cuadros(page, 2);
-  await cabe(page, `reta ${nombre}`);
-  await foto(page, `reta-${nombre}`);
-  await page.press("#entrale", "Enter");
-  await enFase(page, "lanza");
-  await cabe(page, `partida ${nombre}`);
-  await foto(page, `partida-${nombre}`);
-  await boton(page, "Salir de la partida").click();
-  await cabe(page, `salida ${nombre}`);
-  await foto(page, `salida-${nombre}`);
-  await boton(page, "Salir").click();
-  await enFase(page, "arma");
 }
 
 /** «Atrás» regresa una pantalla y el foco vuelve a donde estaba. */
@@ -268,8 +166,8 @@ async function dedo(page) {
   await lista(page, "inicio");
 }
 
-/** El cerillo: la franja es alta, se raspa para los dos lados, un toque enseña y
- * dos seguidos lo prenden. */
+/** El cerillo: se raspa para los dos lados, un toque enseña y dos seguidos lo
+ * prenden. */
 async function raspa(page) {
   const suya = await page.locator("#jugar").boundingBox();
   const [medio, y] = [suya.x + suya.width / 2, suya.y + suya.height * 0.7];
@@ -309,11 +207,13 @@ async function raspa(page) {
     await page.mouse.up();
     await sale();
   }
-  // Un toque no juega; otro enseguida, sí.
+  // Un toque no juega.
   await page.mouse.click(medio, y);
   await cuadros(page, 20);
   assert.equal(await fase(page), "arma", "un toque solo enseña");
-  await page.mouse.click(medio, y);
+  // Dos seguidos, sí. Se mandan juntos: entre dos vueltas a la página, sin GPU,
+  // se iban más de 3 s y el segundo volvía a ser el primero.
+  await page.mouse.click(medio, y, { clickCount: 2 });
   await sale();
 }
 
@@ -445,26 +345,9 @@ async function recuerda(page) {
   assert.ok(await page.isChecked("input[value=novato]"));
 }
 
-export default async function menu({ browser, url }) {
-  const contexto = await browser.newContext({ reducedMotion: "reduce" });
-  await contexto.addInitScript((ficha) => {
-    if (!localStorage.getItem("trompo.mio"))
-      localStorage.setItem("trompo.mio", ficha);
-  }, JSON.stringify(VIEJA));
-  const page = await contexto.newPage();
-  page.setDefaultTimeout(LENTO);
-  const errores = [];
-  page.on("pageerror", (e) => errores.push(e.message));
-  page.on("console", (m) => m.type() === "error" && errores.push(m.text()));
-  await page.setViewportSize({ width: 360, height: 640 });
-  await page.goto(url);
-  await enFase(page, "arma");
+export default async function menu(sitio) {
+  const { page, cierra } = await entra(sitio, 390, 844);
   await recuerda(page);
-  for (const [nombre, width, height] of TAMANOS) {
-    await page.setViewportSize({ width, height });
-    await recorre(page, nombre);
-  }
-  await page.setViewportSize({ width: 390, height: 844 });
   await regresa(page);
   await arma(page);
   await dedo(page);
@@ -473,6 +356,5 @@ export default async function menu({ browser, url }) {
   await vibra(page);
   await sale(page);
   await otraVez(page);
-  assert.deepEqual(errores, []);
-  await contexto.close();
+  await cierra();
 }

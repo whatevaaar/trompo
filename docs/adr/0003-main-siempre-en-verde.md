@@ -17,6 +17,10 @@ El `main` de Volteazo falló 20 corridas seguidas porque el balance completo sol
 
 Una rama y un PR por fase. El CI de un PR debe tardar 12 minutos o menos: si se pasa, se parte el trabajo más largo.
 
+Cada parte de e2e debe tardar 10 minutos o menos, con los tiempos que `npm run test:e2e` escribe junto a cada recorrido. Un recorrido nuevo va en la parte más corta; si uno solo no cabe, se divide. El límite de 15 minutos del trabajo es para lo que se atora: lo que corta no dice qué falló ni deja correr lo que sigue.
+
+Un recorrido no supone cuánto tiempo pasa entre dos pasos suyos: el CI dibuja sin GPU, a unos cuantos cuadros por segundo, y su ritmo cambia de una corrida a otra.
+
 ### Qué corre
 
 GitHub cobra cada trabajo por minuto completo. `basico` corre siempre (reglas, lint, formato, unitarias y build) y decide lo demás con `tools/ci-plan.js`:

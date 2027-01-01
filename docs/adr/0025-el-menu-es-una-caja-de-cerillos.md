@@ -40,4 +40,4 @@ Con el menú ya en su teléfono, el dueño acababa tocando el cerillo: raspar no
 
 ## Verificación
 
-`test/menu.test.js` prueba el camino desde Inicio, lo escogido, el tamaño de lo que se toca y el resorte; `test/raspa.test.js`, cuándo prende, el atorón, las chispas, el sonido y la llama. El recorrido `test/e2e/menu.js` revisa nueve tamaños (cuatro con la barra del navegador), el raspado para los dos lados, uno y dos toques, dedo, teclado, nombre, vibración, «atrás» y «Otra vez»; `test/e2e/portada.js`, que nada tape ni corte el letrero con el trompo más alto y el más ancho.
+`test/menu.test.js` prueba el camino desde Inicio, lo escogido, el tamaño de lo que se toca y el resorte; `test/raspa.test.js`, cuándo prende, el atorón, las chispas, el sonido y la llama. El recorrido `test/e2e/tamanos.js` revisa nueve tamaños (cuatro con la barra del navegador); `test/e2e/menu.js`, el raspado para los dos lados, uno y dos toques, dedo, teclado, nombre, vibración, «atrás» y «Otra vez»; `test/e2e/portada.js`, que nada tape ni corte el letrero con el trompo más alto y el más ancho.
