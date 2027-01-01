@@ -126,6 +126,20 @@ async function reacciona(page) {
     await page.mouse.up();
   }
 }
+/** Lo que queda en la tarjeta de video, ya que deja de cambiar: las líneas de aire
+ * de tu trompo se turnan para descansar, y cada una sube la primera vez que se ve. */
+const gasto = (page) =>
+  page.evaluate(async () => {
+    const IGUALES = 12;
+    let antes = "";
+    for (let n = 0; n < IGUALES; n++) {
+      await new Promise(requestAnimationFrame);
+      const va = JSON.stringify(window.__gasta);
+      if (va !== antes) n = 0;
+      antes = va;
+    }
+    return JSON.parse(antes);
+  });
 /** Por turnos, y cambiar de rival no junta nada en la tarjeta de video. */
 async function noJunta(page) {
   const vuelta = async () => {
@@ -139,7 +153,7 @@ async function noJunta(page) {
         await paso(page, "puesto");
         await sale(page);
       }
-    return page.evaluate(() => ({ ...window.__gasta }));
+    return gasto(page);
   };
   await vuelta();
   const antes = await vuelta();

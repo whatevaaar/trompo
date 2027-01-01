@@ -61,7 +61,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [a, b, c, d, e, f, g]
+        parte: [a, b, c, d, e, f, g, h]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -90,7 +90,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [a, b]
+        parte: [a, b, c]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
