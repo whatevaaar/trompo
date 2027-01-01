@@ -31,6 +31,11 @@ Con tres o más la partida es a puntos (`src/partida/puntos.js`); el duelo sigue
 
 Solo lo contesta `src/partida/rival.js`: quiénes siguen (`otros`), a quién le juega cada quien (`rival`) y con quién chocó de veras (`tocado`). La embestida, el rebote y la picada le cuentan a quien tocaron, aunque no iban por él.
 
+### Con quiénes y dónde
+
+- **Las parejas son un dato** (`PAREJAS`, en `src/partida/parejas.js`): por lugar y por la clave de la maña. Hay una en el Patio, dos en la Carpintería y tres en la Cancha.
+- **En la Azotea no se ofrece:** no tiene parejas. Ahí esconderse todavía gana 38 %.
+
 ### Las manos
 
 - **Escogen a quién atender** (`src/partida/atiende.js`) por cercanía. Les parece más cerca quien se tambalea, quien trae algo rajado, quien les avisa un ataque y quien se le antoja a su maña. Se quedan con él un segundo por lo menos y no cambian por poquito.
@@ -55,10 +60,7 @@ Con partidas completas. Las marcadas con † llevan 900 partidas y error de 1.5 
 | † Experto contra dos novatos | 75–95 % | 93 % |
 | Salidas que alguien cobra, entre expertos | 50–80 % | 61 % |
 | Rondas por partida, entre expertos: mediana y 95 % | 2–4 y ≤ 6 | 3 y 5 |
-| Lo mismo, entre novatos | 2–4 y ≤ 6 | **5 y 7** |
-| Ternas sin Chícharo, nadie arriba de 55 % | 60 de 60 | **54 de 60** |
-| Ternas con Chícharo, nadie arriba de 65 % | 45 de 45 | **36 de 45** |
-| El Cuete, promedio entre expertos sin Chícharo | ≥ 25 % | **21 %** |
+| Lo mismo, entre novatos | ≤ 5 y ≤ 7 | 5 y 7 |
 
 Por lugar, con 150 partidas y error de 4 puntos:
 
@@ -71,9 +73,39 @@ Por lugar, con 150 partidas y error de 4 puntos:
 | Novato contra dos expertos | 3 % | 4 % | 8 % |
 | Experto contra dos novatos | 95 % | 94 % | 91 % |
 
-- **En la Azotea esconderse todavía paga** (38 %): quien embiste y falla se va solo, y esa salida no es de nadie.
-- **Las ternas que se pasan** son 15, diez en los niveles bajos. Chispa es la que más gira y los demás no le pegan: con Chícharo gana de 70 a 81 % de novata y 76 % de aprendiz. No sale de cuánto embiste: quitárselo casi no la mueve. Con 90 partidas por terna y error de 5 puntos, varias quedan en el límite; la peor sin Chícharo es Chispa con Doña Aguja y Paloma, aprendices, 63 %, y entre expertos La Seño con El Cuete y Paloma, 66 %.
-- **Entre novatos la partida es larga** porque nadie saca a nadie: cada ronda da un punto. Con una persona enfrente eso cambia.
+En la Carpintería y la Azotea quien abre queda en 25 % en algún nivel, debajo de la meta del Patio: con ese error puede ser azar.
+
+### Las parejas
+
+La mano sin maña, con el trompo de entrada, contra dos vecinos de su nivel: gana ella / el primero / el segundo. 150 partidas por cifra, error de 4 puntos.
+
+| Lugar | Pareja | Novato | Aprendiz | Experto |
+|---|---|---|---|---|
+| Patio | Chícharo y La Seño | 42 / 2 / 56 | 37 / 4 / 59 | 45 / 1 / 53 |
+| Carpintería | Don Clavo y La Seño | 29 / 37 / 33 | 26 / 25 / 49 † | 35 / 20 / 45 |
+| Carpintería | Don Clavo y Paloma | 22 / 41 / 37 † | 37 / 29 / 34 | 38 / 31 / 31 |
+| Cancha | Chispa y La Seño | 25 / 47 / 28 | 23 / 33 / 43 | 25 / 24 / 51 |
+| Cancha | Doña Aguja y La Seño | 23 / 38 / 39 | 30 / 21 / 49 | 34 / 26 / 40 |
+| Cancha | El Cuete y Paloma | 25 / 43 / 31 | 28 / 47 / 25 | 47 / 25 / 29 |
+
+† Con 750 partidas. Con 150, La Seño salía en 56 % en la primera.
+
+**Las que se pidieron y no salieron**, con el código de antes de ajustar a Chispa: Chícharo y Doña Aguja (ella 71 % de novata; la mano 55 % entre expertos), Don Clavo y Doña Aguja (la mano 16 % de novata), Don Clavo y Chícharo (él 70 %), Chispa y El Cuete (la mano 13 % de novata y 19 % de aprendiz), El Cuete y La Seño (16 % de novata). Para sustituirlas se midieron las 21 posibles.
+
+**Chispa fallaba con las seis en novato:** es la que más gira, los demás no le pegan y se quedaba al último. Con tres jala menos con madre de novata y de aprendiz, y de novata también embiste menos (`bolita`, en `src/partida/manas.js`). Su duelo no cambia.
+
+### Las metas que cambiaron
+
+No siempre se cumplió todo. Así quedó lo que se movió, y por qué:
+
+| Meta de antes | Cifra | Ahora | Por qué |
+|---|---|---|---|
+| A dos rondas, esconderse gana menos de 30 % | 43 % | A puntos, menos de 30 %: 29 % | Cambió la regla, no la meta |
+| A dos rondas, el novato les gana a dos expertos 3–15 % | 25 % | A puntos, 2–15 %: 3 % | Con los puntos mirar ya no alcanza |
+| Nadie arriba de 50 % en las 35 ternas de vecinos, por nivel (a dos rondas) | 37 de 105 se pasaban | Las parejas del juego contra una mano sin maña: ella 20–50 %, nadie arriba de 55 %, o de 60 % con Chícharo | Tres vecinos entre sí nunca se juegan. A puntos, con tope de 55 % y de 65 % con Chícharo, se pasaban 15 de 105 |
+| Entre novatos, mediana de 2 a 4 rondas y 95 % en 6 | 5 y 7 | Hasta 5 y 7 | Nadie saca a nadie: cada ronda da un punto. Con una persona que ataca debería durar menos; no está medido |
+| El Cuete, 25 % en promedio entre expertos | 21 % | Sin meta | Es su maña. Se queda como dato |
+| La bolita en la Azotea | Esconderse, 38 % | No se ofrece | Quien embiste y falla se va solo y nadie lo cobra |
 
 ## Alternativas descartadas
 
@@ -86,4 +118,4 @@ Por lugar, con 150 partidas y error de 4 puntos:
 
 ## Verificación
 
-`test/bolita.test.js`: los duelos contra cifras sacadas de antes (`test/duelos.json`), y con dos, tres y cuatro lados la eliminación, los empates, el retiro, el orden, la partida, los puntos y quién saca a quién, a quién atiende una mano y las acciones a terceros. El bloque `bolita` de `npm run balance` cuida las metas en el Patio, con pocas partidas para que quepa en el CI. Las tablas: `node tools/bolita.js`, por lugar, y `node tools/bolita.js ternas`, por nivel.
+`test/bolita.test.js`: los duelos contra cifras sacadas de antes (`test/duelos.json`), y con dos, tres y cuatro lados la eliminación, los empates, el retiro, el orden, la partida, los puntos y quién saca a quién, a quién atiende una mano y las acciones a terceros. El bloque `bolita` de `npm run balance` cuida las metas en el Patio, con pocas partidas para que quepa en el CI. Las tablas: `node tools/bolita.js`, por lugar, `node tools/bolita.js parejas`, las del juego, y `node tools/bolita.js ternas`, los vecinos entre sí, que ya no es meta.

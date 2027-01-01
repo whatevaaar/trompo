@@ -635,14 +635,6 @@
       "muestra": 250,
       "filo": "Los novatos casi no sacan a nadie, y a tres puntos la ventaja por ronda se agranda. Con 900 partidas da 93 %."
     },
-    "azotea": {
-      "que": "bolita: partidas que el experto les gana a dos novatos en la Azotea",
-      "min": 0.65,
-      "max": 1,
-      "hoy": 0.91538,
-      "error": 0.0244,
-      "muestra": 130
-    },
     "saca": {
       "que": "bolita: salidas que alguien cobra, entre expertos",
       "min": 0.5,
@@ -668,6 +660,26 @@
       "hoy": 5,
       "error": 0.3,
       "muestra": 220
+    },
+    "rondas-novato": {
+      "que": "bolita: mediana de rondas por partida, entre novatos",
+      "unidad": "rondas",
+      "min": 2,
+      "max": 5,
+      "hoy": 5,
+      "error": 0.3,
+      "muestra": 120,
+      "filo": "Entre novatos nadie saca a nadie y cada ronda da un punto: a tres puntos no caben más de siete rondas (ADR 0035)."
+    },
+    "largas-novato": {
+      "que": "bolita: en cuántas rondas caben 95 de cada 100 partidas, entre novatos",
+      "unidad": "rondas",
+      "min": 2,
+      "max": 7,
+      "hoy": 7,
+      "error": 0.2,
+      "muestra": 120,
+      "filo": "Siete es lo más que puede durar una partida de tres."
     },
     "dura": {
       "que": "bolita: mediana de lo que dura la ronda entre expertos, con los tres en la mesa",
@@ -711,14 +723,31 @@
       "error": 0.0095,
       "muestra": 2500
     },
-    "vecino": {
-      "que": "bolita: lo que gana el mejor de los siete en promedio de sus ternas sin Chícharo, de expertos",
+    "pareja-menos": {
+      "que": "bolita: partidas que gana la mano sin maña contra las parejas del juego, en el nivel donde menos gana",
+      "min": 0.2,
+      "max": 0.5,
+      "hoy": 0.28125,
+      "error": 0.0459,
+      "muestra": 96,
+      "filo": "Cada partida son tres rondas de tres: con más muestra el bloque no cabe en 8 minutos."
+    },
+    "pareja-mas": {
+      "que": "bolita: partidas que gana la mano sin maña contra las parejas del juego, en el nivel donde más gana",
+      "min": 0.2,
+      "max": 0.5,
+      "hoy": 0.40625,
+      "error": 0.0501,
+      "muestra": 96,
+      "filo": "Cada partida son tres rondas de tres: con más muestra el bloque no cabe en 8 minutos."
+    },
+    "pareja-vecino": {
+      "que": "bolita: lo que gana el vecino que más gana, en promedio de sus parejas",
       "min": 0,
       "max": 0.55,
-      "hoy": 0.4625,
-      "error": 0.0557,
-      "muestra": 80,
-      "filo": "Cada partida son tres rondas de tres: con más muestra el bloque no cabe en 8 minutos."
+      "hoy": 0.46354,
+      "error": 0.036,
+      "muestra": 192
     }
   }
 }

@@ -26,14 +26,17 @@ import { final, sigueFinal, suenaEnFinal } from "../src/partida/final.js";
 import { FUERA, detenidos, llegada } from "../src/partida/fuera.js";
 import { giroNominal, puesto } from "../src/partida/lanzar.js";
 import { CAMINO, camino } from "../src/partida/lomas.js";
+import { MANAS, conMana } from "../src/partida/manas.js";
 import { MANOS, piensa } from "../src/partida/manos.js";
 import { anota, partidaDe } from "../src/partida/partida.js";
+import { PAREJAS } from "../src/partida/parejas.js";
 import { PICADA, pica } from "../src/partida/picada.js";
 import { PUNTOS, choca, toca } from "../src/partida/puntos.js";
 import { apunta } from "../src/partida/punteria.js";
 import { otros, rival, tocado } from "../src/partida/rival.js";
 import { avanza, rondaDe, tira, turnos } from "../src/partida/ronda.js";
 import { azar } from "../src/base/rng.js";
+import { ESCENARIOS } from "../src/piezas/escenarios.js";
 import { juega, juegan } from "../tools/juega.js";
 import { quien } from "../tools/manas.js";
 
@@ -460,6 +463,27 @@ test("un aviso es para quien le pasa más cerca", () => {
   assert.deepEqual([esParaEl(r, 1, 0), esParaEl(r, 2, 0)], [true, false]);
   pica(r, 1, 1, 13);
   assert.deepEqual([esParaEl(r, 0, 1), esParaEl(r, 2, 1)], [false, true]);
+});
+test("las parejas son puro dato: dos vecinos distintos, y en la Azotea ninguna", () => {
+  assert.deepEqual(Object.keys(PAREJAS).sort(), Object.keys(ESCENARIOS).sort());
+  assert.deepEqual(PAREJAS, JSON.parse(JSON.stringify(PAREJAS)));
+  for (const [lugar, parejas] of Object.entries(PAREJAS)) {
+    assert.equal(parejas.length > 0, lugar !== "azotea", lugar);
+    for (const [a, b] of parejas) assert.ok(MANAS[a] && MANAS[b] && a !== b);
+  }
+});
+test("lo que Chispa cambia con tres no toca su duelo ni a los expertos", () => {
+  const { chispa } = MANAS;
+  for (const nivel of Object.keys(MANOS)) {
+    const duelo = conMana(nivel, chispa);
+    assert.deepEqual(conMana(nivel, chispa, 2), duelo);
+    assert.deepEqual(conMana(nivel, chispa, 3), {
+      ...duelo,
+      ...chispa.bolita[nivel],
+    });
+  }
+  assert.equal(chispa.bolita.experto, undefined);
+  assert.ok(conMana("novato", chispa, 3).madre < chispa.novato.madre);
 });
 test("la puntería ayuda con el que tienes más cerca de la marca", () => {
   const r = enMesa([

@@ -123,7 +123,7 @@ export const N = {
     filo: 420,
     maestro: 250,
     manos: 130,
-    terna: 8,
+    pareja: 16,
   },
   campo: 100,
 };

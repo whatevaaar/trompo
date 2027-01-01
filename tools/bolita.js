@@ -2,6 +2,7 @@
 // y cada vecino, cuánto dura, a quién le cargan la mano y si conviene esconderse.
 //
 //   node tools/bolita.js           la tabla, por lugar. HILOS=4 usa solo cuatro
+//   node tools/bolita.js parejas   las del juego, contra una mano sin maña
 //   node tools/bolita.js ternas    los siete vecinos de tres en tres, por nivel
 //
 // Las partidas por cifra van al final: node tools/bolita.js ternas 300
@@ -17,6 +18,7 @@ import { embiste } from "../src/partida/embestida.js";
 import { MANAS, conMana } from "../src/partida/manas.js";
 import { MANOS, piensa, tiroDe } from "../src/partida/manos.js";
 import { anota, partidaDe } from "../src/partida/partida.js";
+import { PAREJAS } from "../src/partida/parejas.js";
 import { distancia, otros, rival } from "../src/partida/rival.js";
 import { juegan } from "./juega.js";
 
@@ -73,7 +75,10 @@ function lado(id) {
   const [, nivel, signo, cual] = /^(\w+)(?:([+~])(\w+))?$/.exec(id);
   const mano = MANOS[nivel];
   if (signo === "+")
-    return { armado: MANAS[cual].armado, mano: conMana(nivel, MANAS[cual]) };
+    return {
+      armado: MANAS[cual].armado,
+      mano: conMana(nivel, MANAS[cual], LADOS),
+    };
   if (!signo) return { armado: COMUN, mano };
   return {
     armado: COMUN,
@@ -191,16 +196,17 @@ const parejo = (nivel) => [nivel, nivel, nivel];
 const MAESTRO = ["experto", "novato", "novato"];
 const APRENDE = ["novato", "experto", "experto"];
 const esconde = (como, nivel = "experto") => [`${nivel}~${como}`, nivel, nivel];
-const SIN_CHICHARO = TERNAS.filter((t) => !t.includes("chicharo"));
-/** Lo que gana un vecino, en promedio de las ternas que trae. */
-const promedio = (id, cuales, filas) =>
-  media(
-    cuales.flatMap((t, i) =>
-      t.includes(id) ? [filas[i].gana[t.indexOf(id)]] : [],
+/** Las del juego en todos los niveles: la mano sin maña contra cada pareja. */
+const delJuego = (n) =>
+  Object.entries(PAREJAS).flatMap(([donde, parejas]) =>
+    parejas.flatMap((par) =>
+      NIVELES.map((q) => [[q, ...par.map((id) => `${q}+${id}`)], n, donde]),
     ),
   );
-/** Lo que revisa la compuerta. Las ternas una por una no se cumplen todas y
- * van en la tabla; aquí, el promedio de cada vecino sin Chícharo (ADR 0035). */
+
+/** Lo que revisa la compuerta. Cada pareja por separado no cabe aquí: va en la
+ * tabla, y aquí lo que gana la mano sin maña por nivel y cada vecino en promedio
+ * de las suyas (ADR 0035). */
 export async function mideBolita(n) {
   const casos = {
     experto: [parejo("experto"), n.parejo],
@@ -210,17 +216,23 @@ export async function mideBolita(n) {
     corre: [esconde("corre"), n.manos],
     aprende: [APRENDE, n.manos],
     maestro: [MAESTRO, n.maestro],
-    azotea: [MAESTRO, n.manos, "azotea"],
   };
-  const filas = await ternas([
-    ...Object.values(casos),
-    ...SIN_CHICHARO.map((t) => [t.map((id) => `experto+${id}`), n.terna]),
-  ]);
+  const parejas = delJuego(n.pareja);
+  const filas = await ternas([...Object.values(casos), ...parejas]);
   const f = Object.fromEntries(Object.keys(casos).map((k, i) => [k, filas[i]]));
   const suyas = filas.slice(Object.keys(casos).length);
-  const vecinos = Object.keys(MANAS)
-    .filter((id) => id !== "chicharo")
-    .map((id) => promedio(id, SIN_CHICHARO, suyas));
+  /** Lo que gana en promedio, de las parejas donde está. */
+  const promedio = (quien) =>
+    media(
+      parejas.flatMap(([ids], i) => {
+        const q = ids.findIndex(quien);
+        return q < 0 ? [] : [suyas[i].gana[q]];
+      }),
+    );
+  const sueltas = NIVELES.map((q) => promedio((id) => id === q));
+  const vecinos = [...new Set(Object.values(PAREJAS).flat(2))].map((cual) =>
+    promedio((id) => id.endsWith(`+${cual}`)),
+  );
   const { puesto, ataques, saca, rondas, largas, dura, sigue, eternas } =
     f.experto;
   return {
@@ -233,16 +245,19 @@ export async function mideBolita(n) {
     corre: f.corre.gana[0],
     novato: f.aprende.gana[0],
     maestro: f.maestro.gana[0],
-    azotea: f.azotea.gana[0],
     saca,
     rondas,
     largas,
+    "rondas-novato": f.novato.rondas,
+    "largas-novato": f.novato.largas,
     dura,
     sigue,
     eternas,
     "ataques-menos": Math.min(...ataques),
     "ataques-mas": Math.max(...ataques),
-    vecino: Math.max(...vecinos),
+    "pareja-menos": Math.min(...sueltas),
+    "pareja-mas": Math.max(...sueltas),
+    "pareja-vecino": Math.max(...vecinos),
   };
 }
 
@@ -261,6 +276,18 @@ async function tablaTernas(n) {
       ),
     );
   }
+}
+async function tablaParejas(n) {
+  const casos = delJuego(n);
+  const filas = await ternas(casos);
+  console.log("la mano sin maña y cada vecino · rondas por partida");
+  casos.forEach(([ids, , donde], i) => {
+    const { gana, rondas, largas } = filas[i];
+    console.log(
+      `${donde}: ${ids.join(" / ")}`.padEnd(ANCHO.caso) +
+        `${pct(gana)} ·  ${rondas} ${largas}`,
+    );
+  });
 }
 async function tablaManos(n) {
   const casos = ["patio", "carpinteria", "azotea"].flatMap((donde) =>
@@ -300,6 +327,7 @@ if (!isMainThread)
     ),
   );
 else if (process.argv[1]?.endsWith("bolita.js")) {
-  const tabla = process.argv[2] === "ternas" ? tablaTernas : tablaManos;
+  const TABLAS = { ternas: tablaTernas, parejas: tablaParejas };
+  const tabla = TABLAS[process.argv[2]] ?? tablaManos;
   await tabla(Number(process.argv[3]) || PARTIDAS);
 }

@@ -42,7 +42,7 @@ Patio de pruebas jugable contra una mano simulada: física 3D con bordo, jalón 
 - El gesto solo se ha probado con mouse simulado: sus umbrales (`GESTO` y `LATIGO`, en `src/entrada/gesto.js`) piden dedos reales. Sobre todo, dónde empieza «con madre» y qué tan rápido hay que ir para despegarse estando plantado (`ultimo`).
 - El barranco solo lo han jugado manos simuladas. Falta sentirlo en un teléfono: si la orilla da miedo, si la cámara de la caída marea y si «con madre» ahí es demasiado (ADR 0026).
 - Los montones solo los han jugado manos simuladas: falta saber si en un teléfono se ven como bultos y si la subida se siente (ADR 0033).
-- En la bolita esconderse ya no paga (29 %), pero en la Azotea todavía gana 38 %. Faltan metas: Chispa domina sus ternas en novato y aprendiz, El Cuete se queda en 21 % entre expertos y entre novatos la partida dura cinco rondas (ADR 0035).
+- En la bolita esconderse ya no paga (29 %, con tope de 30), salvo en la Azotea, donde por eso no se ofrece. Las parejas de vecinos por lugar están en `src/partida/parejas.js` y qué metas se movieron, en el ADR 0035.
 - La bolita nadie la ha jugado: falta saber si con tres se entiende quién ataca a quién.
 - Los nombres de piezas y acciones son provisionales.
 
