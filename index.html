@@ -54,6 +54,9 @@
     </header>
     <p id="aviso" role="status">Torneando los trompos…</p>
     <p id="consejo" role="status"></p>
+    <p id="premio" role="status">
+      <b id="premio-dice"></b><span id="premio-pie"></span>
+    </p>
     <div id="picada"><b>Picada</b>arrastra</div>
     <div id="cuerda"><i></i><b>Jala</b></div>
     <div id="fin" class="botones">
@@ -176,6 +179,7 @@
           ></button>
         </section>
         <p id="taller-dice" class="oculto" role="status"></p>
+        <p id="reta-dice" class="oculto" role="status"></p>
         <section id="reta" class="caja" aria-labelledby="reta-titulo" hidden>
           <h2 id="reta-titulo" class="oculto" tabindex="-1">La reta</h2>
           <button
@@ -262,11 +266,63 @@
             <path class="calla" d="M17.4 8.8 22.8 15.4M22.8 8.6 17.2 15.6" />
           </svg>
         </button>
-        <div class="botones">
+        <div id="salida-mentis" class="botones">
           <button value="salir">Salir</button>
           <button value="" class="principal" autofocus>Seguir</button>
         </div>
+        <div id="salida-devis" class="apilados" hidden>
+          <button value="" id="sigue-devis" class="principal">Seguir</button>
+          <div class="botones">
+            <button type="button" id="me-rajo">Me rajo</button>
+            <button value="salir">Al rato</button>
+          </div>
+        </div>
+        <div id="salida-rajarse" class="botones" hidden>
+          <button value="raja" class="peligro">Sí, me rajo</button>
+          <button type="button" id="no-me-rajo" class="principal">
+            Mejor no
+          </button>
+        </div>
       </form>
+    </dialog>
+    <dialog
+      id="trato"
+      class="hoja"
+      aria-labelledby="trato-titulo"
+      aria-describedby="trato-pide"
+    >
+      <form method="dialog">
+        <h2 id="trato-titulo" tabindex="-1">De a devis</h2>
+        <div class="pide">
+          <span aria-hidden="true"><canvas id="trato-mia"></canvas></span>
+          <p>
+            <b id="trato-pide"></b>
+            Si pierdes, se queda con esa pieza.
+          </p>
+        </div>
+        <fieldset id="suyas">
+          <legend id="trato-escoge">Si ganas, ¿con cuál te quedas?</legend>
+        </fieldset>
+        <div class="botones">
+          <button value="">Mejor no</button>
+          <button value="entra" id="le-entro" class="principal">
+            ¡Le entro!
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog
+      id="llena"
+      class="hoja"
+      aria-labelledby="llena-titulo"
+      aria-describedby="llena-dice"
+    >
+      <h2 id="llena-titulo" tabindex="-1">Tu caja está llena</h2>
+      <p id="llena-dice"></p>
+      <fieldset id="sobran">
+        <legend id="llena-escoge" class="oculto">¿Cuál se va?</legend>
+      </fieldset>
+      <button type="button" id="se-va" class="principal">Que se vaya</button>
     </dialog>
     <script type="module" src="%patio.js%"></script>
   </body>

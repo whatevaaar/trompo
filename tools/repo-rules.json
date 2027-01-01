@@ -136,7 +136,7 @@
     "mapa": [
       {
         "id": "juego",
-        "match": "^src/(main|pelea|sucesos)\\.js$",
+        "match": "^src/(main|pelea|sucesos|reta|cobro|marca)\\.js$",
         "usa": [
           "interfaz",
           "dibujo",

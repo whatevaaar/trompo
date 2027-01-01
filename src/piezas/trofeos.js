@@ -53,6 +53,13 @@ export const pintasPuestas = (c) =>
  * @property {boolean} paga  si se está escogiendo con qué
  * @property {string} dice   lo que hay que saber, en pocas palabras
  */
+/**
+ * @typedef {object} Devis  jugar de a devis (ADR 0034)
+ * @property {boolean} hay    si se ofrece
+ * @property {string} falta   por qué no se puede; vacío, si se puede
+ * @property {string} espera  con quién hay una reta pendiente; vacío, si no hay
+ * @property {boolean} dano   si trae puesto algo dañado
+ */
 /** Con qué se distingue de las demás de su lugar.
  * @type {(e: Ejemplar) => string} */
 export const valorDe = (e) => (e.inicial ? e.modelo : e.id);

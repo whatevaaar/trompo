@@ -9,10 +9,13 @@ import {
 } from "../src/interfaz/guardado.js";
 import { GRUPOS } from "../src/interfaz/opciones.js";
 import {
+  antojo,
   apuesta,
   danoDe,
   deshace,
+  desdeDonde,
   peor,
+  sigue,
   termina,
 } from "../src/partida/apuesta.js";
 import { ROTA, sanas } from "../src/partida/dano.js";
@@ -43,6 +46,7 @@ const PIEZAS = {
   cabeza: { modelo: "domo", estado: 2 },
 };
 const RIVAL = { vecino: "tona", semilla: 35, piezas: PIEZAS };
+const CANCHA = { donde: "azotea", nivel: "experto" };
 const SUYA = { vecino: "tona", semilla: 35 };
 const fin = (gano, mias = {}, suyas = {}) => ({
   gano,
@@ -65,7 +69,7 @@ const con = (...estados) =>
     (c, estado) => bien(recibe(c, { ...BOLA, estado })),
     hielo({ ...nueva(), regalaron: ["tona"] }),
   );
-const reta = (c, quiero = "punta") => bien(apuesta(c, RIVAL, quiero, () => 0));
+const reta = (c, quiero = "punta") => bien(apuesta(c, RIVAL, quiero, CANCHA));
 const acaba = (c, f) => termina(c, f, () => 0);
 const ids = (c) => c.ganadas.map((e) => e.id);
 
@@ -118,24 +122,67 @@ test("solo se pone lo que es tuyo, de su lugar y sin romper", () => {
 });
 
 test("con puras iniciales no hay apuesta", () => {
-  mal(
-    apuesta(con(0), RIVAL, "punta", () => 0),
-    "puras-iniciales",
-  );
+  mal(apuesta(con(0), RIVAL, "punta", CANCHA), "puras-iniciales");
 });
 test("el rival escoge cualquiera de las ganadas puestas, nunca una inicial", () => {
   let c = bien(recibe(con(0), { ...BOLA, lugar: "cuerpo", modelo: "alto" }));
   c = bien(pon(bien(pon(c, "punta", "g1")), "cuerpo", "g2"));
-  const r = azar(7);
   const escogidas = new Set();
   for (let i = 0; i < 50; i++)
-    escogidas.add(bien(apuesta(c, RIVAL, "punta", r)).reta.mia);
+    escogidas.add(
+      bien(apuesta(c, { ...RIVAL, vecino: `v${i}` }, "punta", CANCHA)).reta.mia,
+    );
   assert.deepEqual(escogidas, new Set(["g1", "g2"]));
+});
+test("a cada vecino se le antoja siempre la misma, y cambiar otra no lo quita", () => {
+  const modelos = { punta: "bola", cuerpo: "alto", cabeza: "domo" };
+  let c = nueva();
+  for (const lugar of LUGARES)
+    for (let i = 0; i < 2; i++)
+      c = bien(recibe(c, { lugar, modelo: modelos[lugar], estado: i }));
+  const par = {
+    punta: ["g1", "g2"],
+    cuerpo: ["g3", "g4"],
+    cabeza: ["g5", "g6"],
+  };
+  for (const l of LUGARES) c = bien(pon(c, l, par[l][0]));
+  const veces = new Map();
+  for (const vecino of Array.from({ length: 300 }, (_, i) => `v${i}`)) {
+    const mia = antojo(c, vecino);
+    assert.equal(antojo(lee(escribe(c)).coleccion, vecino).id, mia.id);
+    veces.set(mia.id, (veces.get(mia.id) ?? 0) + 1);
+    // Ponerse una inicial en otro lugar tampoco cambia el antojo.
+    for (const l of LUGARES.filter((l) => l !== mia.lugar)) {
+      const otra = bien(pon(c, l, idInicial(l, modelos[l])));
+      assert.equal(antojo(otra, vecino).id, mia.id);
+    }
+  }
+  // No hay una que nadie quiera.
+  assert.equal(veces.size, 3);
+  assert.ok(
+    [...veces.values()].every((n) => n > 60),
+    [...veces].join(" "),
+  );
+  assert.equal(antojo(nueva(), "v1"), undefined);
+});
+test("la reta guarda dónde y a qué nivel; sin eso no empieza", () => {
+  const c = bien(pon(con(0), "punta", "g1"));
+  for (const mala of [
+    undefined,
+    {},
+    { ...CANCHA, donde: "luna" },
+    { donde: "patio" },
+  ])
+    mal(apuesta(c, RIVAL, "punta", mala), "sin-cancha");
+  const d = JSON.parse(escribe(reta(c)));
+  assert.equal(lee(JSON.stringify(d)).coleccion.reta.donde, "azotea");
+  d.reta.donde = "constructor";
+  assert.equal(lee(JSON.stringify(d)).coleccion.reta, null);
 });
 test("un rival que no se entiende o trae algo roto no apuesta", () => {
   const c = bien(pon(con(0), "punta", "g1"));
   const ve = (cambio, quiero = "punta") =>
-    apuesta(c, { ...RIVAL, ...cambio }, quiero, () => 0);
+    apuesta(c, { ...RIVAL, ...cambio }, quiero, CANCHA);
   const punta = (p) => ve({ piezas: { ...PIEZAS, punta: p } });
   mal(punta({ modelo: "clavo", estado: ROTA }), "rival-invalido");
   mal(punta({ modelo: "laser", estado: 0 }), "rival-invalido");
@@ -182,10 +229,7 @@ test("a media reta no se cambia, no se repara y no se empieza otra", () => {
   mal(pon(c, "punta", "g2"), "hay-reta");
   mal(repara(c, "g1", ["g2"]), "hay-reta");
   mal(recibe(c, BOLA), "hay-reta");
-  mal(
-    apuesta(c, RIVAL, "punta", () => 0),
-    "hay-reta",
-  );
+  mal(apuesta(c, RIVAL, "punta", CANCHA), "hay-reta");
   assert.deepEqual(bien(deshace(c)), antes);
   mal(deshace(antes), "sin-reta");
 });
@@ -245,10 +289,7 @@ test("si no cabe, espera a que escojas cuál se va", () => {
   assert.equal(llena.ganadas.length, LIMITE);
   assert.equal(llena.espera[0].id, "g61");
   mal(recibe(llena, BOLA), "falta-escoger");
-  mal(
-    apuesta(llena, RIVAL, "punta", () => 0),
-    "falta-escoger",
-  );
+  mal(apuesta(llena, RIVAL, "punta", CANCHA), "falta-escoger");
   mal(escoge(llena, "g2"), "puesta");
   mal(escoge(llena, "inicial-punta-bola"), "inicial");
   mal(escoge(llena, "g99"), "no-existe");
@@ -320,16 +361,97 @@ test("una reta pendiente se guarda completa y se reanuda igual", () => {
     mia: "g1",
     quiero: "cuerpo",
     rival: RIVAL,
+    ...CANCHA,
+    avance: null,
   });
   assert.deepEqual(danoDe(coleccion), { ...sanas(), punta: 1 });
   mal(
     gana(coleccion, RIVAL, () => 0),
     "hay-reta",
   );
+  mal(apuesta(coleccion, RIVAL, "punta", CANCHA), "hay-reta");
+});
+
+// A media partida (ADR 0034): 0 a 1, con la punta rota y ya repuesta.
+const AVANCE = {
+  marcador: [0, 1],
+  abre: 1,
+  piezas: [
+    { punta: 0, cuerpo: 1, cabeza: 0 },
+    { punta: 0, cuerpo: 1, cabeza: 2 },
+  ],
+  cuenta: [
+    { punta: ROTA, cuerpo: 1, cabeza: 0 },
+    { punta: 0, cuerpo: 1, cabeza: 2 },
+  ],
+};
+const aMedias = () => reta(bien(pon(con(1), "punta", "g1")), "cuerpo");
+test("la reta recuerda cómo iba, y de ahí sigue", () => {
+  const c = aMedias();
+  assert.deepEqual(desdeDonde(c).marcador, [0, 0]);
+  assert.deepEqual(desdeDonde(c).piezas[0], { ...sanas(), punta: 1 });
+  const va = bien(sigue(c, AVANCE));
+  const { coleccion, aviso } = lee(escribe(va));
+  assert.equal(aviso, null);
+  // Idéntica también en su orden: con ese texto se reconoce la que se juega.
+  assert.equal(escribe(coleccion), escribe(va));
+  assert.deepEqual(desdeDonde(coleccion), AVANCE);
+  const uno = { ...structuredClone(AVANCE), marcador: [1, 1], abre: 0 };
+  assert.deepEqual(desdeDonde(bien(sigue(va, uno))), uno);
+  mal(sigue(con(0), AVANCE), "sin-reta");
+  // Lo que se dañó antes de cerrar no se compone al volver.
+  const sana = structuredClone(uno);
+  sana.cuenta[0].punta = 1;
+  sana.piezas[0].punta = 1;
+  mal(sigue(va, sana), "dano-invalido");
+});
+test("tras reanudar se cobra lo de antes: la que se rompió sale rota, aunque tuviera repuesto", () => {
+  const va = lee(escribe(bien(sigue(aMedias(), AVANCE)))).coleccion;
+  const [mias, suyas] = desdeDonde(va).cuenta;
+  const g = bien(acaba(va, { gano: true, mias, suyas }));
+  assert.equal(busca(g, "g1").estado, ROTA);
+  assert.equal(g.puestas.punta, "inicial-punta-bola");
+  // Cobrar solo lo de la última ronda no se vale.
   mal(
-    apuesta(coleccion, RIVAL, "punta", () => 0),
-    "hay-reta",
+    acaba(va, { gano: true, mias: { ...mias, punta: 1 }, suyas }),
+    "dano-invalido",
   );
+  assert.deepEqual(ids(bien(acaba(va, { gano: false, mias, suyas }))), []);
+});
+test("si lo que iba no se entiende, la reta empieza de 0 a 0 y nada se pierde", () => {
+  const limpia = aMedias();
+  const d = JSON.parse(escribe(bien(sigue(limpia, AVANCE))));
+  const cambios = [
+    (a) => delete a.marcador,
+    (a) => (a.marcador = [0, 0]),
+    (a) => (a.marcador = [0, 2]),
+    (a) => (a.marcador = [0, -1]),
+    (a) => (a.marcador = ["0", 1]),
+    (a) => (a.abre = 0),
+    (a) => (a.abre = 2),
+    (a) => (a.abre = null),
+    (a) => (a.piezas = null),
+    (a) => a.piezas.pop(),
+    (a) => (a.piezas[0].punta = ROTA),
+    (a) => (a.piezas[0].cuerpo = 0),
+    (a) => (a.piezas[1].cabeza = 9),
+    (a) => (a.cuenta[0].punta = 0),
+    (a) => (a.cuenta[1].cabeza = 1),
+    (a) => delete a.cuenta,
+  ];
+  const malos = [undefined, null, 7, [], "x"].map((v) => ({
+    ...d.reta,
+    avance: v,
+  }));
+  for (const cambia of cambios) {
+    const reta = structuredClone(d.reta);
+    cambia(reta.avance);
+    malos.push(reta);
+  }
+  for (const reta of malos) {
+    const { coleccion } = lee(JSON.stringify({ ...d, reta }));
+    assert.deepEqual(coleccion, limpia, JSON.stringify(reta.avance));
+  }
 });
 
 // Lleva la cuenta aparte: qué ejemplares debe haber después de cada acción.
@@ -378,7 +500,7 @@ test("al azar, ningún ejemplar se duplica ni se pierde", () => {
         const e = una(r, c.ganadas) ?? INICIALES[0];
         return [pon(c, e.lugar, e.id), [], 0];
       },
-      apuesta: () => [apuesta(c, unRival(), una(r, LUGARES), r), [], 0],
+      apuesta: () => [apuesta(c, unRival(), una(r, LUGARES), CANCHA), [], 0],
       gana() {
         const rival = unRival();
         const llegan = c.reta
@@ -501,7 +623,7 @@ test("se rescata cada pieza que sirva", () => {
         3,
       ],
       puestas: { punta: "g6", cuerpo: "g5", cabeza: "inicial-cabeza-domo" },
-      reta: { mia: "g5", quiero: "punta", rival: RIVAL },
+      reta: { mia: "g5", quiero: "punta", rival: RIVAL, ...CANCHA },
       regalaron: ["tona", 3, "tona", ""],
     }),
   );

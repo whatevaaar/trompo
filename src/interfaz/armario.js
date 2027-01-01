@@ -11,11 +11,16 @@ import {
   puestas,
 } from "../piezas/coleccion.js";
 import { ROTA } from "../piezas/estados.js";
-import { pintasPuestas, valorDe } from "../piezas/trofeos.js";
-import { guardaColeccion, recuerda, recuerdaColeccion } from "./guardado.js";
+import { pintasPuestas, valorDe, VECINOS } from "../piezas/trofeos.js";
+import {
+  guardaColeccion,
+  recuerda,
+  recuerdaColeccion,
+  sabeDelCajon,
+} from "./guardado.js";
 /** @import { Lugar } from "../piezas/catalogo.js" */
 /** @import { Coleccion, Ejemplar, Resultado } from "../piezas/coleccion.js" */
-/** @import { Banca, Cajon } from "../piezas/trofeos.js" */
+/** @import { Banca, Cajon, Devis } from "../piezas/trofeos.js" */
 
 /**
  * @typedef {object} Reglas  las del taller: viven en `src/partida/`
@@ -35,7 +40,15 @@ export const repetidas = (l, n) => {
   const { una, varias, o } = DICE[l];
   return n === 1 ? `1 ${una} repetid${o}` : `${n} ${varias} repetid${o}s`;
 };
-const EN_RETA = "Primero acaba tu reta";
+/** Lo que no deja mover nada. @type {(c: Coleccion) => string} */
+const enReta = ({ reta }) =>
+  reta ? `Primero tu reta con ${VECINOS[reta.rival.vecino]}` : "";
+const SIN_GANADA = {
+  // No trae ninguna puesta; o ya no le queda ninguna que sirva.
+  puesta: "Ponte una pieza ganada",
+  util: "Gana una de a mentís",
+  llena: "Primero haz lugar en tu caja",
+};
 const YA_NO = "Esa ya no la tienes";
 
 /** @param {Reglas} reglas */
@@ -64,7 +77,7 @@ export function armario({ precio, pagos, repara }) {
   function haz(accion) {
     const r = accion(lee());
     if (!r.ok) {
-      dice = r.motivo === "hay-reta" ? EN_RETA : YA_NO;
+      dice = r.motivo === "hay-reta" ? enReta(c) : YA_NO;
       mira = "";
       return false;
     }
@@ -87,10 +100,10 @@ export function armario({ precio, pagos, repara }) {
   /** Lo que hay que saber de la que se escogió. */
   function explica() {
     const b = banca();
-    if (!b) return "";
+    if (!b) return enReta(c);
     const { lugar, estado } = b.pieza;
     const faltan = b.piden - b.sirven.length;
-    if (c.reta) return EN_RETA;
+    if (c.reta) return enReta(c);
     if (faltan > 0)
       return `Te falta${faltan > 1 ? "n" : ""} ${repetidas(lugar, faltan)}`;
     return estado === ROTA ? `Está rot${DICE[lugar].o}: así no se pone` : "";
@@ -99,7 +112,44 @@ export function armario({ precio, pagos, repara }) {
     /** Vuelve a leer: se abrió el cajón. Nada queda escogido. */
     abre() {
       lee();
-      [mira, van, paga, dice] = ["", [], false, ""];
+      [mira, van, paga, dice] = ["", [], false, enReta(c)];
+    },
+    lee,
+    /** Lo de la apuesta: solo vale si quedó guardado. → null, si no se pudo.
+     * @type {(accion: (c: Coleccion) => Resultado) => Resultado | null} */
+    fija(accion) {
+      if (!seGuarda) return null;
+      const r = accion(lee());
+      if (!r.ok) return r;
+      if (!guardaColeccion(r.coleccion)) return null;
+      c = r.coleccion;
+      return r;
+    },
+    /** Si hay una reta pendiente, nada se mueve, y dice por qué. */
+    detenida() {
+      dice = enReta(lee());
+      return !!c.reta;
+    },
+    /** De a devis: si se ofrece y, si no se puede, por qué. Se ofrece desde la
+     * primera pieza que ganaste. @returns {Devis} */
+    devis() {
+      const espera = c.reta ? VECINOS[c.reta.rival.vecino] : "";
+      const hay = seGuarda && c.sigue > 1;
+      let falta = "";
+      if (c.espera.length) falta = SIN_GANADA.llena;
+      else if (puestas(c).every((e) => e.inicial))
+        falta = c.ganadas.some((e) => e.estado !== ROTA)
+          ? SIN_GANADA.puesta
+          : SIN_GANADA.util;
+      return { hay, falta, espera, dano: puestas(c).some((e) => e.estado) };
+    },
+    /** La última que ganaste, si todavía no sabe dónde quedan: así se llama su
+     * botón. */
+    estrena() {
+      const e = [...c.ganadas, ...c.espera].at(-1);
+      if (!e || sabeDelCajon.recuerda()) return "";
+      dice = "Tu pieza ganada está en Tu trompo";
+      return `${e.lugar}:${valorDe(e)}`;
     },
     armado: () => armadoDe(c),
     /** Las pintas de las ganadas que traes. */

@@ -94,6 +94,9 @@ const VOCES = {
   "remate partida": { cual: "ganaTodo", nivel: 1 },
   "remate perdida": { cual: "pierde", nivel: 0.5 },
   "remate adios": { cual: "pierdeTodo", nivel: 0.55 },
+  // Una pieza que cae: la que te llevas y la que se llevan.
+  "premio ganas": { cual: "premio", nivel: 0.85 },
+  "premio pierdes": { cual: "seLleva", nivel: 0.6 },
   prueba: { cual: "choque", nivel: 0.6 },
 };
 const LADO = {

@@ -65,6 +65,28 @@ export function llena(elige) {
       );
 }
 
+/** La reta como está escogida. `hay`: si se ofrece de a devis; `falta`: por qué no
+ * se puede; `espera`: con quién hay una pendiente, y entonces nada se mueve.
+ * @type {(elige: Eleccion, hay: boolean, falta: string, espera: string) => void} */
+export function marcaReta(elige, hay, falta, espera) {
+  for (const { id } of GRUPOS.reta) {
+    const caja = /** @type {HTMLFieldSetElement} */ (
+      document.getElementById(`grupo-${id}`)
+    );
+    if (id === "va") caja.hidden = !hay;
+    for (const o of caja.querySelectorAll("input")) {
+      o.checked = o.value === elige.de(id);
+      const no = !!espera || (o.value === "devis" && !!falta);
+      o.ariaDisabled = String(no);
+    }
+  }
+  const dice = /** @type {HTMLElement} */ (
+    document.getElementById("reta-dice")
+  );
+  const texto = espera ? `Te espera ${espera}` : hay ? falta : "";
+  if (dice.textContent !== texto) dice.textContent = texto;
+}
+
 /** Los tiene encima de lo suyo. → lo que hay que llamar en cada cuadro.
  * @type {(marco: (clave: string) => Marco | null) => () => void} */
 export function blancos(marco) {

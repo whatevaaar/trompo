@@ -82,6 +82,7 @@ test("lo de antes pasa a la colección, y la ficha se queda con lo demás", (t) 
     mano: "zurda",
     rival: "experto",
     lugar: "patio",
+    va: "mentis",
   });
   // La segunda vez ya manda la colección.
   assert.deepEqual(trompo().armario.armado(), mio.armario.armado());

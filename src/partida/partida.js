@@ -1,11 +1,12 @@
 // La partida (ADR 0007): gana quien llega a dos rondas. El desgaste se queda
 // de una ronda a otra; una pieza rota se cambia por un repuesto sano.
 import { LUGARES } from "../piezas/catalogo.js";
+import { GANA } from "../piezas/estados.js";
 import { ROTA, sanas } from "./dano.js";
 /** @import { Piezas } from "./dano.js" */
 /** @import { Ronda } from "./ronda.js" */
 
-export const GANA = 2;
+export { GANA };
 
 /**
  * @typedef {object} Partida

@@ -2,7 +2,10 @@
 // juego inicial no se guarda, así que no se puede perder.
 import {
   acomoda,
+  avanceDe,
   busca,
+  canchaDe,
+  comoEntraron,
   esEstado,
   estaPuesta,
   existe,
@@ -82,14 +85,18 @@ function rescata(crudas, sigue) {
   return { sanas, sigue: n };
 }
 
-/** La reta sigue en pie solo si se entiende completa.
+/** La reta sigue en pie solo si se entiende completa. Si lo que no se entiende es
+ * lo que iba, empieza de 0 a 0.
  * @type {(c: Coleccion, r: any) => Reta | null} */
 function retaDe(c, r) {
   const mia = busca(c, r?.mia);
   const rival = rivalDe(r?.rival);
-  if (c.espera.length || !rival || !LUGARES.includes(r.quiero)) return null;
+  const cancha = canchaDe(r);
+  if (c.espera.length || !rival || !cancha || !LUGARES.includes(r.quiero))
+    return null;
   if (!mia || mia.inicial || !estaPuesta(c, mia.id)) return null;
-  return { mia: mia.id, quiero: r.quiero, rival };
+  const avance = avanceDe(r.avance, comoEntraron(c, rival));
+  return { mia: mia.id, quiero: r.quiero, rival, ...cancha, avance };
 }
 
 /** Lee lo guardado. `puesto` es el armado de la ficha: lo que se trae si no

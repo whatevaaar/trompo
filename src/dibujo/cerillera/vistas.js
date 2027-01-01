@@ -23,7 +23,8 @@ import { LADRILLO, TARIMA } from "./repisa.js";
  * @property {number} crece  …lo que se acerca
  * @property {number} sube   lo que sube el letrero para no taparse
  * @property {number} ancho  lo que cabe a lo ancho, a la altura de la caja (cm)
- * @property {{ cerrada: Mirada, abierta: Mirada }} miradas
+ * @property {{ cerrada: Mirada, abierta: Mirada, reta: Mirada }} miradas  `reta`: con
+ *   los cartones de cómo se juega colgados
  */
 
 // Dos acomodos: parado y acostado. En cm; x a la derecha, z hacia quien mira.
@@ -75,6 +76,8 @@ const CABE = {
   lados: { x: 7.6, z: 1, baja: 0.35 },
   // Abajo de la solapa cuelga el aviso del lugar.
   abierta: { x: [8.2, 8], z: 2.6, baja: 2, alto: 6 },
+  // Lo que además cuelga en La reta, si se ofrece de a devis.
+  cuelga: 2.9,
   aparte: [
     [-15.2, 0, 2],
     [-5, -0.2, 8],
@@ -176,18 +179,20 @@ export function acomoda(aspecto, [tapaArriba, tapaAbajo] = [0, 0]) {
     libre(CABE.cerrada),
     a.pega.cerrada,
   );
-  const abierta = encuadra(
-    aspecto,
-    a.mira.abierta,
-    [
-      ...suyo(alto),
-      ...(acostado ? suyo(0) : letrero(sube)),
-      ...dos(b.x[0], -b.baja, b.z),
-      [x + b.x[1], y + b.alto, z - FUNDA.d],
-    ],
-    libre(CABE.otra),
-    a.pega.abierta,
-  );
+  /** @type {(cuelga: number) => Mirada} */
+  const abierta = (cuelga) =>
+    encuadra(
+      aspecto,
+      a.mira.abierta,
+      [
+        ...suyo(alto),
+        ...(acostado ? suyo(0) : letrero(sube)),
+        ...dos(b.x[0], -b.baja - cuelga, b.z),
+        [x + b.x[1], y + b.alto, z - FUNDA.d],
+      ],
+      libre(CABE.otra),
+      a.pega.abierta,
+    );
   /** @type {(p: number[]) => Punto} */
   const enPiso = ([px, py, pz]) => [px, alturaPiso(px, pz) + py + a.tarima, pz];
   return {
@@ -202,6 +207,6 @@ export function acomoda(aspecto, [tapaArriba, tapaAbajo] = [0, 0]) {
     sube,
     ancho: a.ancho,
     tarima: a.tarima,
-    miradas: { cerrada, abierta },
+    miradas: { cerrada, abierta: abierta(0), reta: abierta(CABE.cuelga) },
   };
 }

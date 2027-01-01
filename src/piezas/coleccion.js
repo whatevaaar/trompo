@@ -2,8 +2,10 @@
 // puestas. Nada de aquí cambia lo que recibe: devuelve una colección nueva o
 // el motivo por el que no se pudo.
 import { CABEZAS, CUERPOS, LUGARES, PUNTAS } from "./catalogo.js";
-import { ROTA } from "./estados.js";
+import { ESCENARIOS } from "./escenarios.js";
+import { GANA, ROTA } from "./estados.js";
 /** @import { Armado, Lugar } from "./catalogo.js" */
+/** @import { Escenario } from "./escenarios.js" */
 
 /**
  * @typedef {object} Pieza
@@ -22,10 +24,24 @@ import { ROTA } from "./estados.js";
  * @property {number} semilla
  * @property {Record<Lugar, { modelo: string, estado: number }>} piezas
  *
- * @typedef {object} Reta     una partida de a devis que no ha terminado
+ * @typedef {{ donde: Escenario, nivel: string }} Cancha  en qué lugar se juega y qué
+ *   tan bien juega él: lo que se escogió en La reta
+ *
+ * @typedef {object} Jugada   una partida de a devis que no ha terminado
  * @property {string} mia     el ejemplar que te escogió el rival
  * @property {Lugar} quiero   cuál de las suyas le escogiste
  * @property {Rival} rival    completo, como estaba al empezar: así se reanuda
+ * @property {Avance | null} avance  lo que va, si ya acabó alguna ronda
+ * @typedef {Jugada & Cancha} Reta
+ *
+ * @typedef {Record<Lugar, number>} Estados  cómo está cada pieza de un trompo
+ *
+ * @typedef {object} Avance   una partida a la mitad, entre ronda y ronda
+ * @property {[number, number]} marcador
+ * @property {number} abre    quién lanza primero en la que sigue
+ * @property {[Estados, Estados]} piezas  con qué siguen, ya con sus repuestos
+ * @property {[Estados, Estados]} cuenta  lo peor que ha estado cada una: con esto
+ *   se cobra
  *
  * @typedef {object} Coleccion
  * @property {number} sigue   el número del próximo ejemplar: no se reutiliza
@@ -35,7 +51,7 @@ import { ROTA } from "./estados.js";
  * @property {Ejemplar[]} espera  las que no cupieron: falta escoger cuáles se van
  * @property {string[]} regalaron  los vecinos que ya dieron su regalo
  *
- * @typedef {"no-existe" | "pieza-invalida" | "rival-invalido" | "otro-lugar" | "rota" | "puesta"
+ * @typedef {"no-existe" | "pieza-invalida" | "rival-invalido" | "sin-cancha" | "otro-lugar" | "rota" | "puesta"
  *   | "hay-reta" | "sin-reta" | "falta-escoger" | "nada-que-escoger"
  *   | "puras-iniciales" | "dano-invalido"
  *   | "inicial" | "sana" | "precio" | "pago-repetido" | "se-paga-sola"} Motivo
@@ -105,6 +121,49 @@ export function rivalDe(r) {
   });
   return { ...origen, piezas: porLugar(pieza) };
 }
+
+/** Dónde y a qué nivel, si se entiende. @type {(r: any) => Cancha | null} */
+export const canchaDe = (r) =>
+  typeof r?.donde === "string" &&
+  Object.hasOwn(ESCENARIOS, r.donde) &&
+  typeof r.nivel === "string" &&
+  r.nivel
+    ? { donde: r.donde, nivel: r.nivel }
+    : null;
+
+/** Lo que va de una partida, si se entiende y es posible: con alguna ronda ganada y
+ * sin decidir; la que sigue la abre quien ganó la última, y ninguna pieza se
+ * compuso sola: solo la que se rompió trae repuesto. `entraron`: cómo llegaron.
+ * @type {(a: any, entraron: [Estados, Estados]) => Avance | null} */
+export function avanceDe(a, entraron) {
+  const [mio, suyo] = Array.isArray(a?.marcador) ? a.marcador : [];
+  const va = [mio, suyo].every(
+    (n) => Number.isInteger(n) && n >= 0 && n < GANA,
+  );
+  if (!va || (a.abre ? a.abre !== 1 || !suyo : a.abre !== 0 || !mio))
+    return null;
+  const sirve = entraron.every((antes, i) =>
+    LUGARES.every((l) => {
+      const [n, peor] = [a.piezas?.[i]?.[l], a.cuenta?.[i]?.[l]];
+      if (!esEstado(n) || !esEstado(peor) || peor < antes[l]) return false;
+      return peor === ROTA ? n !== ROTA : n === peor;
+    }),
+  );
+  if (!sirve) return null;
+  /** @type {(de: Estados[]) => [Estados, Estados]} */
+  const copia = (de) => [porLugar((l) => de[0][l]), porLugar((l) => de[1][l])];
+  return {
+    marcador: [mio, suyo],
+    abre: a.abre,
+    piezas: copia(a.piezas),
+    cuenta: copia(a.cuenta),
+  };
+}
+/** Cómo entraron los dos a la reta. @type {(c: Coleccion, rival: Rival) => [Estados, Estados]} */
+export const comoEntraron = (c, rival) => [
+  porLugar((l) => busca(c, c.puestas[l])?.estado ?? 0),
+  porLugar((l) => rival.piezas[l].estado),
+];
 
 /** La inicial de ese modelo; si no existe, la de entrada.
  * @type {(lugar: Lugar, modelo?: string) => string} */

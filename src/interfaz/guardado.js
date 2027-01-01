@@ -22,6 +22,7 @@ const MUDO = "trompo.mudo";
 const QUIETO = "trompo.quieto";
 const RASPA = "trompo.raspa";
 const INVITADO = "trompo.invitado";
+const CAJON = "trompo.cajon";
 const CIERRA = "trompo.tesoros.cierra";
 
 /** @type {() => Ficha | null} */
@@ -135,5 +136,7 @@ export const mudo = seQueda(MUDO);
 export const quieto = seQueda(QUIETO);
 /** Si ya raspó el cerillo con el dedo alguna vez. */
 export const sabeRaspar = seQueda(RASPA);
+/** Si ya se le señaló dónde quedan sus piezas ganadas (ADR 0034). */
+export const sabeDelCajon = seQueda(CAJON);
 /** Si ya se le invitó a instalar. */
 export const invitado = seQueda(INVITADO);

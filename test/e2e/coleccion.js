@@ -98,7 +98,7 @@ async function estrena(page) {
   const { mano, rival } = VIEJA.elige;
   assert.deepEqual(ficha, {
     ...VIEJA,
-    elige: { mano, rival, lugar: "patio" },
+    elige: { mano, rival, lugar: "patio", va: "mentis" },
   });
   await abre(page, "taller");
   assert.equal(await page.locator("#taller input").count(), 9);

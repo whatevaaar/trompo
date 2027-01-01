@@ -3,6 +3,7 @@
 @import "./interfaz/menu.css";
 @import "./interfaz/caja.css";
 @import "./interfaz/invita.css";
+@import "./interfaz/trato.css";
 @font-face {
   font-family: "Alfa Slab One";
   src: url("../node_modules/@fontsource/alfa-slab-one/files/alfa-slab-one-latin-400-normal.woff2");
@@ -212,8 +213,7 @@ header {
   pointer-events: none;
 }
 /* El remate lo dice la caja de cerillos; esto queda para el lector de pantalla. */
-[data-fase="acabo"] #aviso,
-[data-fase="fin"] #aviso {
+:is([data-fase="acabo"], [data-fase="premio"], [data-fase="fin"]) #aviso {
   opacity: 0;
 }
 /* Ya no hay picada de ese lado. */

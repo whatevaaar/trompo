@@ -4,6 +4,7 @@
 // `src/interfaz/`.
 import * as THREE from "three";
 import { entre, rampa } from "../../base/num.js";
+import { avisos } from "./avisos.js";
 import { cajon } from "./cajon.js";
 import { enPantalla } from "./casilla.js";
 import { cielo } from "./cielo.js";
@@ -24,12 +25,12 @@ import { acomoda } from "./vistas.js";
 /** @import { Escenario } from "../../piezas/escenarios.js" */
 /** @import { Tinta } from "../../piezas/pinta.js" */
 /** @import { Mirada } from "../mirador.js" */
-/** @import { Cajon as EnCajon } from "../../piezas/trofeos.js" */
+/** @import { Cajon as EnCajon, Devis } from "../../piezas/trofeos.js" */
 /** @import { Blanco } from "./casilla.js" */
 /** @import { Acomodo } from "./vistas.js" */
 
 /** Lo escogido, como se pinta en la caja.
- * @typedef {{ punta: string, cuerpo: string, cabeza: string, mano: string, rival: string, lugar: Escenario, nombre: string, base: Tinta, cajon: EnCajon }} Puesto */
+ * @typedef {{ punta: string, cuerpo: string, cabeza: string, mano: string, rival: string, lugar: Escenario, nombre: string, base: Tinta, va: string, cajon: EnCajon, devis: Devis }} Puesto */
 /** @typedef {"inicio" | "taller" | "paga" | "reta" | "tesoros"} Pantalla */
 
 const { smoothstep } = THREE.MathUtils;
@@ -72,7 +73,8 @@ const TESOROS = {
   k: 0.215,
   gira: 0.36,
   ladrillo: 0.5,
-  letrero: { k: 0.74, en: [0, 5.4, 18.6], ladea: -0.35, seVa: 0.4 },
+  // Al acercarse, su letrero se quita.
+  seVa: 0.4,
   blanco: [-14, 0, -17, 14, 12, 19],
 };
 const FICHA = { ladea: 0.95 };
@@ -107,6 +109,8 @@ export function cerillera(inicial, caja, calma) {
   dentro.grupo.position.y = FUNDA.g;
   const palito = raspado(calma);
   mueble.add(tapa.grupo);
+  const avisa = avisos(tapa.grupo);
+  avisa.espera(inicial.devis);
   base.add(mueble);
 
   // --- Lo que la rodea ---
@@ -120,13 +124,7 @@ export function cerillera(inicial, caja, calma) {
     sonido: ficha("sonido", calma),
     vibra: ficha("vibra", calma),
   };
-  const dice = letreroTesoros();
-  {
-    const { k, en, ladea } = TESOROS.letrero;
-    dice.scale.setScalar(k / TESOROS.k);
-    dice.position.set(en[0], en[1], en[2]);
-    dice.rotation.x = ladea;
-  }
+  const dice = letreroTesoros(TESOROS.k);
   caja.scale.setScalar(TESOROS.k);
   caja.rotation.y = TESOROS.gira;
   caja.add(dice);
@@ -260,6 +258,7 @@ export function cerillera(inicial, caja, calma) {
       const antes = puesto;
       puesto = q;
       dentro.pinta(q);
+      avisa.espera(q.devis);
       fondo.pon(q.base);
       const deTapa = /** @type {const} */ ([
         "punta",
@@ -279,6 +278,11 @@ export function cerillera(inicial, caja, calma) {
       if (p === "taller" && !LADO[antes]) dentro.abre();
       asoma = ASOMA.luego;
       corre.meta = LADO[p];
+    },
+    /** Dónde quedan las piezas ganadas. @type {(si: boolean) => void} */
+    senala(si) {
+      avisa.senala(si);
+      if (si && !calma) corre.v += ASOMA.v;
     },
     /** Tu trompo salta: le cambiaste algo. */
     salta() {
@@ -373,10 +377,11 @@ export function cerillera(inicial, caja, calma) {
       fondo.alza(a.sube * o);
       mueveTrompo(o, seg);
       raiz.visible = cerca < TROMPO.estorba;
-      dice.visible = cerca < TESOROS.letrero.seVa;
+      dice.visible = cerca < TESOROS.seVa;
       for (const f of Object.values(fichas)) f.avanza(dt);
       mueveFosforo(dt, seg);
-      const { cerrada, abierta } = a.miradas;
+      const { cerrada, abierta: normal, reta } = a.miradas;
+      const abierta = corre.x < 0 && puesto.devis.hay ? reta : normal;
       mira.ojo.lerpVectors(cerrada.ojo, abierta.ojo, o);
       mira.mira.lerpVectors(cerrada.mira, abierta.mira, o);
       if (!calma) mira.ojo.x += Math.sin(seg * MECE.ritmo) * MECE.cm * (1 - o);
