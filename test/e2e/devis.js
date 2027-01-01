@@ -217,11 +217,23 @@ async function entraDeVeras(page) {
   return { reta, suya };
 }
 
-/** Cerrar a medias: el menú lo dice, nada se mueve y se juega esa misma. */
+/** Cerrar a medias: el menú lo dice, nada se mueve y se sigue de donde iba. */
 async function aMedias(page, suya) {
+  // Recién hecho el trato, 0 a 0.
+  await recarga(page);
+  await juega(page);
+  await enFase(page, "lanza");
+  assert.deepEqual(await mesa(page), suya);
+  // Pierde la primera, con una rota. Se recarga sin esperar la que sigue.
   await page.evaluate(() => {
-    window.__trompo.p.marcador = [1, 0];
+    const { r, p } = window.__trompo;
+    Object.assign(p.piezas[0], { punta: 2, cabeza: 3 });
+    r.motivo = "detenido";
+    r.gana = 1;
   });
+  await enFase(page, "acabo");
+  const { avance } = (await guardada(page)).reta;
+  assert.deepEqual(avance.cuenta[0], { punta: 2, cuerpo: 2, cabeza: 3 });
   await recarga(page);
   const antes = await guardada(page);
   assert.equal(await texto(page, "reta-dice"), "Te espera Don Clavo");
@@ -245,7 +257,15 @@ async function aMedias(page, suya) {
   assert.deepEqual(await guardada(page), antes);
   await juega(page);
   await enFase(page, "lanza");
-  assert.deepEqual(await mesa(page), suya);
+  // La rota entra con su repuesto; lo demás, como quedó.
+  assert.deepEqual(await mesa(page), {
+    ...suya,
+    marcador: [0, 1],
+    piezas: [{ punta: 2, cuerpo: 2, cabeza: 0 }, suya.piezas[1]],
+  });
+  assert.equal(await texto(page, "marcador"), "0 – 1");
+  assert.match(await texto(page, "piezas-0"), /punta rajada, cuerpo rajado/);
+  await foto(page, "sigue");
   assert.ok(!(await page.isVisible("#trato")), "el trato ya se hizo");
 }
 
@@ -253,6 +273,7 @@ async function aMedias(page, suya) {
 async function alRato(page) {
   const antes = await guardada(page);
   await page.click("#salir");
+  assert.match(await texto(page, "salida-texto"), /van 0 a 1/);
   await enCadaTamano(page, "salida");
   await boton(page, "Me rajo").click();
   await enCadaTamano(page, "me-rajo");
@@ -280,11 +301,15 @@ async function seRaja(page) {
 async function gana(page, reta) {
   await juega(page);
   await enFase(page, "lanza");
-  await acaba(page, 0, { mias: { punta: 2 }, suyas: { cabeza: 1 } });
+  await acaba(page, 0, { suyas: { cabeza: 1 } });
   const ya = await guardada(page);
   assert.equal(ya.reta, null);
   assert.deepEqual(ids(ya), ["g1", "g2", "g3", "g90"]);
-  assert.equal(ya.ganadas[0].estado, 2, "el daño se queda");
+  assert.deepEqual(
+    ya.ganadas.slice(0, 3).map((e) => e.estado),
+    [2, 2, 3],
+    "se queda el daño, también el de antes de cerrar",
+  );
   const suya = ya.ganadas[3];
   assert.deepEqual(
     [suya.lugar, suya.modelo, suya.estado],

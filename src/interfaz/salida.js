@@ -1,8 +1,9 @@
 // Salir a media partida (ADR 0020 y 0034). De a mentís se confirma y ya; de a
 // devis se deja para al rato o te rajas, que cuesta la pieza y se confirma aparte.
 
-/** Lo que está en juego: con quién, y la pieza que se perdería, «tu cuerpo alto».
- * @typedef {{ quien: string, pieza: string }} EnJuego */
+/** Lo que está en juego: con quién, la pieza que se perdería, «tu cuerpo alto», y
+ * cómo va lo que se queda guardado, «0 a 1».
+ * @typedef {{ quien: string, pieza: string, van: string }} EnJuego */
 
 /** @type {(id: string) => HTMLElement} */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -22,7 +23,7 @@ export function salida({ enJuego, sigue, sale, raja }) {
     else if (seguro)
       texto.textContent = `${va.quien} se queda con ${va.pieza}. Esa pieza ya no regresa.`;
     else
-      texto.textContent = `«Al rato» deja la reta pendiente, desde 0 a 0. Si te rajas, pierdes ${va.pieza}.`;
+      texto.textContent = `«Al rato» deja la reta pendiente: van ${va.van}. Si te rajas, pierdes ${va.pieza}.`;
   }
   $("me-rajo").addEventListener("click", () => {
     pon(enJuego(), true);

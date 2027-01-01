@@ -3,8 +3,10 @@
 import { azar as deSemilla, deTexto } from "../base/rng.js";
 import { LUGARES } from "../piezas/catalogo.js";
 import {
+  avanceDe,
   busca,
   canchaDe,
+  comoEntraron,
   esEstado,
   inicialDe,
   mete,
@@ -19,7 +21,7 @@ import { ROTA } from "../piezas/estados.js";
 import { regala } from "./regalo.js";
 /** @import { Azar } from "../base/rng.js" */
 /** @import { Lugar } from "../piezas/catalogo.js" */
-/** @import { Cancha, Coleccion, Ejemplar, Resultado, Rival } from "../piezas/coleccion.js" */
+/** @import { Avance, Cancha, Coleccion, Ejemplar, Resultado, Rival } from "../piezas/coleccion.js" */
 /** @import { Piezas } from "./dano.js" */
 
 /**
@@ -45,7 +47,7 @@ export function antojo(c, vecino) {
   return ganas.sort((a, b) => b.k - a.k)[0]?.e;
 }
 
-/** Cómo entran tus piezas a la pelea. @type {(c: Coleccion) => Piezas} */
+/** Cómo entran tus piezas a la pelea, si apenas empieza. @type {(c: Coleccion) => Piezas} */
 export function danoDe(c) {
   const [punta, cuerpo, cabeza] = puestas(c).map((e) => e.estado);
   return { punta, cuerpo, cabeza };
@@ -74,7 +76,31 @@ export function apuesta(c, rival, quiero, cancha) {
   if (!LUGARES.includes(quiero)) return no("pieza-invalida");
   const suya = canchaDe(cancha);
   if (!suya) return no("sin-cancha");
-  return si({ ...c, reta: { mia: mia.id, quiero, rival: suyo, ...suya } });
+  return si({
+    ...c,
+    reta: { mia: mia.id, quiero, rival: suyo, ...suya, avance: null },
+  });
+}
+
+/** Desde dónde sigue la reta: de donde se quedó o, si no ha acabado ninguna ronda,
+ * desde 0 a 0 y con las piezas como entraron. `abre` sin decir, se sortea.
+ * @type {(c: Coleccion) => Omit<Avance, "abre"> & { abre?: number } | null} */
+export function desdeDonde(c) {
+  if (!c.reta) return null;
+  const { rival, avance } = c.reta;
+  if (avance) return avance;
+  const entraron = comoEntraron(c, rival);
+  return { marcador: [0, 0], piezas: entraron, cuenta: entraron };
+}
+/** Acabó una ronda y la partida sigue: se anota para volver ahí.
+ * @type {(c: Coleccion, avance: Avance) => Resultado} */
+export function sigue(c, avance) {
+  const va = desdeDonde(c);
+  if (!c.reta || !va) return no("sin-reta");
+  const suyo = avanceDe(avance, va.cuenta);
+  return suyo
+    ? si({ ...c, reta: { ...c.reta, avance: suyo } })
+    : no("dano-invalido");
 }
 
 /** Acaba la reta: se queda el daño y la pieza apostada cambia de dueño. La
@@ -84,12 +110,14 @@ export function apuesta(c, rival, quiero, cancha) {
 export function termina(c, { gano, mias, suyas }, azar) {
   if (!c.reta) return no("sin-reta");
   const { mia, quiero, rival } = c.reta;
-  const antes = danoDe(c);
+  const [antes, suyasAntes] = (
+    c.reta.avance ?? { cuenta: comoEntraron(c, rival) }
+  ).cuenta;
   /** Una pelea no compone piezas. @type {(n: number, desde: number) => boolean} */
   const vale = (n, desde) => esEstado(n) && n >= desde;
   if (
     !LUGARES.every(
-      (l) => vale(mias[l], antes[l]) && vale(suyas[l], rival.piezas[l].estado),
+      (l) => vale(mias[l], antes[l]) && vale(suyas[l], suyasAntes[l]),
     )
   )
     return no("dano-invalido");

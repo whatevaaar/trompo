@@ -6,11 +6,12 @@
     "c": ["menu"],
     "d": ["caja", "coleccion"],
     "e": ["instalable"],
-    "f": ["patio", "devis"],
+    "f": ["patio"],
     "g": ["portada"],
     "h": ["lugares"],
     "i": ["sonido"],
-    "j": ["tesoros"]
+    "j": ["tesoros"],
+    "k": ["devis"]
   },
   "balance": {
     "a": ["duelos", "piso", "contras"],

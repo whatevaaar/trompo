@@ -177,6 +177,7 @@ const reto = pelea({
   ponFase,
   raja: (piezas) => modelos.forEach((m, i) => m.raja(piezas[i])),
   cobra: (f) => reta.cobra(f),
+  anotada: (a) => reta.anotada(a),
   luego: () => reta.luego(),
 });
 const reta = retas({

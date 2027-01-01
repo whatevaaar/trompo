@@ -21,6 +21,7 @@ import { cierres, estaCerca, jalaste, relata, zumbidos } from "./sucesos.js";
 /** @import { Piezas } from "./partida/dano.js" */
 /** @import { Mano } from "./partida/manos.js" */
 /** @import { Armado } from "./piezas/catalogo.js" */
+/** @import { Avance } from "./piezas/coleccion.js" */
 
 const ESPERA = {
   // Cuánto tarda el rival en lanzar (s) y cuánto tienes tú para responder.
@@ -45,6 +46,8 @@ const ESPERA = {
  * @property {(f: Fase) => void} ponFase
  * @property {(piezas: Piezas[]) => void} raja  cómo se ven las de cada quien
  * @property {(f: Fin) => void} cobra  se decidió la partida: antes de enseñarlo
+ * @property {(a: Avance) => void} anotada  acabó una ronda y la partida sigue: antes
+ *   de enseñarlo
  * @property {() => void} luego  ya se vio el remate de la partida
  */
 /** @param {Pone} on */
@@ -62,6 +65,7 @@ export function pelea({
   ponFase,
   raja,
   cobra,
+  anotada,
   luego,
 }) {
   let p = partida(0);
@@ -147,6 +151,10 @@ export function pelea({
     anota(p, r);
     const [mias, suyas] = cuenta;
     if (p.gana !== null) cobra({ gano: !p.gana, mias, suyas });
+    else {
+      const { marcador, abre, piezas } = p;
+      anotada({ marcador, abre, piezas, cuenta: [mias, suyas] });
+    }
     cierre.empieza(r, p, rival());
     avisa("");
     ponFase("acabo");
@@ -179,12 +187,19 @@ export function pelea({
     if (r.gana !== null) acaba();
   }
 
-  /** Una partida nueva. Sin decir cómo entran las piezas, sanas.
-   * @type {(abre: number, piezas?: [Piezas, Piezas]) => void} */
-  function nueva(abre, piezas) {
+  /** Una partida desde ahí; sin decir, de 0 a 0 y con todo sano.
+   * @type {(va?: Partial<Avance>) => void} */
+  function nueva(va = {}) {
+    const {
+      marcador: m,
+      abre = rand() < 1 / 2 ? 0 : 1,
+      piezas,
+      cuenta: q,
+    } = va;
     p = partida(abre);
-    if (piezas) p.piezas = piezas;
-    cuenta = p.piezas.map((q) => ({ ...q }));
+    if (m) p.marcador = [m[0], m[1]];
+    if (piezas) p.piezas = [{ ...piezas[0] }, { ...piezas[1] }];
+    cuenta = (q ?? p.piezas).map((e) => ({ ...e }));
   }
   return {
     ronda: () => r,
@@ -196,13 +211,13 @@ export function pelea({
     cuentas,
     /** Los trompos del taller, sin partida. @type {(piezas?: [Piezas, Piezas]) => void} */
     prueba(piezas) {
-      nueva(0, piezas);
+      nueva({ abre: 0, piezas });
       r = ronda(equipo[0], equipo[1]);
       marcador();
     },
-    /** @type {(piezas?: [Piezas, Piezas]) => void} */
-    otraVez(piezas) {
-      nueva(rand() < 1 / 2 ? 0 : 1, piezas);
+    /** @type {(va?: Partial<Avance>) => void} */
+    otraVez(va) {
+      nueva(va);
       otraRonda();
     },
     /** Un cuadro. @type {(f: string | undefined, dt: number) => void} */

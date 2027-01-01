@@ -9,6 +9,8 @@ import {
   apuesta,
   danoDe,
   deshace,
+  desdeDonde,
+  sigue,
   termina,
 } from "./partida/apuesta.js";
 import { estado, sanas } from "./partida/dano.js";
@@ -28,7 +30,7 @@ import { contraria, pinta } from "./piezas/pinta.js";
 /** @import { Fin } from "./partida/apuesta.js" */
 /** @import { Fase, Reto } from "./pelea.js" */
 /** @import { Armado, Lugar } from "./piezas/catalogo.js" */
-/** @import { Coleccion, Ejemplar, Resultado, Rival } from "./piezas/coleccion.js" */
+/** @import { Avance, Coleccion, Ejemplar, Resultado, Rival } from "./piezas/coleccion.js" */
 /** @import { Pinta } from "./piezas/pinta.js" */
 
 /** @typedef {keyof typeof MANOS} Nivel */
@@ -43,6 +45,9 @@ const DICE = {
 /** Con qué se reconoce la reta que se está jugando: otra pestaña pudo acabarla, y
  * hasta empezar otra igual. @type {(c: Coleccion) => string} */
 const clave = (c) => JSON.stringify([c.sigue, c.reta]);
+
+/** Cómo va la reta guardada, primero lo tuyo: «0 a 1». @type {(c: Coleccion) => string} */
+const van = (c) => (desdeDonde(c)?.marcador ?? [0, 0]).join(" a ");
 
 /**
  * @param {object} on
@@ -152,13 +157,12 @@ export function retas({
   /** A pelear. `c`: la colección con la reta ya guardada; sin ella, de a mentís.
    * @type {(c?: Coleccion, dice?: string) => void} */
   function empieza(c, dice) {
-    const suyas = c?.reta?.rival.piezas;
-    jugada = c && suyas ? clave(c) : "";
-    reto().otraVez(
-      c && suyas ? [danoDe(c), porLugar((l) => suyas[l].estado)] : undefined,
-    );
+    const va = c && desdeDonde(c);
+    jugada = c && va ? clave(c) : "";
+    reto().otraVez(va ?? undefined);
     const deMentis = armario.devis().dano ? DICE.sano : "";
-    escribe("consejo", dice ?? (jugada ? DICE.devis : deMentis));
+    const deVeras = c?.reta?.avance ? `Le siguen: van ${van(c)}` : DICE.devis;
+    escribe("consejo", dice ?? (jugada ? deVeras : deMentis));
   }
   function propone() {
     const c = armario.lee();
@@ -218,6 +222,16 @@ export function retas({
   return {
     juega,
     cobra,
+    /** Acabó una ronda y falta otra: al volver, se sigue de aquí. Si no se pudo
+     * guardar, la partida sigue igual. @type {(a: Avance) => void} */
+    anotada(a) {
+      if (!jugada) return;
+      const r = armario.fija((c) =>
+        clave(c) === jugada ? sigue(c, a) : no("sin-reta"),
+      );
+      // La reta guardada ya es otra: con esta se reconoce para cobrarla.
+      if (r?.ok) jugada = clave(r.coleccion);
+    },
     /** Cómo juega el de enfrente. */
     mano: () =>
       conMana(/** @type {Nivel} */ (elige.de("rival")), MANAS[el.mana]),
@@ -291,9 +305,10 @@ export function retas({
     enJuego() {
       const c = armario.lee();
       const mia = jugada && c.reta ? busca(c, c.reta.mia) : null;
-      return mia
-        ? { quien: el.nombre, pieza: `tu ${comoEs(mia, comoEsta)}` }
-        : null;
+      if (!mia) return null;
+      const ya = { ...mia, estado: reto().cuentas()[0][mia.lugar] };
+      const pieza = `tu ${comoEs(ya, comoEsta)}`;
+      return { quien: el.nombre, pieza, van: van(c) };
     },
     ajusta,
   };

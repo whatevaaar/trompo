@@ -216,6 +216,7 @@ test("la pelea avisa cómo van las piezas en el golpe, y la otra partida empieza
     ponFase() {},
     raja: (piezas) => visto.push(structuredClone(piezas)),
     cobra() {},
+    anotada() {},
     luego() {},
   });
   reto.otraVez();

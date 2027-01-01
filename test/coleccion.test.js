@@ -13,7 +13,9 @@ import {
   apuesta,
   danoDe,
   deshace,
+  desdeDonde,
   peor,
+  sigue,
   termina,
 } from "../src/partida/apuesta.js";
 import { ROTA, sanas } from "../src/partida/dano.js";
@@ -360,6 +362,7 @@ test("una reta pendiente se guarda completa y se reanuda igual", () => {
     quiero: "cuerpo",
     rival: RIVAL,
     ...CANCHA,
+    avance: null,
   });
   assert.deepEqual(danoDe(coleccion), { ...sanas(), punta: 1 });
   mal(
@@ -367,6 +370,88 @@ test("una reta pendiente se guarda completa y se reanuda igual", () => {
     "hay-reta",
   );
   mal(apuesta(coleccion, RIVAL, "punta", CANCHA), "hay-reta");
+});
+
+// A media partida (ADR 0034): 0 a 1, con la punta rota y ya repuesta.
+const AVANCE = {
+  marcador: [0, 1],
+  abre: 1,
+  piezas: [
+    { punta: 0, cuerpo: 1, cabeza: 0 },
+    { punta: 0, cuerpo: 1, cabeza: 2 },
+  ],
+  cuenta: [
+    { punta: ROTA, cuerpo: 1, cabeza: 0 },
+    { punta: 0, cuerpo: 1, cabeza: 2 },
+  ],
+};
+const aMedias = () => reta(bien(pon(con(1), "punta", "g1")), "cuerpo");
+test("la reta recuerda cómo iba, y de ahí sigue", () => {
+  const c = aMedias();
+  assert.deepEqual(desdeDonde(c).marcador, [0, 0]);
+  assert.deepEqual(desdeDonde(c).piezas[0], { ...sanas(), punta: 1 });
+  const va = bien(sigue(c, AVANCE));
+  const { coleccion, aviso } = lee(escribe(va));
+  assert.equal(aviso, null);
+  // Idéntica también en su orden: con ese texto se reconoce la que se juega.
+  assert.equal(escribe(coleccion), escribe(va));
+  assert.deepEqual(desdeDonde(coleccion), AVANCE);
+  const uno = { ...structuredClone(AVANCE), marcador: [1, 1], abre: 0 };
+  assert.deepEqual(desdeDonde(bien(sigue(va, uno))), uno);
+  mal(sigue(con(0), AVANCE), "sin-reta");
+  // Lo que se dañó antes de cerrar no se compone al volver.
+  const sana = structuredClone(uno);
+  sana.cuenta[0].punta = 1;
+  sana.piezas[0].punta = 1;
+  mal(sigue(va, sana), "dano-invalido");
+});
+test("tras reanudar se cobra lo de antes: la que se rompió sale rota, aunque tuviera repuesto", () => {
+  const va = lee(escribe(bien(sigue(aMedias(), AVANCE)))).coleccion;
+  const [mias, suyas] = desdeDonde(va).cuenta;
+  const g = bien(acaba(va, { gano: true, mias, suyas }));
+  assert.equal(busca(g, "g1").estado, ROTA);
+  assert.equal(g.puestas.punta, "inicial-punta-bola");
+  // Cobrar solo lo de la última ronda no se vale.
+  mal(
+    acaba(va, { gano: true, mias: { ...mias, punta: 1 }, suyas }),
+    "dano-invalido",
+  );
+  assert.deepEqual(ids(bien(acaba(va, { gano: false, mias, suyas }))), []);
+});
+test("si lo que iba no se entiende, la reta empieza de 0 a 0 y nada se pierde", () => {
+  const limpia = aMedias();
+  const d = JSON.parse(escribe(bien(sigue(limpia, AVANCE))));
+  const cambios = [
+    (a) => delete a.marcador,
+    (a) => (a.marcador = [0, 0]),
+    (a) => (a.marcador = [0, 2]),
+    (a) => (a.marcador = [0, -1]),
+    (a) => (a.marcador = ["0", 1]),
+    (a) => (a.abre = 0),
+    (a) => (a.abre = 2),
+    (a) => (a.abre = null),
+    (a) => (a.piezas = null),
+    (a) => a.piezas.pop(),
+    (a) => (a.piezas[0].punta = ROTA),
+    (a) => (a.piezas[0].cuerpo = 0),
+    (a) => (a.piezas[1].cabeza = 9),
+    (a) => (a.cuenta[0].punta = 0),
+    (a) => (a.cuenta[1].cabeza = 1),
+    (a) => delete a.cuenta,
+  ];
+  const malos = [undefined, null, 7, [], "x"].map((v) => ({
+    ...d.reta,
+    avance: v,
+  }));
+  for (const cambia of cambios) {
+    const reta = structuredClone(d.reta);
+    cambia(reta.avance);
+    malos.push(reta);
+  }
+  for (const reta of malos) {
+    const { coleccion } = lee(JSON.stringify({ ...d, reta }));
+    assert.deepEqual(coleccion, limpia, JSON.stringify(reta.avance));
+  }
 });
 
 // Lleva la cuenta aparte: qué ejemplares debe haber después de cada acción.

@@ -14,6 +14,10 @@ import { loQueCambio } from "../src/partida/premios.js";
 import { gana } from "../src/partida/regalo.js";
 import { pagos, precio, repara } from "../src/partida/taller.js";
 import { pelea } from "../src/pelea.js";
+import { retas } from "../src/reta.js";
+import { pinta } from "../src/piezas/pinta.js";
+import { eleccion } from "../src/interfaz/opciones.js";
+import { tuTrompo } from "../src/interfaz/mio.js";
 import { escribe, lee } from "../src/piezas/cofre.js";
 import { LIMITE, nueva } from "../src/piezas/coleccion.js";
 
@@ -177,15 +181,13 @@ test("la pieza cae adentro del ruedo y del lado donde no hay trompo", () => {
   }
 });
 
-test("la pelea cobra una vez, antes del remate y con el daño de todas las rondas", () => {
-  const nada = () =>
-    new Proxy(() => nada(), {
-      get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : nada()),
-    });
-  const armado = { punta: "clavo", cuerpo: "panzon", cabeza: "domo" };
-  const pasos = [];
-  const cobradas = [];
-  const reto = pelea({
+const nada = () =>
+  new Proxy(() => nada(), {
+    get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : nada()),
+  });
+const armado = { punta: "clavo", cuerpo: "panzon", cabeza: "domo" };
+const unaPelea = (on) =>
+  pelea({
     vista: nada(),
     oido: nada(),
     rival: () => "Pinole",
@@ -196,49 +198,214 @@ test("la pelea cobra una vez, antes del remate y con el daño de todas las ronda
     relieve: () => undefined,
     escribe() {},
     avisa() {},
-    ponFase: (f) => pasos.push(f),
+    ponFase() {},
     raja() {},
+    cobra() {},
+    anotada() {},
+    luego() {},
+    ...on,
+  });
+/** Acaba la ronda y, si falta otra, llega a ella. */
+function ronda(reto, gana) {
+  const r = reto.ronda();
+  r.motivo = "detenido";
+  r.gana = gana;
+  reto.avanza("juega", 1 / 60);
+  for (let i = 0; i < 240 && reto.ronda() === r; i++)
+    reto.avanza("acabo", 1 / 60);
+}
+test("la pelea cobra una vez, antes del remate y con el daño de todas las rondas", () => {
+  const pasos = [];
+  const cobradas = [];
+  const anotadas = [];
+  const reto = unaPelea({
+    ponFase: (f) => pasos.push(f),
     cobra(f) {
       cobradas.push(f);
       pasos.push("cobra");
     },
+    anotada(a) {
+      anotadas.push(structuredClone(a));
+      pasos.push("anotada");
+    },
     luego: () => pasos.push("luego"),
   });
-  const entran = [
-    { punta: 1, cuerpo: 0, cabeza: 2 },
-    { punta: 0, cuerpo: 0, cabeza: 0 },
-  ];
-  reto.otraVez(structuredClone(entran));
+  const entran = [{ punta: 1, cuerpo: 0, cabeza: 2 }, { ...SANAS }];
+  reto.otraVez({ piezas: structuredClone(entran) });
   assert.deepEqual(reto.cuentas(), entran);
-  const ronda = (gana) => {
-    const r = reto.ronda();
-    r.motivo = "detenido";
-    r.gana = gana;
-    for (const f of ["juega", "acabo"])
-      for (let i = 0; i < 240; i++) {
-        if (f === "acabo" && reto.ronda() !== r) break;
-        reto.avanza(f, 1 / 60);
-        if (f === "juega") break;
-      }
-  };
   // Se rompe en la primera: luego hay repuesto, pero la cuenta la recuerda.
   reto.partida().piezas[0].cabeza = 3;
-  ronda(1);
-  assert.equal(reto.partida().piezas[0].cabeza, 0);
-  assert.equal(reto.cuentas()[0].cabeza, 3);
+  ronda(reto, 1);
+  assert.deepEqual(pasos.slice(0, 3), ["lanza", "anotada", "acabo"]);
+  const va = {
+    marcador: [0, 1],
+    abre: 1,
+    piezas: [{ punta: 1, cuerpo: 0, cabeza: 0 }, SANAS],
+    cuenta: [{ punta: 1, cuerpo: 0, cabeza: 3 }, SANAS],
+  };
+  assert.deepEqual(anotadas, [va]);
   assert.deepEqual(cobradas, [], "una ronda no es la partida");
-  ronda(0);
+  ronda(reto, 0);
   reto.partida().piezas[1].cuerpo = 1;
-  ronda(0);
-  assert.deepEqual(cobradas, [
-    {
-      gano: true,
-      mias: { punta: 1, cuerpo: 0, cabeza: 3 },
-      suyas: { punta: 0, cuerpo: 1, cabeza: 0 },
-    },
-  ]);
+  ronda(reto, 0);
+  const fin = {
+    gano: true,
+    mias: { punta: 1, cuerpo: 0, cabeza: 3 },
+    suyas: { punta: 0, cuerpo: 1, cabeza: 0 },
+  };
+  assert.deepEqual(cobradas, [fin]);
+  assert.equal(anotadas.length, 2, "la que decide no se anota: se cobra");
   assert.deepEqual(pasos.slice(-3), ["cobra", "acabo", "luego"]);
   // Otra, de a mentís: todo entra sano.
   reto.otraVez();
   assert.deepEqual(reto.cuentas(), [SANAS, SANAS]);
+
+  // Cerrada después de la primera, sigue de ahí y cobra lo mismo.
+  const otras = [];
+  const sigue = unaPelea({ cobra: (f) => otras.push(f) });
+  sigue.otraVez(structuredClone(va));
+  assert.deepEqual(sigue.partida(), {
+    marcador: [0, 1],
+    abre: 1,
+    piezas: va.piezas,
+    gana: null,
+  });
+  assert.deepEqual(sigue.cuentas(), va.cuenta);
+  ronda(sigue, 0);
+  sigue.partida().piezas[1].cuerpo = 1;
+  ronda(sigue, 0);
+  assert.deepEqual(otras, [fin]);
+});
+
+/** La reta de verdad, sin página: con lo guardado y la pelea, y lo demás de
+ * mentiras. */
+function mesa(t, c) {
+  const { estado, guardada } = aparato(t, c);
+  const suya = new Map();
+  /** Un elemento que recuerda lo que le ponen. */
+  const elemento = () => {
+    const oye = {};
+    return new Proxy(
+      { oye, dataset: {}, querySelector: () => null },
+      {
+        get: (o, k) =>
+          k === "addEventListener"
+            ? (que, f) => (oye[que] = f)
+            : k in o
+              ? o[k]
+              : nada(),
+      },
+    );
+  };
+  globalThis.document = {
+    getElementById(id) {
+      if (!suya.has(id)) suya.set(id, elemento());
+      return suya.get(id);
+    },
+  };
+  globalThis.IntersectionObserver = class {};
+  t.after(() => {
+    delete globalThis.document;
+    delete globalThis.IntersectionObserver;
+  });
+  const elige = eleccion(null, "");
+  const mio = tuTrompo(elige, 7, { precio, pagos, repara });
+  const pintas = [{ pinta: mio.pinta() }, { pinta: pinta(1) }];
+  const equipo = [mio.armario.armado(), mio.armario.armado()];
+  const vista = new Proxy(
+    {
+      lugar: { cual: () => "carpinteria", cambia() {}, listo() {} },
+      careo: {
+        llega: () => ({ nombre: "Don Clavo", mana: "clavo" }),
+        siente() {},
+      },
+    },
+    { get: (o, k) => o[k] ?? nada() },
+  );
+  const reta = retas({
+    mio,
+    elige,
+    vista,
+    oido: nada(),
+    rand: () => 0.1,
+    semilla: () => 35,
+    reto: () => reto,
+    equipo,
+    pintas,
+    repinta: (i, p) => (pintas[i] = { pinta: p }),
+    viste() {},
+    fase: () => "lanza",
+    ponFase() {},
+    avisa() {},
+    escribe() {},
+    cambia() {},
+    inicio() {},
+  });
+  const reto = unaPelea({
+    equipo,
+    cobra: (f) => reta.cobra(f),
+    anotada: (a) => reta.anotada(a),
+  });
+  return { reta, reto, guardada, estado };
+}
+const TRAE = () => enReta(con([g(1, "punta", "bola", 1)], { punta: "g1" }));
+
+test("la reta guardada cambia en cada ronda y al final sí se cobra", (t) => {
+  const { reta, reto, guardada } = mesa(t, TRAE());
+  reta.juega();
+  reto.partida().piezas[0].punta = 3;
+  ronda(reto, 1);
+  assert.deepEqual(guardada().reta.avance.marcador, [0, 1]);
+  assert.equal(reta.enJuego().van, "0 a 1");
+  ronda(reto, 0);
+  assert.deepEqual(guardada().reta.avance.marcador, [1, 1]);
+  ronda(reto, 0);
+  const ya = guardada();
+  assert.equal(ya.reta, null);
+  assert.deepEqual(
+    ya.ganadas.map((e) => [e.id, e.estado]),
+    [
+      ["g1", 3],
+      ["g90", 0],
+    ],
+  );
+});
+test("cerrar y volver sigue de donde iba; rajarse cobra lo de antes de cerrar", (t) => {
+  const c = enReta(
+    con([g(1, "punta", "bola", 1), g(2, "cuerpo", "alto")], {
+      punta: "g1",
+      cuerpo: "g2",
+    }),
+  );
+  const antes = mesa(t, c);
+  antes.reta.juega();
+  for (const l of ["punta", "cuerpo"]) antes.reto.partida().piezas[0][l] = 3;
+  ronda(antes.reto, 1);
+  // Otro aparato igual, con lo que quedó guardado.
+  const ya = mesa(t, antes.guardada());
+  ya.reta.juega();
+  assert.deepEqual(ya.reto.partida().marcador, [0, 1]);
+  assert.equal(ya.reto.partida().piezas[0].punta, 0, "con su repuesto");
+  ya.reta.raja();
+  const { reta, ganadas } = ya.guardada();
+  assert.equal(reta, null);
+  const queda = ["g1", "g2"].filter((id) => id !== c.reta.mia);
+  assert.deepEqual(
+    ganadas.map((e) => [e.id, e.estado]),
+    [[queda[0], 3]],
+  );
+});
+test("si no se pudo guardar entre rondas, la partida sigue y se cobra igual", (t) => {
+  const { reta, reto, guardada, estado } = mesa(t, TRAE());
+  reta.juega();
+  reto.partida().piezas[0].punta = 2;
+  estado.falla = true;
+  ronda(reto, 1);
+  assert.equal(guardada().reta.avance, null);
+  assert.deepEqual(reto.partida().marcador, [0, 1]);
+  estado.falla = false;
+  ronda(reto, 0);
+  ronda(reto, 0);
+  assert.equal(guardada().reta, null);
+  assert.equal(guardada().ganadas[0].estado, 2);
 });
