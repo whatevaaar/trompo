@@ -2,10 +2,12 @@
 // el juego deja de premiar la habilidad o si una pieza se vuelve obligada.
 //
 //   npm run balance                  todo
-//   npm run balance -- --parte duelos  una parte (tools/ci-partes.json)
-//   npm run balance -- --campo 1/4     un cuarto de las parejas del campo, a
+//   npm run balance -- --parte a       una parte (tools/ci-partes.json)
+//   npm run balance -- --campo 1/2     la mitad de las parejas del campo, a
 //                                      artifacts/campo/; --campo junta las une
+import { fork } from "node:child_process";
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import { azar } from "../src/base/rng.js";
 import { trompo } from "../src/fisica/cuerpo.js";
 import { detenido, mundo, paso } from "../src/fisica/mundo.js";
@@ -239,6 +241,11 @@ async function porPartes(cual) {
 
 async function main(argv) {
   const valor = (clave) => argv[argv.indexOf(clave) + 1];
+  // Lo llama `aparte`.
+  if (argv.includes("--bloque")) {
+    process.send(await mide(valor("--bloque")));
+    return 0;
+  }
   if (argv.includes("--campo")) return porPartes(valor("--campo"));
   const partes = JSON.parse(
     fs.readFileSync(new URL("./ci-partes.json", import.meta.url), "utf8"),
@@ -247,13 +254,28 @@ async function main(argv) {
     ? partes[valor("--parte")]
     : Object.keys(BLOQUES);
   if (!ids) throw new Error(`No hay parte «${valor("--parte")}».`);
-  let mal = 0;
-  for (const id of ids) {
-    const ini = performance.now();
-    mal += revisa(id, await BLOQUES[id]());
-    console.log(`  ${id}: ${((performance.now() - ini) / MS).toFixed(1)} s`);
-  }
-  return mal;
+  // Todos a la vez: cada bloque tiene sus semillas y no depende de los demás.
+  const listos = await Promise.all(ids.map(aparte));
+  return listos.reduce((mal, { id, cifras, tarda }) => {
+    const suyos = revisa(id, cifras);
+    console.log(`  ${id}: ${tarda.toFixed(1)} s`);
+    return mal + suyos;
+  }, 0);
+}
+/** Mide un bloque en su propio proceso. No en un hilo: campo.js y barranco.js
+ * reparten lo suyo en hilos, y dentro de uno creerían que les toca jugar. */
+const aparte = (id) =>
+  new Promise((ok, mal) => {
+    const hijo = fork(fileURLToPath(import.meta.url), ["--bloque", id]);
+    hijo.once("message", ok);
+    hijo.once("error", mal);
+    // Llega después de los mensajes: si ya contestó, no cambia nada.
+    hijo.once("disconnect", () => mal(new Error(`${id} acabó sin cifras.`)));
+  });
+async function mide(id) {
+  const ini = performance.now();
+  const cifras = await BLOQUES[id]();
+  return { id, cifras, tarda: (performance.now() - ini) / MS };
 }
 
 if (process.argv[1]?.endsWith("balance.js"))

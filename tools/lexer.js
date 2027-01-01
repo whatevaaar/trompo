@@ -9,6 +9,9 @@ const KEYWORDS = new Set(
   ),
 );
 
+// Su «)» no termina un valor: lo que sigue es otra instrucción.
+const CONTROL = new Set(["if", "while", "for", "with"]);
+
 // Separa un fuente JS en código y literales. `code` lleva los comentarios en
 // blanco y cada literal como «"#k"» (k, su índice en `literals`). Cada
 // literal es { text, whole }: whole si es la cadena entera (no un trozo de
@@ -17,6 +20,7 @@ export function lexJs(src) {
   const literals = [];
   const tpl = []; // llaves abiertas dentro de cada ${…} pendiente
   const n = src.length;
+  const parentesis = []; // por cada «(» abierto: ¿es de un if, un for…?
   let code = "";
   let i = src.startsWith("#!") ? src.indexOf("\n") : 0;
   if (i < 0) i = n;
@@ -102,10 +106,15 @@ export function lexJs(src) {
       if (tpl.length && c === "{") tpl[tpl.length - 1]++;
       if (tpl.length && c === "}") tpl[tpl.length - 1]--;
       if (ID.test(c)) {
-        if (!ID.test(code.at(-1) ?? "")) word = "";
+        // «a.if» es una propiedad: el punto la distingue de la palabra clave.
+        if (!ID.test(code.at(-1) ?? "")) word = last === "." ? "." : "";
         word += c;
       }
-      if (!/\s/.test(c)) last = c;
+      if (c === "(") parentesis.push(ID.test(last) && CONTROL.has(word));
+      if (c === ")" && parentesis.pop()) last = ";";
+      // Después de «i++» una «/» divide.
+      else if ((c === "+" || c === "-") && code.at(-1) === c) last = ")";
+      else if (!/\s/.test(c)) last = c;
       code += c;
       i++;
     }
