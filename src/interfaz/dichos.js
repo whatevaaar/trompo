@@ -77,6 +77,17 @@ export const danado = (dano) =>
     })
     .join(", ");
 
+/** Al perder la apostada: cómo regresa y, si se rompieron otras, cuáles. Si la rota es
+ * la misma, no viene en `rotas` (`repite`, en `src/partida/campana.js`).
+ * @type {(pierde: Ejemplar, rotas: Lugar[]) => string} */
+function comoRegresa(pierde, rotas) {
+  const { el, lo, o } = DE[pierde.lugar];
+  if (!rotas.length) return `Gánale y te ${lo} regresa como nuev${o}.`;
+  const [rompio, compone] =
+    rotas.length > 1 ? ["rompieron", "componen"] : ["rompió", "compone"];
+  const cuales = rotas.map((l) => `${DE[l].el} ${l}`).join(" y ");
+  return `Se te ${rompio} ${cuales}. Gánale: se ${compone} y te regresa ${el} ${pierde.lugar}.`;
+}
 /** El título y lo de abajo, al acabar una de la campaña. `danado`: si entre lo tuyo
  * hay algo golpeado; si ganaste, había.
  * @type {(c: { gano: boolean, pierde: Ejemplar | null, rotas: Lugar[] }, contra: string[], danado: boolean) => { titulo: string, dice: string }} */
@@ -90,7 +101,7 @@ export function comoQuedo({ gano, pierde, rotas }, contra, danado) {
   if (pierde)
     return {
       titulo: `${nombre} se quedó con tu ${pierde.lugar}`,
-      dice: `Gánale y te ${lo(pierde)} regresa como nuev${DE[pierde.lugar].o}.`,
+      dice: comoRegresa(pierde, rotas),
     };
   const [rota] = rotas;
   const nada = danado

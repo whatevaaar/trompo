@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
   abre,
+  cabe,
   completo,
   conFotos,
   cuadros,
@@ -171,9 +172,19 @@ async function familia(sitio, familia, modelo) {
   assert.deepEqual(await danoMio(page), va);
   await seVen(page, 3);
   await cuadros(page, 2);
-  await decide(page, false);
+  // Se queda con una y se rompen las otras: se dice todo, y cabe en lo más angosto.
+  await decide(page, false, { punta: 3, cuerpo: 3 });
   await conFotos(page);
+  assert.equal(
+    await page.textContent("#fin-dice"),
+    "Se te rompieron la punta y el cuerpo. Gánale: se componen y te regresa la cabeza.",
+  );
+  await cabe(page, `${modelo}: pierde y se le rompen`);
   await foto(page, `dano-${modelo}-pierde`);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await cuadros(page, 3);
+  await cabe(page, `${modelo}: pierde y se le rompen, a 320`);
+  await foto(page, `dano-${modelo}-pierde-320`);
   await cierra();
 }
 
