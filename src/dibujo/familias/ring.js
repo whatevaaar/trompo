@@ -1,5 +1,6 @@
 // Fieras del Ring: lámina estampada con forma de máscara de lucha, vista desde
 // arriba. La guía: docs/estetica/familias/ring.md.
+import { RING as DE_RING } from "./danos.js";
 import { ALTURA, RING as R, TINTA, oro, papel } from "../../piezas/tintas.js";
 import { TEX } from "../pintura.js";
 import { en, espejo, puntos, recorte } from "./trazos.js";
@@ -187,5 +188,6 @@ export const RING = {
     envMapIntensity: 2.4,
     bumpScale: 9,
   },
+  dano: DE_RING,
   dibujos: { candado: CANDADO },
 };

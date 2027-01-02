@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { armar } from "../piezas/catalogo.js";
 import { LUZ, SIN_TINTE, oro, papel } from "../piezas/tintas.js";
 import { mide, pieza, suelta } from "./cerillera/trofeo.js";
+import { adelanta, cargaGubia, estaMal, hayGubia } from "./dano.js";
 import { despinta, modelo, pinturaChica } from "./modelo.js";
 import { vecinos } from "./rivales/llegada.js";
 /** @import { Armado } from "../piezas/catalogo.js" */
@@ -58,12 +59,19 @@ function* deTrompo({ pinta, armado, dano }) {
   const piel = yield* pinturaChica(pinta);
   yield;
   const m = modelo(armar(armado), piel);
+  if (estaMal(dano)) {
+    m.raja(dano, true);
+    // La fila es una sola: si otro va antes, también avanza.
+    while (!m.tallado()) {
+      adelanta(0);
+      yield;
+    }
+  }
   const [pos, eje] = [
     { x: 0, y: 0, z: 0 },
     { x: 0, y: 1, z: 0 },
   ];
   m.posa({ pos, eje, fase: -DE_FRENTE, giro: 0 }, 0);
-  if (dano) m.raja(dano);
   // Parado no corta el aire: esas rayas no cuentan para el encuadre.
   for (const o of m.grupo.children) if (!o.visible) o.scale.setScalar(0);
   return {
@@ -77,6 +85,12 @@ function* deTrompo({ pinta, armado, dano }) {
     },
   };
 }
+
+/** @type {(que: Que) => boolean} */
+const esDanada = (que) =>
+  "pieza" in que
+    ? que.pieza.estado > 0
+    : "trompo" in que && estaMal(que.trompo.dano);
 
 /** @param {THREE.WebGLRenderer} render */
 export function fotos(render) {
@@ -198,7 +212,17 @@ export function fotos(render) {
       if (lienzo.dataset.foto === clave) return;
       lienzo.dataset.foto = clave;
       delete lienzo.dataset.lista;
-      faltan = [...faltan.filter((p) => p.lienzo !== lienzo), { lienzo, que }];
+      const encola = () =>
+        (faltan = [
+          ...faltan.filter((p) => p.lienzo !== lienzo),
+          { lienzo, que },
+        ]);
+      if (!esDanada(que) || hayGubia()) return void encola();
+      // Sin con qué tallar saldría sana, y así se quedaría.
+      faltan = faltan.filter((p) => p.lienzo !== lienzo);
+      void cargaGubia().then(() => {
+        if (lienzo.dataset.foto === clave) encola();
+      });
     },
     /** Un rato de las que siguen, antes de dibujar la mesa. */
     avanza() {

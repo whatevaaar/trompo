@@ -38,7 +38,7 @@ Con piezas ganadas, cada parte toma los colores del trompo del que salió (ADR 0
 
 ## En qué difiere de la guía general
 
-- Los raspones cruzan el nombre; las grietas, nunca (ADR 0030).
+- Los raspones cruzan el nombre; el daño, nunca (ADR 0030).
 - El dibujo del cono casi no se ve en la partida, porque la cámara mira desde arriba. Con pintura oro, además, se confunde con la madera.
 - Los pétalos se borran al girar: queda la franja de su color.
 - Un nombre de doce letras anchas se achica mucho. En las familias nuevas se estira un poco a lo alto; aquí no, para no cambiarle la cara a nadie.

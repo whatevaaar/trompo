@@ -3,15 +3,16 @@
 // lista de su familia.
 import { ATOMICOS } from "./atomicos.js";
 import { MERCED } from "./merced.js";
-import { moldeaCabeza, moldeaCuerpo } from "./molde.js";
+import { MOLDE, moldeaCabeza, moldeaCuerpo } from "./molde.js";
 import { pintor } from "./pintor.js";
 import { RING } from "./ring.js";
 /** @import { LatheGeometry } from "three" */
 /** @import { Forma } from "../../piezas/catalogo.js" */
+/** @import { Dano } from "../heridas.js" */
 /** @import { P } from "../lienzo.js" */
 /** @import { Dibujo, Material, Pintor } from "./pintor.js" */
 
-/** @typedef {{ material: Material, dibujos: Record<string, Dibujo> }} Taller */
+/** @typedef {{ material: Material, dano: Dano, dibujos: Record<string, Dibujo> }} Taller */
 /** @type {Record<string, Taller>} */
 export const TALLERES = { merced: MERCED, ring: RING, atomicos: ATOMICOS };
 
@@ -19,6 +20,8 @@ export const TALLERES = { merced: MERCED, ring: RING, atomicos: ATOMICOS };
  * @typedef {object} Traje
  * @property {Material} material
  * @property {Pintor} pintor
+ * @property {Dano} dano  cómo se daña su material (ADR 0030)
+ * @property {typeof MOLDE} molde
  * @property {(pts: P[], f: Forma) => LatheGeometry} cuerpo
  * @property {(pts: P[], f: Forma) => LatheGeometry} cabeza
  */
@@ -30,6 +33,8 @@ export function viste(familia, modelo) {
   return {
     material: taller.material,
     pintor: pintor(dibujo),
+    dano: taller.dano,
+    molde: MOLDE,
     cuerpo: moldeaCuerpo,
     cabeza: moldeaCabeza,
   };

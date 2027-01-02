@@ -27,7 +27,7 @@ Las combinaciones de un trompo se escogen a mano (`COLORES`, en `src/piezas/pint
 - El contorno tiembla a ocho cuadros por segundo. Con «reducir movimiento» se queda quieto.
 - La sombra es semitono: puntos a 45 grados.
 - Los trazos empiezan y acaban en punta (`trazo`, en `src/dibujo/plumilla.js`). Nada de líneas parejas.
-- El daño se dibuja con grietas de tinta con orilla de papel, para que se lean sobre cualquier base. Nunca tocan el nombre (ADR 0030).
+- El daño cambia la pieza, no se le dibuja encima: falta un pedazo, se ve la madera cruda, la lámina se abolla, el plástico se estrella o el fierro está chueco. Se reconoce por la silueta y nunca toca el nombre (ADR 0030).
 
 ## Piso
 

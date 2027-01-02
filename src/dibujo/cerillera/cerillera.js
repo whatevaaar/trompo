@@ -3,6 +3,7 @@
 // demás de cada pantalla es página, en `src/interfaz/`.
 import * as THREE from "three";
 import { entre } from "../../base/num.js";
+import { cargaGubia } from "../dano.js";
 import { enPantalla } from "./casilla.js";
 import { cielo } from "./cielo.js";
 import { FUNDA, funda } from "./funda.js";
@@ -108,7 +109,8 @@ export function cerillera(inicial, caja, calma) {
   let dentro = null;
   /** Lo trae, si no está. */
   async function trae() {
-    const { cajon } = await import("./cajon.js");
+    // Con lo que talla, que sus piezas dañadas ya salgan así (ADR 0030).
+    const [{ cajon }] = await Promise.all([import("./cajon.js"), cargaGubia()]);
     if (dentro) return;
     dentro = cajon(puesto, calma);
     dentro.pinta(puesto);

@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { entre } from "../base/num.js";
 import { armar, nombre } from "../piezas/catalogo.js";
 import { estuche } from "./estuche.js";
+import { estaMal } from "./dano.js";
 import { mirador } from "./mirador.js";
 import { brinca, descansa, nace, pasa, persigue, quieto } from "./ejemplar.js";
 import { tapa as tapaDe } from "./tapa.js";
@@ -12,7 +13,7 @@ import { tino } from "./tino.js";
 import { velo } from "./velo.js";
 import { pinturero } from "./pinturero.js";
 /** @import { Armado } from "../piezas/catalogo.js" */
-/** @import { Estados } from "../piezas/coleccion.js" */
+/** @import { Estados } from "./dano.js" */
 /** @import { Pinta } from "../piezas/pinta.js" */
 /** @import { Pieza } from "./ejemplar.js" */
 /** @import { Mirada } from "./mirador.js" */
@@ -87,14 +88,22 @@ export function tesoros(escena, cam, calma, sube) {
     const piel = pinta.pieles.get(JSON.stringify(suya));
     if (!piel) return;
     const nueva = nace(clave, armar(armado), piel, orden.indexOf(id));
-    if (dano && Object.values(dano).some(Boolean)) nueva.modelo.raja(dano);
     const { position: en } = nueva.raiz;
     if (!calma) en.set(en.x * LLEGA.x, LLEGA.y, LLEGA.z);
     grupo.add(nueva.raiz);
     // Alguien ya lo había pedido.
     if (id === cerca) pasa(nueva, "cerca");
     piezas[id] = nueva;
+    dana(id, dano);
     turno = LLEGA.cada;
+  }
+  /** Cómo está uno de la caja; sin decir, sano (ADR 0030).
+   * @type {(id: number, estados?: Estados) => void} */
+  function dana(id, estados) {
+    const suyo = piezas[id]?.modelo;
+    suyo?.raja();
+    // Aquí no le va a pasar nada más: con tallar cómo está, basta.
+    if (estaMal(estados)) suyo?.raja(estados, true);
   }
   /** Cambió, o ya no está: el de antes se va. @type {(id: number) => void} */
   function quita(id) {
@@ -159,7 +168,7 @@ export function tesoros(escena, cam, calma, sube) {
      * @type {(dt: number, llego: number, espera: boolean) => boolean} */
     avanza(dt, llego, espera) {
       const carga = (abierta || !espera) && pinta.pinta(abierta);
-      if (abierta || !espera) pintada = !carga;
+      pintada = (abierta || !espera) && !carga;
       if (!abierta && !llego && !tapa.cuanto()) return carga;
       const paso = tapa.avanza(dt, abierta && llego > TAPA.libra);
       if (paso) avisa(paso);
@@ -185,16 +194,19 @@ export function tesoros(escena, cam, calma, sube) {
       const antes = ejemplares;
       ejemplares = suyos.map((e) => ({
         ...e,
-        clave: JSON.stringify([e.pinta, nombre(e.armado), e.dano]),
+        clave: JSON.stringify([e.pinta, nombre(e.armado)]),
       }));
-      ejemplares.forEach(({ clave, pinta: p }, id) => {
+      ejemplares.forEach(({ clave, pinta: p, dano }, id) => {
         pinta.encarga(JSON.stringify(p), p);
         if (antes[id]?.clave !== clave) quita(id);
+        else if (JSON.stringify(antes[id].dano) !== JSON.stringify(dano))
+          dana(id, dano);
         piezas[id] ??= null;
       });
       for (let id = ejemplares.length; id < piezas.length; id++) quita(id);
       piezas.length = ejemplares.length;
     },
+    dana,
     /** Abre la caja con este acomodo. @type {(suyos: Suyo[], acomodo: number[]) => void} */
     abre(suyos, acomodo) {
       abierta = true;

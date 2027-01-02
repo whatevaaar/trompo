@@ -355,7 +355,10 @@ Object.defineProperty(window, "__trompo", {
 function guardaMio() {
   const q = mio.puesto();
   vista.menu.pinta(q);
-  vista.caja.trae(mio.todos());
+  // Uno de familia recién ganado espera a su arte: si no, se pinta sin él.
+  const aLaCaja = () => vista.caja.trae(mio.todos());
+  if (especiales()) cargaFamilias().then(aLaCaja, aLaCaja);
+  else aLaCaja();
   elMenu.dice({
     nombre: q.nombre,
     puso: mio.nombre(),

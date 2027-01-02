@@ -90,7 +90,7 @@
       {
         "label": "primera descarga",
         "dir": "dist",
-        "match": "^(?!(icono|recortable|iphone|pestana|arte|cajon|careo)-)",
+        "match": "^(?!(icono|recortable|iphone|pestana|arte|cajon|careo|gubia)-)",
         "max": 1048576
       },
       {
@@ -110,6 +110,12 @@
         "dir": "dist",
         "match": "^(careo|cajon)-",
         "max": 102400
+      },
+      {
+        "label": "lo que talla el daño, que baja aparte (ADR 0030)",
+        "dir": "dist",
+        "match": "^gubia-",
+        "max": 30720
       }
     ]
   },

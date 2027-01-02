@@ -5,8 +5,10 @@ import { entre, mezcla } from "../base/num.js";
 import { alturaPiso, relieveDe } from "../fisica/relieve.js";
 import { calidad } from "./calidad.js";
 import { camara } from "./camara.js";
+import { carga } from "./carga.js";
 import { cerillera } from "./cerillera/cerillera.js";
 import { TITULAR } from "./cerillera/cielo.js";
+import { adelanta, pideGubia, ratoDe } from "./dano.js";
 import { efectos } from "./efectos.js";
 import { encuadra, puntas } from "./encuadre.js";
 import { ACABADOS } from "./escenarios.js";
@@ -14,7 +16,7 @@ import { fotos } from "./fotos.js";
 import { marcas } from "./marcas.js";
 import { careo } from "./rivales/llegada.js";
 import { remate } from "./remate.js";
-import { sitio, texturas } from "./sitio.js";
+import { sitio } from "./sitio.js";
 import { tarde } from "./tarde.js";
 import { tesoros } from "./tesoros.js";
 import { late, ponPunto } from "./tinta.js";
@@ -95,8 +97,6 @@ const LUZ = {
   menu: { z: 4, alcance: 24, lado: 4 },
   caja: 8,
 };
-// Lo que se arma de la caja de cerillos por cuadro, ya con el menú a la vista (ms).
-const RATO = 5;
 
 /** @type {(canvas: HTMLCanvasElement, puesto: Puesto) => Escena} */
 export function creaEscena(canvas, puesto) {
@@ -183,38 +183,14 @@ export function creaEscena(canvas, puesto) {
     else luz.modo(cual, { x: menu.acostado() ? lado : 0, z }, cerca);
   }
 
-  /** Arma el cajón y lo sube a la tarjeta de video, para que abrirlo no trabe. */
-  function* cajon() {
-    while (menu.arma()) yield;
-    for (const t of texturas([menu.cajon])) {
-      yield;
-      render.initTexture(t);
-    }
-    yield;
-    void render.compileAsync(menu.cajon, mira.cam, escena);
-    yield;
-    // Lo que sale de golpe a media pelea: la diana de una picada, las estacas, los
-    // gritos. Si se sube ahí, traba el cuadro en que más importa verlo.
-    for (const t of [...marca.mapas, ...deja.prepara()]) {
-      yield;
-      render.initTexture(t);
-    }
-    yield;
-    ensaya(marca.grupo);
-  }
-  const obra = cajon();
-  let [listo, visto] = [false, false];
-  /** Un rato de eso. → si falta. */
-  function avanzaCajon() {
-    // El primer cuadro sale solo: es el que se está esperando.
-    const hasta = visto ? performance.now() + RATO : 0;
-    if (!visto) void menu.trae().catch(() => {});
-    visto = true;
-    // Mientras baja, que lo demás no lo espere.
-    if (!menu.hayCajon()) return false;
-    while (!listo && performance.now() < hasta) listo = !!obra.next().done;
-    return !listo;
-  }
+  const avanzaCarga = carga({
+    menu,
+    marca,
+    deja,
+    sube: (t) => render.initTexture(t),
+    compila: (o) => void render.compileAsync(o, mira.cam, escena),
+    ensaya,
+  });
 
   const rayo = new THREE.Raycaster();
   const plano = new THREE.Plane();
@@ -352,10 +328,15 @@ export function creaEscena(canvas, puesto) {
       }
       mira.avanza(dt);
       mira.cam.updateMatrixWorld();
-      // Una carga a la vez: el cajón, que se abre con un toque; la mesa, y lo
-      // de Tesoros. Es carga, no lentitud del aparato.
-      const falta = avanzaCajon() || lugar.avanza();
-      if (caja.avanza(dt, mira.llego(), falta) || falta) reloj.olvida();
+      // Una carga a la vez: el cajón, que se abre con un toque; lo de la pelea; la
+      // mesa, y lo de Tesoros. Es carga, no lentitud del aparato.
+      const falta = avanzaCarga() || lugar.avanza();
+      const pinta = caja.avanza(dt, mira.llego(), falta) || falta;
+      // Lo que talla el daño baja cuando ya se ve el menú, y trabaja a ratos.
+      if (!pinta) pideGubia();
+      // En el menú espera a que acabe el cajón; en la mesa, ella va primero.
+      const talla = (!falta || !menu.grupo.visible) && adelanta(ratoDe(dt));
+      if (talla || pinta) reloj.olvida();
       marca.avanza(dt, t);
       cierre.avanza(dt, t);
       foto.avanza();

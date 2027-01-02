@@ -2,13 +2,14 @@
 // a cuáles sigue la cámara. Dos o, en la bolita, tres.
 import { mezcla, rampa } from "./base/num.js";
 import { aplasta, pisa } from "./dibujo/marcas.js";
+import { trajeDe } from "./dibujo/familias/familias.js";
 import { despinta, modelo, pintura } from "./dibujo/modelo.js";
 import { vitrina } from "./dibujo/vitrina.js";
-import { armar } from "./piezas/catalogo.js";
+import { armar, nombre } from "./piezas/catalogo.js";
 /** @import { Vec } from "./base/vec.js" */
 /** @import { Escena } from "./dibujo/escena.js" */
 /** @import { Modelo, Pintura } from "./dibujo/modelo.js" */
-/** @import { Estados } from "./dibujo/grietas.js" */
+/** @import { Estados } from "./dibujo/dano.js" */
 /** @import { Ronda } from "./partida/ronda.js" */
 /** @import { Armado } from "./piezas/catalogo.js" */
 /** @import { Pinta } from "./piezas/pinta.js" */
@@ -67,6 +68,8 @@ export function trompos({ vista, equipo, dano, enMenu, enEspera }) {
   const pintas = [];
   /** @type {Modelo[]} */
   let modelos = [];
+  /** Con qué se hizo cada uno. @type {{ piel: Pintura, armado: string }[]} */
+  let hechos = [];
   const escaparate = vitrina();
   /** El tuyo, en el menú, se para en su carrete con una orilla de papel; esto la
    * quita. @type {(si: boolean) => void} */
@@ -108,22 +111,34 @@ export function trompos({ vista, equipo, dano, enMenu, enEspera }) {
     mio: () => modelos[0].grupo,
     /** @type {(lado: number, p: Pinta) => void} */
     repinta(lado, p) {
-      if (pintas[lado]) despinta(pintas[lado]);
+      const ya = pintas[lado];
+      const igual = JSON.stringify(ya?.pinta) === JSON.stringify(p);
+      // Uno de familia pudo pintarse antes de que llegara su arte.
+      if (igual && !!ya.traje === !!trajeDe(p)) return;
+      if (ya) despinta(ya);
       pintas[lado] = pintura(p);
     },
-    /** Los que ya tienen pintura: en el menú, solo el tuyo. */
+    /** Los que ya tienen pintura: en el menú, solo el tuyo. El que no cambió se
+     * queda, con lo que ya lleva tallado (ADR 0030). */
     viste() {
-      for (const m of modelos) {
+      const [antes, eran] = [modelos, hechos];
+      hechos = pintas.map((piel, i) => ({ piel, armado: nombre(equipo[i]) }));
+      modelos = hechos.map(({ piel, armado }, i) => {
+        const sigue = eran[i]?.piel === piel && eran[i].armado === armado;
+        return sigue ? antes[i] : modelo(armar(equipo[i]), piel);
+      });
+      for (const m of antes) {
+        if (modelos.includes(m)) continue;
         m.grupo.removeFromParent();
         m.libera();
       }
-      modelos = pintas.map((p, i) => modelo(armar(equipo[i]), p));
       acomoda(enMenu());
     },
     /** Suelta al tercero: los demás modos son de dos. */
     deja() {
       equipo.length = Math.min(equipo.length, 2);
       for (const p of pintas.splice(2)) despinta(p);
+      hechos.length = Math.min(hechos.length, 2);
       for (const m of modelos.splice(2)) {
         m.grupo.removeFromParent();
         m.libera();

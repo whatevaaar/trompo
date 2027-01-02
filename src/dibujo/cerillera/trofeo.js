@@ -6,7 +6,8 @@ import { ROTA } from "../../piezas/estados.js";
 import { OFICIOS, SIN_TINTE, TINTAS } from "../../piezas/tintas.js";
 import { pintaDe } from "../../piezas/trofeos.js";
 import { esmaltaCabeza, esmaltaPunta } from "../esmalte.js";
-import { grietaSuelta } from "../grietas.js";
+import { danable, METAL, PATIO } from "../adentro.js";
+import { danada } from "../dano.js";
 import { lienzo, textura } from "../lienzo.js";
 import { CONO, quietaPorPasos } from "../pintura.js";
 import { delinea, entinta, GRUESO } from "../tinta.js";
@@ -27,15 +28,21 @@ import { BARNIZ, FILAS, NEUTRO, NOMBRE, SE_LEE } from "./filas.js";
 
 // La pintura se ve en chico: con este tamaño basta.
 const CHICA = 0.25;
-// Las rayas van más gordas que en el trompo, para que se lean.
-const GORDA = { punta: 1.5, cuerpo: 2.6, cabeza: 1.3 };
-// La punta trae el pedazo de cono donde se clava: hasta dónde y a qué tamaño.
-// Va más acostada: parada, el cono taparía la punta.
-const MUNON = { hasta: 20, k: 0.72, ladea: -1.25 };
-// De frente va el nombre; si está dañada, la grieta (rad).
-// Una rota, además, está caída (rad) y con la grieta más gorda.
-const ROTO = { cae: 0.42, gorda: 1.7 };
-const MIRA = { sana: -Math.PI / 2, mal: -0.14 };
+// La punta trae un pedacito del cono donde se clava: hasta dónde y a qué tamaño,
+// porque la chata es ancha. Va de perfil a quien mira, en el cajón o sola: ahí se
+// ve si está chueca.
+const MUNON = { hasta: 11, k: 1.05, chata: 0.85, ladea: -1.08, posada: -0.42 };
+// De frente va el nombre; si está dañada, el golpe, y de la punta su perfil, que es
+// donde se ve chueca (rad). Una rota, además, está caída.
+const ROTO = { cae: 0.42 };
+const MIRA = {
+  sana: -Math.PI / 2,
+  cuerpo: -0.35,
+  cabeza: -0.5,
+  punta: 1.3,
+  // A una cabeza partida se le ve también lo que le queda.
+  media: -0.95,
+};
 
 /** @type {THREE.Texture | undefined} */
 let blanca;
@@ -49,10 +56,17 @@ function sinPintar() {
   blanca.userData.comun = true;
   return blanca;
 }
-/** @type {(map: THREE.Texture) => THREE.MeshStandardMaterial} */
-const barniz = (map) =>
-  entinta(
-    new THREE.MeshStandardMaterial({ ...BARNIZ, map, side: THREE.DoubleSide }),
+/** @type {(map: THREE.Texture, de?: typeof PATIO) => THREE.MeshStandardMaterial} */
+const barniz = (map, de = PATIO) =>
+  danable(
+    entinta(
+      new THREE.MeshStandardMaterial({
+        ...BARNIZ,
+        map,
+        side: THREE.DoubleSide,
+      }),
+    ),
+    de,
   );
 
 /** Sus perfiles: lo que se esmalta y lo que va pintado.
@@ -93,7 +107,11 @@ export function pieza(e, posada = false) {
   const dentro = new THREE.Group();
   /** @type {(pts: P[], m: THREE.Material) => void} */
   const pon = (pts, m) => {
-    const malla = new THREE.Mesh(tornea(pts), m);
+    // El pedazo de cono de una punta no es suyo: sigue sano.
+    const mal = estado && (pts === esmalte || lugar === "cuerpo");
+    // Mientras no baje con qué tallarla, se ve sana.
+    const g = (mal && danada(p.semilla, lugar, estado, pts)) || tornea(pts);
+    const malla = new THREE.Mesh(g, m);
     malla.castShadow = malla.receiveShadow = true;
     dentro.add(malla);
     delinea(malla, GRUESO.cosa);
@@ -101,7 +119,9 @@ export function pieza(e, posada = false) {
   if (esmalte)
     pon(
       esmalte,
-      barniz(lugar === "punta" ? esmaltaPunta(p) : esmaltaCabeza(p)),
+      lugar === "punta"
+        ? barniz(esmaltaPunta(p), METAL)
+        : barniz(esmaltaCabeza(p)),
     );
   /** @type {Generator<void> | null} */
   let pasos = null;
@@ -111,24 +131,14 @@ export function pieza(e, posada = false) {
     pon(pintado, m);
     pasos = pinta(m, lugar === "punta" ? p : { ...p, cono: null }, lugar);
   }
-  const perfil = pintado ?? esmalte ?? [];
-  if (estado)
-    dentro.add(
-      grietaSuelta(
-        p.semilla,
-        lugar,
-        estado,
-        perfil,
-        GORDA[lugar] * (estado === ROTA ? ROTO.gorda : 1),
-      ),
-    );
   const caja = new THREE.Box3().setFromObject(dentro);
   dentro.position.y = -(caja.min.y + caja.max.y) / 2;
   const grupo = new THREE.Group().add(dentro);
-  grupo.rotation.y = estado ? MIRA.mal : MIRA.sana;
+  const media = estado === ROTA && lugar === "cabeza";
+  grupo.rotation.y = MIRA[media ? "media" : estado ? lugar : "sana"];
   const suya = new THREE.Group().add(grupo);
   if (posada) {
-    suya.rotation.x = lugar === "punta" ? MUNON.ladea : FILAS[lugar].ladea;
+    suya.rotation.x = lugar === "punta" ? MUNON.posada : FILAS[lugar].ladea;
     if (estado === ROTA) suya.rotation.z = ROTO.cae;
   }
   return { grupo: suya, pasos };
@@ -148,7 +158,8 @@ export function trofeo(e, { clave, en, mide, k }, calma) {
   const fila = FILAS[lugar];
   const rota = estado === ROTA;
   const { grupo: que, pasos } = pieza(e);
-  const suya = lugar === "punta" ? MUNON.k : fila.k;
+  const suPunta = modelo === "chata" ? MUNON.chata : MUNON.k;
+  const suya = lugar === "punta" ? suPunta : fila.k;
   que.scale.setScalar(suya * k);
   que.rotation.x = lugar === "punta" ? MUNON.ladea : fila.ladea;
   if (rota) que.rotation.z = ROTO.cae;

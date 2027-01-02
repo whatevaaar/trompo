@@ -24,6 +24,7 @@ import {
 } from "./partida/cuadra.js";
 import { MANAS, conMana } from "./partida/manas.js";
 import { activo, busca, cajon, danoDe, pon } from "./piezas/juego.js";
+/** @import { Estados } from "./dibujo/dano.js" */
 /** @import { Escena } from "./dibujo/escena.js" */
 /** @import { Archivo } from "./interfaz/archivo.js" */
 /** @import { Mio } from "./interfaz/mio.js" */
@@ -106,6 +107,13 @@ export function retas({
     const pintas = mesa.pintas.map((p) => p.pinta);
     tablero.viste(quienes.length > 1 ? pintas : []);
   }
+  /** Los sienta antes de jugar y empieza a tallar el daño: el tuyo y lo que les
+   * puede pasar (ADR 0030). Al empezar son los mismos, con lo que ya lleven.
+   * @type {(quienes: string[], suyo?: Estados) => void} */
+  function alista(quienes, suyo = {}) {
+    sienta(quienes, semillasDe(mio.pinta(), quienes));
+    mesa.raja([suyo, ...quienes.map(() => ({}))]);
+  }
   /** A pelear la que está guardada. */
   function arranca() {
     const j = archivo.juego();
@@ -168,13 +176,11 @@ export function retas({
     },
     /** Se presentan en grande, antes de jugar. @type {(quienes: string[]) => void} */
     presenta(quienes) {
-      const mia = mio.pinta();
-      const semillas = semillasDe(mia, quienes);
-      const suyas = quienes.map((q, i) => pintaDeVecino(q, semillas[i]));
-      // Los dos lienzos de una junta viven en su marcador.
-      tablero.viste(quienes.length > 1 ? [mia, ...suyas] : []);
+      alista(quienes, mio.armario.dano());
       careo.llega(quienes, true);
     },
+    /** Cambiaste de trompo sin moverte de ahí. */
+    cambiaste: () => alista(contra, mio.armario.dano()),
     /** Le entras. `mia`: la que se enseñó que pedía. → si se pudo.
      * @type {(mia: string | null) => boolean} */
     entra(mia) {
@@ -195,7 +201,8 @@ export function retas({
     /** La rápida, antes de jugar: los pone en el ruedo. → quiénes son. */
     prepara() {
       const quienes = quienesRapida();
-      sienta(quienes, semillasDe(mio.pinta(), quienes));
+      // Aquí se juega con todo sano.
+      alista(quienes);
       return quienes;
     },
     rapida() {

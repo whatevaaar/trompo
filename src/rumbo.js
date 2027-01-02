@@ -98,7 +98,10 @@ export function rumbos({
     mio.otro();
     cambia("pieza");
     if (menu().cual() === "rapida") paraRapida();
-    else pidio = pagina.vecino(reta().cual());
+    else {
+      pidio = pagina.vecino(reta().cual());
+      reta().cambiaste();
+    }
   }
   /** Los de la rápida, en su ruedo. */
   function paraRapida() {

@@ -22,7 +22,7 @@ El taller es todavía la caja de cerillos abierta, con solo las piezas que tiene
 ## Qué sigue
 
 1. **Que la ronda se pelee:** ya están la embestida, plantarse y la picada. Falta probarlas con dedos reales y afinar cuánto tiempo da para contestar.
-2. **Que se sienta:** ya hay sonido, remate y grietas. Falta escucharlos, verlos y afinarlos en teléfonos.
+2. **Que se sienta:** ya hay sonido, remate y daño que se ve. Falta escucharlos, verlos y afinarlos en teléfonos.
 3. **Relieve de los escenarios:** ya están el barranco de la Azotea y los montones de la Carpintería. Falta sentirlos con dedos reales.
 4. **Rivales con maña:** ya la tienen (ADR 0029). Falta probarlos con dedos reales y el tercer lado del triángulo de estilos: un andariego que le gane al picador esquivando (ADR 0009).
 5. **Prueba con cinco personas ajenas**, en su teléfono. Si no piden otra partida, se vuelve al 1.
@@ -52,7 +52,7 @@ El taller es todavía la caja de cerillos abierta, con solo las piezas que tiene
 - Los vecinos nadie los ha visto en un teléfono: falta saber si sus gestos se notan sin distraer y si la presentación cansa (`TIEMPO`, en `src/dibujo/rivales/careo.js`).
 - Las mañas solo las han jugado manos simuladas: falta saber si se reconocen sin ver el nombre.
 - Dos defectos que se dejaron porque arreglarlos mueve las cifras del balance: `adivina` (`src/partida/manos.js`) le cambia un poco la velocidad vertical al rival al calcular a dónde va, y en `tools/juega.js` el lado 1 ve los avisos del otro 0.1 s antes. `tools/manas.js` alterna los lados por eso.
-- Las grietas nadie las ha visto en un teléfono: falta saber si la punta dañada se entiende y cuánto tarda en armarlas al empezar.
+- El daño nadie lo ha visto en un teléfono: falta saber si en la pelea se entiende que la punta está chueca porque el trompo cojea, y cuánto tarda en tallarse al empezar.
 - El gesto solo se ha probado con mouse simulado: sus umbrales (`GESTO` y `LATIGO`, en `src/entrada/gesto.js`) piden dedos reales. Sobre todo, dónde empieza «con madre» y qué tan rápido hay que ir para despegarse estando plantado (`ultimo`).
 - El barranco solo lo han jugado manos simuladas. Falta sentirlo en un teléfono: si la orilla da miedo, si la cámara de la caída marea y si «con madre» ahí es demasiado (ADR 0026).
 - Los montones solo los han jugado manos simuladas: falta saber si en un teléfono se ven como bultos y si la subida se siente (ADR 0033).
@@ -71,6 +71,7 @@ El taller es todavía la caja de cerillos abierta, con solo las piezas que tiene
 - Cada función trae sus pruebas. Al tocar física, piezas, acciones o manos, corre `npm run balance`.
 - El tuning vive en tablas con nombre: `PISO`, `BORDO`, `BARRANCO` y `LOMA` (`src/fisica/relieve.js`), `CHOQUE` (`src/fisica/mundo.js`), `ORILLA` (`src/partida/orilla.js`), `CAMINO` (`src/partida/lomas.js`), `CUERDA` y `JALON` (`src/partida/lanzar.js`), `EMBESTIDA` (`src/partida/embestida.js`), `PLANTARSE` (`src/partida/plantarse.js`), `PICADA` (`src/partida/picada.js`), `AGUANTE` (`src/partida/dano.js`), `MANAS` (`src/partida/manas.js`), `ESTILO` (`src/partida/estilo.js`), `ATIENDE` y `CALMA` (`src/partida/atiende.js`), `FUERA` (`src/partida/fuera.js`), `PUNTOS` (`src/partida/puntos.js`), `PAREJAS` (`src/partida/parejas.js`), `APURA` (`src/pelea.js`) y el catálogo (`src/piezas/catalogo.js`).
 - Para cambiar un sonido, edita su receta (`src/efectos/recetas.js`) y corre `npm run sonido`: lo mide y deja los WAV en `artifacts/sonido/`.
+- Dónde y cuánto se daña una pieza son tablas: `PATIO` (`src/dibujo/heridas.js`), `DELGADA` y `CHATA` (`src/dibujo/mellas.js`) y una por familia (`src/dibujo/familias/danos.js`).
 - Un lugar es un `Acabado` (`src/dibujo/escenarios.js`): su suelo, bordo o vacío, fondo y utilería. Para verlo sin pasar por el menú, `/?escenario=carpinteria`, `cancha`, `azotea` o `patio`.
 - «Quién es el otro» solo se contesta en `src/partida/rival.js`: nada de `1 - i` en reglas ni en manos. Los duelos se comparan con `test/duelos.json`.
 - Un vecino es una `Ficha` (`src/dibujo/rivales/`) y sus muecas; quién sale en cada lugar está en `vecinos.js`. Cómo juega está en `src/partida/manas.js`: la ficha solo trae la clave. La tabla completa: `node tools/manas.js`.
