@@ -26,6 +26,15 @@ const paso = (page, p) =>
 const cara = (page, c) =>
   page.waitForFunction((c) => window.__trompo.careo.como().cara === c, c);
 const nombre = (page) => page.textContent("#nombre-1");
+/** Lo que mide cuando ya no se mueve: su viaje va con la hora del navegador y el
+ * juego con la suya, y en un CI lento no acaban juntos. */
+async function mide(page) {
+  const retrato = page.locator("#retrato");
+  await retrato.evaluate((e) =>
+    Promise.allSettled(e.getAnimations().map((a) => a.finished)),
+  );
+  return retrato.boundingBox();
+}
 const foto = (page, que) =>
   page.screenshot({ path: `artifacts/vecinos-${que}.png` });
 const tapado = (page) =>
@@ -43,12 +52,12 @@ async function teEspera(page) {
   await paso(page, "llega");
   await cuadros(page, 30);
   await paso(page, "llega");
-  const grande = await page.locator("#retrato").boundingBox();
+  const grande = await mide(page);
   await foto(page, "espera");
   await raspa(page, "va");
   await fase(page, "lanza");
   await paso(page, "puesto");
-  const chico = await page.locator("#retrato").boundingBox();
+  const chico = await mide(page);
   assert.ok(grande.width > 1.5 * chico.width);
   await page.click("#salir");
   await page.click("#me-rajo");
@@ -68,10 +77,10 @@ async function sePresenta(page) {
     ["llega", 0],
     "mientras se presenta, nadie lanza",
   );
-  const grande = await page.locator("#retrato").boundingBox();
+  const grande = await mide(page);
   await foto(page, "llega");
   await paso(page, "puesto");
-  const chico = await page.locator("#retrato").boundingBox();
+  const chico = await mide(page);
   assert.ok(grande.width > 2.5 * chico.width);
   const suNombre = await page.locator(".lado").nth(1).boundingBox();
   assert.ok(chico.y > suNombre.y, "cuelga de su nombre");

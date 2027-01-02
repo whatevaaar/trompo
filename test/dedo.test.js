@@ -17,7 +17,7 @@ function dedo(t) {
     addEventListener: (que, f) => (oye[que] = f),
     setPointerCapture() {},
   };
-  escucha(lienzo, {
+  const olvida = escucha(lienzo, {
     apuntando: () => false,
     arrastra() {},
     suelta() {},
@@ -53,6 +53,7 @@ function dedo(t) {
     },
     sube: () => (manda("pointerup"), d),
     cancela: () => (manda("pointercancel"), d),
+    olvida: () => (olvida(), d),
   };
   return d;
 }
@@ -127,5 +128,10 @@ test("moverse tantito y quedarse quieto sigue plantado", (t) => {
 test("pointercancel: suelta y olvida el latigazo", (t) => {
   const d = dedo(t).baja().espera(300).mueve(120, 0, 64).cancela();
   d.espera(500);
+  assert.deepEqual(d.pasa, ["planta", "suelta"]);
+});
+test("olvidado a medio latigazo, ni embiste ni planta", (t) => {
+  const d = dedo(t).baja().mueve(120, 0, 64).olvida();
+  d.espera(500).mueve(120, 0, 64).sube();
   assert.deepEqual(d.pasa, ["planta", "suelta"]);
 });
