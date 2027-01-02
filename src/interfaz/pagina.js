@@ -7,7 +7,7 @@
 /** Una foto recortada de una cosa del juego, en ese lienzo.
  * @typedef {{ pieza: Ejemplar, tuya?: Pinta }
  *   | { trompo: { pinta: Pinta, armado: Armado, dano?: Estados, sellos?: Sellos } }
- *   | { vecino: string, es?: "dorada" | "normal" | "falta" }} Que
+ *   | { vecino: string, es?: "normal" | "falta" }} Que
  * @typedef {(lienzo: HTMLCanvasElement, que: Que) => void} Foto */
 
 /** @type {(id: string) => HTMLElement} */
@@ -31,7 +31,7 @@ export function escribe(e, texto) {
   if (e.textContent !== texto) e.textContent = texto;
 }
 /** Las caras de uno o de dos, en esos lienzos.
- * @type {(en: HTMLCanvasElement[], quienes: string[], foto: Foto, es?: "dorada" | "normal" | "falta") => void} */
+ * @type {(en: HTMLCanvasElement[], quienes: string[], foto: Foto, es?: "normal" | "falta") => void} */
 export function caras(en, quienes, foto, es = "normal") {
   en.forEach((lienzo, i) => {
     lienzo.hidden = !quienes[i];

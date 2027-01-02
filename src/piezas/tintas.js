@@ -173,6 +173,21 @@ export const MERCED = {
   miel: medio(oro.sombra, oro.base),
   veta: cuarto(oro.sombra, papel.sombra),
 };
+/** El Yunque: madera ahumada y fierro. */
+export const YUNQUE = {
+  palo: medio(oro.sombra, rojo.sombra),
+  veta: medio(oro.sombra, tinta.sombra),
+  claro: cuarto(oro.sombra, oro.base),
+  fierro: medio(tinta.luz, tinta.base),
+  filo: cuarto(tinta.luz, papel.luz),
+  hondo: cuarto(tinta.base, tinta.luz),
+};
+/** El Grillo: plástico verde. */
+export const GRILLO = {
+  verde: medio(nopal.base, nopal.luz),
+  hondo: nopal.base,
+  brote: cuarto(nopal.luz, papel.luz),
+};
 export const RING = {
   lamina: cuarto(azul.sombra, azul.base),
   honda: medio(azul.sombra, tinta.base),

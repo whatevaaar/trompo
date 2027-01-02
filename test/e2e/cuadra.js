@@ -1,12 +1,11 @@
-// La cuadra de principio a fin (ADR 0038 y 0041): la primera vez, la apuesta, perder y
-// recuperarla, el daño, las juntas, seguir una a medias, las doradas, las revanchas y
-// los dos trompos. Las reglas, en test/campana.test.js; aquí, lo que se ve.
+// La cuadra de principio a fin (ADR 0041 y 0048): la primera vez, el trompo que
+// te dan para apostar, perderlo y ganar el de Don Clavo, el daño, las juntas, seguir una
+// a medias y volver por lo que falta. Las reglas, en test/campana.test.js; aquí, lo que se ve.
 import assert from "node:assert/strict";
 import {
   alVecino,
   atras,
   cabe,
-  completo,
   conFotos,
   decide,
   enFase,
@@ -14,7 +13,6 @@ import {
   enfocado,
   foto,
   juego,
-  juega,
   pagina,
   ponle,
   raspa,
@@ -41,6 +39,11 @@ const siguiente = async (page) => {
   await enPantalla(page, "vecino");
 };
 
+/** Si quien gane se queda con los dos. */
+const seApuesta = (page) =>
+  page.locator("#vecino").evaluate((e) => e.classList.contains("apuesta"));
+const enSuRuedo = (page, modelo) =>
+  page.waitForFunction((m) => window.__trompo.pinta.modelo === m, modelo);
 /** Solo el trompo y la cajita; al ganar, lo demás. */
 async function primeraVez(page) {
   for (const id of ["a-tesoros", "a-rapida", "a-cuadra"])
@@ -49,11 +52,13 @@ async function primeraVez(page) {
   await cabe(page, "la primera vez");
   await foto(page, "cuadra-primera");
   await alVecino(page);
-  assert.match(await texto(page, "globo"), /no te pido nada/);
-  assert.deepEqual(await cosas(page, "en-juego"), [
-    "Ganas su cuerpo ancho",
-    "y su estampa",
-  ]);
+  assert.match(await texto(page, "globo"), /sangre del Zurdo/);
+  assert.ok(!(await page.isVisible("#regla")), "nada que explicar");
+  const mio = (await juego(page)).trompos[0].pinta.nombre;
+  assert.deepEqual(await cosas(page, "en-juego"), [mio, "El Grillo"]);
+  assert.ok(!(await seApuesta(page)), "con El Renegado no se apuesta");
+  await conFotos(page);
+  await foto(page, "cuadra-chicharo");
   await entrale(page);
   // Perder no quita nada, y se reintenta de un toque.
   await decide(page, false);
@@ -64,29 +69,29 @@ async function primeraVez(page) {
   await decide(page, true);
   await enfocado(page, "fin-titulo");
   assert.equal(await texto(page, "fin-titulo"), "¡Le ganaste a Chícharo!");
-  assert.deepEqual(await cosas(page, "cosas"), [
-    "Su cuerpo ancho",
-    "Su estampa",
-  ]);
+  assert.deepEqual(await cosas(page, "cosas"), ["Su cuerpo ancho"]);
   await conFotos(page);
   await cabe(page, "ganas");
   await foto(page, "cuadra-ganas");
-  // Se lo pone ahí mismo, y de regreso ya está todo.
-  await page.click("#ponselo");
-  await enPantalla(page, "taller");
-  const { ganadas, trompos } = await juego(page);
-  assert.equal(trompos[0].puestas.cuerpo, ganadas[0].id);
-  assert.equal(
-    await page.getAttribute(
-      `[data-pieza=${ganadas[0].id}].puesta`,
-      "aria-pressed",
-    ),
-    "true",
-  );
-  await page.keyboard.press("Escape");
+  // Te da su trompo, y con ése te vas.
+  assert.ok(!(await page.isVisible("#ponselo")), "primero, el trompo");
+  await page.click("#otra-vez");
+  await estrena(page, "El Grillo", "cuadra-grillo");
+  await page.click("#estreno-juega");
   await enPantalla(page, "inicio");
   for (const id of ["a-tesoros", "a-rapida", "a-cuadra"])
     assert.ok(await page.isVisible(`#${id}`), `${id} ya está`);
+  await enSuRuedo(page, "grillo");
+}
+
+/** El que te llevas de un vecino, girando en grande. */
+async function estrena(page, nombre, como) {
+  await enPantalla(page, "estreno");
+  assert.equal(await texto(page, "estreno-titulo"), nombre);
+  assert.equal(await texto(page, "estreno-nombre"), "¡Es tuyo!");
+  await conFotos(page);
+  await cabe(page, nombre);
+  await foto(page, como);
 }
 
 /** Repite ése, por gusto: entra, se acaba y de regreso al camino todo sigue igual. */
@@ -97,7 +102,7 @@ async function repite(page, n, quien) {
   assert.equal(await page.getAttribute("#vamos", "aria-disabled"), "false");
   await siguiente(page);
   assert.deepEqual(await cosas(page, "en-juego"), []);
-  assert.match(await texto(page, "nota"), /va por gusto/);
+  assert.match(await texto(page, "regla"), /va por gusto/);
   await conFotos(page);
   await cabe(page, "por gusto");
   await foto(page, `cuadra-repite-${n}`);
@@ -111,13 +116,13 @@ async function repite(page, n, quien) {
   assert.deepEqual(await juego(page), antes, "no se guarda nada");
 }
 
-/** La apuesta: se ve antes, se pierde, se dice cómo regresa y regresa. */
+/** La apuesta: se ve antes, se pierde y no regresa. */
 async function apuesta(page) {
   await page.click("#a-cuadra");
   await enPantalla(page, "cuadra");
   assert.deepEqual(await como(page), [
     "ya",
-    "va",
+    "va trae",
     ...Array.from({ length: 7 }, () => "falta"),
   ]);
   // Tocar otro dice quién es, y no deja ir.
@@ -140,51 +145,65 @@ async function apuesta(page) {
   await cabe(page, "el camino");
   await foto(page, "cuadra-camino");
   await siguiente(page);
-  assert.equal(
-    await texto(page, "globo"),
-    "«Si te gano, me quedo con tu cuerpo ancho.»",
-  );
-  assert.deepEqual(await cosas(page, "en-juego"), [
-    "Arriesgas tu cuerpo ancho",
-    "Ganas su punta chata",
-    "y su estampa dorada",
-  ]);
-  assert.match(await texto(page, "nota"), /te lo regresa cuando le ganes/);
+  assert.deepEqual(await cosas(page, "en-juego"), ["El Grillo", "El Yunque"]);
+  assert.ok(await seApuesta(page));
+  assert.ok(!(await page.isVisible("#al-taller")), "El Grillo no se desarma");
   await conFotos(page);
   await cabe(page, "el vecino");
   await foto(page, "cuadra-vecino");
   await entrale(page);
+  // Salirse a media apuesta dice cuál se pierde.
+  await page.click("#salir");
+  await page.click("#me-rajo");
+  assert.match(await texto(page, "salida-texto"), /se queda con El Grillo/);
+  await page.keyboard.press("Escape");
   await decide(page, false, { cuerpo: 2 });
   assert.equal(
     await texto(page, "fin-titulo"),
-    "Don Clavo se quedó con tu cuerpo",
+    "Don Clavo se quedó con El Grillo",
   );
   await conFotos(page);
   await cabe(page, "pierdes la apuesta");
   await foto(page, "cuadra-pierdes");
-  const [{ pieza: ancho }] = (await juego(page)).campanas.cuadra.prendas;
-  await page.click("#ponselo");
-  await enPantalla(page, "taller");
-  await page.click(`[data-pieza=${ancho.id}]`);
-  assert.match(
-    await page.textContent("#taller .nota"),
-    /Don Clavo se lo quedó\. Gánale/,
+  const { trompos, caja } = await juego(page);
+  assert.deepEqual(
+    [trompos.map((t) => t.id), caja.filter(Boolean)],
+    [["t1"], ["t1"]],
+    "ya no es tuyo",
   );
-  await cabe(page, "la tiene otro");
-  await atras(page);
+  // De regreso con él, con el único que te queda y sin nada que apostar.
+  await page.click("#otra-vez");
   await enPantalla(page, "vecino");
-  assert.match(await texto(page, "globo"), /Aquí tengo tu cuerpo ancho/);
+  assert.deepEqual(await cosas(page, "en-juego"), [
+    trompos[0].pinta.nombre,
+    "El Yunque",
+  ]);
+  assert.ok(!(await seApuesta(page)));
   await entrale(page);
   await decide(page, true);
-  assert.deepEqual(await cosas(page, "cosas"), [
-    "Su punta chata",
-    "¡Estampa dorada!",
-    "Regresa tu cuerpo ancho",
-  ]);
-  const { ganadas } = await juego(page);
-  assert.ok(ganadas.every((e) => !e.estado));
+  assert.deepEqual(await cosas(page, "cosas"), ["Su punta chata"]);
   await alCamino(page);
-  assert.deepEqual((await como(page)).slice(0, 3), ["ya", "dorada", "va"]);
+  // Le ganaste, pero su trompo lo sigue trayendo.
+  assert.deepEqual((await como(page)).slice(0, 3), ["ya", "ya trae", "va"]);
+}
+
+/** Con El Grillo de por medio, ganarle a Don Clavo es llevarse El Yunque. */
+async function seLoLleva(sitio, guardado) {
+  const { page, cierra } = await pagina(sitio, {
+    guardado: { "trompo.juego": guardado },
+  });
+  await alVecino(page);
+  assert.ok(await seApuesta(page));
+  await entrale(page);
+  await decide(page, true);
+  await page.click("#otra-vez");
+  await estrena(page, "El Yunque", "cuadra-yunque");
+  await page.click("#estreno-caja");
+  await enPantalla(page, "tesoros");
+  await page.waitForFunction(() => window.__trompo.caja.quieta());
+  await foto(page, "cuadra-caja");
+  assert.equal((await juego(page)).trompos.length, 3);
+  await cierra();
 }
 
 /** Cerrar a medias: sigue de donde iba, con su daño. Y salir dice que se guarda. */
@@ -261,41 +280,12 @@ async function estrenaPintura(page, cual) {
   await page.click("#a-cuadra");
   await enPantalla(page, "cuadra");
 }
-/** La Azotea castiga lo ligero: lo dice antes de jugar, y más fuerte si lo traes. */
-async function enLaAzotea(page) {
-  const aviso = page.locator("#aviso-lugar");
-  assert.match(await aviso.textContent(), /ponte algo pesado/);
-  assert.ok(await aviso.isVisible());
-  await cabe(page, "el aviso");
-  const alto = (await juego(page)).ganadas.find((e) => e.modelo === "alto");
-  await page.click("#al-taller");
-  await enPantalla(page, "taller");
-  await ponle(page, "cuerpo", alto.id);
-  await atras(page);
-  await enPantalla(page, "vecino");
-  assert.match(await aviso.textContent(), /Tu cuerpo alto aquí sale volando/);
-  assert.match(await aviso.getAttribute("class"), /\bojo\b/);
-  await conFotos(page);
-  await cabe(page, "el aviso de lo ligero");
-  await foto(page, "cuadra-azotea");
-  // Con algo pesado ya no se queja.
-  const ancho = (await juego(page)).ganadas.find((e) => e.modelo === "ancho");
-  await page.click("#al-taller");
-  await enPantalla(page, "taller");
-  await ponle(page, "cuerpo", ancho.id);
-  await atras(page);
-  await enPantalla(page, "vecino");
-  assert.match(await aviso.textContent(), /tu cuerpo ancho aguanta/);
-  assert.doesNotMatch(await aviso.getAttribute("class"), /\bojo\b/);
-}
-/** Lo demás del camino, siempre arriesgando. */
+/** Lo demás del camino. */
 async function hastaElFinal(page) {
   await page.click("#a-cuadra");
   await enPantalla(page, "cuadra");
   for (let n = 4; n <= 9; n++) {
     await siguiente(page);
-    if (n === 4) await enLaAzotea(page);
-    else assert.ok(!(await page.isVisible("#aviso-lugar")));
     const junta = n === 5 || n === 8;
     assert.equal(await page.isVisible("#regla"), junta);
     if (junta) {
@@ -330,50 +320,26 @@ async function hastaElFinal(page) {
   );
 }
 
-/** Falta la de Chícharo: se va con algo que arriesgar, y da el otro trompo. */
-async function revancha(page) {
-  assert.equal(await texto(page, "inicio-dice"), "Te falta 1 dorada");
+/** Don Clavo todavía trae el suyo: se va por él con La Báscula de por medio. */
+async function faltaUno(page) {
+  assert.equal(await texto(page, "inicio-dice"), "Falta 1 trompo por ganar");
   await raspa(page, "jugar");
   await enPantalla(page, "cuadra");
-  assert.deepEqual(
-    (await como(page)).filter((c) => c.includes("revancha")),
-    ["ya revancha"],
-  );
+  assert.match(await texto(page, "cuadra-dice"), /todavía trae El Yunque/);
   await siguiente(page);
-  // Con puras de siempre no se puede, y dice qué falta.
-  await page.click("#al-taller");
-  await enPantalla(page, "taller");
-  for (const lugar of ["punta", "cuerpo", "cabeza"]) {
-    await page.click(`.parte-${lugar}`);
-    const quita = page.getByRole("button", { name: /^Quitárse/ });
-    if (await quita.isVisible()) await quita.click();
-  }
-  await atras(page);
-  await enPantalla(page, "vecino");
-  assert.equal(await page.getAttribute("#va", "aria-disabled"), "false");
-  assert.match(await texto(page, "nota"), /o juega por gusto/);
-  await foto(page, "cuadra-falta-apostar");
-  await page.click("#al-taller");
-  await enPantalla(page, "taller");
-  const [ancho] = (await juego(page)).ganadas;
-  await ponle(page, "cuerpo", ancho.id);
-  await atras(page);
-  await enPantalla(page, "vecino");
+  assert.match(await texto(page, "regla"), /va por gusto/);
+  await page.click("#cambia-aqui");
+  await page.waitForSelector("#vecino.apuesta");
+  assert.deepEqual(await cosas(page, "en-juego"), ["La Báscula", "El Yunque"]);
+  await conFotos(page);
+  await foto(page, "cuadra-regresas");
   await entrale(page);
   await decide(page, true);
-  assert.deepEqual(await cosas(page, "cosas"), ["¡Estampa dorada!"]);
   await page.click("#otra-vez");
-  await enPantalla(page, "estreno");
-  assert.equal(await texto(page, "estreno-titulo"), "¡Puras doradas!");
-  assert.equal(await texto(page, "estreno-nombre"), "Ya tienes Canica 7");
-  await conFotos(page);
-  await foto(page, "cuadra-doradas");
+  await estrena(page, "El Yunque", "cuadra-yunque-al-final");
   await page.click("#estreno-juega");
   await enPantalla(page, "inicio");
-  assert.equal(
-    await page.evaluate(() => window.__trompo.pinta.modelo),
-    "canica-7",
-  );
+  await enSuRuedo(page, "yunque");
   // Ya no queda nada: la cajita manda a la rápida.
   assert.equal(await texto(page, "inicio-dice"), "Ya es toda tuya");
   await raspa(page, "jugar");
@@ -383,82 +349,17 @@ async function revancha(page) {
   await enPantalla(page, "inicio");
   await page.click("#a-cuadra");
   await enPantalla(page, "cuadra");
-  await repite(page, 5, /doradas/);
-}
-
-/** Los dos trompos en la misma partida: uno por uno, aunque te regreses. */
-async function losDos(sitio) {
-  const ya = {
-    v: 2,
-    iniciales: "tres",
-    sigue: 3,
-    ganadas: [
-      {
-        id: "g1",
-        lugar: "cuerpo",
-        modelo: "ancho",
-        estado: 0,
-        origen: { vecino: "chicharo", semilla: 3 },
-        inicial: false,
-      },
-    ],
-    trompos: [
-      {
-        id: "t1",
-        nombre: "",
-        mano: "derecha",
-        familia: "patio",
-        modelo: "",
-        pinta: { semilla: 7 },
-        puestas: {
-          punta: "inicial-punta-bola",
-          cuerpo: "g1",
-          cabeza: "inicial-cabeza-plana",
-        },
-      },
-    ],
-    activo: "t1",
-    campanas: {
-      cuadra: {
-        paso: 8,
-        prendas: [],
-        estampas: Object.fromEntries(
-          ["chicharo", "clavo", "cuete", "paloma", "chispa", "aguja"].map(
-            (v) => [v, "dorada"],
-          ),
-        ),
-        completa: false,
-      },
-    },
-  };
-  const { page, cierra } = await pagina(sitio, {
-    guardado: { "trompo.juego": completo(ya) },
-  });
-  await juega(page);
-  await decide(page, true);
-  await page.click("#otra-vez");
-  await enPantalla(page, "estreno");
-  assert.equal(await texto(page, "estreno-nombre"), "Ya tienes La Báscula");
-  await atras(page);
-  await page.waitForFunction(
-    () =>
-      document.getElementById("estreno-nombre").textContent ===
-      "Ya tienes Canica 7",
-  );
-  await page.waitForFunction(() => window.__trompo.pinta.modelo === "canica-7");
-  await page.click("#estreno-caja");
-  await enPantalla(page, "tesoros");
-  assert.equal((await juego(page)).trompos.length, 3);
-  await cierra();
+  await repite(page, 5, /Ya le ganaste/);
 }
 
 export default async function cuadra(sitio) {
   const { page, cierra } = await pagina(sitio);
   await primeraVez(page);
+  const conGrillo = JSON.stringify(await juego(page));
   await apuesta(page);
   await aMedias(page);
   await hastaElFinal(page);
-  await revancha(page);
+  await faltaUno(page);
   await cierra();
-  await losDos(sitio);
+  await seLoLleva(sitio, conGrillo);
 }

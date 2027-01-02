@@ -1,36 +1,31 @@
-// El juego como texto, versión 2 (ADR 0039). Al leer se rescata todo lo que sirva:
+// El juego como texto, versión 3 (ADR 0039 y 0048). Al leer se rescata todo lo que sirva:
 // una parte descompuesta no se lleva a las demás.
-import {
-  CAMPANAS,
-  NIVELES,
-  PUNTOS_JUNTA,
-  conEstampa,
-  dueloDe,
-} from "./campanas.js";
+import { CAMPANAS, NIVELES, PUNTOS_JUNTA } from "./campanas.js";
 import { LUGARES } from "./catalogo.js";
 import { abre, listaDe, rescata } from "./cofre.js";
 import { esEstado, origenDe, porLugar } from "./coleccion.js";
 import { ESCENARIOS } from "./escenarios.js";
 import { GANA, ROTA } from "./estados.js";
-import { lee as leeArte } from "./familias.js";
+import { lee as leeArte, sePinta } from "./familias.js";
 import { limpia } from "./ficha.js";
 import {
   CAJA,
   RAPIDA,
   acomoda,
   activo,
+  esElRenegado,
   busca,
   danoDe,
   destraba,
   nuevo,
   repuesto,
-  sinDorada,
-  terminada,
   seApuesta,
+  trato,
 } from "./juego.js";
 import { PINTURAS, lee as leePinta } from "./pintado.js";
+import { UNICOS } from "./unicos.js";
 /** @import { Ejemplar, Estados } from "./coleccion.js" */
-/** @import { Avance, Estampa, Juego, Pendiente, Progreso, Rapida, Trompo } from "./juego.js" */
+/** @import { Avance, Juego, Pendiente, Progreso, Rapida, Trompo } from "./juego.js" */
 
 /**
  * @typedef {object} Lectura
@@ -38,7 +33,9 @@ import { PINTURAS, lee as leePinta } from "./pintado.js";
  * @property {boolean} rescatado  algo no servía y se arregló o se quitó
  */
 
-const VERSION = 2;
+const VERSION = 3;
+/** La de las apuestas de una pieza (ADR 0038): lo que se quedó un vecino regresa. */
+const DE_PRENDAS = 2;
 /** Cuántas muestras tiene la caja de Tesoros. */
 export const MUESTRAS = 7;
 /** El nombre de una muestra en la caja. @type {(n: number) => string} */
@@ -94,13 +91,11 @@ export const entran = (j, vecinos) => [
   ...Array.from({ length: vecinos }, () => porLugar(() => 0)),
 ];
 
-/** Si ese paso se puede jugar: el que toca o, ya terminada, la revancha de quien no ha
- * dado la dorada. @type {(j: Juego, campana: string, paso: number) => boolean} */
+/** Si ese paso se puede jugar: el que toca, o uno ya vencido que trae algo de por
+ * medio. @type {(j: Juego, campana: string, paso: number) => boolean} */
 function seJuega(j, campana, paso) {
-  if (!terminada(j, campana)) return paso === j.campanas[campana].paso;
-  return sinDorada(j, campana).some(
-    (v) => dueloDe(CAMPANAS[campana], v) === paso,
-  );
+  const va = j.campanas[campana].paso;
+  return paso === va || (paso < va && trato(j, campana, paso).va);
 }
 /** La partida sigue en pie solo si es de un paso que se puede jugar. Si lo que no se entiende
  * es lo que iba, empieza de cero. @type {(j: Juego, p: any) => Pendiente | null} */
@@ -111,79 +106,36 @@ function partidaDe(j, p) {
   const rivales = listaDe(p.rivales).flatMap((r) => origenDe(r) ?? []);
   const son = rivales.map((r) => r.vecino).join();
   if (!paso || son !== paso.contra.join()) return null;
-  const mia = p.mia === null ? null : busca(j, p.mia);
-  const trae = mia && Object.values(activo(j).puestas).includes(mia.id);
-  if (mia !== null && (!trae || !seApuesta(mia) || rivales.length > 1))
-    return null;
-  // En una revancha siempre hay una tuya en juego.
-  const { prendas } = j.campanas[p.campana];
-  const enJuego = mia || prendas.some((q) => q.tiene === son);
-  if (terminada(j, p.campana) && !enJuego) return null;
+  // Lo apostado es el trompo con el que entraste, o nada.
+  const { mia } = trato(j, p.campana, p.paso);
+  if (p.mia !== mia) return null;
   return {
     n: entero(p.n, 1),
     campana: p.campana,
     paso: p.paso,
     rivales,
-    mia: mia?.id ?? null,
+    mia,
     avance: avanceDe(p.avance, entran(j, rivales.length)),
   };
 }
 
-/** Cómo va una campaña, sin las piezas que se quedaron.
- * @type {(id: string, va: any) => Progreso} */
-function progresoDe(id, va) {
-  const c = CAMPANAS[id];
-  const paso = Math.min(entero(va?.paso, 0), c.pasos.length);
-  /** @type {(v: string) => [string, Estampa][]} */
-  const estampa = (v) => {
-    const suya = va?.estampas?.[v];
-    if (suya === "dorada") return [[v, "dorada"]];
-    // Ya le ganaste: por lo menos, la normal.
-    return suya === "normal" || dueloDe(c, v) < paso ? [[v, "normal"]] : [];
-  };
-  return {
-    paso,
-    prendas: [],
-    estampas: Object.fromEntries(conEstampa(c).flatMap((v) => estampa(v))),
-    completa: va?.completa === true,
-  };
-}
+/** Cómo va una campaña. @type {(id: string, va: any) => Progreso} */
+const progresoDe = (id, va) => ({
+  paso: Math.min(entero(va?.paso, 0), CAMPANAS[id].pasos.length),
+  suyos: Object.keys(UNICOS).filter((v) => listaDe(va?.suyos).includes(v)),
+});
 
-/** Las piezas: las tuyas y las que se quedó cada vecino. Ninguna está en dos lados.
- * @type {(d: any) => { ganadas: Ejemplar[], sigue: number, campanas: Record<string, Progreso> }} */
+/** Las piezas; con las que se había quedado un vecino, si es de cuando se apostaban.
+ * @type {(d: any) => { ganadas: Ejemplar[], sigue: number }} */
 function piezasDe(d) {
-  const ids = Object.keys(CAMPANAS);
-  const campanas = Object.fromEntries(
-    ids.map((id) => [id, progresoDe(id, d.campanas?.[id])]),
-  );
-  const mias = listaDe(d.ganadas);
-  const prendas = ids.flatMap((id) =>
-    listaDe(d.campanas?.[id]?.prendas).map((p) => ({ id, ...p })),
+  const prendas = Object.keys(CAMPANAS).flatMap((id) =>
+    listaDe(d.campanas?.[id]?.prendas).map((p) => p?.pieza),
   );
   const { sanas, sigue } = rescata(
-    [...mias, ...prendas.map((p) => p.pieza)],
+    [...listaDe(d.ganadas), ...prendas],
     d.sigue,
   );
-  const enMano = new Set(mias.map((e) => e?.id));
-  const ganadas = sanas.filter((e) => {
-    if (enMano.has(e.id)) return true;
-    const p = prendas.find((q) => q.pieza?.id === e.id);
-    // Si a ese vecino ya no hay cómo ganarle, lo suyo es tuyo.
-    if (!p || !leFalta(p.id, campanas[p.id], p.tiene)) return true;
-    campanas[p.id].prendas.push({ tiene: p.tiene, pieza: e });
-    return false;
-  });
-  return { ganadas, sigue, campanas };
-}
-/** Si todavía te toca jugar contra él, y te regresaría lo tuyo.
- * @type {(id: string, va: Progreso, vecino: unknown) => boolean} */
-function leFalta(id, { paso, estampas }, vecino) {
-  const c = CAMPANAS[id];
-  const suyo = conEstampa(c).find((v) => v === vecino);
-  if (!suyo) return false;
-  return paso < c.pasos.length
-    ? dueloDe(c, suyo) === paso
-    : estampas[suyo] !== "dorada";
+  return { ganadas: sanas, sigue };
 }
 
 /** Los trompos. Uno que no se entiende se arma con las de siempre; si no hay ninguno,
@@ -197,8 +149,13 @@ function trompos(d, j, semilla) {
   const vistos = new Set();
   // Una ganada va en un solo trompo: en el primero que la traiga.
   const usadas = new Set();
+  const pintas = crudos.map((t) => ({ pinta: leePinta(t.pinta, semilla) }));
+  const casa = pintas.findIndex(({ pinta }) => esElRenegado(pinta));
   /** @type {Trompo[]} */
   const suyos = crudos.map((t, i) => {
+    const arte = leeArte(t);
+    // Solo el tuyo lleva piezas ganadas; los de familia, las suyas.
+    const esTuyo = i === Math.max(casa, 0);
     const sirve = Number.isSafeInteger(numeros[i]) && !vistos.has(t.id);
     const id = sirve ? t.id : `t${libre++}`;
     vistos.add(id);
@@ -206,12 +163,13 @@ function trompos(d, j, semilla) {
       id,
       nombre: typeof t.nombre === "string" ? limpia(t.nombre) : "",
       mano: t.mano === "zurda" ? "zurda" : "derecha",
-      ...leeArte(t),
-      pinta: leePinta(t.pinta, semilla),
+      ...arte,
+      ...pintas[i],
       puestas: porLugar((l) => {
         const e = busca(j, t.puestas?.[l]);
         if (e?.lugar !== l || usadas.has(e.id)) return repuesto(j, l);
-        if (e.estado === ROTA) return repuesto(j, l, e.modelo);
+        if (!esTuyo && sePinta(arte)) return repuesto(j, l);
+        if (esTuyo && e.estado === ROTA) return repuesto(j, l, e.modelo);
         if (!e.inicial) usadas.add(e.id);
         return e.id;
       }),
@@ -220,6 +178,16 @@ function trompos(d, j, semilla) {
   return suyos.length ? suyos : nuevo(semilla).trompos;
 }
 
+/** Un trompo que no se desarma no pierde una pieza: a lo más, la trae rajada.
+ * @type {(j: Juego) => Ejemplar[]} */
+function enteras(j) {
+  const fijas = j.trompos
+    .filter((t) => seApuesta(j, t))
+    .flatMap((t) => Object.values(t.puestas));
+  return j.ganadas.map((e) =>
+    e.estado === ROTA && fijas.includes(e.id) ? { ...e, estado: ROTA - 1 } : e,
+  );
+}
 /** @type {(d: any, suyos: Trompo[]) => (string | null)[]} */
 function cajaDe(d, suyos) {
   const conocidos = new Set([
@@ -249,8 +217,8 @@ export const rapidaDe = (r) => ({
  * perdido. @type {(texto: string | null, semilla: number) => Lectura | null} */
 export function lee(texto, semilla) {
   const d = abre(texto);
-  if (d?.v !== VERSION) return null;
-  const { ganadas, sigue, campanas } = piezasDe(d);
+  if (d?.v !== VERSION && d?.v !== DE_PRENDAS) return null;
+  const { ganadas, sigue } = piezasDe(d);
   /** @type {Juego} */
   const crudo = {
     // Ante la duda, las nueve: no se pierden.
@@ -266,7 +234,9 @@ export function lee(texto, semilla) {
         listaDe(d.regalaron).filter((v) => v && typeof v === "string"),
       ),
     ],
-    campanas,
+    campanas: Object.fromEntries(
+      Object.keys(CAMPANAS).map((id) => [id, progresoDe(id, d.campanas?.[id])]),
+    ),
     partida: null,
     jugadas: entero(d.jugadas, 0),
     rapida: rapidaDe(d.rapida),
@@ -274,10 +244,11 @@ export function lee(texto, semilla) {
   };
   const j = destraba(crudo);
   j.trompos = trompos(d, j, semilla);
+  j.ganadas = enteras(j);
   j.activo = (j.trompos.find((t) => t.id === d.activo) ?? j.trompos[0]).id;
   j.caja = cajaDe(d, j.trompos);
   j.partida = partidaDe(j, d.partida);
   j.jugadas = Math.max(j.jugadas, j.partida?.n ?? 0);
   // Lo que se guardó bien se vuelve a escribir idéntico.
-  return { juego: j, rescatado: escribe(j) !== texto };
+  return { juego: j, rescatado: d.v === VERSION && escribe(j) !== texto };
 }

@@ -186,7 +186,8 @@ async function arrastra(page) {
   await lleva(page, 3, ...(await centro(page, 2)));
   await page.mouse.up();
   const queda = await nombres(page);
-  assert.deepEqual(queda.slice(0, 3), ["Hueco", antes[0], antes[1]]);
+  const hueco = "Apartado para el de Chícharo";
+  assert.deepEqual(queda.slice(0, 3), [hueco, antes[0], antes[1]]);
   assert.deepEqual((await guardado(page)).slice(0, 3), [null, "t1", "t2"]);
 }
 

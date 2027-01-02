@@ -50,6 +50,21 @@ const PUNTAS = {
     q: 0.6,
     nivel: 0.9375,
   },
+  // La de El Grillo rasca agudo; la de El Yunque, grave y arrastrada.
+  grillo: {
+    color: [2700, 5600],
+    dura: [0.001, 0.0025],
+    granos: 80,
+    q: 1,
+    nivel: 1.4,
+  },
+  yunque: {
+    color: [500, 1700],
+    dura: [0.01, 0.024],
+    granos: 60,
+    q: 0.5,
+    nivel: 0.7,
+  },
   chata: {
     color: [900, 2800],
     dura: [0.008, 0.02],
@@ -60,7 +75,13 @@ const PUNTAS = {
 };
 /** Qué tan aguda es la madera de cada cuerpo: el grande, más grave.
  * @type {Record<string, number>} */
-const MADERA = { ancho: 0.84, panzon: 0.9, alto: 1.12 };
+const MADERA = {
+  yunque: 0.7,
+  ancho: 0.84,
+  panzon: 0.9,
+  alto: 1.12,
+  grillo: 1.3,
+};
 const TOQUES = {
   // Desde aquí roza el piso, y no antes de esto (s) de haber caído.
   desde: 0.13,

@@ -1,6 +1,6 @@
 # ADR 0038 · La cuadra: campaña, apuesta y partida rápida
 
-Estado: aceptada (2027-01-01). Se juega con las pantallas del ADR 0041.
+Estado: aceptada (2027-01-01). Se juega con las pantallas del ADR 0041. El ADR 0048 reemplaza la apuesta, las prendas y las estampas doradas.
 
 ## Contexto
 

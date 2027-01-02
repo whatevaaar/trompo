@@ -161,11 +161,11 @@
   clip-path: polygon(0 56%, 17% 38%, 37% 60%, 84% 4%, 100% 19%, 38% 97%);
 }
 /* Las que no tienes: se ven, pero todavía son de otro. */
-.carta:is(.falta, .prenda):not([aria-pressed="true"]) {
+.carta.falta:not([aria-pressed="true"]) {
   border-style: dashed;
   background: color-mix(in srgb, var(--papel) 45%, transparent);
 }
-.carta:is(.falta, .prenda) .recorte {
+.carta.falta .recorte {
   opacity: 0.6;
 }
 

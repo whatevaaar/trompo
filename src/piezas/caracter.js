@@ -2,7 +2,6 @@
 // rondas completas entre expertos, cambiando una sola pieza sobre el trompo común:
 // `node tools/piezas.js datos` las mide y la compuerta revisa que sigan siendo
 // ciertas.
-import { CUERPOS } from "./catalogo.js";
 /** @import { Lugar } from "./catalogo.js" */
 
 /**
@@ -102,7 +101,3 @@ export const medidasDe = (lugar, modelo) =>
   }));
 /** Lo que dice de una pieza. @type {(lugar: Lugar, modelo: string) => string} */
 export const diceDe = (lugar, modelo) => DICHOS[lugar][modelo].dice;
-/** Junto al panzón: -1, más ligero; 1, más pesado. En la Azotea lo ligero sale volando.
- * @type {(cuerpo: string) => number} */
-export const pesa = (cuerpo) =>
-  Math.sign(CUERPOS[cuerpo].masa - CUERPOS.panzon.masa);

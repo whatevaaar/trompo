@@ -100,9 +100,6 @@ body {
   width: clamp(44px, 8dvh, 84px);
   height: clamp(44px, 8dvh, 84px);
 }
-.arriesga span {
-  color: var(--rojo-sombra);
-}
 #regla {
   display: grid;
   gap: 5px;
@@ -155,40 +152,53 @@ body {
   width: 56px;
   height: 56px;
 }
+/* Tu trompo y el suyo, cara a cara. Si van de por medio, adentro del gis. */
+.frente-a-frente .gis ul {
+  gap: clamp(14px, 6vw, 40px);
+  padding: 10px 20px 8px;
+  border-color: transparent;
+  background: none;
+}
+.frente-a-frente.apuesta .gis ul {
+  border-color: var(--papel-luz);
+  background: color-mix(in srgb, var(--papel) 88%, transparent);
+}
+.frente-a-frente .gis li {
+  flex: 0 1 auto;
+  width: clamp(106px, 19dvh, 150px);
+}
+.frente-a-frente .gis .recorte {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.frente-a-frente .gis li span {
+  min-height: 0;
+  padding: 1px 8px 3px;
+  border: 3px solid var(--tinta);
+  background: var(--papel-luz);
+  font-size: 19px;
+  white-space: nowrap;
+}
+.frente-a-frente .llevas {
+  grid-template-columns: auto 1fr auto;
+}
+.frente-a-frente .foto {
+  width: auto;
+  min-height: 48px;
+  padding: 0 14px;
+}
+.frente-a-frente .foto canvas,
+.frente-a-frente .foto:disabled,
+.frente-a-frente #vas-con,
+.pantalla:not(.frente-a-frente) .foto b {
+  display: none;
+}
 #al-taller {
   min-height: 48px;
 }
-#al-taller.principal {
-  font-size: 18px;
-}
-/* La Azotea castiga lo ligero: se dice antes de jugar, y más fuerte si lo traes. */
-.aviso-lugar:empty {
-  display: none;
-}
-.hoja .aviso-lugar {
-  margin: 0 0 8px;
-  font-size: 17px;
-  line-height: 1.1;
-  text-align: center;
-}
-.aviso-lugar.ojo ~ #nota {
-  min-height: 0;
-}
-.aviso-lugar.ojo {
-  padding: 4px 10px 5px;
-  border: 3px solid var(--tinta);
-  border-radius: 6px;
-  background: var(--oro);
-  font-size: 18px;
-}
-#nota {
-  min-height: 2.3em;
-  margin-top: 8px;
-  color: var(--azul-sombra);
-  font-size: 17px;
-}
 
-/* En lo más bajito, con el aviso no cabía todo lo que está en juego. */
+/* En lo más bajito, que quepa todo lo que está en juego. */
 @media (max-height: 620px) and (max-aspect-ratio: 1/1) {
   .gis ul:has(.recorte) {
     padding-block: 3px 4px;
@@ -196,6 +206,10 @@ body {
   .gis .recorte,
   .gis .timbre {
     height: 46px;
+  }
+  .frente-a-frente .gis .recorte {
+    width: 76px;
+    height: 76px;
   }
   .gis {
     margin-bottom: 6px;
@@ -212,6 +226,20 @@ body {
   }
   .gis li {
     font-size: 15px;
+  }
+  /* Acostado, el nombre va a un lado de su trompo. */
+  .frente-a-frente .gis ul {
+    gap: 14px;
+    padding: 3px 14px;
+  }
+  .frente-a-frente .gis li {
+    flex: none;
+    width: auto;
+    grid-auto-flow: column;
+    align-items: center;
+  }
+  .frente-a-frente .gis .recorte {
+    width: clamp(52px, 15dvh, 130px);
   }
   [data-pantalla="vecino"] header #estampa-1.grande {
     right: calc(min(50%, 360px) + 12px);

@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { LLAVES, archivo } from "../src/interfaz/archivo.js";
 import { tuTrompo } from "../src/interfaz/mio.js";
-import { empieza, pide, sena, termina } from "../src/partida/campana.js";
+import { empieza, sena, termina, tratoDe } from "../src/partida/campana.js";
 import { susSemillas } from "../src/partida/cuadra.js";
 import { MANOS } from "../src/partida/manos.js";
 import { pelea } from "../src/pelea.js";
-import { activo, nuevo, pon } from "../src/piezas/juego.js";
+import { activo, escoge, nuevo, pon } from "../src/piezas/juego.js";
 import { escribe } from "../src/piezas/lectura.js";
 import { retas } from "../src/reta.js";
 
@@ -97,13 +97,15 @@ test("la pelea cobra una vez, antes del remate y con el daño de todas las ronda
 });
 
 // --- Con lo guardado ------------------------------------------------------------
-/** Venció a Chícharo y trae puesto el cuerpo que le ganó. */
+/** Venció a Chícharo: el cuerpo que le ganó, puesto en el suyo. */
 function conAncho() {
   const j = nuevo(7);
   const va = empieza(j, susSemillas(j, ["chicharo"]), null).juego;
   const ya = termina(va, sena(va), { gano: true, mias: SANAS }).juego;
   return pon(ya, activo(ya).id, "cuerpo", ya.ganadas[0].id).juego;
 }
+/** Y va con el trompo que le ganó: eso se apuesta. */
+const conGrillo = () => escoge(conAncho(), "t2").juego;
 /** Todo lo de una partida, sin pantalla, con ese juego guardado. */
 function mesa(texto) {
   const hay = new Map(texto ? [[LLAVES.juego, texto]] : []);
@@ -154,19 +156,19 @@ function mesa(texto) {
     anotada: (a) => reta.anotada(a),
   });
   const guardado = () => JSON.parse(hay.get(LLAVES.juego));
-  const entra = () => reta.entra(pide(caja.juego(), reta.cual())?.id ?? null);
+  const entra = () => reta.entra(tratoDe(caja.juego(), reta.cual()).mia);
   return {
     ...{ reta, reto, guardado, entra, estado, hay, careo, caja },
     ...{ tallan, pintas },
   };
 }
-const texto = () => escribe(conAncho());
+const texto = () => escribe(conGrillo());
 
 test("se guarda al aceptar, en cada ronda y al final, y se cobra una vez", () => {
   const { reta, reto, guardado, entra } = mesa(texto());
   assert.ok(entra());
   assert.equal(guardado().partida.avance, null);
-  assert.equal(reta.enJuego().pieza, "tu cuerpo ancho");
+  assert.equal(reta.enJuego().trompo, "El Grillo");
   reto.partida().piezas[0].cuerpo = 2;
   ronda(reto, 1);
   assert.deepEqual(guardado().partida.avance.marcador, [0, 1]);
@@ -174,9 +176,12 @@ test("se guarda al aceptar, en cada ronda y al final, y se cobra una vez", () =>
   ronda(reto, 1);
   const ya = guardado();
   assert.equal(ya.partida, null);
-  assert.deepEqual(ya.ganadas, []);
-  assert.equal(ya.campanas.cuadra.prendas[0].tiene, "clavo");
-  assert.equal(reta.quedo().pierde.estado, 2);
+  assert.deepEqual(
+    ya.trompos.map((t) => t.id),
+    ["t1"],
+  );
+  assert.equal(reta.quedo().pierde, "El Grillo");
+  assert.ok(reta.otraVez(), "sin él, hay que volver a escoger");
   // Otra vez la misma señal ya no cobra nada.
   reta.cobra({ gano: true, mias: SANAS });
   assert.deepEqual(guardado(), ya);
@@ -192,6 +197,7 @@ test("al presentarse ya están sentados los que van a jugar, y se talla tu daño
   assert.deepEqual(tallan, [[{ ...SANAS, cuerpo: 2 }, {}]]);
   // Si al entrar cambiaran, lo tallado se tiraría.
   const antes = structuredClone(pintas);
+  assert.equal(pintas[1].pinta.nombre, "El Yunque");
   assert.ok(entra());
   assert.deepEqual(pintas, antes);
 });
@@ -207,8 +213,8 @@ test("cerrar y volver sigue de donde iba; rajarse cobra lo de antes de cerrar", 
   assert.equal(ya.reto.partida().piezas[0].cuerpo, 0, "con su repuesto");
   ya.reta.raja();
   assert.equal(ya.guardado().partida, null);
-  assert.equal(ya.guardado().campanas.cuadra.prendas[0].pieza.estado, 3);
-  assert.equal(ya.reta.recado(), "Don Clavo se quedó con tu cuerpo ancho");
+  assert.equal(ya.guardado().trompos.length, 1);
+  assert.equal(ya.reta.recado(), "Don Clavo se quedó con El Grillo");
   assert.equal(ya.reta.recado(), "", "se dice una vez");
 });
 test("la que cobró otra pestaña no se cobra dos veces", () => {
@@ -236,24 +242,28 @@ test("si no se pudo guardar, la partida sigue, se cobra en la memoria y se dice"
   assert.equal(reta.quedo().guardado, false);
   assert.equal(caja.juego().campanas.cuadra.paso, 2);
 });
-test("otra vez entra de una si no te piden nada; si te piden, primero se enseña", () => {
+test("otra vez entra de una si no va nada de por medio", () => {
   const libre = mesa(escribe(nuevo(7)));
   libre.entra();
   ronda(libre.reto, 1);
   ronda(libre.reto, 1);
   assert.equal(libre.reta.otraVez(), false);
   assert.ok(libre.guardado().partida);
-  const pedida = mesa(
-    escribe({
-      ...conAncho(),
-      campanas: nuevo(7).campanas,
-    }),
-  );
-  pedida.entra();
-  // Pierde la que traía: ya no hay qué pedirle y entra de una.
-  ronda(pedida.reto, 1);
-  ronda(pedida.reto, 1);
-  assert.equal(pedida.reta.otraVez(), false);
+});
+test("volver con un vencido a jugarse el suyo se guarda, y a medias se sigue", () => {
+  const j = conGrillo();
+  const ya = { ...j.campanas.cuadra, paso: 2 };
+  const una = mesa(escribe({ ...j, campanas: { cuadra: ya } }));
+  una.reta.escoge({ repite: 2 });
+  una.reta.presenta(["clavo"]);
+  assert.ok(una.entra() && !una.reta.porGusto());
+  ronda(una.reto, 0);
+  const otra = mesa(una.hay.get(LLAVES.juego));
+  assert.ok(otra.reta.sigue());
+  assert.deepEqual(otra.reta.cual(), { repite: 2 });
+  ronda(otra.reto, 0);
+  assert.deepEqual(otra.reta.llegaron(), ["t3"]);
+  assert.equal(otra.guardado().campanas.cuadra.paso, 2);
 });
 test("la rápida ni guarda ni gasta, con uno o con dos", () => {
   for (const enemigos of [1, 2]) {

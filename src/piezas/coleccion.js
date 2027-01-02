@@ -3,6 +3,7 @@
 import { CABEZAS, CUERPOS, LUGARES, PUNTAS } from "./catalogo.js";
 import { ESCENARIOS } from "./escenarios.js";
 import { GANA, ROTA } from "./estados.js";
+import { UNICAS } from "./unicas.js";
 /** @import { Armado, Lugar } from "./catalogo.js" */
 /** @import { Escenario } from "./escenarios.js" */
 
@@ -77,7 +78,9 @@ export const INICIALES = LUGARES.flatMap((lugar) =>
 export const existe = (p) =>
   LUGARES.includes(p?.lugar) &&
   typeof p.modelo === "string" &&
-  Object.hasOwn(CATALOGO[/** @type {Lugar} */ (p.lugar)], p.modelo);
+  [CATALOGO, UNICAS].some((de) =>
+    Object.hasOwn(de[/** @type {Lugar} */ (p.lugar)], p.modelo),
+  );
 /** @type {(n: unknown) => boolean} */
 export const esEstado = (n) =>
   Number.isInteger(n) && Number(n) >= 0 && Number(n) <= ROTA;
@@ -156,7 +159,7 @@ export const comoEntraron = (c, rival) => [
 export const inicialDe = (lugar, modelo) =>
   idInicial(
     lugar,
-    modelo !== undefined && existe({ lugar, modelo })
+    modelo !== undefined && Object.hasOwn(CATALOGO[lugar], modelo)
       ? modelo
       : DE_ENTRADA[lugar],
   );

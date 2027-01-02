@@ -1,5 +1,5 @@
 // Una cosa que se gana, se arriesga o se pierde, como calcomanía con su letrero
-// (ADR 0041): la foto de la pieza, la estampa del vecino, el trompo o el bote.
+// (ADR 0041): la foto de la pieza, el trompo o el bote.
 import { nodo } from "../pagina.js";
 /** @import { Da } from "../dichos.js" */
 /** @import { Foto } from "../pagina.js" */
@@ -21,13 +21,12 @@ export function bote(cual) {
  * @type {(da: Da) => { de: HTMLCanvasElement | SVGElement, pide: (foto: Foto) => void }} */
 export function dibujo(da) {
   if (da.que === "pintura") return { de: bote(da.cual), pide() {} };
-  const lienzo = nodo("canvas", da.que === "estampa" ? "timbre" : "recorte");
+  const lienzo = nodo("canvas", "recorte");
   return {
     de: lienzo,
     pide(foto) {
       if (da.que === "pieza") foto(lienzo, { pieza: da.pieza });
-      else if (da.que === "trompo") foto(lienzo, { trompo: da });
-      else foto(lienzo, { vecino: da.vecino, es: da.es });
+      else foto(lienzo, { trompo: da });
     },
   };
 }

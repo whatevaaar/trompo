@@ -15,10 +15,11 @@ import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { relieveDe } from "../src/fisica/relieve.js";
 import { MANAS, conMana } from "../src/partida/manas.js";
-import { VIVEN } from "../src/partida/cuadra.js";
+import { VIVEN, armadoDeVecino } from "../src/partida/cuadra.js";
 import { MANOS } from "../src/partida/manos.js";
 import { anota, partidaDe } from "../src/partida/partida.js";
 import { CAMPANAS, CUADRA } from "../src/piezas/campanas.js";
+import { UNICOS, unicoDe } from "../src/piezas/unicos.js";
 import { lado as enMesa } from "./bolita.js";
 import { juegan } from "./juega.js";
 
@@ -44,18 +45,24 @@ export const loGanado = (paso) =>
     );
 
 /** Un caso: quiénes se paran. «yo:nivel:paso» es la mano sin maña con lo que ganó;
- * «yo:nivel:paso:cuerpo», con otro cuerpo;
+ * «yo:nivel:paso:cuerpo», con otro cuerpo. «nivel+vecino+suyo», con el trompo que se
+ * le puede ganar, y «yo:nivel:de:vecino», tú con ése (ADR 0048);
  * lo demás, como en tools/bolita.js: «nivel», «nivel+vecino» o «nivel~escondido». */
 function lado(id, n, mano) {
   if (id.startsWith("yo:")) {
     const [, nivel, paso, cuerpo] = id.split(":");
+    if (paso === "de")
+      return { armado: UNICOS[cuerpo].armado, mano: MANOS[nivel] };
     const armado = loGanado(Number(paso));
     if (cuerpo) armado.cuerpo = cuerpo;
     return { armado, mano: MANOS[nivel] };
   }
-  const [nivel, cual] = id.split("+");
+  const [nivel, cual, suyo] = id.split("+");
   return cual
-    ? { armado: MANAS[cual].armado, mano: conMana(nivel, MANAS[cual], n, mano) }
+    ? {
+        armado: armadoDeVecino(cual, suyo ? unicoDe(cual) : null),
+        mano: conMana(nivel, MANAS[cual], n, mano),
+      }
     : enMesa(id);
 }
 
@@ -151,7 +158,12 @@ async function niveles(veces, quienes = ["novato", "aprendiz"], cuales) {
   );
   const casos = filas.flatMap(({ paso, i, nivel }) =>
     quienes.map((q) => ({
-      ids: [`yo:${q}:${i}`, ...paso.contra.map((v) => `${nivel}+${v}`)],
+      ids: [
+        `yo:${q}:${i}`,
+        ...paso.contra.map(
+          (v) => `${nivel}+${v}${paso.contra.length > 1 ? "" : "+suyo"}`,
+        ),
+      ],
       donde: paso.donde,
       // Lo que afina el paso es para su nivel.
       mano: nivel === paso.nivel ? paso.mano : undefined,

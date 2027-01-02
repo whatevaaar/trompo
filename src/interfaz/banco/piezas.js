@@ -166,6 +166,10 @@ export function piezas(on) {
     van = cartas(on.juego(), lugar);
     if (mira && !van.some((c) => c.pieza.id === mira)) mira = "";
     const [c, traes] = [mirada(), puesta()];
+    const fijo = on.armario.fijo();
+    $("taller").classList.toggle("fijo", fijo);
+    for (const e of [grupo, tira, cuerdas]) e.hidden = fijo;
+    if (fijo) return completo();
     partes.forEach((b, i) => (b.ariaPressed = String(PARTES[i].id === lugar)));
     pintaTira();
     // El pro en un renglón y el contra en el otro.
@@ -185,6 +189,13 @@ export function piezas(on) {
     escribe(sabe, nota(c, aMedias, van.length));
     botones(c, !!aMedias);
   }
+  /** Traes uno de los que no se desarman: aquí solo se arma el tuyo. */
+  function completo() {
+    escribe(dice, `${on.mio().nombre} no se desarma.`);
+    escribe(sabe, on.armario.aMedias());
+    boton(uno, "Traer el mío", () => on.elMio(), !!on.armario.aMedias());
+    boton(dos, "Píntalo", () => on.abre("pintura"));
+  }
   /** @type {(c: Carta, quieta: boolean) => void} */
   function botones(c, quieta) {
     const { id, estado, inicial } = c.pieza;
@@ -201,16 +212,14 @@ export function piezas(on) {
       escoge("");
       asoma();
     });
-    const ajena = c.como === "prenda" || c.como === "falta";
-    const verbo = c.como === "otro" ? "Pasár" : "Ponér";
     const pon = () => {
       on.armario.pon(lugar, id);
       mira = "";
       on.cambia("pieza");
       on.prueba(null);
     };
-    const nada = ajena || estado === ROTA;
-    boton(dos, nada ? "" : hazlo(verbo, lugar), pon, quieta);
+    const nada = c.como === "falta" || estado === ROTA;
+    boton(dos, nada ? "" : hazlo("Ponér", lugar), pon, quieta);
   }
   return {
     pinta,

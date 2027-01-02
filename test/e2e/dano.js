@@ -81,7 +81,10 @@ async function seMuda(sitio) {
   await enFase(page, "lanza");
   assert.equal(await danadas(page), 2, "al entrar no se empieza de nuevo");
   await decide(page, true);
+  // Chícharo te da el suyo, y de ahí se regresa al camino.
   await page.click("#otra-vez");
+  await enPantalla(page, "estreno");
+  await page.keyboard.press("Escape");
   await enPantalla(page, "cuadra");
   await page.keyboard.press("Escape");
   await enPantalla(page, "inicio");
@@ -94,7 +97,7 @@ async function seMuda(sitio) {
   await cierra();
 }
 
-/** Los de familia, con las tres dañadas, contra Chícharo en la revancha. */
+/** Los de familia, con las tres dañadas, contra La Seño, que es la última. */
 const conFamilia = (familia, modelo) => {
   const [punta, cuerpo, cabeza] = [
     ["punta", "bola"],
@@ -125,7 +128,7 @@ const conFamilia = (familia, modelo) => {
       },
     ],
     activo: "t1",
-    campanas: { cuadra: { paso: 9, prendas: [], estampas: {} } },
+    campanas: { cuadra: { paso: 8, prendas: [], estampas: {} } },
   });
 };
 const danoMio = (page) =>
@@ -177,7 +180,7 @@ async function familia(sitio, familia, modelo) {
   await conFotos(page);
   assert.equal(
     await page.textContent("#fin-dice"),
-    "Se te rompieron el cuerpo y la cabeza. Gánale: se componen y te regresa la punta.",
+    "«Otra vez quedó pendiente.» Se te rompieron el cuerpo y la cabeza.",
   );
   await cabe(page, `${modelo}: pierde y se le rompen`);
   await foto(page, `dano-${modelo}-pierde`);

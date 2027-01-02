@@ -1,8 +1,6 @@
 // Los de la Merced: madera cruda que se ve, y encima lo que pintó el rotulista.
 // La guía: docs/estetica/familias/merced.md.
 import { MERCED as DE_MERCED } from "./danos.js";
-import { lista } from "../../base/num.js";
-import { rango } from "../../base/rng.js";
 import {
   ALTURA,
   MERCED as M,
@@ -13,30 +11,14 @@ import {
 import { disco, VUELTA } from "../lienzo.js";
 import { TEX } from "../pintura.js";
 import { trazo } from "../plumilla.js";
+import { YUNQUE } from "./yunque.js";
 import { arcoDePluma, cerdas, en, recorte } from "./trazos.js";
+import { veta } from "./veta.js";
 /** @import { Azar } from "../../base/rng.js" */
 /** @import { G, P } from "../lienzo.js" */
 /** @import { Dibujo, Tonos } from "./pintor.js" */
 /** @import { Taller } from "./arte.js" */
 
-// La veta: trazos largos que se mecen, más juntos hacia la orilla de la tabla.
-const VETA = { pasos: 10, mece: 9, riza: 0.9, pasa: 60 };
-/** De un lado al otro, a lo largo de x.
- * @type {(g: G, r: Azar, en: { y: number[], x: number[], n: number, w: number[] }, colores: string[]) => void} */
-function veta(g, r, { y, x, n, w }, colores) {
-  for (let i = 0; i < n; i++) {
-    const alto = y[0] + ((y[1] - y[0]) * (i + r())) / n;
-    const f = r() * VUELTA;
-    const desde = rango(r, [x[0] - VETA.pasa, (x[0] + x[1]) / 2]);
-    const hasta = rango(r, [(x[0] + x[1]) / 2, x[1] + VETA.pasa]);
-    /** @type {P[]} */
-    const pts = lista(VETA.pasos, (k) => [
-      desde + ((hasta - desde) * k) / (VETA.pasos - 1),
-      alto + Math.sin(f + k * VETA.riza) * VETA.mece,
-    ]);
-    trazo(g, pts, rango(r, w), colores[i % colores.length]);
-  }
-}
 // Alrededor de un nudo: a cuántas veces su tamaño, y de qué grueso.
 const ANILLOS = [
   [2, 5],
@@ -273,5 +255,5 @@ export const MERCED = {
     bumpScale: 4,
   },
   dano: DE_MERCED,
-  dibujos: { bascula: BASCULA },
+  dibujos: { bascula: BASCULA, yunque: YUNQUE },
 };

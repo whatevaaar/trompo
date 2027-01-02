@@ -5,6 +5,7 @@ import {
   activo,
   armadoDe,
   danoDe,
+  elTuyo,
   enreda,
   escoge,
   mueve,
@@ -115,6 +116,8 @@ export function tuTrompo(archivo, lugar) {
     },
     /** Juegas con ése. → si se pudo. @type {(cual: number) => boolean} */
     usa: (cual) => archivo.haz((j) => escoge(j, j.trompos[cual]?.id ?? "")).ok,
+    /** El que se arma. → si se pudo. */
+    elMio: () => archivo.haz((j) => escoge(j, elTuyo(j).id)).ok,
     /** El que sigue. */
     otro() {
       const { trompos } = archivo.juego();

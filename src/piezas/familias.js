@@ -26,6 +26,11 @@ export const FAMILIAS = {
     nombre: "Los de la Merced",
     letra: "manuscrita",
     modelos: {
+      yunque: {
+        nombre: "El Yunque",
+        semilla: 4004,
+        colores: { base: "rojo", cara: "papel", filo: "azul", tapa: "azul" },
+      },
       bascula: {
         nombre: "La Báscula",
         semilla: 4001,
@@ -48,6 +53,16 @@ export const FAMILIAS = {
     nombre: "Los Atómicos",
     letra: "gorda",
     modelos: {
+      grillo: {
+        nombre: "El Grillo",
+        semilla: 4005,
+        colores: {
+          base: "turquesa",
+          cara: "papel",
+          filo: "oro",
+          tapa: "papel",
+        },
+      },
       "canica-7": {
         nombre: "Canica 7",
         semilla: 4003,

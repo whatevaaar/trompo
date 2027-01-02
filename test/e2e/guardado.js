@@ -117,6 +117,8 @@ async function sinLugar(sitio) {
   await decide(page, true);
   assert.match(await page.textContent("#fin-dice"), /No se pudo guardar/);
   await page.click("#otra-vez");
+  await enPantalla(page, "estreno");
+  await page.keyboard.press("Escape");
   await enPantalla(page, "cuadra");
   await cierra();
 }

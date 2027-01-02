@@ -50,7 +50,7 @@ const NUNCA = -1;
  * @param {boolean} calma  sin vuelos ni rebotes
  * @param {(que: THREE.Texture | THREE.Object3D) => void} sube  manda a la tarjeta de
  *   video una textura, o los programas de un objeto
- * @param {(lienzo: HTMLCanvasElement, que: { vecino: string, es: "normal" | "dorada" }, lista: () => void) => void} retrata
+ * @param {(lienzo: HTMLCanvasElement, que: { vecino: string, es: "normal" }, lista: () => void) => void} retrata
  *   la estampa de un vecino, en ese lienzo; avisa cuando ya está
  */
 export function tesoros(escena, cam, calma, sube, retrata) {

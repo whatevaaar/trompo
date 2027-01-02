@@ -215,7 +215,7 @@ test("si lo que se relee no es lo que se escribió, no cuenta", () => {
 });
 
 test("lo de una versión futura no se pisa", () => {
-  const futuro = '{"v":3,"algo":"nuevo"}';
+  const futuro = '{"v":4,"algo":"nuevo"}';
   for (const llave of [LLAVES.juego, LLAVES.ficha, LLAVES.coleccion]) {
     const hay = { ...DE_SIEMPRE, [llave]: futuro };
     const a = aparato(hay);
@@ -319,7 +319,6 @@ const lleno = () => {
     },
     SEMILLA,
   );
-  const [pieza, ...ganadas] = j.ganadas;
   const t2 = {
     ...activo(j),
     id: "t2",
@@ -329,23 +328,19 @@ const lleno = () => {
   };
   return {
     ...j,
-    ganadas,
     trompos: [activo(j), t2],
     caja: j.caja.with(2, "t2"),
     pinturas: ["rosa"],
     campanas: {
       [CUADRA]: {
         paso: 1,
-        prendas: [{ tiene: "clavo", pieza }],
-        estampas: { chicharo: "dorada" },
-        completa: false,
+        suyos: ["chicharo"],
       },
     },
   };
 };
 test("lo nuevo vuelve igual a como se guardó", () => {
   for (const j of [nuevo(5), lleno()]) {
-    // La que se quedó el vecino no puede estar puesta.
     const r = lee(escribe(j), 1);
     assert.deepEqual(r.juego, j);
     assert.equal(r.rescatado, false);
@@ -399,12 +394,8 @@ test("miles de guardados descompuestos: siempre hay con qué jugar y lo sano sig
     assert.equal(new Set(q.ganadas.map((e) => e.id)).size, q.ganadas.length);
     assert.ok(q.campanas[CUADRA].paso <= CAMPANAS[CUADRA].pasos.length);
     // Una rama rota no se lleva a las demás.
-    const todas = (x) => [
-      ...x.ganadas,
-      ...x.campanas[CUADRA].prendas.map((p) => p.pieza),
-    ];
-    if (!["ganadas", "campanas"].includes(rama))
-      assert.equal(todas(q).length, todas(j).length, rama);
+    if (rama !== "ganadas")
+      assert.equal(q.ganadas.length, j.ganadas.length, rama);
     if (rama !== "trompos") assert.equal(q.trompos.length, 2, rama);
     // Y lo rescatado ya queda bien.
     assert.equal(lee(escribe(q), 1).rescatado, false, JSON.stringify(d));

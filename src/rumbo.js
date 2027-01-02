@@ -4,10 +4,14 @@ import { cargaFamilias } from "./dibujo/familias/familias.js";
 import { siente } from "./efectos/haptica.js";
 import { resultado } from "./interfaz/pantallas/resultado.js";
 import { paginas } from "./paginas.js";
-import { apartados, estampas, frente, pendiente } from "./partida/cuadra.js";
-import { CUADRA } from "./piezas/campanas.js";
+import {
+  apartados,
+  camino,
+  estampas,
+  frente,
+  pendiente,
+} from "./partida/cuadra.js";
 import { sePinta } from "./piezas/familias.js";
-import { terminada } from "./piezas/juego.js";
 /** @import { Escena } from "./dibujo/escena.js" */
 /** @import { Oido } from "./efectos/sonido.js" */
 /** @import { Archivo } from "./interfaz/archivo.js" */
@@ -60,6 +64,8 @@ export function rumbos({
   reta,
   reto,
 }) {
+  // Los vecinos traen trompos de familia: que su arte ya venga en camino.
+  cargaFamilias().catch(() => {});
   /** Un trompo de familia espera a que baje su arte. @type {Foto} */
   const foto = (lienzo, que) => {
     const suya = "trompo" in que ? que.trompo.pinta : undefined;
@@ -72,7 +78,7 @@ export function rumbos({
     );
   };
   const suResultado = resultado(foto);
-  /** La que enseñó el vecino que te pide. @type {string | null} */
+  /** El tuyo que se enseñó que va de por medio. @type {string | null} */
   let pidio = null;
   /** Los que faltan por estrenar, y a quién le ganaste.
    * @type {{ faltan: string[], ultimo: string }} */
@@ -124,21 +130,14 @@ export function rumbos({
     const va = reta().cual().repite ? suya : (pendiente(j) ?? suya);
     vista.lugar.cambia(va?.donde ?? rapida.donde);
   }
-  /** Contra quién: el del cuadro escogido, que si ya lo venciste es una revancha o se
-   * repite por gusto; sin escoger, el que quedó a medias o el que toca.
+  /** Contra quién: el del cuadro escogido, aunque ya lo hayas vencido; sin escoger, el que quedó a medias o el que toca.
    * @type {(de: string) => void} */
   function eligeCual(de) {
     const c = de === "cuadra" ? pagina.escogido() : undefined;
     const j = archivo.juego();
     const aMedias = j.partida ? j.partida.paso + 1 : 0;
-    if (j.partida && (!c || c.n === aMedias)) {
-      const [{ vecino }] = j.partida.rivales;
-      return reta().escoge(terminada(j, CUADRA) ? { revancha: vecino } : {});
-    }
-    const vencido = c?.como === "ya" || c?.como === "dorada";
-    if (!c || !vencido) return reta().escoge({});
-    const puede = c.revancha && !j.partida;
-    reta().escoge(puede ? { revancha: c.contra[0] } : { repite: c.n });
+    const vencido = c?.como === "ya" && c.n !== aMedias;
+    reta().escoge(vencido ? { repite: c.n } : {});
   }
   /** Rasparon en esa pantalla. @type {(de: string) => void} */
   function entra(de) {
@@ -150,7 +149,7 @@ export function rumbos({
     }
     if (de === "vecino") {
       if (reta().entra(pidio)) va.juega();
-      // Otra pestaña te cambió las piezas: ya no es el trato que viste.
+      // Otra pestaña te cambió el trompo: ya no es el trato que viste.
       else pidio = pagina.vecino(reta().cual());
       return;
     }
@@ -159,10 +158,11 @@ export function rumbos({
       return;
     }
     if (frente(j, reta().cual())) return va.abre("vecino");
-    va.abre(de === "inicio" && frenteDeRevancha() ? "cuadra" : "rapida");
+    va.abre(de === "inicio" && quedanTrompos() ? "cuadra" : "rapida");
   }
-  /** Ya acabaste, pero todavía hay doradas por ganar. */
-  const frenteDeRevancha = () => !archivo.juego().campanas.cuadra.completa;
+  /** Ya acabaste, pero alguien todavía trae su trompo. */
+  const quedanTrompos = () =>
+    camino(archivo.juego()).cuadros.some((c) => c.trae);
 
   /** Cambió la pantalla: se pone lo suyo. @type {(p: Pantalla, antes: Pantalla) => void} */
   function ve(p, antes) {
@@ -249,7 +249,9 @@ export function rumbos({
     bote = q?.cosas.flatMap(({ da }) =>
       da.que === "pintura" ? da.cual : [],
     )[0];
-    $("ponselo").hidden = !suya && !perdio && !bote;
+    // Si se lo llevaron, en el taller no hay nada que hacer; si llegó uno, va primero.
+    const otro = !!q?.pierde || reta().llegaron().length > 0;
+    $("ponselo").hidden = (!suya && !perdio && !bote) || otro;
     const gana = bote ? "Píntalo" : `Póns${suya === "cuerpo" ? "elo" : "ela"}`;
     $("ponselo").textContent = perdio ? "Al taller" : gana;
     $("a-inicio").hidden = !!q?.gano;
@@ -328,6 +330,10 @@ export function rumbos({
       void import("./dibujo/muestras.js").then((m) => m.muestra(...q)),
     otroTrompo() {
       mio.usa(archivo.juego().trompos.findIndex((t) => sePinta(t)));
+      cambia("pieza");
+    },
+    elMio() {
+      mio.elMio();
       cambia("pieza");
     },
   };

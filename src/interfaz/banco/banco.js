@@ -40,6 +40,7 @@ import { piezas } from "./piezas.js";
  * @property {() => void} cierra
  * @property {() => void} mide  lo de abajo cambió de tamaño
  * @property {() => void} otroTrompo  a uno que sí se pinte
+ * @property {() => void} elMio  al que se arma
  */
 
 /** @param {Pedidos} on */

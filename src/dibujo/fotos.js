@@ -4,7 +4,7 @@
 // enseguida, como el retrato del rival (ADR 0027).
 import * as THREE from "three";
 import { armar } from "../piezas/catalogo.js";
-import { LUZ, SIN_TINTE, oro, papel } from "../piezas/tintas.js";
+import { LUZ, SIN_TINTE, papel } from "../piezas/tintas.js";
 import { mide, pieza, suelta } from "./cerillera/trofeo.js";
 import { adelanta, cargaGubia, estaMal, hayGubia } from "./dano.js";
 import { despinta, modelo, pinturaChica } from "./modelo.js";
@@ -39,7 +39,7 @@ const DE_FRENTE = Math.PI / 2;
 /** `tuya`: la pinta del trompo donde va esa pieza.
  * @typedef {{ pieza: Ejemplar, tuya?: Pinta }
  *   | { trompo: Suyo }
- *   | { vecino: string, es?: "dorada" | "normal" | "falta" }} Que  `falta`: todavía no
+ *   | { vecino: string, es?: "normal" | "falta" }} Que  `falta`: todavía no
  *   es estampa, es su puro retrato
  * @typedef {{ lienzo: HTMLCanvasElement, que: Que }} Pedido
  * @typedef {object} Posa
@@ -233,7 +233,7 @@ export function fotos(render, trae = vecinos) {
       cual: "reposo",
       k: 1,
       nitidez: tamano(lienzo).nitidez,
-      hoja: es === "dorada" ? oro.base : papel.base,
+      hoja: papel.base,
       sola: es === "falta",
     });
     dibujo.elige(null);

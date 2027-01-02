@@ -1,6 +1,6 @@
 # ADR 0039 · Tus trompos, su pinta y el guardado v2
 
-Estado: aceptada (2027-01-01). Lo conecta el ADR 0041.
+Estado: aceptada (2027-01-01). Lo conecta el ADR 0041. El ADR 0048 cambia que un trompo nunca se pierde y sube el guardado a la versión 3.
 
 ## Contexto
 

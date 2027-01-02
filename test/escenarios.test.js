@@ -8,11 +8,6 @@ const IDS = Object.keys(ESCENARIOS);
 
 test("todos los lugares se pueden escoger, y todos tienen dibujo", () => {
   assert.deepEqual(Object.keys(ACABADOS), IDS);
-  // Lo que cambia la pelea se avisa antes de entrar; en los demás no hay qué.
-  for (const id of IDS) {
-    const { aviso, barranco, montones } = ESCENARIOS[id];
-    assert.equal(!!aviso, !!(barranco || montones), id);
-  }
 });
 test("cada lugar trae su propio suelo, bordo y fondo", () => {
   /** @type {Record<string, (a: typeof ACABADOS.patio) => unknown>} */

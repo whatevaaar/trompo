@@ -25,7 +25,10 @@ export const boton = (page, name) =>
   page.getByRole("button", { name, exact: true });
 export const enFase = (page, f) => page.waitForSelector(`[data-fase=${f}]`);
 /** Lo que arma lo que baja aparte: sin eso, todavía no se alcanza. */
-const ADENTRO = { taller: " #taller .carta", pintura: " #pintura .tema" };
+const ADENTRO = {
+  taller: " #taller .botones button",
+  pintura: " #pintura .tema",
+};
 /** Esa es la pantalla, y ya se alcanza. */
 export const enPantalla = (page, p) =>
   page.waitForSelector(`[data-pantalla=${p}]${ADENTRO[p] ?? ""}`, {
