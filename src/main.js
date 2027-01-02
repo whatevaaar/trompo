@@ -247,7 +247,7 @@ const reta = retas({
 
 // --- El cuadro --------------------------------------------------------------
 
-const suMarca = marca({ vista, reto, avisa });
+const suMarca = marca({ vista, reto, boton: $("picada"), avisa });
 let antes = performance.now();
 /** @type {(t: number) => void} */
 function cuadro(t) {
@@ -273,7 +273,6 @@ function cuadro(t) {
   if (reto.meSacaron()) picada();
   $("adelanta").hidden = !reto.esperando();
   suAviso.avanza(dt);
-  $("picada").classList.toggle("gastada", r.lados[0].pico);
   suMarca.sigue(fase(), dedo);
   cerillo.avanza(dt, t / MS);
   vista.pinta(dt, t / MS);
@@ -311,6 +310,7 @@ const dedoEnMesa = escucha(lienzo, {
 });
 const picada = saca($("picada"), {
   arrastra,
+  baja: suMarca.contesta,
   suelta(p) {
     const { x, z } = suMarca.caeEn(p);
     if (fase() === "juega" && pica(reto.ronda(), 0, x, z)) siente("embiste");

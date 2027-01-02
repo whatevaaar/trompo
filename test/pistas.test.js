@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { pistas, sabidas } from "../src/interfaz/pistas.js";
 
-const VACIAS = { latigazo: 0, mantener: 0, orilla: 0, bolita: 0 };
+const VACIAS = { latigazo: 0, mantener: 0, quitate: 0, orilla: 0, bolita: 0 };
 const pon = (sabe = { ...VACIAS }) => {
   const dichas = [];
   const guardadas = [];

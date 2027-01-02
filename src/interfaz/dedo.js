@@ -130,9 +130,10 @@ export function escucha(lienzo, on) {
   return acaba;
 }
 
-/** Arrastrar algo desde su botón hasta la mesa; regresarlo es arrepentirse.
+/** Arrastrar algo desde su botón hasta la mesa; regresarlo es arrepentirse. `baja`:
+ * lo tocó; si contesta que sí, con eso bastó y no hay arrastre.
  * → cómo olvidar el gesto a medias.
- * @type {(boton: HTMLElement, on: Arrastre) => () => void} */
+ * @type {(boton: HTMLElement, on: Arrastre & { baja: () => boolean }) => () => void} */
 export function saca(boton, on) {
   /** @type {Punto | null} */
   let baja = null;
@@ -147,7 +148,7 @@ export function saca(boton, on) {
     on.arrastra(null);
   };
   boton.addEventListener("pointerdown", (e) => {
-    if (dedo >= 0) return;
+    if (dedo >= 0 || on.baja()) return;
     boton.setPointerCapture(e.pointerId);
     boton.classList.add("sacando");
     dedo = e.pointerId;

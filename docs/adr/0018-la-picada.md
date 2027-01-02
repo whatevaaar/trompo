@@ -20,7 +20,7 @@ Un plantado (ADR 0017) aguanta todo lo que llega de lado. Le faltaba quien le ga
 
 Los números viven en `PICADA` (`src/partida/picada.js`).
 
-Reemplaza al ADR 0008 junto con el 0017.
+Reemplaza al ADR 0008 junto con el 0017. El ADR 0047 cambia lo que pasa al atinar y al fallar, y agrega cómo contestarla.
 
 ## Consecuencias
 

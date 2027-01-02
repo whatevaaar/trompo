@@ -51,13 +51,13 @@ const corre = (r, s, pasa) => {
 };
 
 test("sin relieve, la física de siempre: las mismas rondas, al paso", () => {
-  // Medidas en main antes del barranco: quién gana, pasos, golpes y giros.
+  // Medidas con las reglas del ADR 0047. Si cambian a propósito, se vuelven a escribir: quién gana, pasos, golpes y giros.
   const HUELLA = [
-    [1, 7878, 4, 13.996, 242.118],
-    [1, 5742, 3, 11.3, 220.124],
-    [0, 10641, 1, 216.37, 13.923],
-    [0, 10659, 37, 47.383, 9.451],
-    [0, 6684, 191, 319.431, 13.985],
+    [1, 6351, 3, 13.94, 443.003],
+    [0, 10060, 3, 161.562, 13.853],
+    [0, 9910, 1, 231.82, 13.976],
+    [0, 4735, 33, 374.163, 13.988],
+    [0, 15879, 58, 281.84, 13.994],
     [0, 9350, 5910, 201.618, 13.921],
   ];
   HUELLA.forEach((espera, k) => {

@@ -68,6 +68,8 @@ const VOCES = ["¡Zas!", "¡Toma!", "¡Cuas!"];
 const JUGADAS = {
   rebota: { voz: "¡Nones!", color: TINTAS.azul },
   pica: { voz: "¡Picado!", color: TINTAS.rojo },
+  // Las dos picadas chocan en el aire.
+  choca: { voz: "¡Tómala!", color: TINTAS.azul },
   // Alguien se asomó al barranco.
   asoma: {
     voz: "¡Aguas!",
@@ -123,6 +125,7 @@ export const estallidos = () => VOCES.map((v, i) => estallido(v, i));
 export const jugadas = () => ({
   rebota: estallido(JUGADAS.rebota.voz, 0, JUGADAS.rebota),
   pica: estallido(JUGADAS.pica.voz, 1, JUGADAS.pica),
+  choca: estallido(JUGADAS.choca.voz, 0, JUGADAS.choca),
   asoma: estallido(JUGADAS.asoma.voz, 2, JUGADAS.asoma),
 });
 

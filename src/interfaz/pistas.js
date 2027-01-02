@@ -1,13 +1,14 @@
 // Las pistas de los dos gestos (ADR 0019): de una en una, cuando sirven, y
 // hasta que ya te salen. No detienen nada.
 
-/** @typedef {"latigazo" | "mantener" | "orilla" | "bolita"} Gesto  las dos
+/** @typedef {"latigazo" | "mantener" | "quitate" | "orilla" | "bolita"} Gesto  las dos
  *   últimas no son gestos: se saben con leerlas (ADR 0026 y 0036) */
 /** @typedef {Record<Gesto, number>} Sabidas  cuántas veces le ha salido */
 
 const DICE = {
   latigazo: "Lánzale un latigazo con el dedo",
   mantener: "¡Te embiste! Mantén el dedo",
+  quitate: "¡Te va a caer! Un latigazo te quita",
   orilla: "¡Aguas! Aquí no hay bordo: si te caes, pierdes",
   bolita: "Sacar vale 1. Llega a 3.",
 };
@@ -33,11 +34,12 @@ export function sabidas(texto) {
     return {
       latigazo: cuenta(s?.latigazo),
       mantener: cuenta(s?.mantener),
+      quitate: cuenta(s?.quitate),
       orilla: cuenta(s?.orilla),
       bolita: cuenta(s?.bolita),
     };
   } catch {
-    return { latigazo: 0, mantener: 0, orilla: 0, bolita: 0 };
+    return { latigazo: 0, mantener: 0, quitate: 0, orilla: 0, bolita: 0 };
   }
 }
 
@@ -56,10 +58,11 @@ export function pistas(sabe, on) {
   };
   return {
     calla,
-    /** Es momento de enseñar ese gesto. Mantener urge: quita a la otra. */
+    /** Es momento de enseñar ese gesto. Mantener y quitarse urgen: quitan a la otra. */
     toca(cual) {
       if (sabe[cual] >= PISTA.veces || puesta === cual) return;
-      if (cual !== "mantener" && (puesta || descansa > 0)) return;
+      const urge = cual === "mantener" || cual === "quitate";
+      if (!urge && (puesta || descansa > 0)) return;
       puesta = cual;
       const lee = cual === "orilla" || cual === "bolita";
       queda = lee ? PISTA.lee : PISTA.dura;

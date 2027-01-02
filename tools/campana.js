@@ -43,6 +43,13 @@ export const loGanado = (paso) =>
       SIEMPRE,
     );
 
+/** Jala como un aprendiz y ya no hace nada (ADR 0047). */
+const QUIETO = {
+  ...MANOS.aprendiz,
+  embiste: "nunca",
+  planta: "nunca",
+  pica: "nunca",
+};
 /** Un caso: quiénes se paran. «yo:nivel:paso» es la mano sin maña con lo que ganó;
  * «yo:nivel:paso:cuerpo», con otro cuerpo;
  * lo demás, como en tools/bolita.js: «nivel», «nivel+vecino» o «nivel~escondido». */
@@ -51,7 +58,7 @@ function lado(id, n, mano) {
     const [, nivel, paso, cuerpo] = id.split(":");
     const armado = loGanado(Number(paso));
     if (cuerpo) armado.cuerpo = cuerpo;
-    return { armado, mano: MANOS[nivel] };
+    return { armado, mano: nivel === "quieto" ? QUIETO : MANOS[nivel] };
   }
   const [nivel, cual] = id.split("+");
   return cual
@@ -208,6 +215,27 @@ async function rapidas(veces) {
         ganas.map((x) => pct(x).padStart(10)).join(""),
     );
   }
+}
+
+/** Lo que revisa la compuerta: del paso 2 en adelante, cuánto gana quien no hace
+ * nada, donde más gana y en promedio, y cuánto más gana el mismo si pelea. */
+export async function mideQuieto(n) {
+  const van = pasos.map((paso, i) => ({ paso, i })).slice(1);
+  const casos = ["quieto", "aprendiz"].flatMap((q) =>
+    van.map(({ paso, i }) => ({
+      ids: [`yo:${q}:${i}`, ...paso.contra.map((v) => `${paso.nivel}+${v}`)],
+      donde: paso.donde,
+      mano: paso.mano,
+      n,
+    })),
+  );
+  const gana = (await mide(casos)).map((c) => c.gana[0]);
+  const [quieto, pelea] = [gana.slice(0, van.length), gana.slice(van.length)];
+  return {
+    quieto: Math.max(...quieto),
+    promedio: media(quieto),
+    pelear: media(pelea) - media(quieto),
+  };
 }
 
 const parejo = (nivel, n) => Array.from({ length: n }, () => nivel);

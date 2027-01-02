@@ -57,7 +57,7 @@ import { tuyo } from "./tuyo.js";
  * @property {(donde: Vec) => void} arranca  la tierra que levanta quien se avienta
  * @property {(lado: number, p: Vec | null, va?: number) => void} rastro  la punta en el piso,
  *   y hacia dónde gira
- * @property {(cual: "rebota" | "pica", donde: Vec) => void} jugada
+ * @property {(cual: "rebota" | "pica" | "choca", donde: Vec) => void} jugada
  * @property {Marcas["meta"]} meta
  * @property {Marcas["cae"]} cae
  * @property {Marcas["planta"]} planta

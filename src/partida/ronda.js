@@ -6,10 +6,10 @@ import { mundo, paso } from "../fisica/mundo.js";
 import { armar } from "../piezas/catalogo.js";
 import { caidos, seAsoma } from "./caida.js";
 import { AGUANTE, desgasta, marcas, sanas } from "./dano.js";
-import { sigueEmbestida } from "./embestida.js";
+import { lastreDe, sigueEmbestida } from "./embestida.js";
 import { detenidos, retira, sale } from "./fuera.js";
 import { lanza, puesto, zonaDe } from "./lanzar.js";
-import { siguePicada } from "./picada.js";
+import { chocan, esperaChoque, siguePicada } from "./picada.js";
 import { alcanza, siguePlantado } from "./plantarse.js";
 import {
   choca,
@@ -29,7 +29,7 @@ import {
 /** @import { Piezas } from "./dano.js" */
 /** @import { Embiste } from "./embestida.js" */
 /** @import { Motivo, Salida } from "./fuera.js" */
-/** @import { Pica } from "./picada.js" */
+/** @import { Choca, Pica } from "./picada.js" */
 /** @import { Encajo } from "./plantarse.js" */
 /** @import { Toque } from "./puntos.js" */
 /** @import { Tiro, Zona } from "./lanzar.js" */
@@ -47,7 +47,8 @@ import {
  * @property {Encajo | null} encajo  la última embestida que recibió
  * @property {Embiste | null} embiste  la que está haciendo
  * @property {Pica | null} pica  la que está haciendo
- * @property {boolean} pico   ya gastó la de esta ronda
+ * @property {Choca | null} choca  espera una picada para contestarla con la suya
+ * @property {boolean} pico   ya gastó la suya; atinarle se la regresa
  * @property {Mente} mente
  * @property {number} respiro   hasta cuándo no recibe otra marca
  * @property {boolean} asomado   anda en el filo, donde lo hay
@@ -63,7 +64,7 @@ import {
  * @typedef {{ que: "golpe", golpe: Golpe }
  *   | { que: "marca" | "rompe", lado: number, lugar: Lugar }
  *   | { que: "embestida", lado: number, como: "avisa" | "sale" | "acierta" | "rebota" | "falla", a?: number }
- *   | { que: "picada", lado: number, como: "avisa" | "sale" | "acierta" | "falla", a?: number }
+ *   | { que: "picada", lado: number, como: "avisa" | "sale" | "acierta" | "choca" | "falla", a?: number }
  *   | { que: "asoma" | "caida", lado: number }
  *   | { que: "fuera" } & Salida
  *   | { que: "punto", lado: number, motivo: "saca" | "queda", a: number | null, lleva: number }
@@ -100,6 +101,7 @@ function lado(armado, piezas = sanas(), n) {
     encajo: null,
     embiste: null,
     pica: null,
+    choca: null,
     pico: false,
     mente: {
       avisos: lista(n, () => ({ visto: null, actua: Infinity })),
@@ -118,6 +120,7 @@ function lado(armado, piezas = sanas(), n) {
  * @type {(armados: Armado[], piezas?: Piezas[], relieve?: Relieve, marcador?: number[]) => Ronda} */
 export function rondaDe(armados, piezas, relieve, marcador) {
   const lados = armados.map((a, i) => lado(a, piezas?.[i], armados.length));
+  for (const { trompo: t } of lados) t.lastre = lastreDe(t, !!relieve?.filo);
   return {
     mundo: mundo(
       lados.map((l) => l.trompo),
@@ -177,16 +180,28 @@ function saca(r, cuales, motivo, pasa, rompio) {
 function castiga(r, golpe, van, pasa) {
   pasa({ que: "golpe", golpe });
   if (!van[golpe.a] || !van[golpe.b]) return;
+  if (chocan(r, golpe.a, golpe.b)) return;
   choca(r, golpe);
-  for (const { lado, lugar } of marcas(golpe)) {
-    const l = r.lados[lado];
-    if (r.mundo.t < l.respiro) continue;
-    l.respiro = r.mundo.t + AGUANTE.respiro;
-    const rota = desgasta(l.piezas, lugar);
-    pasa({ que: rota ? "rompe" : "marca", lado, lugar });
-    const otro = lado === golpe.a ? golpe.b : golpe.a;
-    if (rota) saca(r, [lado], "rotura", pasa, otro);
-  }
+  for (const { lado, lugar } of marcas(golpe))
+    marca(r, lado, lugar, lado === golpe.a ? golpe.b : golpe.a, pasa);
+}
+/** Le marca esa pieza, si no acaba de marcarse. `otro`: quien se la hizo.
+ * @type {(r: Ronda, lado: number, lugar: Lugar, otro: number, pasa: Pasa) => void} */
+function marca(r, lado, lugar, otro, pasa) {
+  const l = r.lados[lado];
+  if (r.mundo.t < l.respiro) return;
+  l.respiro = r.mundo.t + AGUANTE.respiro;
+  const rota = desgasta(l.piezas, lugar);
+  pasa({ que: rota ? "rompe" : "marca", lado, lugar });
+  if (rota) saca(r, [lado], "rotura", pasa, otro);
+}
+/** Una picada que atina siempre deja marca en lo que tocó, aunque caiga suave.
+ * @type {(r: Ronda, i: number, a: number, pasa: Pasa) => void} */
+function astilla(r, i, a, pasa) {
+  const g = r.mundo.golpes.find(
+    (q) => (q.a === i && q.b === a) || (q.a === a && q.b === i),
+  );
+  if (g && !r.lados[a].fuera) marca(r, a, g.a === a ? g.conA : g.conB, i, pasa);
 }
 
 /** Un paso de la ronda. `pasa` recibe lo que sucedió, para dibujar y sonar.
@@ -202,6 +217,7 @@ export function avanza(r, pasa = () => {}) {
     toca(r, i, quien);
     pasa({ que: "embestida", lado: quien, como: "rebota", a: i });
   });
+  r.lados.forEach((_, i) => esperaChoque(r, i));
   paso(r.mundo);
   for (const g of r.mundo.golpes) castiga(r, g, van, pasa);
   for (const { i, donde, fuerza } of r.mundo.topes)
@@ -215,7 +231,12 @@ export function avanza(r, pasa = () => {}) {
     if (va?.como === "rebota") toca(r, va.a, i);
     const cae = siguePicada(r, i);
     if (cae) pasa({ que: "picada", lado: i, ...cae });
-    if (cae?.como === "acierta") toca(r, i, cae.a);
+    if (cae?.como === "acierta") {
+      toca(r, i, cae.a);
+      astilla(r, i, cae.a, pasa);
+    }
+    // Contestar bien una picada también saca.
+    if (cae?.como === "choca") toca(r, cae.a, i);
     if (seAsoma(l, r.mundo.relieve)) pasa({ que: "asoma", lado: i });
   });
   // Empatados en el mismo paso: primero los rotos, luego los caídos y al final

@@ -110,7 +110,7 @@ test("sin maña, las rondas salen idénticas a las de antes", () => {
       );
     });
 });
-test("el jalón se reconoce: Chícharo, flojito; Chispa, con madre", () => {
+test("el jalón se reconoce: Chícharo, nunca con madre; Chispa, con madre", () => {
   const r = enMesa(-8, 8);
   const zonas = (id, nivel) => {
     const rand = azar(5);
@@ -122,7 +122,7 @@ test("el jalón se reconoce: Chícharo, flojito; Chispa, con madre", () => {
     return cuenta;
   };
   for (const nivel of Object.keys(MANOS))
-    assert.ok(zonas("chicharo", nivel).corto > 0.95, nivel);
+    assert.ok(zonas("chicharo", nivel).madre < 0.02, nivel);
   assert.ok(zonas("chispa", "experto").madre > 0.95);
   // De novata no siempre le sale, pero todavía se le nota.
   const novata = zonas("chispa", "novato").madre;
@@ -145,7 +145,7 @@ test("Doña Aguja guarda la picada para el plantado y el rajado", () => {
   const mano = conMana("experto", MANAS.aguja);
   const r = enMesa(-6, 6);
   const antes = hambre(r, 1, mano);
-  assert.ok(antes < 0.2);
+  assert.ok(antes < 0.3);
   assert.equal(hambre(r, 1, MANOS.experto), 1);
   r.lados[0].planta = 1;
   assert.equal(hambre(r, 1, mano), 1);

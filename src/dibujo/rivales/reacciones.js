@@ -31,7 +31,7 @@ export function alPasar(s, suyo = 1) {
   if (s.lado !== suyo)
     return s.como === "acierta" && s.a === suyo ? golpe : null;
   if (s.como === "avisa") return { cual: "trama", dura: DURA.trama };
-  return s.como === "rebota" ? golpe : null;
+  return s.como === "rebota" || s.como === "choca" ? golpe : null;
 }
 /** La cara de este instante. Manda cómo acabó; luego, lo que acaba de pasar. Al que
  * ya sacaron se le queda la de perder.
