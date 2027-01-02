@@ -173,11 +173,11 @@ async function familia(sitio, familia, modelo) {
   await seVen(page, 3);
   await cuadros(page, 2);
   // Se queda con una y se rompen las otras: se dice todo, y cabe en lo más angosto.
-  await decide(page, false, { punta: 3, cuerpo: 3 });
+  await decide(page, false, { cuerpo: 3, cabeza: 3 });
   await conFotos(page);
   assert.equal(
     await page.textContent("#fin-dice"),
-    "Se te rompieron la punta y el cuerpo. Gánale: se componen y te regresa la cabeza.",
+    "Se te rompieron el cuerpo y la cabeza. Gánale: se componen y te regresa la punta.",
   );
   await cabe(page, `${modelo}: pierde y se le rompen`);
   await foto(page, `dano-${modelo}-pierde`);

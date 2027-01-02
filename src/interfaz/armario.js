@@ -10,6 +10,7 @@ import {
   pon,
   puestas,
   quita,
+  seApuesta,
 } from "../piezas/juego.js";
 import { sellosDe } from "../piezas/sello.js";
 import { VECINOS } from "../piezas/trofeos.js";
@@ -54,10 +55,10 @@ export function armario(archivo) {
     },
     /** Le deja la de siempre. @type {(lugar: Lugar) => boolean} */
     quita: (lugar) => archivo.haz((j) => quita(j, activo(j).id, lugar)).ok,
-    /** Si trae alguna ganada puesta, o tiene una que sirva. */
+    /** Si trae algo que apostar, o lo tiene guardado. */
     conQueApostar: () => ({
-      puesta: puestas(juego(), suyo()).some((e) => !e.inicial),
-      hay: juego().ganadas.some((e) => e.estado !== ROTA),
+      puesta: puestas(juego(), suyo()).some(seApuesta),
+      hay: juego().ganadas.some((e) => seApuesta(e) && e.estado !== ROTA),
     }),
   };
 }

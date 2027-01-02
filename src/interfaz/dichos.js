@@ -2,6 +2,7 @@
 // decide nada: solo cómo se lee.
 import { ESCENARIOS } from "../piezas/escenarios.js";
 import { ESTADOS } from "../piezas/estados.js";
+import { pesa } from "../piezas/caracter.js";
 import { LUGARES } from "../piezas/catalogo.js";
 import { VECINOS } from "../piezas/trofeos.js";
 import { seLlaman } from "./armario.js";
@@ -49,7 +50,7 @@ export function globo({ pide, tiene, revancha }) {
   if (tiene)
     return `«Aquí tengo tu ${pieza(tiene)}. Gáname y te ${lo(tiene)} regreso.»`;
   return revancha
-    ? "«¿La dorada? Pon una pieza ganada y hablamos.»"
+    ? "«¿La dorada? Pon una punta o un cuerpo ganado y hablamos.»"
     : "«¿Jugamos? Hoy no te pido nada.»";
 }
 /** Lo que conviene saber antes de «¡Va!».
@@ -57,15 +58,29 @@ export function globo({ pide, tiene, revancha }) {
 export function nota({ contra, pide, dorada, falta, donde }, { hay }) {
   if (falta === "falta-apostar")
     return hay
-      ? "Ponte una pieza ganada en el taller."
-      : "Todas tus ganadas las tienen otros: gánales primero.";
+      ? "Ponte una punta o un cuerpo que hayas ganado."
+      : "Tus puntas y cuerpos los tienen otros: gánales primero.";
   if (pide)
     return `Si ${lo(pide)} pierdes, te ${lo(pide)} regresa cuando le ganes.`;
   const { aviso } = ESCENARIOS[donde];
   if (contra.length > 1) return aviso ?? "Aquí nadie te pide nada.";
   if (!dorada && hay)
-    return "Ponte una pieza ganada: si la arriesgas, su estampa es dorada.";
+    return "Arriesga una punta o un cuerpo ganado y su estampa es dorada.";
   return "Si pierdes, no pasa nada: lo intentas otra vez.";
+}
+/** Lo que le hace el lugar a lo que traes: hoy solo la Azotea, que castiga lo ligero
+ * (ADR 0037). `ojo`: te conviene cambiarlo. Vacío, si no hay nada que decir.
+ * @type {(donde: Escenario, cuerpo: string) => { dice: string, ojo: boolean }} */
+export function avisoDe(donde, cuerpo) {
+  const { barranco, aviso } = ESCENARIOS[donde];
+  if (!barranco || !aviso) return { dice: "", ojo: false };
+  const suyo = pieza({ lugar: "cuerpo", modelo: cuerpo });
+  const va = pesa(cuerpo);
+  if (va < 0)
+    return { dice: `Tu ${suyo} aquí sale volando: ponte otro.`, ojo: true };
+  if (va > 0)
+    return { dice: `Aquí lo ligero vuela: tu ${suyo} aguanta.`, ojo: false };
+  return { dice: `${aviso}: ponte algo pesado.`, ojo: false };
 }
 /** Cómo está lo que traes: «cuerpo rajado, punta rota»; vacío, sano.
  * @type {(dano?: Estados) => string} */

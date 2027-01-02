@@ -127,11 +127,13 @@ export const MANAS = {
   },
 };
 
-/** La mano del nivel, con la maña encima. `n`: cuántos juegan.
- * @type {(nivel: keyof typeof MANOS, mana: Mana, n?: number) => Mano} */
-export const conMana = (nivel, { estilo, novato, bolita }, n = 2) => ({
+/** La mano del nivel, con la maña encima. `n`: cuántos juegan. `paso`: lo
+ * que el de la campaña le cambia (ADR 0038).
+ * @type {(nivel: keyof typeof MANOS, mana: Mana, n?: number, paso?: Partial<Mano>) => Mano} */
+export const conMana = (nivel, { estilo, novato, bolita }, n = 2, paso) => ({
   ...MANOS[nivel],
   ...estilo,
   ...(nivel === "novato" && novato),
   ...(n > 2 && bolita?.[nivel]),
+  ...paso,
 });

@@ -9,6 +9,7 @@ import { vec } from "../src/base/vec.js";
 import { ROTA } from "../src/partida/dano.js";
 import { giroNominal, zonaDe } from "../src/partida/lanzar.js";
 import { antojo, espera, hambre } from "../src/partida/estilo.js";
+import { CAMPANAS, CUADRA } from "../src/piezas/campanas.js";
 import { MANAS, conMana } from "../src/partida/manas.js";
 import { JUICIO, MANOS, piensa, tiroDe } from "../src/partida/manos.js";
 import { ronda } from "../src/partida/ronda.js";
@@ -76,6 +77,15 @@ test("lo suavizado en novato no toca a los demás niveles", () => {
       ...estilo,
     });
   assert.equal(conMana("novato", MANAS.chispa).madre, novato.madre);
+});
+test("lo que afina un paso de la campaña va encima de la maña, y solo ahí", () => {
+  for (const { nivel, contra, mano } of CAMPANAS[CUADRA].pasos)
+    for (const id of contra) {
+      const n = contra.length + 1;
+      const sin = conMana(nivel, MANAS[id], n);
+      assert.deepEqual(conMana(nivel, MANAS[id], n, mano), { ...sin, ...mano });
+      for (const campo of Object.keys(mano ?? {})) assert.ok(campo in sin);
+    }
 });
 test("sin maña, las rondas salen idénticas a las de antes", () => {
   // Jugadas con el código de antes de las mañas. Si cambias la física o la mano a

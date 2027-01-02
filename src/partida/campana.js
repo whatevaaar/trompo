@@ -13,6 +13,7 @@ import {
   mete,
   puestas,
   repuesto,
+  seApuesta,
   sinDorada,
   terminada,
 } from "../piezas/juego.js";
@@ -85,8 +86,9 @@ export function pasoDe(j, { campana = CUADRA, revancha } = {}) {
 const loQueTiene = ({ prendas }, vecino) =>
   prendas.find((p) => p.tiene === vecino)?.pieza ?? null;
 
-/** La que te pide el vecino, antes de aceptar. No hay, si traes puras de siempre, si es
- * una junta o si es una revancha y ya tiene una tuya. A cada pieza le tiene unas ganas
+/** La que te pide el vecino, antes de aceptar. Solo puntas y cuerpos ganados:
+ * la cabeza es de adorno. No hay, si no traes de ésas, si es una junta o si es una
+ * revancha y ya tiene una tuya. A cada pieza le tiene unas ganas
  * fijas: echarse para atrás no le quita el antojo.
  * @type {(j: Juego, cual?: Cual) => Ejemplar | null} */
 export function pide(j, cual = {}) {
@@ -97,12 +99,12 @@ export function pide(j, cual = {}) {
     return null;
   /** @type {(e: Ejemplar) => number} */
   const ganas = (e) => deSemilla(deTexto(`${vecino} ${e.id}`))();
-  const suyas = puestas(j, activo(j)).filter((e) => !e.inicial);
+  const suyas = puestas(j, activo(j)).filter(seApuesta);
   return suyas.toSorted((a, b) => ganas(b) - ganas(a))[0] ?? null;
 }
 
-/** Por qué no se puede jugar ésa. A una revancha no se entra sin una ganada en juego:
- * puesta, o la que él ya tiene. @type {(j: Juego, cual?: Cual) => NoVa | null} */
+/** Por qué no se puede jugar ésa. A una revancha no se entra sin algo en juego: una
+ * punta o un cuerpo ganado, puesto, o la que él ya tiene. @type {(j: Juego, cual?: Cual) => NoVa | null} */
 export function falta(j, cual = {}) {
   if (j.partida) return "hay-partida";
   const paso = pasoDe(j, cual);

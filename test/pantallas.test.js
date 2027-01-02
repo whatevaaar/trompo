@@ -6,6 +6,7 @@ import test from "node:test";
 import { conocido, elenco } from "../src/dibujo/rivales/vecinos.js";
 import { LLAVES, archivo } from "../src/interfaz/archivo.js";
 import {
+  avisoDe,
   comoQuedo,
   danado,
   enDonde,
@@ -250,7 +251,7 @@ test("ningún encabezado de la página está vacío, y lo provisional nace escon
 });
 
 test("si además de la apostada se rompen otras, se dicen las dos cosas", () => {
-  // Trae ganadas las tres, y con estos números Don Clavo pide la cabeza.
+  // Trae ganadas las tres, y con estos números Don Clavo pide la punta.
   const g = (id, lugar, modelo) => ({
     ...{ id, lugar, modelo, estado: 0, inicial: false },
     origen: { vecino: "seno", semilla: 1 },
@@ -265,7 +266,7 @@ test("si además de la apostada se rompen otras, se dicen las dos cosas", () => 
   const puestas = { punta: "g1", cuerpo: "g2", cabeza: "g3" };
   const con = { ...j, ganadas: mias, trompos: [{ ...t, puestas }] };
   const { lugar } = pide(con);
-  assert.equal(lugar, "cabeza");
+  assert.equal(lugar, "punta");
   const queda = (dano) => {
     const { cambio } = juega(con, false, dano);
     return { ...cambio, ...comoQuedo(cambio, ["clavo"], true) };
@@ -274,24 +275,24 @@ test("si además de la apostada se rompen otras, se dicen las dos cosas", () => 
     [{}, "Gánale y te la regresa como nueva."],
     [
       { cuerpo: 3 },
-      "Se te rompió el cuerpo. Gánale: se compone y te regresa la cabeza.",
+      "Se te rompió el cuerpo. Gánale: se compone y te regresa la punta.",
     ],
     [
-      { punta: 3, cuerpo: 3 },
-      "Se te rompieron la punta y el cuerpo. Gánale: se componen y te regresa la cabeza.",
+      { cuerpo: 3, cabeza: 3 },
+      "Se te rompieron el cuerpo y la cabeza. Gánale: se componen y te regresa la punta.",
     ],
     // La rota es la que se quedó: no se dice dos veces.
-    [{ cabeza: 3 }, "Gánale y te la regresa como nueva."],
+    [{ punta: 3 }, "Gánale y te la regresa como nueva."],
     [
       { punta: 3, cabeza: 3 },
-      "Se te rompió la punta. Gánale: se compone y te regresa la cabeza.",
+      "Se te rompió la cabeza. Gánale: se compone y te regresa la punta.",
     ],
   ];
   for (const [dano, dice] of casos) {
     const q = queda(dano);
-    assert.equal(q.titulo, "Don Clavo se quedó con tu cabeza");
+    assert.equal(q.titulo, "Don Clavo se quedó con tu punta");
     assert.equal(q.dice, dice);
-    assert.ok(!q.rotas.includes("cabeza"));
+    assert.ok(!q.rotas.includes("punta"));
   }
   // Y si se queda con el cuerpo, concuerda.
   const pierde = mias[1];
@@ -333,7 +334,10 @@ test("a las revanchas no se va sin una ganada en juego", () => {
   };
   const sin = frente(pelon, cual);
   assert.equal(sin.falta, "falta-apostar");
-  assert.match(nota(sin, { puesta: false, hay: true }), /en el taller/);
+  assert.match(
+    nota(sin, { puesta: false, hay: true }),
+    /^Ponte una punta o un cuerpo/,
+  );
   // Contra quien ya dio la dorada, no hay.
   assert.equal(frente(j, { revancha: "clavo" }), null);
 });
@@ -442,4 +446,28 @@ test("los nombres de los vecinos son los suyos, y sus ids los de sus mañas", ()
   );
   for (const v of conEstampa(CAMPANAS[CUADRA]))
     assert.ok(conocido(v) && MANAS[v], v);
+});
+
+test("la cabeza no se arriesga: nadie la pide y con ella no hay dorada", () => {
+  const j = hasta(1);
+  const domo = { id: "g9", lugar: "cabeza", modelo: "domo", estado: 0 };
+  const g = { ...domo, inicial: false, origen: null };
+  const [t] = nuevo(7).trompos;
+  const puestas = { ...t.puestas, cabeza: "g9" };
+  const con = { ...j, ganadas: [g], trompos: [{ ...t, puestas }] };
+  const f = frente(con);
+  assert.deepEqual([f.pide, f.dorada], [null, false]);
+  assert.match(globo(f), /no te pido nada/);
+});
+test("la Azotea avisa antes de jugar, y más fuerte si traes algo ligero", () => {
+  const de = (cuerpo) => avisoDe("azotea", cuerpo);
+  assert.deepEqual(
+    ["panzon", "alto", "ancho"].map((c) => de(c).ojo),
+    [false, true, false],
+  );
+  assert.match(de("panzon").dice, /ligero sale volando: ponte algo pesado/);
+  assert.match(de("alto").dice, /^Tu cuerpo alto aquí sale volando/);
+  assert.match(de("ancho").dice, /tu cuerpo ancho aguanta/);
+  for (const donde of ["patio", "carpinteria", "cancha"])
+    assert.deepEqual(avisoDe(donde, "alto"), { dice: "", ojo: false });
 });

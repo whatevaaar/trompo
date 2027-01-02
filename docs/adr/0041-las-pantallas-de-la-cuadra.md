@@ -35,7 +35,7 @@ Inicio ─┬─ raspar ─► vecino ─ ¡Va! ─► pelea ─► cómo quedó
 
 ### Lo que se dice
 
-- **Antes de «¡Va!»** se ve qué arriesgas, qué ganas y de qué es la estampa. Si traes una ganada en el cajón y no puesta, lo dice: arriesgarla hace dorada la estampa.
+- **Antes de «¡Va!»** se ve qué arriesgas, qué ganas y de qué es la estampa. Si tienes una punta o un cuerpo ganado sin poner, lo dice: arriesgarlo hace dorada la estampa. **En la Azotea avisa que lo ligero sale volando,** en un letrero dorado si traes uno; también en la partida rápida (ADR 0037).
 - **Al perder,** quién se quedó con qué y cómo regresa. «Otra vez» entra de una si no te piden nada; si te piden otra, primero se enseña.
 - **Un trompo nuevo tiene su pantalla.** Si llegan dos, uno después del otro.
 - **A quien ya jugaba** se le dice una vez que hay campaña y, si dejó una apuesta, que se canceló y su pieza sigue con él. Se repite hasta que lo cierre.

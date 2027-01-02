@@ -233,12 +233,41 @@ async function estrenaPintura(page, cual) {
   await page.click("#a-cuadra");
   await enPantalla(page, "cuadra");
 }
+/** La Azotea castiga lo ligero: lo dice antes de jugar, y más fuerte si lo traes. */
+async function enLaAzotea(page) {
+  const aviso = page.locator("#aviso-lugar");
+  assert.match(await aviso.textContent(), /ponte algo pesado/);
+  assert.ok(await aviso.isVisible());
+  await cabe(page, "el aviso");
+  const alto = (await juego(page)).ganadas.find((e) => e.modelo === "alto");
+  await page.click("#al-taller");
+  await enPantalla(page, "taller");
+  await ponle(page, "cuerpo", alto.id);
+  await atras(page);
+  await enPantalla(page, "vecino");
+  assert.match(await aviso.textContent(), /Tu cuerpo alto aquí sale volando/);
+  assert.match(await aviso.getAttribute("class"), /\bojo\b/);
+  await conFotos(page);
+  await cabe(page, "el aviso de lo ligero");
+  await foto(page, "cuadra-azotea");
+  // Con algo pesado ya no se queja.
+  const ancho = (await juego(page)).ganadas.find((e) => e.modelo === "ancho");
+  await page.click("#al-taller");
+  await enPantalla(page, "taller");
+  await ponle(page, "cuerpo", ancho.id);
+  await atras(page);
+  await enPantalla(page, "vecino");
+  assert.match(await aviso.textContent(), /tu cuerpo ancho aguanta/);
+  assert.doesNotMatch(await aviso.getAttribute("class"), /\bojo\b/);
+}
 /** Lo demás del camino, siempre arriesgando. */
 async function hastaElFinal(page) {
   await page.click("#a-cuadra");
   await enPantalla(page, "cuadra");
   for (let n = 4; n <= 9; n++) {
     await siguiente(page);
+    if (n === 4) await enLaAzotea(page);
+    else assert.ok(!(await page.isVisible("#aviso-lugar")));
     const junta = n === 5 || n === 8;
     assert.equal(await page.isVisible("#regla"), junta);
     if (junta) {
@@ -294,7 +323,10 @@ async function revancha(page) {
   await atras(page);
   await enPantalla(page, "vecino");
   assert.equal(await page.getAttribute("#va", "aria-disabled"), "true");
-  assert.match(await texto(page, "nota"), /Ponte una pieza ganada/);
+  assert.match(
+    await texto(page, "nota"),
+    /Ponte una punta o un cuerpo que hayas ganado/,
+  );
   await foto(page, "cuadra-falta-apostar");
   await page.click("#al-taller");
   await enPantalla(page, "taller");

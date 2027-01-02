@@ -4,7 +4,7 @@
 
 ## Estado (1 ene 2027)
 
-Juegas «La cuadra»: nueve pasos contra los vecinos, en orden, y al final te llevas un trompo (ADR 0038). Inicio enseña tu trompo y una cajita de cerillos con lo que sigue; se raspa para avanzar. El camino es un avión pintado con gis; en cada vecino se ve qué arriesgas y qué ganas, sobre el ruedo donde se va a jugar; al acabar, una hoja dice qué llegó o qué se fue (ADR 0041). Arriesgar una pieza ganada hace dorada la estampa del vecino, y las siete doradas dan otro trompo. Aparte está la partida rápida, contra uno o dos, a tres niveles y en cuatro lugares, sin nada en juego. Quien empieza solo ve el trompo y la cajita hasta vencer a Chícharo.
+Juegas «La cuadra»: nueve pasos contra los vecinos, en orden, y al final te llevas un trompo (ADR 0038). Inicio enseña tu trompo y una cajita de cerillos con lo que sigue; se raspa para avanzar. El camino es un avión pintado con gis; en cada vecino se ve qué arriesgas y qué ganas, sobre el ruedo donde se va a jugar; al acabar, una hoja dice qué llegó o qué se fue (ADR 0041). Arriesgar una punta o un cuerpo ganado hace dorada la estampa del vecino, y las siete doradas dan otro trompo. Aparte está la partida rápida, contra uno o dos, a tres niveles y en cuatro lugares, sin nada en juego. Quien empieza solo ve el trompo y la cajita hasta vencer a Chícharo.
 
 Todo lo tuyo vive en un solo texto, `trompo.juego` (ADR 0039): tus trompos, sus piezas, su pinta por campos, tu caja y la campaña. Lo de versiones anteriores se muda solo y no se borra; a quien ya jugaba se le dice una vez. Una partida de campaña a medias se sigue desde la última ronda.
 
@@ -52,12 +52,12 @@ El taller es una pantalla completa (ADR 0042): tocas una pieza y tu trompo se la
 - En la bolita esconderse ya no paga (29 %, con tope de 30), salvo en la Azotea, donde por eso no se ofrece. Las parejas de vecinos por lugar están en `src/partida/parejas.js` y qué metas se movieron, en el ADR 0035.
 - La bolita nadie la ha jugado en un teléfono: falta saber si con tres se entiende quién ataca a quién, si la flechita basta para hallar el tuyo, si los cerillos se leen y cómo corre con tres en gama media (ADR 0036).
 - Las familias nuevas solo se han visto en computadora: falta verlas en un teléfono y preguntar cuál se llevarían.
-- Los niveles de la campaña se midieron con manos simuladas y la física está cambiando: al terminar, `node tools/campana.js` y ajustar `nivel` en `src/piezas/campanas.js` (ADR 0038).
 - El taller y la pintura solo se han probado con dedo simulado y en Chromium. Falta saber: si se entiende que tocar es probarse y no ponerse, si «se ladea» se lee como bueno o malo, si reconocen de quién es cada fierro y cuánto tarda en repintarse en gama media (`RATO`, en `src/dibujo/repinte.js`).
 - El guardado v2 se ha probado en Node y en Chromium con guardados de versiones viejas: falta en Safari y en modo privado.
-- El paso 9 (La Seño, experto) lo ganan pocas manos simuladas, 13 % de novata: puede ser un muro al final.
 - El carácter de las piezas lo midió una mano simulada, con un corte puesto por nosotros: falta que una persona diga sin ayuda qué cambia con el clavo o con el ancho (ADR 0037).
-- En la Azotea lo ligero sale volando: los 27 armados van de 30 a 67 % (chata y alto, el peor; bola y ancho, el mejor), cuando antes iban de 40 a 61. Falta decidir si se empareja (ADR 0037). Ahí la compuerta no revisa los 27 armados.
+- En la Azotea lo ligero sale volando: los 27 armados van de 30 a 67 % (chata y alto, el peor; bola y ancho, el mejor), cuando antes iban de 40 a 61. Se queda así y se avisa antes de jugar (ADR 0037). Ahí la compuerta no revisa los 27 armados.
+- La curva de la campaña la midieron manos simuladas (ADR 0038): falta que la juegue gente. Cada paso se afina con `nivel` y `mano` en `src/piezas/campanas.js`, y se mide con `node tools/campana.js`.
+- Quitarse de la picada de Doña Aguja casi no sirve con piezas sanas (1 punto). Si la suelta más seguido (`guarda` de 0.03 a 0.15) sirve 7, pero deja de guardarla para el plantado, que es en lo que se le reconoce: baja de 59 a 31 %, y la compuerta pide 45.
 - Los nombres de piezas y acciones son provisionales.
 
 ## Cómo se trabaja

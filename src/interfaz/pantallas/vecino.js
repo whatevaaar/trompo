@@ -1,7 +1,7 @@
 // El vecino (ADR 0041): quién es, qué pide, qué da y con qué trompo vas, parado en su
 // ruedo. Su estampa la dibuja el careo, que de aquí se va a su lugar en la partida.
 import { ESCENARIOS } from "../../piezas/escenarios.js";
-import { danado, globo, loQueDa, nota, pieza } from "../dichos.js";
+import { avisoDe, danado, globo, loQueDa, nota, pieza } from "../dichos.js";
 import { seLlaman } from "../armario.js";
 import { $, escribe, lienzos } from "../pagina.js";
 import { pon } from "./cosas.js";
@@ -77,6 +77,9 @@ export function vecino(foto) {
       const { pinta, dano } = f.mio;
       escribe($("vas-con"), `Vas con ${pinta.nombre}`);
       escribe($("vas-dano"), danado(dano));
+      const { dice, ojo } = avisoDe(f.donde, f.mio.armado.cuerpo);
+      escribe($("aviso-lugar"), dice);
+      $("aviso-lugar").classList.toggle("ojo", ojo);
       const cambia = $("cambia-aqui");
       foto(lienzos(cambia)[0], { trompo: f.mio });
       /** @type {HTMLButtonElement} */ (cambia).disabled = !f.varios;

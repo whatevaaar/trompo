@@ -39,6 +39,8 @@ async function escoge(page) {
       await page.textContent("#contra"),
       new RegExp(`^Contra ${quien}`),
     );
+    // Solo la Azotea castiga lo ligero.
+    assert.equal(await page.isVisible("#aviso-rapida"), id === "azotea");
     await foto(page, `lugar-${id}`);
   }
 }

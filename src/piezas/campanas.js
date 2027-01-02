@@ -21,7 +21,12 @@
  * @property {string[]} contra  los vecinos, por su clave: uno, o dos en una junta
  * @property {Escenario} donde
  * @property {"novato" | "aprendiz" | "experto"} nivel  qué tan bien juegan
+ * @property {Afina} [mano]  lo que cambia en ese paso, para caer entre un nivel y otro
  * @property {Premio} premio  lo que se gana al vencerlo
+ *
+ * @typedef {{ jalon?: [number, number], madre?: number, reflejo?: number, malicia?: number }} Afina
+ *   de los campos de una mano (`manos.js`): qué tan fuerte jalan, qué tanto con madre,
+ *   qué tanto embisten y qué tanto pican
  *
  * @typedef {object} Campana
  * @property {string} nombre
@@ -34,7 +39,8 @@ const pieza = (lugar, modelo) => ({ que: "pieza", lugar, modelo });
 /** @type {(cual: string) => Premio} */
 const pintura = (cual) => ({ que: "pintura", cual });
 
-/** Los niveles son provisionales: se vuelven a medir con `node tools/campana.js`.
+/** El nivel y `mano` salen de medir cada paso: para una mano novata con lo que ganó, de
+ * casi regalado a La Seño, que gana dos de cada tres. `node tools/campana.js`.
  * @type {Record<string, Campana>} */
 export const CAMPANAS = {
   cuadra: {
@@ -56,6 +62,7 @@ export const CAMPANAS = {
         contra: ["cuete"],
         donde: "cancha",
         nivel: "novato",
+        mano: { jalon: [0.2, 0.2] },
         premio: pieza("cuerpo", "alto"),
       },
       {
@@ -68,30 +75,35 @@ export const CAMPANAS = {
         contra: ["clavo", "paloma"],
         donde: "carpinteria",
         nivel: "novato",
+        mano: { jalon: [0.05, 0.05], malicia: 0.5 },
         premio: pintura("turquesa"),
-      },
-      {
-        contra: ["chispa"],
-        donde: "cancha",
-        nivel: "novato",
-        premio: pieza("cabeza", "corona"),
       },
       {
         contra: ["aguja"],
         donde: "patio",
         nivel: "novato",
+        mano: { jalon: [0.36, 0.22] },
         premio: pieza("punta", "clavo"),
+      },
+      {
+        contra: ["chispa"],
+        donde: "cancha",
+        nivel: "novato",
+        mano: { reflejo: 0.08 },
+        premio: pieza("cabeza", "corona"),
       },
       {
         contra: ["chispa", "seno"],
         donde: "cancha",
         nivel: "novato",
+        mano: { jalon: [0.07, 0.08], reflejo: 0.005, malicia: 0.02 },
         premio: pintura("rosa"),
       },
       {
         contra: ["seno"],
         donde: "patio",
-        nivel: "experto",
+        nivel: "aprendiz",
+        mano: { jalon: [0.5, 0.12] },
         premio: {
           que: "trompo",
           nombre: "La Seño",

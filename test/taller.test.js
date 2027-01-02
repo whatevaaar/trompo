@@ -82,6 +82,20 @@ test("quien empieza ve las tres de siempre y quién trae las demás", () => {
       assert.equal(comoVa(c, true), `de ${VECINOS[c.vecino]}`);
     }
   assert.equal(quienDa("punta", "chata"), "clavo");
+  assert.equal(quienDa("punta", "clavo"), "aguja");
+  assert.equal(quienDa("cabeza", "corona"), "chispa");
+});
+test("nada que se diga de una cabeza suena a que se arriesga", () => {
+  const { juego, ...suyo } = suArmario(hasta(7));
+  const puestas = { ...activo(juego()).puestas };
+  for (const c of cartas(juego(), "cabeza")) {
+    const dicen = [nota(c, "", 3), comoVa(c, true), seOye(c), frase(c, "domo")];
+    assert.doesNotMatch(dicen.join(" "), /apuest|arriesg|pierd|qued/i);
+  }
+  // Con pura cabeza ganada puesta no hay nada que poner en juego.
+  for (const lugar of ["punta", "cuerpo"]) assert.ok(suyo.quita(lugar));
+  assert.equal(activo(juego()).puestas.cabeza, puestas.cabeza);
+  assert.deepEqual(suyo.conQueApostar(), { puesta: false, hay: true });
 });
 test("lo ganado, lo que se quedó un vecino y lo que trae otro trompo se distinguen", () => {
   const ganado = hasta(3);
@@ -257,6 +271,11 @@ test("la tapa lleva las siete estampas y la caja dice qué trompos faltan", () =
   assert.deepEqual(
     estampas(j).map((e) => e.es),
     ["normal", "dorada", "dorada", null, null, null, null],
+  );
+  // En el orden de la campaña, sin las juntas.
+  assert.deepEqual(
+    estampas(j).map((e) => e.vecino),
+    ["chicharo", "clavo", "cuete", "paloma", "aguja", "chispa", "seno"],
   );
   assert.match(
     seOyen(estampas(j)),
