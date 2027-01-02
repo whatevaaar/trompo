@@ -10,7 +10,7 @@ Todo lo tuyo vive en un solo texto, `trompo.juego` (ADR 0039): tus trompos, sus 
 
 La mecánica: física 3D con bordo, jalón en tres zonas, embestida, plantarse y picada, que se contestan entre sí (ADR 0017 y 0018), desgaste y 27 armados, con el estilo «Patio dibujado» (ADR 0011) y la paleta «Lotería» (ADR 0024). Los gestos se enseñan con pistas mientras juegas (ADR 0019). Cuatro lugares: el Patio y la Cancha solo cambian el aspecto; la Carpintería tiene montones de aserrín (ADR 0033), y la Azotea no tiene bordo y caerse pierde la ronda (ADR 0026). Siete vecinos que hacen gestos y juegan a su modo (ADR 0027 y 0029). Contra dos se juega a tres puntos, con cerillos (ADR 0035 y 0036). Suena (ADR 0023), el daño se ve (ADR 0030) y se instala como app, sin internet (ADR 0028).
 
-El taller es todavía la caja de cerillos abierta, con solo las piezas que tienes (ADR 0025 y 0032). La caja de Tesoros enseña tus trompos de verdad y ahí se escoge con cuál juegas (ADR 0021). Hay tres familias con un modelo cada una (ADR 0040); dos se ganan en la campaña.
+El taller es una pantalla completa (ADR 0042): tocas una pieza y tu trompo se la prueba ahí mismo, se compara con la que trae y «Échalo» la echa con la física de verdad. Al lado está la mesa de pintura, con color, letra, adorno, cono y madera por separado. Cada pieza ganada lleva quemado el fierro de su vecino. La caja de Tesoros enseña tus trompos y ahí se escoge con cuál juegas (ADR 0021); en la tapa van las estampas. Hay tres familias con un modelo cada una (ADR 0040); dos se ganan en la campaña.
 
 ## Visión
 
@@ -27,17 +27,10 @@ El taller es todavía la caja de cerillos abierta, con solo las piezas que tiene
 4. **Rivales con maña:** ya la tienen (ADR 0029). Falta probarlos con dedos reales y el tercer lado del triángulo de estilos: un andariego que le gane al picador esquivando (ADR 0009).
 5. **Prueba con cinco personas ajenas**, en su teléfono. Si no piden otra partida, se vuelve al 1.
 6. **Contra dos:** ya se juega en la rápida y en las juntas (ADR 0035 y 0036). Falta probarlo con dedos reales. En la Azotea ya convendría ofrecerlo (ADR 0038).
-7. **El taller a pantalla completa, la mesa de pintura y el contenido de la caja.** Las reglas de la pinta por campos ya están (`repinta`, en `src/piezas/juego.js`), y las pinturas de las juntas ya se ganan, pero todavía no se usan: solo hay «Otra pinta», al azar. Abajo, «Reemplazar el taller».
-8. **El sello del vecino** en cada pieza ganada que traes (`sellosDe`, en `src/piezas/sello.js`): hoy tu trompo no dice de quién era.
+7. **Medir el carácter de las piezas:** lo que dice el taller es provisional y está en un solo lugar, `src/piezas/caracter.js` (ADR 0042). Las cabezas hoy no cambian el juego, y así se dice.
+8. **Probar el taller y la pintura con personas:** abajo, en Pendientes.
 9. **Materiales,** y que una pieza suelta de familia se vea con su arte (ADR 0040).
 10. **App.**
-
-### Reemplazar el taller
-
-- **Por dónde entra y sale:** `taller()` (`src/interfaz/taller.js`). El menú solo usa `pon(si)`, `cuadro()`, `dice(loTuyo)` y `ensena(clave)`, la pieza que hay que señalar al abrir. Su pantalla es `#taller` y en el camino se llama `taller`: «atrás» ya regresa de donde se abrió.
-- **Qué se puede hacer:** `src/interfaz/armario.js` (ponerse una pieza, por qué no se puede, qué hay en el cajón) y `src/interfaz/mio.js` (nombre, mano, pinta y otros trompos). Cada cambio acaba en `cambia()` de `src/main.js`, que lo arma, lo guarda y lo enseña.
-- **Lo 3D que se tira:** `src/dibujo/cerillera/` menos `cielo.js`, `cosas.js`, `estampas.js`, `halo.js`, `repisa.js`, `vistas.js` y `trofeo.js` con lo que importa (`casilla.js`, `filas.js`), y lo de la funda en `cerillera.js`. `cajon.js` baja aparte: la pantalla nueva puede bajar igual (`tools/repo-rules.json`, `bundle`).
-- **Una foto de una pieza, un trompo o un vecino,** para cualquier lienzo de la página: `foto(lienzo, que)` (`src/dibujo/fotos.js`).
 
 ## Pendientes
 
@@ -60,6 +53,7 @@ El taller es todavía la caja de cerillos abierta, con solo las piezas que tiene
 - La bolita nadie la ha jugado en un teléfono: falta saber si con tres se entiende quién ataca a quién, si la flechita basta para hallar el tuyo, si los cerillos se leen y cómo corre con tres en gama media (ADR 0036).
 - Las familias nuevas solo se han visto en computadora: falta verlas en un teléfono y preguntar cuál se llevarían.
 - Los niveles de la campaña se midieron con manos simuladas y la física está cambiando: al terminar, `node tools/campana.js` y ajustar `nivel` en `src/piezas/campanas.js` (ADR 0038).
+- El taller y la pintura solo se han probado con dedo simulado y en Chromium. Falta saber: si se entiende que tocar es probarse y no ponerse, si «se ladea» se lee como bueno o malo, si reconocen de quién es cada fierro y cuánto tarda en repintarse en gama media (`RATO`, en `src/dibujo/repinte.js`).
 - El guardado v2 se ha probado en Node y en Chromium con guardados de versiones viejas: falta en Safari y en modo privado.
 - El paso 9 (La Seño, experto) lo ganan pocas manos simuladas, 13 % de novata: puede ser un muro al final.
 - Los nombres de piezas y acciones son provisionales.
@@ -76,6 +70,9 @@ El taller es todavía la caja de cerillos abierta, con solo las piezas que tiene
 - Un vecino es una `Ficha` (`src/dibujo/rivales/`) y sus muecas; quién sale en cada lugar está en `vecinos.js`. Cómo juega está en `src/partida/manas.js`: la ficha solo trae la clave. La tabla completa: `node tools/manas.js`.
 - Un trompo de familia es `pintaDe(familia, modelo, nombre)` (`src/piezas/familias.js`) y se dibuja como cualquier pinta, después de esperar a `cargaFamilias()` (`src/dibujo/familias/familias.js`): su arte baja aparte. Para agregar un modelo: sus datos ahí y su `Dibujo` en `src/dibujo/familias/`. `npm run familias` los dibuja para compararlos; con `-- mide`, dice cuánto cuestan.
 - El ícono se vuelve a dibujar con `npm run icono`. Si un service worker sale mal, `SIN_CONEXION = false` en `tools/build.js` y publicar: se retira solo (ADR 0028).
+- El taller y la pintura son `src/interfaz/banco/`, y bajan aparte. Lo que hay en cada lugar sale de `src/piezas/banco.js`; qué se dice de una pieza, de `src/piezas/caracter.js`; cómo se acomodan los colores, de `src/piezas/combina.js`. Para abrirlos enseñando algo: `ensena("cuerpo:g3")` o `ensena("turquesa")` del menú.
+- El fierro de un vecino es un trazo en `src/dibujo/fierros.js`; dónde se quema y cuánto, en `src/dibujo/sellado.js`.
+- Una foto de una pieza, un trompo o un vecino, para cualquier lienzo: `foto(lienzo, que)` (`src/dibujo/fotos.js`). Con `tuya`, la pieza sale con tu pintura y a la escala de las demás.
 - Cada pantalla del menú es página (`src/interfaz/pantallas/`), con su estilo en `src/interfaz/*.css`. Lo que enseña sale de `src/partida/cuadra.js`; cómo se lee, de `src/interfaz/dichos.js`; a dónde se va, de `src/rumbo.js` (ADR 0041).
 - La campaña son datos: `CAMPANAS` (`src/piezas/campanas.js`); con qué se pinta un trompo, `OPCIONES` (`src/piezas/pintado.js`). Lo que se agregue a lo guardado sube la versión (ADR 0039).
 - Este archivo se actualiza reemplazando lo que dejó de ser cierto.

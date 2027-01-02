@@ -21,7 +21,7 @@ Hoy hay un solo trompo, repartido en tres textos: la ficha, la colección y el a
 - **Qué se puede escoger son datos** (`OPCIONES`, en `src/piezas/pintado.js`). Las dos juntas abren una tinta cada una, turquesa y rosa, para los cuatro colores.
 - **El nombre siempre se lee** (`seLee`): la letra resalta del fondo, o una de las dos del contorno de tinta. La letra y los filetes no pueden ser del color del fondo. La tapa no toca al nombre: es libre.
 - **Turquesa y rosa se parecen a azul y a rojo.** Para escogerle color a un vecino, la pinta pasa antes por `paraRivales`.
-- **Una ganada ya no repinta tu trompo:** lleva el sello de su vecino (`src/piezas/sello.js`). Falta dibujar el sello.
+- **Una ganada ya no repinta tu trompo:** lleva el sello de su vecino (`src/piezas/sello.js`). Cómo se dibuja, en el ADR 0042.
 
 ### Familias
 

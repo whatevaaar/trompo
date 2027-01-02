@@ -1,6 +1,6 @@
 # ADR 0032 · Lo ganado va en Tu trompo
 
-Estado: aceptada (2026-12-31). El ADR 0038 quita reparar y pagar, y el 0041 deja de repintar tu trompo con lo ganado; las hileras del cajón siguen.
+Estado: aceptada (2026-12-31). El ADR 0038 quita reparar y pagar, y el 0041 deja de repintar tu trompo con lo ganado. El ADR 0042 reemplaza el cajón por una pantalla y le pone a cada ganada el sello de su vecino.
 
 ## Contexto
 

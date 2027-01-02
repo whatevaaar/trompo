@@ -1,6 +1,6 @@
 # ADR 0041 · Las pantallas de la cuadra
 
-Estado: aceptada (2027-01-01). Conecta los ADR 0038 y 0039 y reemplaza el menú del ADR 0025, menos el raspado y el taller.
+Estado: aceptada (2027-01-01). Conecta los ADR 0038 y 0039 y reemplaza el menú del ADR 0025, menos el raspado y el taller. El ADR 0042 hace el taller y la pintura.
 
 ## Contexto
 
@@ -43,16 +43,11 @@ Inicio ─┬─ raspar ─► vecino ─ ¡Va! ─► pelea ─► cómo quedó
 
 ### Lo que baja aparte
 
-La primera descarga no alcanzaba (ADR 0001). Los vecinos (`careo.js`) y el cajón del taller (`cajon.js`) bajan en cuanto se ve el menú. Si los piden antes, esperan; si no llegan, se juega sin estampas. La app instalada los guarda.
-
-### Para reemplazar el taller
-
-Todo lo suyo entra y sale por `taller()` (`src/interfaz/taller.js`): `pon`, `cuadro`, `dice` y `ensena`. Lo 3D es `cajon.js`, que nadie más importa. Lo que se puede hacer con una pieza está en `armario.js`.
+La primera descarga no alcanzaba (ADR 0001). Los vecinos (`careo.js`) y el taller (ADR 0042) bajan en cuanto se ve el menú. Si los piden antes, esperan; si no llegan, se juega sin estampas. La app instalada los guarda.
 
 ## Consecuencias
 
 - Se fueron los cartones de modo, el interruptor de apuesta, el nivel del menú, el trato, la caja llena, pagar reparaciones y las siete muestras.
-- Una ganada puesta no dice de quién era en el trompo: falta dibujar el sello (ADR 0039). En el taller sí se ve.
 - Los dos trompos se nombran por su modelo de fábrica: «La Báscula» trae rotulado «La Seño».
 - La invitación a instalar sale en Inicio, después de una partida, y no encima de cómo quedó.
 
