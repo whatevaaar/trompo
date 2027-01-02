@@ -94,6 +94,10 @@ async function abre(browser, mas = {}, yaGano = false) {
     ...mas,
   });
   context.setDefaultTimeout(LENTO);
+  // La apertura tiene su propio recorrido.
+  await context.addInitScript(() =>
+    localStorage.setItem("trompo.apertura", "1"),
+  );
   if (yaGano)
     await context.addInitScript((ficha) => {
       if (localStorage.getItem("trompo.mio")) return;
