@@ -464,11 +464,11 @@ test("un aviso es para quien le pasa más cerca", () => {
   pica(r, 1, 1, 13);
   assert.deepEqual([esParaEl(r, 0, 1), esParaEl(r, 2, 1)], [false, true]);
 });
-test("las parejas son puro dato: dos vecinos distintos, y en la Azotea ninguna", () => {
+test("las parejas son puro dato: dos vecinos distintos, y en todos los lugares hay", () => {
   assert.deepEqual(Object.keys(PAREJAS).sort(), Object.keys(ESCENARIOS).sort());
   assert.deepEqual(PAREJAS, JSON.parse(JSON.stringify(PAREJAS)));
   for (const [lugar, parejas] of Object.entries(PAREJAS)) {
-    assert.equal(parejas.length > 0, lugar !== "azotea", lugar);
+    assert.ok(parejas.length, lugar);
     for (const [a, b] of parejas) assert.ok(MANAS[a] && MANAS[b] && a !== b);
   }
 });

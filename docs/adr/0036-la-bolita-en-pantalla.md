@@ -11,7 +11,7 @@ Las reglas de «La bolita» y sus manos ya estaban (ADR 0035), pero nadie podía
 ### Escogerla
 
 - **Un tercer cartón en La reta,** junto a «De a mentís» y «De a devis». Sale con ellos, al ganar tu primera pieza: quien empieza aprende contra uno. Si el aparato no puede guardar, esa pieza nunca llega, así que se ofrece desde el principio.
-- **Se ofrece donde hay parejas de vecinos** (`src/partida/parejas.js`), que se turnan. Un vecino puede salir en un lugar que no es el suyo. En la Azotea se ve apagado, «aquí solo de a dos»: ahí esconderse todavía paga (ADR 0035). Irse a un lugar así regresa a «De a mentís».
+- **Se ofrece donde hay parejas de vecinos** (`src/partida/parejas.js`), que se turnan. Un vecino puede salir en un lugar que no es el suyo. Hoy hay en los cuatro lugares; la Azotea fue la última (ADR 0038). Donde no hubiera, dice «aquí solo cabe uno» y te toca uno.
 - **Siempre es de a mentís.** No lee apuestas, no da regalos y no escribe en la colección.
 
 ### Saber quién es quién

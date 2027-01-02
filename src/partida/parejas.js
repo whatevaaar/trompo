@@ -15,7 +15,5 @@ export const PAREJAS = {
     ["aguja", "seno"],
     ["cuete", "paloma"],
   ],
-  // Quien embiste junto al vacío y falla se va solo, y nadie cobra: esconderse
-  // todavía conviene.
-  azotea: [],
+  azotea: [["paloma", "seno"]],
 };

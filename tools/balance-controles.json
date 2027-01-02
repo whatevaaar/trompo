@@ -777,26 +777,26 @@
       "que": "bolita: partidas que gana la mano sin maña contra las parejas del juego, en el nivel donde menos gana",
       "min": 0.2,
       "max": 0.5,
-      "hoy": 0.28125,
-      "error": 0.0459,
-      "muestra": 96,
+      "hoy": 0.268,
+      "error": 0.0418,
+      "muestra": 112,
       "filo": "Cada partida son tres rondas de tres: con más muestra el bloque no cabe en 8 minutos."
     },
     "pareja-mas": {
       "que": "bolita: partidas que gana la mano sin maña contra las parejas del juego, en el nivel donde más gana",
       "min": 0.2,
       "max": 0.5,
-      "hoy": 0.365,
-      "error": 0.0501,
-      "muestra": 96
+      "hoy": 0.375,
+      "error": 0.0457,
+      "muestra": 112
     },
     "pareja-vecino": {
       "que": "bolita: lo que gana el vecino que más gana, en promedio de sus parejas",
       "min": 0,
       "max": 0.55,
       "hoy": 0.438,
-      "error": 0.036,
-      "muestra": 192
+      "error": 0.032,
+      "muestra": 240
     }
   }
 }
