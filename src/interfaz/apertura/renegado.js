@@ -160,7 +160,7 @@ export function enLaMano({ fotos, limpio, halla, frota }) {
       const n = Math.ceil(
         Math.hypot(px - de.x, py - de.y) / (lado * POLVO.trapo) + 1,
       );
-      for (let i = 1; i <= n && sucio; i++)
+      for (let i = 1; i <= n; i++)
         limpia(de.x + ((px - de.x) * i) / n, de.y + ((py - de.y) * i) / n);
       antes = { x: px, y: py };
       frota();

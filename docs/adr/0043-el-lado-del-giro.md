@@ -20,8 +20,8 @@ En el mismo sentido las orillas se frenan una a la otra al tocarse y el golpe va
 - **Se gira para donde se jala.** A la izquierda, el frente del trompo va a la izquierda. De lado cuenta igual que para abajo, así que jalar en diagonal no cuesta fuerza ni giro.
 - **Derecho es no decir** (menos de unos 12 grados): repite el último lado de ese trompo. Nadie tiene que aprenderlo para jugar.
 - **Vale el lado en que se suelta,** que es el que se está viendo. Se puede cambiar de idea sin soltar.
-- **Se ve antes:** el cordel se dobla hacia el dedo, dos flechas dan vuelta en la marca y el letrero dice qué va a pasar. Si el otro ya gira, lo dice contra él: «Mismo giro: pegas derecho» o «Giro contrario: sale de lado».
-- **Se ve después:** cada trompo trae sus dos flechas en el piso, que se apagan conforme se cansa, y la tierra sale para donde gira. Las flechas van más lento que el trompo: a su paso real no se leerían. Plantado se quitan, porque mandan las estacas.
+- **Se ve antes:** el cordel se dobla hacia el dedo y el letrero dice qué va a pasar. Si el otro ya gira, lo dice contra él: «Mismo giro: pegas derecho» o «Giro contrario: sale de lado».
+- **Se ve después:** la tierra sale para donde gira cada trompo. Hubo además dos flechas en el piso, en la marca y bajo cada trompo; al dueño no le gustó esa interfaz en el suelo y se quitaron el mismo día. En el piso no se vuelve a dibujar el giro.
 - **Quien tira después escoge sabiendo.** Por eso dos vecinos lo aprovechan (`contradice`, en `src/partida/manas.js`): Paloma gira al revés que tú en la Azotea, para sacarte; La Seño, cuando pesas más que ella, para moverte. Los demás giran siempre a la derecha, y eso también se puede aprender.
 - **Se fue el botón del taller.** El lado se sigue guardando en `mano`, sin cambiar el guardado.
 
@@ -33,4 +33,4 @@ En el mismo sentido las orillas se frenan una a la otra al tocarse y el golpe va
 
 ## Verificación
 
-`test/gesto.test.js`: los dos lados, derecho, de lado y cambiar de idea. `test/manas.test.js`: quién escoge y cuándo. `test/e2e/patio.js` jala a la derecha, se arrepiente y suelta a la izquierda. Si las flechas se entienden es a ojo.
+`test/gesto.test.js`: los dos lados, derecho, de lado y cambiar de idea. `test/manas.test.js`: quién escoge y cuándo. `test/e2e/patio.js` jala a la derecha, se arrepiente y suelta a la izquierda. Si la tierra se lee es a ojo.

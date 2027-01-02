@@ -198,50 +198,6 @@ export function tache() {
   return textura(g);
 }
 
-const VUELTAS = {
-  px: 256,
-  cuantas: 2,
-  radio: 96,
-  // Lo que abarca cada flecha (partes de su media vuelta) y en cuántos tramos.
-  llena: 0.62,
-  pasos: 14,
-  // La tinta y, encima, el papel: lo grueso del trazo y lo que mide la punta.
-  tintas: [
-    { w: 40, punta: 34 },
-    { w: 20, punta: 21 },
-  ],
-  // La punta es un triángulo: lo que se corre la tinta para verse pareja.
-  atras: 0.1,
-};
-/** Dos flechas que se persiguen, hacia la derecha: el frente va a la derecha.
- * @type {() => CanvasTexture} */
-export function vueltas() {
-  const g = lienzo(VUELTAS.px);
-  g.translate(VUELTAS.px / 2, VUELTAS.px / 2);
-  const { cuantas, radio, llena, pasos, tintas, atras } = VUELTAS;
-  const media = VUELTA / cuantas;
-  tintas.forEach(({ w, punta }, i) => {
-    const color = i ? TINTAS.papel : TINTA;
-    for (let k = 0; k < cuantas; k++) {
-      const acaba = (k - llena) * media;
-      const arco = lista(pasos + 1, (j) =>
-        polar(radio, (k - (llena * j) / pasos) * media),
-      );
-      trazo(g, arco, w, color, 1 / 2);
-      /** @type {P[]} */
-      const flecha = [
-        polar(radio, acaba - punta / radio - (i ? 0 : atras)),
-        polar(radio + punta, acaba + atras),
-        polar(radio - punta, acaba + atras),
-      ];
-      g.fillStyle = color;
-      traza(g, flecha);
-      g.fill();
-    }
-  });
-  return textura(g);
-}
-
 const ESTACAS = {
   px: 256,
   cuantas: 10,

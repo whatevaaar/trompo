@@ -274,7 +274,7 @@ function cuadro(t) {
   $("adelanta").hidden = !reto.esperando();
   suAviso.avanza(dt);
   $("picada").classList.toggle("gastada", r.lados[0].pico);
-  suMarca.sigue(fase(), dedo, argolla.lado());
+  suMarca.sigue(fase(), dedo);
   cerillo.avanza(dt, t / MS);
   vista.pinta(dt, t / MS);
   elMenu.cuadro();
@@ -329,7 +329,7 @@ const argolla = cuerda($("cuerda"), {
 $("adelanta").addEventListener("click", reto.apura);
 /** Lo que cada dedo traía a medias, se olvida. */
 const suelten = () =>
-  [dedoEnMesa, picada, argolla.deja].forEach((olvida) => olvida());
+  [dedoEnMesa, picada, argolla].forEach((olvida) => olvida());
 // También cuando se esconde la barra del navegador, que no siempre avisa.
 new ResizeObserver(vista.mide).observe(lienzo);
 // Solo para mirar desde la consola y los recorridos.

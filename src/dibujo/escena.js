@@ -57,7 +57,6 @@ import { tuyo } from "./tuyo.js";
  * @property {Marcas["meta"]} meta
  * @property {Marcas["cae"]} cae
  * @property {Marcas["planta"]} planta
- * @property {Marcas["gira"]} gira
  * @property {Tesoros & { asoma: (x: number, y: number) => void }} caja  abrirla
  *   lleva la cámara a ella, y cerrarla la regresa al menú
  * @property {(o: THREE.Object3D) => object} encuadre  en el menú, dónde quedan
@@ -244,7 +243,6 @@ export function creaEscena(canvas, puesto) {
     meta: marca.meta,
     cae: marca.cae,
     planta: marca.planta,
-    gira: marca.gira,
     limpia() {
       deja.limpia();
       marca.limpia();

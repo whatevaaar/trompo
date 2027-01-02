@@ -214,8 +214,6 @@ export function trompos({ vista, equipo, trae, enMenu, enEspera }) {
         aplasta(m.grupo, trompo, planta);
         vista.planta(i, trompo, planta);
         const pisado = lanzado ? pisa(trompo, r.mundo.relieve) : null;
-        const rueda = !!pisado && !r.lados[i].fuera;
-        vista.gira(i, rueda ? trompo : null, giro(trompo));
         const lleva = pica
           ? (r.mundo.t - pica.empieza) / (pica.cae - pica.empieza)
           : 0;

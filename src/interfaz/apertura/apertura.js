@@ -271,7 +271,11 @@ export function apertura({ foto, suena, tapa, ultimo, tira }) {
       tira(j);
       setTimeout(sigue, TARDA.cae);
     }
-    const suya = cuerda(argolla, {
+    argolla.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ")
+        jala({ fuerza: 1, jalon: 1 / 2, lado: ultimo() });
+    });
+    return cuerda(argolla, {
       ultimo,
       pulsa: () => {},
       jala,
@@ -282,11 +286,6 @@ export function apertura({ foto, suena, tapa, ultimo, tira }) {
           : "Para donde se te acomode";
       },
     });
-    argolla.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ")
-        jala({ fuerza: 1, jalon: 1 / 2, lado: ultimo() });
-    });
-    return suya.deja;
   }
 
   /** Va una tras otra y avisa al acabar.
