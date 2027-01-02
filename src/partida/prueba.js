@@ -18,7 +18,7 @@ const DURA = 8;
 // Ya se está cayendo (rad): hasta ahí.
 const CAIDO = 0.62;
 // Cuánto de lo que camina se ve, y hasta dónde (cm): el ruedo entero no cabe en el sol.
-const CABE = { escala: 0.24, hasta: 1.9 };
+const CABE = { escala: 0.2, hasta: 1.1 };
 
 /** Cerca del centro, parejo; hacia la orilla, cada vez menos.
  * @type {(cm: number) => number} */
