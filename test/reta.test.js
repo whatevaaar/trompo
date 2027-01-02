@@ -279,6 +279,33 @@ test("la rápida ni guarda ni gasta, con uno o con dos", () => {
     assert.equal(hay.get(LLAVES.juego), antes);
   }
 });
+test("por gusto ni guarda ni gasta, y deja en paz la que quedó a medias", () => {
+  const j = conAncho();
+  const mal = { ...j, ganadas: j.ganadas.map((e) => ({ ...e, estado: 2 })) };
+  const { reta, reto, hay, entra, tallan } = mesa(escribe(mal));
+  entra();
+  ronda(reto, 1);
+  reta.sale();
+  const antes = hay.get(LLAVES.juego);
+  reta.escoge({ repite: 1 });
+  reta.presenta(["chicharo"]);
+  assert.deepEqual(tallan.at(-1), [{}, {}], "se ve sano");
+  assert.ok(reta.entra(null));
+  assert.ok(reta.porGusto());
+  assert.equal(reta.enJuego(), null);
+  assert.ok(reto.cuentas().every((c) => c.cuerpo === 0));
+  ronda(reto, 0);
+  ronda(reto, 0);
+  assert.equal(reta.quedo(), null);
+  assert.equal(reta.otraVez(), false);
+  reta.raja();
+  reta.sale();
+  assert.equal(hay.get(LLAVES.juego), antes);
+  // Y la pendiente sigue donde iba.
+  reta.escoge({});
+  assert.ok(reta.sigue());
+  assert.deepEqual(reto.partida().marcador, [0, 1]);
+});
 test("se turnan: la que sigue en ese lugar es contra otros", () => {
   const j = {
     ...nuevo(7),

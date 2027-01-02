@@ -42,8 +42,9 @@ export const quien = (contra) =>
 export const enDonde = (donde) =>
   `${ESCENARIOS[donde].vamos.replace(/^Al /, "en el ").replace(/^A /, "en ")}`;
 
-/** Lo que dice el vecino. @type {(f: { contra: string[], pide: Ejemplar | null, tiene: Ejemplar | null, revancha: boolean }) => string} */
-export function globo({ pide, tiene, revancha }) {
+/** Lo que dice el vecino. @type {(f: { contra: string[], pide: Ejemplar | null, tiene: Ejemplar | null, revancha: boolean, repite?: boolean }) => string} */
+export function globo({ pide, tiene, revancha, repite }) {
+  if (repite) return "«¿Otra vez tú? Órale, échale.»";
   if (pide && tiene)
     return `«Ya tengo tu ${pieza(tiene)}. Si te gano, también tu ${pieza(pide)}.»`;
   if (pide) return `«Si te gano, me quedo con tu ${pieza(pide)}.»`;
@@ -54,12 +55,13 @@ export function globo({ pide, tiene, revancha }) {
     : "«¿Jugamos? Hoy no te pido nada.»";
 }
 /** Lo que conviene saber antes de «¡Va!».
- * @type {(f: { contra: string[], pide: Ejemplar | null, dorada: boolean, falta: string | null, donde: Escenario }, apuesta: { puesta: boolean, hay: boolean }) => string} */
-export function nota({ contra, pide, dorada, falta, donde }, { hay }) {
+ * @type {(f: { contra: string[], pide: Ejemplar | null, dorada: boolean, falta: string | null, donde: Escenario, repite?: boolean }, apuesta: { puesta: boolean, hay: boolean }) => string} */
+export function nota({ contra, pide, dorada, falta, donde, repite }, { hay }) {
+  if (repite) return "Ésta va por gusto: nada se daña ni se pierde.";
   if (falta === "falta-apostar")
     return hay
-      ? "Ponte una punta o un cuerpo que hayas ganado."
-      : "Tus puntas y cuerpos los tienen otros: gánales primero.";
+      ? "Ponte una punta o un cuerpo que hayas ganado, o juega por gusto."
+      : "Tus puntas y cuerpos los tienen otros. Ésta va por puro gusto.";
   if (pide)
     return `Si ${lo(pide)} pierdes, te ${lo(pide)} regresa cuando le ganes.`;
   const { aviso } = ESCENARIOS[donde];
