@@ -70,7 +70,6 @@
   pointer-events: none;
 }
 .partes button,
-.mano,
 #pintura-nombre {
   min-height: 46px;
   padding: 0 10px;
@@ -78,33 +77,6 @@
 }
 [aria-pressed="true"]:is(.partes button, .carta, .tema, .donde, .opcion-pinta) {
   background: var(--oro);
-}
-.mano {
-  position: absolute;
-  top: 4%;
-  right: 10px;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 0;
-  width: 74px;
-  min-height: 62px;
-  padding: 0;
-  font-size: 17px;
-  line-height: 1;
-}
-/* El cordel, torcido para el lado en que se enreda. */
-.mano i {
-  margin-bottom: 3px;
-  width: 46px;
-  height: 11px;
-  border: 2px solid var(--tinta);
-  border-radius: 6px;
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--papel-luz) 0 5px,
-    var(--oro) 5px 8px
-  );
 }
 .echalo {
   position: absolute;

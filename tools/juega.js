@@ -47,7 +47,8 @@ export function juegan(
   let juntos = 0;
   const tiro = (i) => {
     const t = (quien[i].tiro ?? tiroDe)(r, i, manos[i], rand);
-    tira(r, i, { ...t, mano: quien[i].zurdo ? -1 : 1 });
+    const { zurdo } = quien[i];
+    tira(r, i, zurdo === undefined ? t : { ...t, mano: zurdo ? -1 : 1 });
   };
   const faltan = turnos(abre, quien.length);
   const pausa = ([de, a]) => de + rand() * (a - de);

@@ -22,8 +22,8 @@ Los siete vecinos tenían cara y gestos (ADR 0027), pero detrás jugaba la misma
 | Don Clavo | chata, ancho, plana | Se planta cuando te acercas. No se quita de la picada | Con la picada |
 | Chispa | clavo, alto, corona | Siempre con madre. Mientras le sobra giro embiste mucho más | Aguantando plantado |
 | Doña Aguja | clavo, panzón, plana | Guarda la picada para el plantado y el rajado, y calcula cuánto se va a resbalar | Moviéndote al ver el aviso |
-| Paloma | bola, panzón, domo | Embiste hacia la orilla y casi nunca hacia adentro | Quedándote en el centro |
-| La Seño | bola, alto, plana | De todo, y nota casi todos los avisos | Sin contra designada: es la jefa |
+| Paloma | bola, panzón, domo | Embiste hacia la orilla y casi nunca hacia adentro. En la Azotea gira al revés que tú (ADR 0043) | Quedándote en el centro |
+| La Seño | bola, alto, plana | De todo, y nota casi todos los avisos. Escoge su giro según cuánto pesas (ADR 0043) | Sin contra designada: es la jefa |
 
 Nadie cambió de maña: las entradas de las fichas ya las anunciaban. Don Clavo planta, Chispa corre, Doña Aguja mide y Paloma se asoma.
 

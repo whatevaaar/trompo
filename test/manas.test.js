@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import { elenco } from "../src/dibujo/rivales/vecinos.js";
-import { BARRANCO } from "../src/fisica/relieve.js";
+import { BARRANCO, relieveDe } from "../src/fisica/relieve.js";
 import { vec } from "../src/base/vec.js";
 import { ROTA } from "../src/partida/dano.js";
 import { giroNominal, zonaDe } from "../src/partida/lanzar.js";
@@ -174,6 +174,25 @@ test("Paloma empuja para afuera, y Chispa mientras trae con qué", () => {
   const fresca = antojo(r, 1, chispa);
   r.lados[1].trompo.L.y /= 2;
   assert.ok(fresca > 2 * antojo(r, 1, chispa));
+});
+test("Paloma y La Seño escogen el lado según tu giro; los demás, a la derecha", () => {
+  const PESADO = { ...A, cuerpo: "ancho" };
+  const echa = (id, suyo, yo, lugar) => {
+    const r = ronda(yo, A, undefined, relieveDe(lugar));
+    if (suyo) {
+      r.lados[0].lanzado = true;
+      r.lados[0].trompo.L.y = suyo * 400 * r.lados[0].trompo.forma.giro;
+    }
+    return tiroDe(r, 1, conMana("experto", MANAS[id]), azar(1)).mano;
+  };
+  for (const suyo of [1, -1]) {
+    assert.equal(echa("paloma", suyo, A, "azotea"), -suyo, "para sacarte");
+    assert.equal(echa("paloma", suyo, A, "patio"), suyo);
+    assert.equal(echa("seno", suyo, PESADO, "patio"), -suyo, "para moverte");
+    assert.equal(echa("seno", suyo, A, "patio"), suyo);
+    assert.equal(echa("clavo", suyo, PESADO, "azotea"), 1);
+  }
+  for (const [id] of estilos) assert.equal(echa(id, 0, PESADO, "azotea"), 1);
 });
 test("toda ronda con maña acaba, también contra quien le sabe", () => {
   for (const [id] of estilos)

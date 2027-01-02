@@ -5,8 +5,9 @@ import { lista, mezcla, rampa } from "../base/num.js";
 import { mas } from "../base/vec.js";
 import { alturaPintada, alturaPiso } from "../fisica/relieve.js";
 import { OFICIOS, SIN_TINTE, TINTAS } from "../piezas/tintas.js";
+import { VUELTA } from "./lienzo.js";
 import { trasluce } from "./tinta.js";
-import { diana, estacas, tache } from "./vinetas.js";
+import { diana, estacas, tache, vueltas } from "./vinetas.js";
 /** @import { Vec } from "../base/vec.js" */
 /** @import { Relieve } from "../fisica/relieve.js" */
 /** @import { Trompo } from "../fisica/cuerpo.js" */
@@ -14,8 +15,11 @@ import { diana, estacas, tache } from "./vinetas.js";
 /** @typedef {{ x: number, z: number }} Lugar */
 /**
  * @typedef {object} Marcas
- * @property {(m: Lugar | null, mal?: boolean) => void} meta  a dónde apuntas;
- *   con tache, si de ahí te irías al vacío
+ * @property {(m: Lugar | null, mal?: boolean, lado?: number) => void} meta  a dónde
+ *   apuntas; con tache, si de ahí te irías al vacío, y con flechas, si ya jalas para
+ *   un lado (-1 o 1)
+ * @property {(lado: number, t: Trompo | null, w: number) => void} gira  hacia dónde
+ *   gira ese trompo (rad/s), en el piso
  * @property {(lado: number, m: Lugar | null, k: number) => void} cae  dónde va
  *   a caer su picada; k, de 0 a 1, cuánto lleva
  * @property {(lado: number, t: Trompo, k: number) => void} planta  k, de 0 a 1,
@@ -46,6 +50,19 @@ const PLANTA = {
   entra: 22,
 };
 
+const GIRA = {
+  // Lo ancho: bajo el trompo, en partes de su radio; al apuntar, en cm.
+  tam: 5.2,
+  meta: 15,
+  // Lo que dan vuelta las flechas (rad/s). Las de verdad irían tan rápido que no se
+  // leerían.
+  da: 3.2,
+  // Con qué giro (rad/s) ya no se ven y con cuál se ven por completo.
+  desde: [40, 140],
+  cubre: 0.85,
+  color: [TINTAS.papel, OFICIOS.rival, OFICIOS.rival],
+};
+
 /** @type {(mapa: THREE.Texture, color?: string) => THREE.MeshBasicMaterial} */
 const calca = (mapa, color = SIN_TINTE) =>
   new THREE.MeshBasicMaterial({
@@ -60,13 +77,14 @@ const hoja = () =>
     -Math.PI / 2,
   );
 const PLANA = hoja().attributes.position;
-/** Acuesta una hoja de ese tamaño (cm) sobre el piso, girada `ang`.
- * @type {(g: THREE.BufferGeometry, p: Lugar, tam: number, rel: Relieve, ang?: number) => void} */
-function acuesta(g, { x, z }, tam, rel, ang = 0) {
+/** Acuesta una hoja de ese tamaño (cm) sobre el piso, girada `ang`. `espejo`, -1:
+ * volteada.
+ * @type {(g: THREE.BufferGeometry, p: Lugar, tam: number, rel: Relieve, ang?: number, espejo?: number) => void} */
+function acuesta(g, { x, z }, tam, rel, ang = 0, espejo = 1) {
   const { position } = g.attributes;
   const [c, s] = [Math.cos(ang), Math.sin(ang)];
   for (let i = 0; i < position.count; i++) {
-    const [a, b] = [PLANA.getX(i) * tam, PLANA.getZ(i) * tam];
+    const [a, b] = [PLANA.getX(i) * tam * espejo, PLANA.getZ(i) * tam];
     const [u, v] = [x + a * c + b * s, z + b * c - a * s];
     position.setXYZ(i, u, alturaPintada(u, v, rel) + META.alza, v);
   }
@@ -110,6 +128,16 @@ function pintada(mapa, piso, color) {
   };
 }
 
+/** Las flechas de un giro. @type {(mapa: THREE.Texture, color?: string) => THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>} */
+function flechas(mapa, color) {
+  const m = new THREE.Mesh(hoja(), calca(mapa, color));
+  // Volteada se ve por atrás.
+  m.material.side = THREE.DoubleSide;
+  m.visible = m.frustumCulled = false;
+  m.renderOrder = HOJA.orden;
+  return m;
+}
+
 /** @type {(escena: THREE.Object3D, piso: () => Relieve) => Marcas} */
 export function marcas(escena, piso) {
   const mapa = diana();
@@ -122,13 +150,33 @@ export function marcas(escena, piso) {
     m.visible = m.frustumCulled = false;
     return { m, k: 0, quiere: 0 };
   });
+  const mapaV = vueltas();
+  const giran = GIRA.color.map((color) => flechas(mapaV, color));
+  const tuya = flechas(mapaV);
+  /** Cuánto llevan dando vuelta (rad). */
+  let da = 0;
   const grupo = new THREE.Group();
   grupo.add(...[meta, ...caen].map((d) => d.grupo), ...clavos.map((c) => c.m));
+  grupo.add(...giran, tuya);
   escena.add(grupo);
   return {
     grupo,
-    mapas: [mapa, mala, mapaE],
-    meta(p, mal = false) {
+    mapas: [mapa, mala, mapaE, mapaV],
+    gira(lado, t, w) {
+      const m = giran[lado];
+      const k = rampa(Math.abs(w), GIRA.desde[0], GIRA.desde[1]);
+      // Clavado manda lo suyo: las dos cosas a la vez no se leen.
+      m.visible = !!t && k > 0 && !clavos[lado].quiere;
+      if (!t || !m.visible) return;
+      const va = Math.sign(w);
+      m.material.opacity = GIRA.cubre * k;
+      const tam = t.forma.radio * GIRA.tam;
+      acuesta(m.geometry, t.pos, tam, piso(), va * da, va);
+    },
+    meta(p, mal = false, lado = 0) {
+      tuya.visible = !!p && !!lado && !mal;
+      if (p && tuya.visible)
+        acuesta(tuya.geometry, p, GIRA.meta, piso(), lado * da, lado);
       meta.pon(p, META.tam);
       meta.pinta(mal ? mala : mapa);
     },
@@ -146,8 +194,10 @@ export function marcas(escena, piso) {
     limpia() {
       for (const d of caen) d.pon(null, 0);
       for (const c of clavos) c.k = c.quiere = 0;
+      for (const m of [...giran, tuya]) m.visible = false;
     },
     avanza(dt, seg) {
+      da = (seg * GIRA.da) % VUELTA;
       for (const d of [meta, ...caen]) d.gira(seg);
       for (const c of clavos) {
         c.k += (c.quiere - c.k) * (1 - Math.exp(-PLANTA.entra * dt));

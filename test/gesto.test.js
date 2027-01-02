@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { latigazo, lee } from "../src/entrada/gesto.js";
+import { ladoDe, latigazo, lee } from "../src/entrada/gesto.js";
 
 const H = 844;
 // Sostiene la cuerda `espera` ms, baja `largo` (partes del alto) en `ms`, se
@@ -38,6 +38,25 @@ test("regresar la argolla es arrepentirse", () => {
   assert.equal(jala({ vuelve: 0.14 }), null);
   assert.equal(jala({ largo: 0.01 }), null);
   assert.equal(lee([], H), null);
+});
+
+test("se jala a un lado o al otro, y derecho es no decir", () => {
+  const a = (...puntos) =>
+    lee(
+      [[0, 0], ...puntos].map(([x, y], i) => ({ x, y: 600 + y, t: i * 50 })),
+      H,
+    );
+  assert.equal(a([-80, 90]).lado, -1);
+  assert.equal(a([80, 90]).lado, 1);
+  for (const x of [-10, 0, 10]) assert.equal(a([x, 120]).lado, 0);
+  // De lado cuenta igual que para abajo, y para arriba no cuenta.
+  const { lado, ...fuerza } = a([-120, 0]);
+  const { lado: derecho, ...igual } = a([0, 120]);
+  assert.deepEqual([fuerza, lado, derecho], [igual, -1, 0]);
+  assert.equal(a([0, -120]), null);
+  // Vale el lado de donde se suelta, aunque antes se haya ido más al otro.
+  assert.equal(a([120, 60], [-60, 60]).lado, -1);
+  assert.equal(ladoDe(-6, 2, H), 0, "apenas se movió: todavía no se sabe");
 });
 
 // Un dedo que va de (200, 500) a otro lado en `ms` y se espera antes de soltar.

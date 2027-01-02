@@ -1,6 +1,7 @@
 // Los trompos de la partida: su pintura, su modelo, cómo se ven en cada cuadro y
 // a cuáles sigue la cámara. Dos o, en la bolita, tres.
 import { mezcla, rampa } from "./base/num.js";
+import { giro } from "./fisica/cuerpo.js";
 import { aplasta, pisa } from "./dibujo/marcas.js";
 import { trajeDe } from "./dibujo/familias/familias.js";
 import { despinta, modelo, pintura } from "./dibujo/modelo.js";
@@ -212,11 +213,14 @@ export function trompos({ vista, equipo, trae, enMenu, enEspera }) {
         m.pon(trompo, seg);
         aplasta(m.grupo, trompo, planta);
         vista.planta(i, trompo, planta);
+        const pisado = lanzado ? pisa(trompo, r.mundo.relieve) : null;
+        const rueda = !!pisado && !r.lados[i].fuera;
+        vista.gira(i, rueda ? trompo : null, giro(trompo));
         const lleva = pica
           ? (r.mundo.t - pica.empieza) / (pica.cae - pica.empieza)
           : 0;
         vista.cae(i, pica, lleva);
-        if (lanzado) vista.rastro(i, pisa(trompo, r.mundo.relieve));
+        if (lanzado) vista.rastro(i, pisado, Math.sign(giro(trompo)));
       });
       const [yo] = r.lados;
       const sena = !arma && modelos.length > 2 && yo.lanzado && !yo.fuera;

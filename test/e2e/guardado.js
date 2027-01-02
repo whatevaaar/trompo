@@ -166,7 +166,6 @@ async function enElToque(sitio) {
         enter: () => campo.form.requestSubmit(),
         escape: () => $("bautizo").requestClose(),
         afuera: () => $("bautizo").click(),
-        mano: () => $("mano").click(),
         pinta: () => suyo("#pintura .botones .principal").click(),
         pieza() {
           suyo('[data-pieza="inicial-cuerpo-alto"]').click();
@@ -183,7 +182,6 @@ async function enElToque(sitio) {
   const antes = (await juego(page)).trompos[0];
   for (const que of ["enter", "escape", "afuera"])
     assert.equal((await tras(que)).nombre, `Con ${que}`);
-  assert.notEqual((await tras("mano")).mano, antes.mano);
   assert.equal((await tras("pieza")).puestas.cuerpo, "inicial-cuerpo-alto");
   await page.click("#a-pintura");
   await enPantalla(page, "pintura");

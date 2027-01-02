@@ -23,9 +23,8 @@ import { piezas } from "./piezas.js";
  * @property {Armario} armario
  * @property {(como?: string) => void} cambia  algo de tu trompo; `como` suena
  * @property {(como: string) => void} suena
- * @property {() => void} otraMano
  * @property {(nombre: string) => void} nombra
- * @property {() => { nombre: string, puso: string, deSuyo: string, mano: string, pinta: Pinta }} mio
+ * @property {() => { nombre: string, puso: string, deSuyo: string, pinta: Pinta }} mio
  * @property {(q: { armado: Armado, dano: Estados, sellos: Sellos } | null) => void} prueba
  *   enseña tu trompo con esas piezas, sin ponérselas; nada, el de verdad
  * @property {(p: Pinta) => void} pinta  lo enseña pintado así, sin guardarlo

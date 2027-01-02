@@ -20,6 +20,7 @@ import { armario } from "./armario.js";
 /** @import { Cambios } from "../piezas/pintado.js" */
 /** @import { Archivo } from "./archivo.js" */
 
+/** Izquierda o derecha. @typedef {-1 | 1} Giro */
 const HUECO = -1;
 /** @param {Archivo} archivo @param {() => Escenario} lugar  el que se ve */
 export function tuTrompo(archivo, lugar) {
@@ -38,7 +39,8 @@ export function tuTrompo(archivo, lugar) {
   return {
     armario: suyo,
     pinta: () => pintaDeTrompo(t()),
-    mano: () => t().mano,
+    /** Hacia dónde lo jalaste la última vez (ADR 0043). @type {() => Giro} */
+    lado: () => (t().mano === "zurda" ? -1 : 1),
     /** El que le pusiste; vacío, el de su pinta. */
     nombre: () => t().nombre,
     /** Cómo se llama si no le pones otro. */
@@ -54,8 +56,9 @@ export function tuTrompo(archivo, lugar) {
       haz((j, id) => nombra(j, id, nombre));
       return t().nombre !== antes;
     },
-    otraMano: () =>
-      haz((j, id) => enreda(j, id, t().mano === "zurda" ? "derecha" : "zurda")),
+    /** @type {(lado: Giro) => boolean} */
+    enreda: (lado) =>
+      haz((j, id) => enreda(j, id, lado < 0 ? "zurda" : "derecha")),
     /** → si se pudo. @type {(cambios: Cambios) => boolean} */
     repinta: (cambios) => haz((j, id) => repinta(j, id, cambios)),
     /** Qué le cambió desde la última vez: lo pintado, o algo de cómo está. */

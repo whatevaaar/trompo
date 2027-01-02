@@ -288,9 +288,9 @@ export function rumbos({
     foto,
     juego: archivo.juego,
     mio() {
-      const { nombre, mano } = mio.puesto();
+      const { nombre } = mio.puesto();
       const [puso, deSuyo] = [mio.nombre(), mio.deSuyo()];
-      return { nombre, mano, puso, deSuyo, pinta: mio.pinta() };
+      return { nombre, puso, deSuyo, pinta: mio.pinta() };
     },
     /** @type {DelBanco["prueba"]} */
     prueba(q) {
