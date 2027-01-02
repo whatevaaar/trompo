@@ -10,8 +10,8 @@ const DONDE = "carpinteria";
 // El mejor y el peor de los 27, medidos con `campo`. Si cambia la física o las
 // piezas, se vuelven a buscar: la compuerta solo cuida a estos dos.
 export const EXTREMOS = {
-  mejor: { punta: "clavo", cuerpo: "alto", cabeza: "domo" },
-  peor: { punta: "chata", cuerpo: "ancho", cabeza: "corona" },
+  mejor: { punta: "bola", cuerpo: "alto", cabeza: "plana" },
+  peor: { punta: "chata", cuerpo: "alto", cabeza: "corona" },
 };
 // Las rondas de cada armado al buscarlos.
 const CAMPO = 520;

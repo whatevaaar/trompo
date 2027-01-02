@@ -240,7 +240,7 @@ const deja = (reto) => {
 };
 test("apurar lo que falta no cambia en qué acaba", () => {
   let vistas = 0;
-  for (let s = 0; s < 8; s++) {
+  for (let s = 0; s < 16; s++) {
     const [normal, aprisa] = [false, true].map((si) => {
       const { reto } = unaPelea(s);
       reto.otraVez({ abre: 0 });
