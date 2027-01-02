@@ -7,48 +7,58 @@ import { GOLPES } from "../../piezas/renegado.js";
 import { cuerda } from "../cuerda.js";
 import { nodo } from "../pagina.js";
 import { arrastra } from "./arrastra.js";
-import {
-  ADENTRO,
-  CAJITA,
-  CAMION,
-  GARABATOS,
-  MECATE,
-  PAQUETE,
-  PUERTA,
-  calle,
-} from "./dibujos.js";
-import { FOTO, enLaMano } from "./renegado.js";
+import { GARABATOS } from "./dibujos.js";
+import { enLaMano } from "./renegado.js";
 /** @import { Jalon, Lado } from "../../entrada/gesto.js" */
 
 // Cuánto se jala el mecate y cuánto se raspa la cajita (px).
 const JALA = 150;
 const RASPA = 170;
-const CAJITA_VA = 30;
+const CAJITA_VA = 90;
 const GOLPE = { total: Object.keys(GOLPES).length };
+/** Lo que se oye en cada golpe: una pista de quién es. */
+const AL_HALLAR = /** @type {const} */ ({
+  mella: "golpe",
+  raspon: "viento",
+  rajada: "lluvia",
+});
 /** Lo que tarda una cosa en dejar ver la que sigue (ms). */
-const TARDA = { cambia: 450, abre: 700, prende: 900, viaje: 11000, cae: 900 };
+const TARDA = { cambia: 450, abre: 1900, prende: 1300, viaje: 11000, cae: 900 };
 
 /** @typedef {"timbre" | "papel" | "lluvia" | "viento" | "golpe" | "nudo" | "frota" | "prende" | "motor"} Ruido */
+/** Lo que se ve detrás, en 3D.
+ * @typedef {object} Foro
+ * @property {(t: "puerta" | "mecate" | "carta" | "renegado" | "falta" | "camion") => void} toma
+ * @property {(k: number) => void} jala  el mecate, de 0 a 1
+ * @property {() => void} abre
+ * @property {() => void} saca  la carta
+ * @property {(x: number, y: number) => number} frota  → qué parte ya está limpia
+ * @property {() => boolean} listo  si ya se puede limpiar
+ * @property {() => void} limpio
+ * @property {(k: number) => void} gira  a qué parte de la vuelta
+ * @property {(x: number) => void} raspa  de -1 a 1
+ * @property {() => void} prende
+ * @property {(k: number) => void} viaja  qué parte del camino lleva
+ */
 /**
  * @typedef {object} Pedidos
- * @property {(lienzo: HTMLCanvasElement, vueltas: number, lista: () => void) => void} foto
- *   El Renegado por todos lados
+ * @property {() => Foro} monta
+ * @property {() => void} desmonta  y se ve otra vez la cuadra
  * @property {(que: Ruido) => void} suena
- * @property {(si: boolean) => void} tapa  si esto cubre la cuadra, que no se dibuje
  * @property {() => Lado} ultimo
  * @property {(j: Jalon) => void} tira  el primer tiro
  */
 /** @typedef {(en: HTMLElement, sigue: () => void) => (() => void) | void} Escena  → lo
  *   que hay que soltar al irse */
 
-/** Un dibujo ya hecho, a la página. @type {(clase: string, dibujo: string) => HTMLElement} */
+/** Un garabato, a la página. @type {(clase: string, dibujo: string) => HTMLElement} */
 function pinta(clase, dibujo) {
   const e = nodo("div", clase);
   e.innerHTML = dibujo;
   return e;
 }
 /** @type {(texto: string) => HTMLElement} */
-const dicho = (texto) => nodo("p", "narra", texto);
+const narra = (texto) => nodo("p", "narra", texto);
 /** @type {(texto: string) => HTMLElement} */
 const pistaDe = (texto) => nodo("p", "pista", texto);
 /** @type {(clase: string, nombre: string) => HTMLButtonElement} */
@@ -89,52 +99,37 @@ function despierta(papel, llega) {
 }
 
 /** @param {Pedidos} on */
-export function apertura({ foto, suena, tapa, ultimo, tira }) {
+export function apertura({ monta, desmonta, suena, ultimo, tira }) {
   const caja = nodo("dialog", "");
   caja.id = "apertura";
   caja.tabIndex = -1;
   caja.ariaLabel = "La caja de tu abuelo";
   const salta = boton("salta", "Saltar");
   salta.append("Saltar");
+  /** @type {Foro} */
+  let foro;
   /** Lo que suelta la escena que se ve. */
   let suelta = () => {};
 
   /** @type {Escena} */
   function paquete(en, sigue) {
-    const suyo = boton("paquete", "Abrir la caja");
-    suyo.append(
-      pinta(
-        "",
-        `<svg viewBox="-6 0 272 262" aria-hidden="true">${PAQUETE}${MECATE}</svg>`,
-      ),
-    );
-    en.append(
-      pinta("lleno", PUERTA),
-      suyo,
-      dicho("Tocaron el timbre"),
-      pistaDe("Toca la caja"),
-    );
+    foro.toma("puerta");
+    const suyo = boton("paquete mano", "Abrir la caja");
+    en.append(suyo, narra("Tocaron el timbre"), pistaDe("Toca la caja"));
     suena("timbre");
     suyo.addEventListener("click", sigue);
   }
   /** @type {Escena} */
   function mecate(en, sigue) {
-    const cajon = pinta(
-      "de-cerca",
-      `<svg viewBox="-6 0 272 262" aria-hidden="true">${PAQUETE}${MECATE}</svg>`,
-    );
-    const punta = boton("punta", "Jalar el mecate");
-    punta.append(nodo("i", ""));
-    const pista = pistaDe("Jala el mecate");
-    en.append(cajon, punta, dicho("Es de tu abuelo"), pista);
+    foro.toma("mecate");
+    const punta = boton("punta mano", "Jalar el mecate");
+    en.append(punta, narra("Es de tu abuelo"), pistaDe("Jala el mecate"));
     let abierto = false;
-    /** @type {(k: number) => void} */
-    const va = (k) => en.style.setProperty("--tira", String(k));
     function abre() {
       if (abierto) return;
       abierto = true;
-      va(1);
-      en.classList.add("abierto");
+      foro.abre();
+      foro.toma("carta");
       suena("nudo");
       setTimeout(sigue, TARDA.abre);
     }
@@ -142,15 +137,16 @@ export function apertura({ foto, suena, tapa, ultimo, tira }) {
       mueve({ dx, dy }) {
         if (abierto) return;
         const k = entre(Math.hypot(dx, Math.max(0, dy)) / JALA, 0, 1);
-        va(k);
+        foro.jala(k);
         if (k === 1) abre();
       },
-      suelta: () => abierto || va(0),
+      suelta: () => abierto || foro.jala(0),
       teclado: abre,
     });
   }
   /** @type {Escena} */
   function carta(en, sigue) {
+    foro?.saca();
     const papel = hoja();
     const dobla = boton("principal", "Doblar la carta");
     dobla.append("Doblar la carta");
@@ -161,35 +157,29 @@ export function apertura({ foto, suena, tapa, ultimo, tira }) {
     papel.focus({ preventScroll: true });
     return despierta(papel, () => suena("lluvia"));
   }
-  const fotos = nodo("canvas", "");
-  fotos.width = fotos.height = FOTO.lado;
-  fotos.dataset.suelto = "";
-  let listas = false;
-  let alLlegar = () => {};
   /** @type {Escena} */
   function renegado(en, sigue) {
-    const titulo = dicho("Viene lleno de polvo");
+    foro.toma("renegado");
+    const titulo = narra("Viene lleno de polvo");
     const pista = pistaDe("Límpialo con el dedo");
     const ya = boton("principal", "¿Y la cuerda?");
     ya.append("¿Y la cuerda?");
     ya.hidden = true;
     ya.addEventListener("click", sigue);
-    const { caja: trompo, llega } = enLaMano({
-      fotos,
-      frota: () => suena("frota"),
+    const trompo = enLaMano({
+      frota(x, y) {
+        suena("frota");
+        return foro.frota(x, y);
+      },
+      gira: foro.gira,
       limpio() {
+        foro.limpio();
         suena("golpe");
         titulo.textContent = "El Renegado";
         pista.textContent = "Dale vuelta: trae tres golpes";
       },
       halla(g, cuantos) {
-        suena(
-          /** @type {const} */ ({
-            mella: "golpe",
-            raspon: "viento",
-            rajada: "lluvia",
-          })[g],
-        );
+        suena(AL_HALLAR[g]);
         const faltan = GOLPE.total - cuantos;
         if (faltan)
           pista.textContent = faltan > 1 ? "Le faltan dos" : "Le falta uno";
@@ -200,27 +190,31 @@ export function apertura({ foto, suena, tapa, ultimo, tira }) {
         }
       },
     });
-    en.append(nodo("div", "periodico"), trompo, titulo, pista, ya);
+    en.append(trompo, titulo, pista, ya);
     suena("papel");
-    if (listas) llega();
-    else alLlegar = llega;
-    return () => void (alLlegar = () => {});
+    let cuadro = 0;
+    const espera = () => {
+      if (foro.listo()) trompo.classList.add("llego");
+      else cuadro = requestAnimationFrame(espera);
+    };
+    espera();
+    return () => cancelAnimationFrame(cuadro);
   }
   /** @type {Escena} */
   function falta(en, sigue) {
-    const cajita = boton("la-cajita", "Raspar la cajita");
-    cajita.append(pinta("", CAJITA));
+    foro.toma("falta");
+    const cajita = boton("la-cajita mano", "Raspar la cajita");
     en.append(
-      pinta("lleno", ADENTRO),
       cajita,
-      dicho("Falta la cuerda"),
-      pistaDe("Raspa la cajita"),
+      narra("Falta la cuerda"),
+      pistaDe("Raspa el cerillo"),
       nodo("div", "lumbre", nodo("i", ""), nodo("i", ""), nodo("i", "")),
     );
     let [raspado, antes, prendio] = [0, 0, false];
     function prende() {
       if (prendio) return;
       prendio = true;
+      foro.prende();
       en.classList.add("prende");
       suena("prende");
       setTimeout(sigue, TARDA.prende);
@@ -229,42 +223,39 @@ export function apertura({ foto, suena, tapa, ultimo, tira }) {
       mueve({ dx }) {
         raspado += Math.abs(dx - antes);
         antes = dx;
-        cajita.style.setProperty(
-          "--corre",
-          `${entre(dx, -CAJITA_VA, CAJITA_VA)}px`,
-        );
+        if (!prendio) foro.raspa(entre(dx / CAJITA_VA, -1, 1));
         if (raspado > RASPA) prende();
       },
       suelta() {
         antes = 0;
-        cajita.style.setProperty("--corre", "0px");
       },
       teclado: prende,
     });
   }
   /** @type {Escena} */
   function camion(en, sigue) {
-    const ventana = nodo("div", "ventana");
-    ventana.innerHTML = calle("casa") + calle("color");
-    en.append(
-      nodo("div", "encuadre", ventana),
-      pinta("lleno", CAMION),
-      dicho("Rumbo a la cuadra"),
-      pistaDe("Toca para llegar"),
-    );
+    foro.toma("camion");
+    en.append(narra("Rumbo a la cuadra"), pistaDe("Toca para llegar"));
     suena("motor");
-    const reloj = setTimeout(sigue, TARDA.viaje);
+    const desde = performance.now();
+    let cuadro = 0;
+    const anda = () => {
+      const k = (performance.now() - desde) / TARDA.viaje;
+      foro.viaja(k);
+      if (k >= 1) sigue();
+      else cuadro = requestAnimationFrame(anda);
+    };
+    anda();
     en.addEventListener("click", sigue);
-    return () => clearTimeout(reloj);
+    return () => cancelAnimationFrame(cuadro);
   }
   /** @type {Escena} */
   function tiro(en, sigue) {
     const argolla = boton("argolla", "Jalar la cuerda");
     argolla.append(nodo("i", ""), nodo("b", "", "Jala"));
     const pista = pistaDe("Para donde se te acomode");
-    en.append(dicho("El primer tiro"), pista, argolla);
-    tapa(false);
-    caja.classList.add("en-la-cuadra");
+    en.append(narra("El primer tiro"), pista, argolla);
+    desmonta();
     /** @type {(j: Jalon) => void} */
     function jala(j) {
       en.classList.add("tirado");
@@ -330,14 +321,12 @@ export function apertura({ foto, suena, tapa, ultimo, tira }) {
     /** Completa. Acaba con el primer tiro o si se salta. @type {() => Promise<void>} */
     abre: () =>
       new Promise((ok) => {
-        foto(fotos, FOTO.vueltas, () => {
-          listas = true;
-          alLlegar();
-        });
+        foro = monta();
+        caja.classList.add("con-foro");
         const fin = () => {
           if (!caja.open) return;
           cierra();
-          tapa(false);
+          desmonta();
           ok();
         };
         caja.append(salta);
@@ -345,7 +334,6 @@ export function apertura({ foto, suena, tapa, ultimo, tira }) {
         caja.oncancel = (e) => e.preventDefault();
         document.body.append(caja);
         caja.showModal();
-        tapa(true);
         // Si no, lo escogido al abrir es «Saltar».
         caja.focus();
         corre({ paquete, mecate, carta, renegado, falta, camion, tiro }, fin);

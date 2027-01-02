@@ -3,9 +3,7 @@
 import { rasca, siente } from "./efectos/haptica.js";
 import { yaLlego } from "./interfaz/guardado.js";
 import { estilo } from "./interfaz/pagina.js";
-import { SIEMPRE } from "./piezas/juego.js";
-import { paraDibujar } from "./piezas/pintado.js";
-import { RENEGADO, hereda } from "./piezas/renegado.js";
+import { hereda } from "./piezas/renegado.js";
 /** @import { Escena } from "./dibujo/escena.js" */
 /** @import { Oido } from "./efectos/sonido.js" */
 /** @import { Archivo } from "./interfaz/archivo.js" */
@@ -23,6 +21,10 @@ const SE_SIENTE = {
   prende: "prende",
 };
 
+/** Con la que va escrita la etiqueta del paquete. */
+const cargaSuLetra = () =>
+  document.fonts.load('20px "Cedarville Cursive"').catch(() => []);
+
 /**
  * @param {object} on
  * @param {Archivo} on.archivo
@@ -33,26 +35,27 @@ const SE_SIENTE = {
  * @param {() => void} on.cambia  vuelve a leer lo tuyo y lo pone
  */
 export function laApertura({ archivo, mio, vista, mesa, oido, cambia }) {
+  const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
   async function trae() {
-    const [m] = await Promise.all([
+    const [m, { teatro }] = await Promise.all([
       import("./interfaz/apertura/apertura.js"),
+      import("./dibujo/apertura/teatro.js"),
       estilo("apertura"),
+      cargaSuLetra(),
     ]);
     return m.apertura({
-      foto: (lienzo, vueltas, lista) =>
-        vista.foto(
-          lienzo,
-          {
-            trompo: { pinta: paraDibujar(RENEGADO), armado: SIEMPRE, vueltas },
-          },
-          lista,
-        ),
+      monta() {
+        /** @type {ReturnType<ReturnType<typeof teatro>> | undefined} */
+        let foro;
+        vista.presenta((render) => (foro = teatro(calma)(render)));
+        return /** @type {NonNullable<typeof foro>} */ (foro);
+      },
+      desmonta: () => vista.presenta(null),
       suena(que) {
         if (que === "frota") return rasca(TRAPO.paso, TRAPO.corre);
         oido.suena({ que: "caja", como: que });
         if (SE_SIENTE[que]) siente(SE_SIENTE[que]);
       },
-      tapa: vista.tapa,
       ultimo: mio.lado,
       tira({ lado }) {
         if (lado) mio.enreda(lado);

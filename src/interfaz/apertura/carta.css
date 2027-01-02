@@ -1,9 +1,7 @@
 /* La hoja de cuaderno de tu abuelo y sus garabatos (ADR 0044). */
 /* --- La carta --------------------------------------------------------------- */
 .escena.es-carta {
-  background:
-    radial-gradient(var(--tinta) 1.3px, transparent 1.6px) 0 0 / 12px 12px,
-    var(--tinta-luz);
+  background: color-mix(in srgb, var(--tinta-sombra) 46%, transparent);
 }
 .hoja-de-carta {
   position: relative;
@@ -75,6 +73,11 @@
   shape-outside: margin-box;
 }
 .garabato {
+  display: block;
+  overflow: visible;
+  stroke: var(--tinta);
+  stroke-linejoin: round;
+  stroke-linecap: round;
   width: 100%;
   fill: none;
   stroke-width: 2.4 !important;

@@ -36,8 +36,11 @@ export default [
     },
   },
   {
-    // Puro dibujo: sus números son puntos en el papel.
-    files: ["src/interfaz/apertura/dibujos.js"],
+    // Puro dibujo: sus números son puntos en el papel o centímetros.
+    files: [
+      "src/interfaz/apertura/dibujos.js",
+      "src/dibujo/apertura/{papeles,lejos,hechura,paquete,puerta,camion}.js",
+    ],
     rules: { "trompo/no-magic-numbers": "off" },
   },
   ...pureza(),

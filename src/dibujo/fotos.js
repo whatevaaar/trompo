@@ -35,8 +35,7 @@ const RATO = 6;
 /** Un cuarto de vuelta: el nombre, de frente. */
 const DE_FRENTE = Math.PI / 2;
 
-/** Un trompo completo. `vueltas`: en cuántas fotos se le da la vuelta, en cuadrícula.
- * @typedef {{ pinta: Pinta, armado: Armado, dano?: Estados, sellos?: Sellos, vueltas?: number }} Suyo */
+/** Un trompo completo. @typedef {{ pinta: Pinta, armado: Armado, dano?: Estados, sellos?: Sellos }} Suyo */
 /** `tuya`: la pinta del trompo donde va esa pieza.
  * @typedef {{ pieza: Ejemplar, tuya?: Pinta }
  *   | { trompo: Suyo }
@@ -49,8 +48,6 @@ const DE_FRENTE = Math.PI / 2;
  * @property {number} filo
  * @property {number} [cabe]  lo que se ve a lo alto (cm); sin decir, lo que mida
  * @property {() => void} suelta
- * @property {(k: number) => void} [gira]  que se vea a esa parte de la vuelta
- * @property {number} [vueltas]
  */
 /** @type {(e: Ejemplar, tuya?: Pinta) => Generator<void, Posa>} */
 function* dePieza(e, tuya) {
@@ -65,7 +62,7 @@ function* dePieza(e, tuya) {
   };
 }
 /** @type {(t: Suyo) => Generator<void, Posa>} */
-function* deTrompo({ pinta, armado, dano, sellos, vueltas }) {
+function* deTrompo({ pinta, armado, dano, sellos }) {
   const piel = yield* pinturaChica(pinta);
   yield;
   const m = modelo(armar(armado), piel, sellos);
@@ -81,17 +78,13 @@ function* deTrompo({ pinta, armado, dano, sellos, vueltas }) {
     { x: 0, y: 0, z: 0 },
     { x: 0, y: 1, z: 0 },
   ];
-  const gira = (/** @type {number} */ k) =>
-    m.posa({ pos, eje, fase: -DE_FRENTE - k * 2 * Math.PI, giro: 0 }, 0);
-  gira(0);
+  m.posa({ pos, eje, fase: -DE_FRENTE, giro: 0 }, 0);
   // Parado no corta el aire: esas rayas no cuentan para el encuadre.
   for (const o of m.grupo.children) if (!o.visible) o.scale.setScalar(0);
   return {
     grupo: m.grupo,
     como: "trompo",
     filo: FILO.trompo,
-    gira,
-    vueltas,
     suelta() {
       m.grupo.removeFromParent();
       m.libera();
@@ -203,12 +196,6 @@ export function fotos(render, trae = vecinos) {
     if (!g) return;
     const { width: w, height: h } = lienzo;
     const { domElement: mesa } = render;
-    const { vueltas = 1, gira } = p;
-    const columnas = Math.ceil(Math.sqrt(vueltas));
-    if (vueltas > 1) {
-      lienzo.width = w * columnas;
-      lienzo.height = h * Math.ceil(vueltas / columnas);
-    }
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
     escena.add(p.grupo);
@@ -223,20 +210,15 @@ export function fotos(render, trae = vecinos) {
       render.setScissor(0, 0, w / px, h / px);
       render.setScissorTest(true);
       render.setClearAlpha(0);
-      for (let i = 0; i < vueltas; i++) {
-        if (i) gira?.(i / vueltas);
-        render.render(escena, cam);
-        const [x, y] = [(i % columnas) * w, Math.floor(i / columnas) * h];
-        g.drawImage(mesa, 0, mesa.height - h, w, h, x, y, w, h);
-      }
+      render.render(escena, cam);
     } finally {
       render.setClearAlpha(claro);
       render.setViewport(vista);
       render.setScissor(corte);
       render.setScissorTest(recorta);
     }
+    g.drawImage(mesa, 0, mesa.height - h, w, h, 0, 0, w, h);
     lienzo.dataset.lista = "";
-    avisan.get(lienzo)?.();
   }
   /** La estampa de un vecino, o su puro retrato si todavía no te la da.
    * @type {(lienzo: HTMLCanvasElement, quien: string, es?: string) => void} */
@@ -291,7 +273,8 @@ export function fotos(render, trae = vecinos) {
     return !!va || faltan.length > 0;
   }
   return {
-    /** Lo mismo que ya trae ese lienzo no se toma otra vez. `lista`: ya salió. @type {(lienzo: HTMLCanvasElement, que: Que, lista?: () => void) => void} */
+    /** Lo mismo que ya trae ese lienzo no se toma otra vez. `lista`: ya salió la de un
+     * vecino. @type {(lienzo: HTMLCanvasElement, que: Que, lista?: () => void) => void} */
     pide(lienzo, que, lista) {
       if (lista) avisan.set(lienzo, lista);
       const clave = JSON.stringify(que);

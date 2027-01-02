@@ -12,7 +12,7 @@
   padding: 0;
   border: 0;
   overflow: hidden;
-  background: var(--papel);
+  background: none;
   color: var(--tinta);
   touch-action: none;
   outline: 0;
@@ -20,10 +20,7 @@
 #apertura::backdrop {
   background: none;
 }
-#apertura.en-la-cuadra {
-  background: none;
-}
-[data-fase]:has(#apertura.en-la-cuadra) #inicio {
+[data-fase]:has(#apertura.con-foro) #inicio {
   visibility: hidden;
 }
 #apertura button {
@@ -63,18 +60,18 @@
   position: absolute;
   inset: 0;
 }
-.escena svg {
-  display: block;
-  overflow: visible;
-  stroke: var(--tinta);
-  stroke-width: 3;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-/* El dibujo siempre cabe completo y lo de la orilla sigue. */
-.escena .fondo {
+/* Se toca donde sea: lo que se ve es el juego, detrás. */
+#apertura .mano,
+.en-la-mano {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  touch-action: none;
 }
 .escena .narra,
 .escena .pista {
@@ -105,6 +102,10 @@
   z-index: 1;
   bottom: calc(env(safe-area-inset-bottom) + 18px);
   width: min(300px, 100% - 40px);
+}
+/* El letrero, arriba del botón. */
+.escena:has(> .principal:not([hidden])) .narra {
+  bottom: calc(env(safe-area-inset-bottom) + 92px);
 }
 #apertura .principal {
   color: var(--papel);

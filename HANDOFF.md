@@ -68,7 +68,7 @@ La historia va primero: que cada vecino cuente algo de tu abuelo y de quién es 
 
 ## Cómo se trabaja
 
-- La apertura es `src/interfaz/apertura/`, y `src/apertura.js` dice cuándo sale. Para verla otra vez, borra `trompo.apertura` del guardado del navegador. La carta está en `src/piezas/carta.js`.
+- La apertura se dibuja en `src/dibujo/apertura/` y se toca en `src/interfaz/apertura/`; `src/apertura.js` dice cuándo sale. Para verla otra vez, borra `trompo.apertura` del guardado del navegador. La carta está en `src/piezas/carta.js`.
 - Ningún color se escribe fuera de `src/piezas/tintas.js`; lo revisa `npm run check:repo` (ADR 0024). Los oficios de cada tinta están ahí mismo.
 - Una rama y un PR por fase, y se integra solo en verde (ADR 0003). En borrador el CI solo corre lo barato: márcalo como listo y espera la corrida completa.
 - Cada función trae sus pruebas. Al tocar física, piezas, acciones o manos, corre `npm run balance`.

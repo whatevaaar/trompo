@@ -29,6 +29,8 @@ import { tuyo } from "./tuyo.js";
 /** @import { Remate } from "./remate.js" */
 /** @import { Tesoros } from "./tesoros.js" */
 
+/** Otra escena en el mismo lienzo. `avanza` la dibuja; `mide`, ancho entre alto.
+ * @typedef {{ avanza: (dt: number, seg: number) => void, mide: (aspecto: number) => void, suelta: () => void }} Funcion */
 /**
  * @typedef {object} Escena
  * @property {ReturnType<typeof careo>} careo  el rival, en persona
@@ -40,6 +42,8 @@ import { tuyo } from "./tuyo.js";
  * @property {(tapa: Tapa, ya?: boolean) => void} libre  lo que la página tapa: lo
  *   demás se encuadra en lo que queda
  * @property {(si: boolean) => void} tapa  la página cubre todo: no se dibuja
+ * @property {(arma: ((render: THREE.WebGLRenderer) => Funcion) | null) => void} presenta
+ *   en vez de esto se ve otra escena, hasta que se diga que no hay
  * @property {Omit<Cerillera, "avanza" | "mide" | "lejos">} menu
  * @property {Pick<Sitio, "cambia" | "listo" | "cual">} lugar  dónde se juega
  * @property {(dt: number, seg: number) => void} pinta
@@ -209,6 +213,8 @@ export function creaEscena(canvas, puesto) {
   let parte = 1;
   let tapada = { arriba: 0, abajo: 0, derecha: 0 };
   let cubierta = false;
+  /** @type {Funcion | null} */
+  let funcion = null;
   function resuelve() {
     const suya = Math.min(DPR, devicePixelRatio);
     const menos = menu.grupo.visible ? Math.min(DPR_MENU, suya) : 0;
@@ -273,10 +279,16 @@ export function creaEscena(canvas, puesto) {
       mira.mide(w, h);
       mira.ponCaja(caja.mirada(w / h));
       libre(tapada, true);
+      funcion?.mide(w / h);
     },
     libre,
     tapa(si) {
       cubierta = si;
+    },
+    presenta(arma) {
+      funcion?.suelta();
+      funcion = arma?.(render) ?? null;
+      funcion?.mide(canvas.clientWidth / canvas.clientHeight);
     },
     menu,
     caja: {
@@ -335,7 +347,8 @@ export function creaEscena(canvas, puesto) {
       marca.avanza(dt, t);
       cierre.avanza(dt, t);
       foto.avanza();
-      if (!cubierta) render.render(escena, mira.cam);
+      if (funcion) funcion.avanza(dt, t);
+      else if (!cubierta) render.render(escena, mira.cam);
     },
     linea,
     encuadre(o) {

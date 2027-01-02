@@ -1,65 +1,9 @@
-/* Lo que falta en la caja, el camión y el primer tiro (ADR 0044). */
-/* --- Lo que falta ------------------------------------------------------------ */
-.escena.es-falta {
-  background: var(--oro-sombra);
-}
-.hondo {
-  fill: var(--oro-sombra);
-}
-.fondo-caja {
-  fill: color-mix(in srgb, var(--papel-sombra) 70%, var(--oro-sombra));
-}
-.letritas {
-  fill: none;
-  stroke-width: 2;
-  opacity: 0.6;
-}
-.hueco {
-  fill: color-mix(in srgb, var(--oro-sombra) 82%, var(--tinta));
-}
-.hueco-dentro {
-  fill: color-mix(in srgb, var(--papel-sombra) 55%, var(--oro-sombra));
-}
-.huella {
-  fill: none;
-  stroke: var(--papel-sombra);
-  stroke-width: 2;
-  stroke-dasharray: 7 6;
-}
-#apertura .la-cajita {
-  --corre: 0px;
-  --lado: min(38vw, 20vh);
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: var(--lado);
-  height: auto;
-  margin: calc(var(--lado) * -0.62) 0 0 calc(var(--lado) * 0.16);
-  padding: 0;
-  border: 0;
-  background: none;
-  rotate: 7deg;
-  touch-action: none;
-  transform: translateX(var(--corre));
-}
-.cajita .rayos {
-  fill: var(--oro);
-  stroke-width: 0;
-}
-.cartel {
-  font: 400 15px var(--cartel);
-  text-anchor: middle;
-}
-.puntos {
-  fill: var(--tinta);
-  stroke: none;
-  opacity: 0.5;
-}
+/* La lumbre que te lleva al camión, y el primer tiro (ADR 0044). */
 .lumbre i {
   position: absolute;
   z-index: 2;
   inset: 0;
-  clip-path: circle(0 at 66% 48%);
+  clip-path: circle(0 at 50% 52%);
   pointer-events: none;
 }
 .lumbre i:first-child {
@@ -72,125 +16,18 @@
   background: var(--papel-luz);
 }
 .prende .lumbre i {
-  animation: prende 0.8s ease-in both;
+  animation: prende 0.7s 0.55s ease-in both;
 }
 .prende .lumbre i:nth-child(2) {
-  animation-delay: 0.1s;
+  animation-delay: 0.65s;
 }
 .prende .lumbre i:nth-child(3) {
-  animation-delay: 0.2s;
+  animation-delay: 0.75s;
 }
 @keyframes prende {
   to {
-    clip-path: circle(140% at 66% 48%);
+    clip-path: circle(140% at 50% 52%);
   }
-}
-
-/* --- El camión --------------------------------------------------------------- */
-.lamina {
-  fill: var(--turquesa-sombra);
-}
-.marco {
-  fill: none;
-  stroke: var(--papel);
-  stroke-width: 9;
-}
-.tubo {
-  fill: var(--papel-sombra);
-}
-.aro {
-  fill: none;
-  stroke: var(--oro);
-  stroke-width: 6;
-}
-.agarradera {
-  transform-box: fill-box;
-  transform-origin: 50% 0;
-  animation: mece 1.1s ease-in-out infinite alternate;
-}
-.agarradera:nth-of-type(2n) {
-  animation-delay: -0.4s;
-}
-@keyframes mece {
-  from {
-    transform: rotate(-8deg);
-  }
-  to {
-    transform: rotate(8deg);
-  }
-}
-/* Del tamaño del dibujo del camión, que siempre cabe completo. */
-.encuadre {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: min(100vw, 100dvh * 390 / 844);
-  aspect-ratio: 390 / 844;
-}
-.ventana {
-  position: absolute;
-  inset: 24% 7% 30%;
-  overflow: hidden;
-  background: var(--papel-luz);
-  animation: tumbo 0.55s steps(3) infinite;
-}
-@keyframes tumbo {
-  50% {
-    transform: translateY(2px);
-  }
-}
-.calle {
-  position: absolute;
-  inset: 0;
-}
-.calle svg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
-  width: auto;
-  aspect-ratio: 2400 / 520;
-  animation: pasa 11s cubic-bezier(0.3, 0, 0.5, 1) both;
-}
-@keyframes pasa {
-  to {
-    transform: translateX(-81%);
-  }
-}
-/* El color entra por la orilla de adelante. */
-.calle.color {
-  --cielo: var(--azul-luz);
-  --cerro: var(--nopal-luz);
-  clip-path: inset(0 0 0 100%);
-  animation: llega-el-color 4.5s ease-in-out 2.6s both;
-}
-@keyframes llega-el-color {
-  from {
-    clip-path: inset(0 0 0 100%);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-.cielo {
-  fill: var(--cielo);
-}
-.cerro {
-  fill: var(--cerro);
-}
-.vidrio {
-  fill: var(--papel-luz);
-  stroke-width: 2;
-}
-.suelo {
-  fill: var(--tierra);
-}
-.letrero {
-  font: 400 26px var(--cartel);
-}
-.escena.es-camion {
-  animation-name: entra;
-  background: var(--turquesa-sombra);
 }
 
 /* --- El primer tiro ---------------------------------------------------------- */

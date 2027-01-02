@@ -1,7 +1,4 @@
 /* La caja de tu abuelo (ADR 0044): baja aparte, con su letra. */
 @import "./apertura/escena.css";
-@import "./apertura/tintas.css";
-@import "./apertura/paquete.css";
 @import "./apertura/carta.css";
-@import "./apertura/renegado.css";
 @import "./apertura/viaje.css";
