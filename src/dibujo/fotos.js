@@ -116,6 +116,11 @@ export function fotos(render) {
   }
   /** @type {Pedido[]} */
   let faltan = [];
+  /** No se pudieron bajar: la próxima vez que se pidan, se intenta otra vez. */
+  function noLlegaron() {
+    for (const { lienzo } of esperan) delete lienzo.dataset.foto;
+    esperan = [];
+  }
   /** Las de una hoja que se quitó antes de su foto: se toman si regresa.
    * @type {Pedido[]} */
   let escondidas = [];
@@ -214,6 +219,37 @@ export function fotos(render) {
     dibujo.elige(null);
     lienzo.dataset.lista = "";
   }
+  /** Un paso de la que sigue. */
+  function toca() {
+    if (!va) {
+      const [pedido, ...resto] = faltan;
+      if (!pedido) return;
+      faltan = resto;
+      const { lienzo, que } = pedido;
+      if (!lienzo.clientWidth) return void escondidas.push(pedido);
+      if ("vecino" in que && !caras)
+        return void espera(pedido).catch(noLlegaron);
+      if ("vecino" in que) return retrata(lienzo, que.vecino, que.es);
+      const pasos = "pieza" in que ? dePieza(que.pieza) : deTrompo(que.trompo);
+      va = { pedido, pasos };
+    }
+    const { value, done } = va.pasos.next();
+    if (!done) return;
+    // Si en lo que salía ya pidieron otra, esta no va.
+    const { lienzo, que } = va.pedido;
+    if (lienzo.dataset.foto === JSON.stringify(que)) {
+      if (lienzo.clientWidth) toma(lienzo, value);
+      else escondidas.push(va.pedido);
+    }
+    value.suelta();
+    va = null;
+  }
+  /** Un paso. → si queda algo. Cada uno acaba la que va o saca otra de la fila: la de
+   * un lienzo escondido y la que espera a los vecinos salen de ella. */
+  function paso() {
+    toca();
+    return !!va || faltan.length > 0;
+  }
   return {
     /** Lo mismo que ya trae ese lienzo no se toma otra vez.
      * @type {(lienzo: HTMLCanvasElement, que: Que) => void} */
@@ -239,33 +275,8 @@ export function fotos(render) {
     avanza() {
       regresan();
       const hasta = performance.now() + RATO;
-      while ((va || faltan.length) && performance.now() < hasta) this.paso();
-    },
-    /** Un paso de la que sigue. */
-    paso() {
-      if (!va) {
-        const [pedido, ...resto] = faltan;
-        if (!pedido) return;
-        faltan = resto;
-        const { lienzo, que } = pedido;
-        if (!lienzo.clientWidth) return void escondidas.push(pedido);
-        if ("vecino" in que && !caras)
-          return void espera(pedido).catch(() => (esperan = []));
-        if ("vecino" in que) return retrata(lienzo, que.vecino, que.es);
-        const pasos =
-          "pieza" in que ? dePieza(que.pieza) : deTrompo(que.trompo);
-        va = { pedido, pasos };
-      }
-      const { value, done } = va.pasos.next();
-      if (!done) return;
-      // Si en lo que salía ya pidieron otra, esta no va.
-      const { lienzo, que } = va.pedido;
-      if (lienzo.dataset.foto === JSON.stringify(que)) {
-        if (lienzo.clientWidth) toma(lienzo, value);
-        else escondidas.push(va.pedido);
-      }
-      value.suelta();
-      va = null;
+      let queda = true;
+      while (queda && performance.now() < hasta) queda = paso();
     },
   };
 }

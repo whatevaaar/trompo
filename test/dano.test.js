@@ -3,7 +3,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as THREE from "three";
-import { adelanta, cargaGubia, danada, golpeada } from "../src/dibujo/dano.js";
+import {
+  adelanta,
+  cargaGubia,
+  danada,
+  golpeada,
+  hayGubia,
+} from "../src/dibujo/dano.js";
 import { cargaFamilias, trajeDe } from "../src/dibujo/familias/familias.js";
 import {
   ATLAS,
@@ -29,14 +35,15 @@ import {
 import { modelos, pintaDe } from "../src/piezas/familias.js";
 import { pinta } from "../src/piezas/pinta.js";
 
-// Antes de que baje con qué tallar se ve sana, y no truena.
-assert.equal(
-  danada(1, "cuerpo", 2, [
+// Se espera aquí: las demás ya necesitan con qué tallar.
+await test("antes de que baje con qué tallar se ve sana, y no truena", () => {
+  const pts = [
     [0, 0],
     [1, 1],
-  ]),
-  null,
-);
+  ];
+  assert.equal(hayGubia(), false);
+  assert.equal(danada(1, "cuerpo", 2, pts), null);
+});
 await Promise.all([cargaGubia(), cargaFamilias()]);
 const SEMILLAS = Array.from({ length: 6 }, (_, i) => i * 16777 + 5);
 const ARRIBA = new THREE.Vector3(0, 1, 0);
