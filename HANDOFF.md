@@ -26,7 +26,7 @@ El taller es una pantalla completa (ADR 0042): tocas una pieza y tu trompo se la
 3. **Relieve de los escenarios:** ya están el barranco de la Azotea y los montones de la Carpintería. Falta sentirlos con dedos reales.
 4. **Rivales con maña:** ya la tienen (ADR 0029). Falta probarlos con dedos reales y el tercer lado del triángulo de estilos: un andariego que le gane al picador esquivando (ADR 0009).
 5. **Prueba con cinco personas ajenas**, en su teléfono. Si no piden otra partida, se vuelve al 1.
-6. **Contra dos:** ya se juega en la rápida y en las juntas (ADR 0035 y 0036). Falta probarlo con dedos reales. En la Azotea ya convendría ofrecerlo (ADR 0038).
+6. **Contra dos:** ya se juega en la rápida y en las juntas (ADR 0035 y 0036). Falta probarlo con dedos reales. Ya se ofrece en los cuatro lugares (ADR 0038).
 7. **Que se note con personas qué hace cada pieza** (ADR 0037 y 0042): hoy lo dicen manos simuladas.
 8. **Probar el taller y la pintura con personas:** abajo, en Pendientes.
 9. **Materiales** (ADR 0040).
@@ -50,7 +50,7 @@ El taller es una pantalla completa (ADR 0042): tocas una pieza y tu trompo se la
 - El lado del giro (ADR 0043) solo se ha jalado con mouse: falta saber si en un teléfono sale natural jalar de lado, si alcanzan los 12 grados de `GESTO.abre` y si las flechas del piso se leen sin estorbar.
 - El barranco solo lo han jugado manos simuladas. Falta sentirlo en un teléfono: si la orilla da miedo, si la cámara de la caída marea y si «con madre» ahí es demasiado (ADR 0026).
 - Los montones solo los han jugado manos simuladas: falta saber si en un teléfono se ven como bultos y si la subida se siente (ADR 0033).
-- En la bolita esconderse ya no paga (29 %, con tope de 30), salvo en la Azotea, donde por eso no se ofrece. Las parejas de vecinos por lugar están en `src/partida/parejas.js` y qué metas se movieron, en el ADR 0035.
+- En la bolita esconderse no paga entre manos iguales (29 % en el Patio, con tope de 30), y en la Azotea da lo mismo que pelear. Contra El Cuete y Paloma, en la Cancha, a la mano experta parece que sí: 57 contra 45 %, con 240 partidas y error de 3 puntos. Falta medirlo con más. Las parejas de vecinos por lugar están en `src/partida/parejas.js` y qué metas se movieron, en el ADR 0035.
 - La bolita nadie la ha jugado en un teléfono: falta saber si con tres se entiende quién ataca a quién, si la flechita basta para hallar el tuyo, si los cerillos se leen y cómo corre con tres en gama media (ADR 0036).
 - Las familias nuevas solo se han visto en computadora: falta verlas en un teléfono y preguntar cuál se llevarían.
 - El taller y la pintura solo se han probado con dedo simulado y en Chromium. Falta saber: si se entiende que tocar es probarse y no ponerse, si «se ladea» se lee como bueno o malo, si reconocen de quién es cada fierro y cuánto tarda en repintarse en gama media (`RATO`, en `src/dibujo/repinte.js`).

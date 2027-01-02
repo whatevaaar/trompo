@@ -1,7 +1,15 @@
-// La azotea sin bordo (ADR 0026): solo cabe uno, la marca no se queda en el vacío sin avisar,
+// La azotea sin bordo (ADR 0026): caben uno o dos, la marca no se queda en el vacío sin avisar,
 // una caída se ve completa y pierde la ronda, y sigue la que sigue.
 import assert from "node:assert/strict";
-import { aLaRapida, cabe, cuadros, entra, jala, raspa } from "./comunes.js";
+import {
+  aLaRapida,
+  boton,
+  cabe,
+  cuadros,
+  entra,
+  jala,
+  raspa,
+} from "./comunes.js";
 
 const W = 360;
 const H = 640;
@@ -10,17 +18,21 @@ const fase = (page, ...f) =>
 const foto = (page, que) =>
   page.screenshot({ path: `artifacts/barranco-${que}.png` });
 
-/** Al escogerla se ve que solo cabe uno, aunque ibas contra dos. */
+/** Si ibas contra dos, ahí también te tocan dos; se quita a uno y queda Paloma. */
 async function escoge(page) {
   await aLaRapida(page, { donde: "patio", dos: true });
   assert.match(await page.textContent("#contra"), /^Contra .+ y .+$/);
   await page.check("[name=donde][value=azotea]");
   await page.waitForFunction(() => window.__trompo.lugar.cual() === "azotea");
-  assert.equal(
-    await page.textContent("#contra"),
-    "Contra Paloma · aquí solo cabe uno",
-  );
-  assert.ok(!(await page.isVisible("#otro-rival")));
+  assert.equal(await page.textContent("#contra"), "Contra Paloma y La Seño");
+  const van = () => page.evaluate(() => window.__trompo.r.lados.length);
+  assert.equal(await van(), 3);
+  await cuadros(page, 3);
+  await cabe(page, "los tres en la Azotea");
+  await foto(page, "contra-dos");
+  await boton(page, "Quitar a uno").click();
+  assert.equal(await van(), 2);
+  assert.equal(await page.textContent("#contra"), "Contra Paloma");
   await cuadros(page, 3);
   await cabe(page, "la Azotea");
   await page.check("[name=nivel][value=novato]");

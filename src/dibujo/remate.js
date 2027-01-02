@@ -175,7 +175,7 @@ export function entreVarios({ mio, dice, trompos, aspecto, rel }) {
 
 /** De quien se fue al vacío, la orilla por donde se fue: la caja se queda arriba.
  * @type {(p: Lugar, rel: Relieve) => Lugar} */
-function arriba({ x, z }, { filo }) {
+export function arriba({ x, z }, { filo }) {
   const q = Math.hypot(x, z);
   const k = filo && q > filo.radio ? (filo.radio - DONDE.entra) / q : 1;
   return { x: x * k, z: z * k };
