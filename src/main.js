@@ -9,6 +9,7 @@ import { cargaEstampas } from "./dibujo/cerillera/estampas.js";
 import { aquieta, siente } from "./efectos/haptica.js";
 import { efectosDeMenu } from "./efectos/menu.js";
 import { sonido } from "./efectos/sonido.js";
+import { laApertura } from "./apertura.js";
 import { app } from "./interfaz/app.js";
 import { archivo as abreArchivo } from "./interfaz/archivo.js";
 import { aviso } from "./interfaz/aviso.js";
@@ -387,13 +388,13 @@ const noticia = noticias((texto) => avisa(texto, AVISO));
 vista.mide();
 mesa.viste();
 mesa.acomoda(true);
-await vista.prepara();
-// Ya se torneó.
-avisa("");
+const suCaja = laApertura({ archivo, mio, vista, mesa, oido, cambia });
+const [llega] = await Promise.all([suCaja.alista(), vista.prepara()]);
+avisa(""); // Ya se torneó.
 ponFase("arma");
 mio.cambio();
 guardaMio();
 elMenu.arranca();
-noticia.alAbrir(archivo);
+void suCaja.abre(llega).then(() => noticia.alAbrir(archivo));
 mesa.echa();
 requestAnimationFrame(cuadro);

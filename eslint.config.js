@@ -35,5 +35,10 @@ export default [
       ],
     },
   },
+  {
+    // Puro dibujo: sus números son puntos en el papel.
+    files: ["src/interfaz/apertura/dibujos.js"],
+    rules: { "trompo/no-magic-numbers": "off" },
+  },
   ...pureza(),
 ];

@@ -38,6 +38,7 @@ const mide = (page) =>
       letrero,
       trompo: cosa,
       sonido: caja("sonido"),
+      carta: caja("a-carta"),
       vibra: caja("vibra"),
       abajo: caja("a-tesoros"),
       cajita: caja("jugar"),

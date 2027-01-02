@@ -38,3 +38,23 @@ export function caras(en, quienes, foto, es = "normal") {
     if (quienes[i]) foto(lienzo, { vecino: quienes[i], es });
   });
 }
+/** Un estilo que baja aparte. @type {(cual: "banco" | "apertura") => Promise<void>} */
+export function estilo(cual) {
+  const id = `estilo-${cual}`;
+  if (document.getElementById(id)) return Promise.resolve();
+  const link = document.createElement("link");
+  Object.assign(link, {
+    id,
+    rel: "stylesheet",
+    href: document.querySelector("main")?.dataset[cual],
+  });
+  return new Promise((ok, mal) => {
+    link.onload = () => ok();
+    link.onerror = () => {
+      // Para que la próxima vez se vuelva a pedir.
+      link.remove();
+      mal(new Error("No llegó el estilo"));
+    };
+    document.head.append(link);
+  });
+}

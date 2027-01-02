@@ -90,7 +90,7 @@
       {
         "label": "primera descarga",
         "dir": "dist",
-        "match": "^(?!(icono|recortable|iphone|pestana|arte|banco|muestras|careo|gubia)-)",
+        "match": "^(?!(icono|recortable|iphone|pestana|arte|banco|muestras|careo|gubia|apertura|cedarville-cursive-latin)-)",
         "max": 1048576
       },
       {
@@ -110,6 +110,12 @@
         "dir": "dist",
         "match": "^(careo|banco|muestras)-",
         "max": 102400
+      },
+      {
+        "label": "la apertura y su letra, que bajan aparte (ADR 0044)",
+        "dir": "dist",
+        "match": "^(apertura|cedarville-cursive-latin)-",
+        "max": 61440
       },
       {
         "label": "lo que talla el daño, que baja aparte (ADR 0030)",
@@ -155,7 +161,7 @@
     "mapa": [
       {
         "id": "juego",
-        "match": "^src/(main|pelea|sucesos|reta|rumbo|paginas|marca|puntaje|trompos)\\.js$",
+        "match": "^src/(main|pelea|sucesos|reta|rumbo|paginas|marca|apertura|puntaje|trompos)\\.js$",
         "usa": [
           "interfaz",
           "dibujo",

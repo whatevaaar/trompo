@@ -238,6 +238,7 @@ export async function pagina(
     height = 640,
     guardado = {},
     noticia = false,
+    apertura = false,
     al = [],
     ...mas
   } = {},
@@ -249,17 +250,18 @@ export async function pagina(
   });
   for (const f of al) await contexto.addInitScript(f);
   await contexto.addInitScript(
-    ([hay, noticia]) => {
+    ([hay, noticia, apertura]) => {
       if (localStorage.getItem("e2e")) return;
       localStorage.setItem("e2e", "1");
       if (!noticia) localStorage.setItem("trompo.cuadra", "1");
+      if (!apertura) localStorage.setItem("trompo.apertura", "1");
       for (const [llave, v] of Object.entries(hay))
         localStorage.setItem(
           llave,
           typeof v === "string" ? v : JSON.stringify(v),
         );
     },
-    [guardado, noticia],
+    [guardado, noticia, apertura],
   );
   const page = await contexto.newPage();
   page.setDefaultTimeout(LENTO);

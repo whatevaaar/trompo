@@ -5,7 +5,7 @@
     "b": ["tamanos", "barranco"],
     "c": ["menu"],
     "d": ["caja"],
-    "e": ["instalable"],
+    "e": ["instalable", "apertura"],
     "f": ["patio"],
     "g": ["portada", "pintura"],
     "h": ["lugares", "dano"],

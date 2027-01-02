@@ -1,0 +1,96 @@
+/* El Renegado en la mano: el polvo y sus golpes (ADR 0044). */
+/* --- El Renegado ------------------------------------------------------------ */
+.escena.es-renegado {
+  background:
+    radial-gradient(var(--oro-sombra) 1.4px, transparent 1.8px) 0 0 / 12px 12px,
+    var(--papel-sombra);
+}
+/* El periódico en que venía: columnas de letra y un titular. */
+.periodico {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(118vw, 74vh);
+  height: min(118vw, 74vh);
+  translate: 0 -5%;
+  background:
+    linear-gradient(var(--tinta) 0 0) 50% 9% / 62% 15px no-repeat,
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 29%,
+      var(--papel-luz) 29% 33.3%
+    ),
+    repeating-linear-gradient(
+      transparent 0 7px,
+      var(--tinta-luz) 7px 9px,
+      transparent 9px 11px
+    ),
+    var(--papel-luz);
+  clip-path: polygon(
+    12% 8%,
+    31% 2%,
+    48% 9%,
+    70% 1%,
+    92% 10%,
+    99% 33%,
+    93% 52%,
+    100% 74%,
+    88% 95%,
+    66% 90%,
+    47% 99%,
+    25% 92%,
+    6% 97%,
+    1% 71%,
+    8% 50%,
+    0 28%
+  );
+}
+.en-la-mano {
+  --polvo: color-mix(in srgb, var(--papel-sombra) 86%, var(--tinta));
+  --mota: color-mix(in srgb, var(--papel) 70%, var(--tinta-luz));
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(94vw, 58vh);
+  height: min(94vw, 58vh);
+  translate: 0 -9%;
+  outline: 0;
+  cursor: grab;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.en-la-mano.llego {
+  opacity: 1;
+}
+.en-la-mano canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.polvo {
+  transition: opacity 0.5s;
+}
+.limpio .polvo {
+  opacity: 0;
+}
+/* En cada golpe, lo demás se apaga. */
+.en-la-mano::after {
+  content: "";
+  position: absolute;
+  inset: -60vmax;
+  background: radial-gradient(
+    circle,
+    transparent 11vmin,
+    color-mix(in srgb, var(--tinta-sombra) 72%, transparent) 34vmin
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s;
+}
+.en-la-mano.golpe::after {
+  opacity: 1;
+}
+.escena.es-renegado:has(> .principal:not([hidden])) .narra {
+  bottom: calc(env(safe-area-inset-bottom) + 96px);
+}

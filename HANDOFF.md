@@ -2,7 +2,9 @@
 
 > La referencia viva: solo lo vigente. El porqué de cada decisión está en `docs/adr/`.
 
-## Estado (1 ene 2027)
+## Estado (2 ene 2027)
+
+La primera vez llega por correo una caja con una carta de tu abuelo y su trompo, El Renegado; lo limpias, le hallas tres golpes y te vas a la cuadra (ADR 0044). La carta se vuelve a leer desde Inicio.
 
 Juegas «La cuadra»: nueve pasos contra los vecinos, en orden, y al final te llevas un trompo (ADR 0038). Inicio enseña tu trompo y una cajita de cerillos con lo que sigue; se raspa para avanzar. El camino es un avión pintado con gis; en cada vecino se ve qué arriesgas y qué ganas, sobre el ruedo donde se va a jugar; al acabar, una hoja dice qué llegó o qué se fue (ADR 0041). Arriesgar una punta o un cuerpo ganado hace dorada la estampa del vecino, y las siete doradas dan otro trompo. Aparte está la partida rápida, contra uno o dos, a tres niveles y en cuatro lugares, sin nada en juego. Quien empieza solo ve el trompo y la cajita hasta vencer a Chícharo.
 
@@ -21,6 +23,8 @@ El taller es una pantalla completa (ADR 0042): tocas una pieza y tu trompo se la
 
 ## Qué sigue
 
+La historia va primero: que cada vecino cuente algo de tu abuelo y de quién es cada golpe, y que eso se junte en el reverso de la carta (ADR 0044).
+
 1. **Que la ronda se pelee:** ya están la embestida, plantarse y la picada. Falta probarlas con dedos reales y afinar cuánto tiempo da para contestar.
 2. **Que se sienta:** ya hay sonido, remate y daño que se ve. Falta escucharlos, verlos y afinarlos en teléfonos.
 3. **Relieve de los escenarios:** ya están el barranco de la Azotea y los montones de la Carpintería. Falta sentirlos con dedos reales.
@@ -34,6 +38,7 @@ El taller es una pantalla completa (ADR 0042): tocas una pieza y tu trompo se la
 
 ## Pendientes
 
+- La apertura solo se ha visto con dedo simulado: falta saber en un teléfono si se siente, si sobra alguna escena, si 11 segundos de camión son muchos y si suena bien.
 - La app instalada solo se ha probado en Chromium de escritorio. En iPhone falta todo: agregarla a inicio, la imagen de arranque, la hora sobre el cielo, las orillas y que se actualice. En Android falta el aviso de verdad y el «atrás» en pantalla completa.
 - En iPhone, la app no comparte lo guardado con Safari: se empieza con otro trompo. El ADR 0028 propone cómo traérselo.
 - Protección de `main` en GitHub.
@@ -63,6 +68,7 @@ El taller es una pantalla completa (ADR 0042): tocas una pieza y tu trompo se la
 
 ## Cómo se trabaja
 
+- La apertura es `src/interfaz/apertura/`, y `src/apertura.js` dice cuándo sale. Para verla otra vez, borra `trompo.apertura` del guardado del navegador. La carta está en `src/piezas/carta.js`.
 - Ningún color se escribe fuera de `src/piezas/tintas.js`; lo revisa `npm run check:repo` (ADR 0024). Los oficios de cada tinta están ahí mismo.
 - Una rama y un PR por fase, y se integra solo en verde (ADR 0003). En borrador el CI solo corre lo barato: márcalo como listo y espera la corrida completa.
 - Cada función trae sus pruebas. Al tocar física, piezas, acciones o manos, corre `npm run balance`.

@@ -9,7 +9,9 @@ import {
   aguada,
   dePixel,
 } from "../piezas/tintas.js";
+import { esElRenegado } from "../piezas/renegado.js";
 import { adorna, dibujaCono } from "./adornos.js";
+import { golpea } from "./cicatrices.js";
 import { rotula } from "./letras.js";
 import { disco, lienzo } from "./lienzo.js";
 import { raya, trazo } from "./plumilla.js";
@@ -191,6 +193,12 @@ function* pinta(p, c, gris, parte) {
   }
   // Los raspones van antes que la veta: así caen igual en color y en relieve.
   raspa(g, r, p.raspones, c.palo, !gris);
+  if (esElRenegado(p.de?.cuerpo ?? p))
+    golpea(g, TEX.ancho, {
+      palo: c.palo,
+      tinta: gris ? c.palo : c.tinta,
+      hondo: gris ? ALTURA.hondo : MADERA.quemada,
+    });
   seca(g);
   yield;
   if (!gris) {

@@ -11,6 +11,7 @@ const QUIETO = "trompo.quieto";
 const RASPA = "trompo.raspa";
 const INVITADO = "trompo.invitado";
 const CAMPANA = "trompo.cuadra";
+const APERTURA = "trompo.apertura";
 const CIERRA = "trompo.tesoros.cierra";
 
 /** Cuántas veces se ha abierto la caja, contando esta. @type {() => number} */
@@ -73,5 +74,7 @@ export const quieto = seQueda(QUIETO);
 export const sabeRaspar = seQueda(RASPA);
 /** Si, a quien ya jugaba, ya se le dijo qué cambió con la campaña (ADR 0041). */
 export const sabeDeLaCuadra = seQueda(CAMPANA);
+/** Si ya le llegó la caja de su abuelo (ADR 0044). */
+export const yaLlego = seQueda(APERTURA);
 /** Si ya se le invitó a instalar. */
 export const invitado = seQueda(INVITADO);
