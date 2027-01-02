@@ -64,6 +64,71 @@ async function escoge(page) {
   assert.equal(await van(), 3, "se recuerda");
 }
 
+/** El nombre, los tres cerillos y la estampa de cada quien se leen completos y nada se
+ * encima, también con los nombres más largos y si la pantalla cambia de tamaño. */
+async function seLee(page) {
+  for (const width of [320, 349, 350, 360, 375, 389, 390, 430]) {
+    await page.setViewportSize({ width, height: 640 });
+    await cuadros(page, 2);
+    const mal = await page.evaluate(() => {
+      const cuentas = [0, 2, 1].map((i) =>
+        document.getElementById(`cuenta-${i}`),
+      );
+      const nombres = cuentas.map((c) => c.querySelector("b"));
+      const eran = nombres.map((b) => b.textContent);
+      const mal = [];
+      const mide = () => {
+        const cosas = cuentas.flatMap((c, n) => {
+          const texto = document.createRange();
+          texto.selectNodeContents(nombres[n]);
+          const caja = c.getBoundingClientRect();
+          const suyas = [
+            ["nombre", texto],
+            ...[...c.querySelectorAll("svg")].map((s, k) => [
+              `cerillo ${k}`,
+              s,
+            ]),
+            ...[...c.querySelectorAll("canvas")].map((e) => ["estampa", e]),
+          ].map(([que, e]) => ({
+            que: `${nombres[n].textContent}: ${que}`,
+            r: e.getBoundingClientRect(),
+          }));
+          for (const { que, r } of suyas) {
+            // La estampa se sale tantito de su caja: a propósito.
+            const aire = que.endsWith("estampa") ? 4 : 0;
+            if (r.left < caja.left - aire || r.right > caja.right + aire)
+              mal.push(`${que} se sale`);
+          }
+          return suyas;
+        });
+        cosas.forEach((a, i) => {
+          if (a.r.left < 0 || a.r.right > innerWidth)
+            mal.push(`${a.que} no cabe`);
+          for (const b of cosas.slice(i + 1))
+            if (
+              a.r.left < b.r.right - 1 &&
+              b.r.left < a.r.right - 1 &&
+              a.r.top < b.r.bottom - 1 &&
+              b.r.top < a.r.bottom - 1
+            )
+              mal.push(`${a.que} encima de ${b.que}`);
+        });
+      };
+      mide();
+      for (const largos of [
+        ["Tepachequete", "La Seño", "Doña Aguja"],
+        ["Doña Mari", "Paloma", "Don Clavo"],
+      ]) {
+        nombres.forEach((b, n) => (b.textContent = largos[n]));
+        mide();
+      }
+      nombres.forEach((b, n) => (b.textContent = eran[n]));
+      return mal;
+    });
+    assert.deepEqual(mal, [], `a ${width}`);
+  }
+  await page.setViewportSize({ width: 360, height: 640 });
+}
 /** Los dos juntos, y un toque los adelanta. */
 async function sePresentan(page) {
   await raspa(page, "juega-rapida");
@@ -87,6 +152,7 @@ async function sePresentan(page) {
   assert.equal(await page.textContent("#cuenta-1 b"), "Chispa");
   assert.equal(await page.textContent("#cuenta-2 b"), "La Seño");
   // Todo cabe y el aviso va debajo.
+  await seLee(page);
   await cabe(page, "la partida");
   const caja = await page.locator("#tablero").boundingBox();
   const aviso = await page.locator("#aviso").boundingBox();
