@@ -54,6 +54,8 @@ for (const icono of fs.readdirSync(ICONOS)) {
 const opciones = {
   bundle: true,
   minify: true,
+  // Los avisos de Three.js son para quien lo programa; los errores se quedan.
+  pure: sirve ? [] : ["console.warn"],
   format: /** @type {const} */ ("esm"),
   target: "es2022",
   outdir: "dist",
@@ -147,7 +149,8 @@ fs.writeFileSync("dist/trompo.webmanifest", JSON.stringify(manifiesto));
 
 const pagina = fs
   .readFileSync("index.html", "utf8")
-  // La sangría es para quien la lee aquí: son 4 KB.
+  // Las notas y la sangría son para quien la lee aquí: son 4 KB.
+  .replace(/<!--[^]*?-->/g, "")
   .replace(/\n +/g, "\n")
   .replaceAll("%cielo%", cielo)
   .replace(/%([\w-]+\.\w+)%/g, (_, archivo) => sale[archivo])
