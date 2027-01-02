@@ -31,6 +31,7 @@ import { activo, busca, cajon, danoDe, pon } from "./piezas/juego.js";
 /** @import { EnJuego } from "./interfaz/salida.js" */
 /** @import { Quedo } from "./interfaz/pantallas/resultado.js" */
 /** @import { Tablero } from "./interfaz/tablero.js" */
+/** @import { Paso } from "./piezas/campanas.js" */
 /** @import { Cambio, Cual } from "./partida/campana.js" */
 /** @import { Mano } from "./partida/manos.js" */
 /** @import { Fin, Reto } from "./pelea.js" */
@@ -79,6 +80,8 @@ export function retas({
   let contra = [];
   /** @type {Nivel} */
   let nivel = "novato";
+  /** Lo que cambia el paso. @type {Paso["mano"]} */
+  let afina;
   /** Con qué se reconoce la guardada: otra pestaña pudo acabarla. */
   let clave = "";
   /** La revancha que se escogió; vacío, el paso que toca. @type {Cual} */
@@ -122,6 +125,7 @@ export function retas({
     modo = "campana";
     clave = sena(j);
     nivel = va.paso.nivel;
+    afina = va.paso.mano;
     sienta(
       va.rivales.map((r) => r.vecino),
       va.rivales.map((r) => r.semilla),
@@ -141,6 +145,7 @@ export function retas({
   function rapida() {
     modo = "rapida";
     nivel = /** @type {Nivel} */ (archivo.juego().rapida.nivel);
+    afina = undefined;
     careo.llega(contra);
     const sano = mio.armario.dano() ? DICE.rapida : "";
     reto().otraVez(undefined, sano);
@@ -243,7 +248,7 @@ export function retas({
       if (r.ok) clave = sena(r.juego);
     },
     /** Cómo juega el de ese lado. @type {(i: number) => Mano} */
-    mano: (i) => conMana(nivel, MANAS[contra[i - 1]], equipo.length),
+    mano: (i) => conMana(nivel, MANAS[contra[i - 1]], equipo.length, afina),
     quedo: () => quedo,
     /** Los trompos que llegaron, para estrenarlos uno por uno. */
     llegaron: () => cambio?.trompos.map((t) => t.id) ?? [],

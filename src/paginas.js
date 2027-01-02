@@ -110,7 +110,12 @@ export function paginas({ archivo, mio, foto, escoge, cambia, otro }) {
     },
     /** @type {(contra: string[]) => void} */
     rapida: (contra) =>
-      suRapida.pinta(juego().rapida, contra, mio.cuantos() > 1),
+      suRapida.pinta(
+        juego().rapida,
+        contra,
+        mio.cuantos() > 1,
+        mio.armario.armado().cuerpo,
+      ),
     /** @type {(id: string, ultimo: string) => void} */
     estreno(id, ultimo) {
       const j = juego();

@@ -25,6 +25,6 @@ export const ESCENARIOS = {
     nombre: "Azotea",
     vamos: "A la azotea",
     barranco: true,
-    aviso: "Sin bordo: si te caes, pierdes",
+    aviso: "Aquí lo ligero sale volando",
   },
 };

@@ -54,7 +54,7 @@ Cuántas veces de cien se ordenan bien con siete rondas, y en qué parte difiere
 
 - **El cuerpo se nota sobre todo al embestir.** Que al alto lo avienten más es cierto en promedio, pero en siete rondas solo se ordena bien de 68 a 87 % de las veces.
 - **Los 27 armados, en la compuerta:** de 44.3 a 57.9 % (2600 rondas cada uno, error de 1 punto); antes, de 47.2 a 54.9 %. El mejor es la chata con el cuerpo ancho. En la Carpintería, de 41 a 57 % (520 rondas, error de 2.2).
-- **La Azotea castiga lo ligero,** y la compuerta no revisa ahí los armados. Con 520 rondas cada uno, antes iban de 40 a 61 %; ahora, de 30 a 67. Los peores son los de chata y alto; los mejores, los de bola y ancho. El golpe que al pesado lo mueve poco al ligero lo tira. Falta decidir si eso es carácter del lugar o hay que emparejarlo.
+- **La Azotea castiga lo ligero,** y la compuerta no revisa ahí los armados. Con 520 rondas cada uno, antes iban de 40 a 61 %; ahora, de 30 a 67. Los peores son los de chata y alto; los mejores, los de bola y ancho. El golpe que al pesado lo mueve poco al ligero lo tira. **Se queda: es el carácter del lugar.** Se avisa antes de jugar (ADR 0041).
 - **Las mañas pasan todas,** pero el triángulo cambió: Doña Aguja le gana a Don Clavo 60.5 % (antes 71.3) y Don Clavo a El Cuete, 65.7 (antes 58.5). **Quitarse de la picada de Doña Aguja ya casi no ayuda con piezas sanas:** 1.2 puntos con 1500 rondas (error de 1.7), cuando antes eran 5.9. Pasa el control, que pide que no estorbe, pero por nada; rajado sí sirve, 11.9.
 - **Entre novatos** los armados van de 40 a 67 %; antes, de 30 a 66.
 - Las cifras de los ADR 0029 y 0033 son de antes de este cambio; las vigentes están en `tools/balance-controles.json`.

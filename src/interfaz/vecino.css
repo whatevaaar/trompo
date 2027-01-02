@@ -161,11 +161,45 @@ body {
 #al-taller.principal {
   font-size: 18px;
 }
+/* La Azotea castiga lo ligero: se dice antes de jugar, y más fuerte si lo traes. */
+.aviso-lugar:empty {
+  display: none;
+}
+.hoja .aviso-lugar {
+  margin: 0 0 8px;
+  font-size: 17px;
+  line-height: 1.1;
+  text-align: center;
+}
+.aviso-lugar.ojo ~ #nota {
+  min-height: 0;
+}
+.aviso-lugar.ojo {
+  padding: 4px 10px 5px;
+  border: 3px solid var(--tinta);
+  border-radius: 6px;
+  background: var(--oro);
+  font-size: 18px;
+}
 #nota {
   min-height: 2.3em;
   margin-top: 8px;
   color: var(--azul-sombra);
   font-size: 17px;
+}
+
+/* En lo más bajito, con el aviso no cabía todo lo que está en juego. */
+@media (max-height: 620px) and (max-aspect-ratio: 1/1) {
+  .gis ul:has(.recorte) {
+    padding-block: 3px 4px;
+  }
+  .gis .recorte,
+  .gis .timbre {
+    height: 46px;
+  }
+  .gis {
+    margin-bottom: 6px;
+  }
 }
 
 @media (min-aspect-ratio: 1/1) {

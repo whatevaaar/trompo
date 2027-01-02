@@ -3,14 +3,18 @@
 import assert from "node:assert/strict";
 import {
   abre,
+  alVecino,
   boton,
   cabe,
+  completo,
   conFotos,
   cuadros,
   enFase,
+  enLugar,
   enPantalla,
   entra,
   foto,
+  pagina,
   raspa,
   sale,
 } from "./comunes.js";
@@ -60,6 +64,13 @@ async function recorre(page, nombre) {
   await enPantalla(page, "inicio");
   await abre(page, "rapida");
   await mira("rapida");
+  // En la Azotea, con algo ligero, es cuando más dice.
+  await page.check("[name=donde][value=azotea]");
+  await enLugar(page, "azotea");
+  assert.ok(await page.isVisible("#aviso-rapida.ojo"), nombre);
+  await mira("rapida-azotea");
+  await page.check("[name=donde][value=patio]");
+  await enLugar(page, "patio");
   await lija("juega-rapida");
   await raspa(page, "juega-rapida");
   await enFase(page, "lanza");
@@ -76,7 +87,7 @@ export default async function tamanos(sitio) {
   const g = {
     id: "g1",
     lugar: "cuerpo",
-    modelo: "panzon",
+    modelo: "alto",
     estado: 2,
     origen: { vecino: "paloma", semilla: 20 },
     inicial: false,
@@ -100,6 +111,52 @@ export default async function tamanos(sitio) {
   for (const [nombre, width, height] of TAMANOS) {
     await page.setViewportSize({ width, height });
     await recorre(page, nombre);
+  }
+  await cierra();
+  await enLaAzotea(sitio);
+}
+/** Paloma, con todo lo que puede decir: lo que pide, el daño y que el trompo es
+ * ligero. */
+async function enLaAzotea(sitio) {
+  const origen = { vecino: "cuete", semilla: 20 };
+  const g = { id: "g1", lugar: "cuerpo", modelo: "alto", estado: 2, origen };
+  const puestas = {
+    punta: "inicial-punta-bola",
+    cuerpo: "g1",
+    cabeza: "inicial-cabeza-plana",
+  };
+  const { page, cierra } = await pagina(sitio, {
+    guardado: {
+      "trompo.juego": completo({
+        ...{ v: 2, iniciales: "tres", sigue: 2, activo: "t1" },
+        ganadas: [{ ...g, inicial: false }],
+        trompos: [
+          {
+            ...{ id: "t1", nombre: "", mano: "derecha", familia: "patio" },
+            ...{ modelo: "", pinta: { semilla: 7 }, puestas },
+          },
+        ],
+        campanas: { cuadra: { paso: 3, prendas: [], estampas: {} } },
+      }),
+    },
+  });
+  await alVecino(page);
+  await enLugar(page, "azotea");
+  for (const [nombre, width, height] of TAMANOS) {
+    await page.setViewportSize({ width, height });
+    await conFotos(page);
+    await cuadros(page, 3);
+    assert.ok(await page.isVisible("#aviso-lugar.ojo"), nombre);
+    await cabe(page, `la Azotea ${nombre}`);
+    const [juego, pie] = await Promise.all(
+      ["#en-juego", "#vecino .pie"].map((q) => page.locator(q).boundingBox()),
+    );
+    const aUnLado = pie.x >= juego.x + juego.width;
+    assert.ok(
+      aUnLado || juego.y + juego.height <= pie.y,
+      `${nombre}: el aviso tapa lo que está en juego`,
+    );
+    await foto(page, `tam-azotea-${nombre}`);
   }
   await cierra();
 }

@@ -4,6 +4,7 @@
 //   node tools/campana.js          los niveles propuestos (cerca de un minuto)
 //   node tools/campana.js todos    cada paso en los tres niveles: unos seis minutos.
 //                                  Con PASO=4, solo ese
+//   node tools/campana.js rapida   la partida rápida: cada lugar en los tres niveles
 //   node tools/campana.js mesas    la Azotea de a tres y la mesa de cuatro
 //   node tools/campana.js parejas  con quiénes se podría en la Azotea
 //
@@ -14,6 +15,7 @@ import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { relieveDe } from "../src/fisica/relieve.js";
 import { MANAS, conMana } from "../src/partida/manas.js";
+import { VIVEN } from "../src/partida/cuadra.js";
 import { MANOS } from "../src/partida/manos.js";
 import { anota, partidaDe } from "../src/partida/partida.js";
 import { CAMPANAS, CUADRA } from "../src/piezas/campanas.js";
@@ -42,24 +44,27 @@ export const loGanado = (paso) =>
     );
 
 /** Un caso: quiénes se paran. «yo:nivel:paso» es la mano sin maña con lo que ganó;
+ * «yo:nivel:paso:cuerpo», con otro cuerpo;
  * lo demás, como en tools/bolita.js: «nivel», «nivel+vecino» o «nivel~escondido». */
-function lado(id, n) {
+function lado(id, n, mano) {
   if (id.startsWith("yo:")) {
-    const [, nivel, paso] = id.split(":");
-    return { armado: loGanado(Number(paso)), mano: MANOS[nivel] };
+    const [, nivel, paso, cuerpo] = id.split(":");
+    const armado = loGanado(Number(paso));
+    if (cuerpo) armado.cuerpo = cuerpo;
+    return { armado, mano: MANOS[nivel] };
   }
   const [nivel, cual] = id.split("+");
   return cual
-    ? { armado: MANAS[cual].armado, mano: conMana(nivel, MANAS[cual], n) }
+    ? { armado: MANAS[cual].armado, mano: conMana(nivel, MANAS[cual], n, mano) }
     : enMesa(id);
 }
 
 /** Una partida completa. Se turnan el puesto y quién abre. */
-function una({ ids, donde }, k) {
+function una({ ids, donde, mano }, k) {
   const n = ids.length;
   const gira = Math.floor(k / n) % n;
   const de = ids.map((_, p) => (p + gira) % n);
-  const lados = de.map((q) => lado(ids[q], n));
+  const lados = de.map((q) => lado(ids[q], n, mano));
   const p = partidaDe(n, k % n);
   let [rondas, dura, tarda] = [0, 0, 0];
   while (p.gana === null) {
@@ -148,6 +153,8 @@ async function niveles(veces, quienes = ["novato", "aprendiz"], cuales) {
     quienes.map((q) => ({
       ids: [`yo:${q}:${i}`, ...paso.contra.map((v) => `${nivel}+${v}`)],
       donde: paso.donde,
+      // Lo que afina el paso es para su nivel.
+      mano: nivel === paso.nivel ? paso.mano : undefined,
       n: veces * (paso.contra.length > 1 ? CUANTAS.junta : CUANTAS.duelo),
     })),
   );
@@ -163,6 +170,44 @@ async function niveles(veces, quienes = ["novato", "aprendiz"], cuales) {
     const quien = `${i + 1} ${paso.contra.join(" y ")}, ${paso.donde}, ${nivel}`;
     console.log(quien.padEnd(40) + de.map((x) => pct(x).padStart(10)).join(""));
   });
+}
+
+/** La rápida contra uno: lo que se gana en cada lugar y nivel, en promedio de quienes
+ * viven ahí; y en la Azotea, con cada cuerpo. */
+async function rapidas(veces) {
+  const n = veces * CUANTAS.duelo;
+  const quienes = ["novato", "aprendiz"];
+  const filas = Object.entries(VIVEN).flatMap(([donde, viven]) =>
+    (donde === "azotea" ? ["panzon", "alto", "ancho"] : ["panzon"]).flatMap(
+      (cuerpo) => quienes.map((yo) => ({ donde, viven, cuerpo, yo })),
+    ),
+  );
+  const casos = filas.flatMap(({ donde, viven, cuerpo, yo }) =>
+    NIVELES.flatMap((nivel) =>
+      viven.map((v) => ({
+        ids: [`yo:${yo}:0:${cuerpo}`, `${nivel}+${v}`],
+        donde,
+        n: Math.ceil(n / viven.length),
+      })),
+    ),
+  );
+  const cifras = await mide(casos);
+  console.log(
+    `Partidas que ganas contra uno. Error: ${error(n)} puntos.\n\n` +
+      "".padEnd(40) +
+      NIVELES.map((q) => q.padStart(10)).join(""),
+  );
+  let va = 0;
+  for (const { donde, viven, cuerpo, yo } of filas) {
+    const ganas = NIVELES.map((_, i) =>
+      media(viven.map((_, v) => cifras[va + i * viven.length + v].gana[0])),
+    );
+    va += NIVELES.length * viven.length;
+    console.log(
+      `${donde}, mano ${yo}, ${cuerpo}`.padEnd(40) +
+        ganas.map((x) => pct(x).padStart(10)).join(""),
+    );
+  }
 }
 
 const parejo = (nivel, n) => Array.from({ length: n }, () => nivel);
@@ -229,6 +274,7 @@ if (que === "hijo" && process.send) {
 } else if (yo?.endsWith("campana.js")) {
   const TABLAS = {
     todos: (v) => niveles(v, NIVELES, NIVELES),
+    rapida: rapidas,
     mesas,
     parejas,
   };

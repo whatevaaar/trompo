@@ -14,6 +14,7 @@ import {
   inicialesDe,
   pon,
   puestas,
+  seApuesta,
 } from "../piezas/juego.js";
 import { pintaDeTrompo } from "../piezas/sello.js";
 import { VECINOS, valorDe } from "../piezas/trofeos.js";
@@ -115,10 +116,10 @@ export function armario(archivo) {
         dice,
       };
     },
-    /** Si trae alguna ganada puesta, o tiene una que sirva. */
+    /** Si trae algo que apostar, o lo tiene guardado. */
     conQueApostar: () => ({
-      puesta: puestas(juego(), suyo()).some((e) => !e.inicial),
-      hay: juego().ganadas.some((e) => e.estado !== ROTA),
+      puesta: puestas(juego(), suyo()).some(seApuesta),
+      hay: juego().ganadas.some((e) => seApuesta(e) && e.estado !== ROTA),
     }),
   };
 }

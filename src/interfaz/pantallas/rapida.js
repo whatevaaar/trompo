@@ -3,6 +3,7 @@
 import { lista } from "../../base/num.js";
 import { ESCENARIOS } from "../../piezas/escenarios.js";
 import { seLlaman } from "../armario.js";
+import { avisoDe } from "../dichos.js";
 import { $, escribe, nodo } from "../pagina.js";
 /** @import { Escenario } from "../../piezas/escenarios.js" */
 /** @import { Rapida } from "../../piezas/juego.js" */
@@ -68,19 +69,22 @@ export function rapida({ cambia, otro, sePuedeDos, estampa }) {
   $("cambia-rapida").addEventListener("click", otro);
   return {
     /** `contra`: quiénes te tocan. `varios`: si tienes otro trompo.
-     * @type {(r: Rapida, contra: string[], varios: boolean) => void} */
-    pinta(r, contra, varios) {
+     * `cuerpo`: el que traes puesto.
+     * @type {(r: Rapida, contra: string[], varios: boolean, cuerpo: string) => void} */
+    pinta(r, contra, varios, cuerpo) {
       enemigos = contra.length;
       for (const o of $("rapida").querySelectorAll("input"))
         o.checked = o.value === (o.name === "nivel" ? r.nivel : r.donde);
       const caben = sePuedeDos(r.donde);
       const dos = enemigos > 1;
-      const { aviso } = ESCENARIOS[r.donde];
       const contraQuien = `Contra ${seLlaman(contra)}`;
       escribe(
         $("contra"),
-        caben || !aviso ? contraQuien : `${contraQuien} · ${SOLO_UNO}`,
+        caben ? contraQuien : `${contraQuien} · ${SOLO_UNO}`,
       );
+      const { dice, ojo } = avisoDe(r.donde, cuerpo);
+      escribe($("aviso-rapida"), dice);
+      $("aviso-rapida").classList.toggle("ojo", ojo);
       rival.hidden = !caben;
       rival.classList.toggle("quita", dos);
       escribe(rival, dos ? "×" : "+ Otro");

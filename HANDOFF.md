@@ -4,7 +4,7 @@
 
 ## Estado (1 ene 2027)
 
-Juegas «La cuadra»: nueve pasos contra los vecinos, en orden, y al final te llevas un trompo (ADR 0038). Inicio enseña tu trompo y una cajita de cerillos con lo que sigue; se raspa para avanzar. El camino es un avión pintado con gis; en cada vecino se ve qué arriesgas y qué ganas, sobre el ruedo donde se va a jugar; al acabar, una hoja dice qué llegó o qué se fue (ADR 0041). Arriesgar una pieza ganada hace dorada la estampa del vecino, y las siete doradas dan otro trompo. Aparte está la partida rápida, contra uno o dos, a tres niveles y en cuatro lugares, sin nada en juego. Quien empieza solo ve el trompo y la cajita hasta vencer a Chícharo.
+Juegas «La cuadra»: nueve pasos contra los vecinos, en orden, y al final te llevas un trompo (ADR 0038). Inicio enseña tu trompo y una cajita de cerillos con lo que sigue; se raspa para avanzar. El camino es un avión pintado con gis; en cada vecino se ve qué arriesgas y qué ganas, sobre el ruedo donde se va a jugar; al acabar, una hoja dice qué llegó o qué se fue (ADR 0041). Arriesgar una punta o un cuerpo ganado hace dorada la estampa del vecino, y las siete doradas dan otro trompo. Aparte está la partida rápida, contra uno o dos, a tres niveles y en cuatro lugares, sin nada en juego. Quien empieza solo ve el trompo y la cajita hasta vencer a Chícharo.
 
 Todo lo tuyo vive en un solo texto, `trompo.juego` (ADR 0039): tus trompos, sus piezas, su pinta por campos, tu caja y la campaña. Lo de versiones anteriores se muda solo y no se borra; a quien ya jugaba se le dice una vez. Una partida de campaña a medias se sigue desde la última ronda.
 
@@ -61,8 +61,10 @@ El taller es todavía la caja de cerillos abierta, con solo las piezas que tiene
 - Las familias nuevas solo se han visto en computadora: falta verlas en un teléfono y preguntar cuál se llevarían.
 - El guardado v2 se ha probado en Node y en Chromium con guardados de versiones viejas: falta en Safari y en modo privado.
 - El carácter de las piezas lo midió una mano simulada, con un corte puesto por nosotros: falta que una persona diga sin ayuda qué cambia con el clavo o con el ancho (ADR 0037).
-- En la Azotea lo ligero sale volando: los 27 armados van de 30 a 67 % (chata y alto, el peor; bola y ancho, el mejor), cuando antes iban de 40 a 61. Falta decidir si se empareja (ADR 0037). Ahí la compuerta no revisa los 27 armados.
+- En la Azotea lo ligero sale volando: los 27 armados van de 30 a 67 % (chata y alto, el peor; bola y ancho, el mejor), cuando antes iban de 40 a 61. Se queda así y se avisa antes de jugar (ADR 0037). Ahí la compuerta no revisa los 27 armados.
 - El taller todavía no enseña las frases ni las medidas de cada pieza: ya están en `src/piezas/caracter.js`.
+- La curva de la campaña la midieron manos simuladas (ADR 0038): falta que la juegue gente. Cada paso se afina con `nivel` y `mano` en `src/piezas/campanas.js`, y se mide con `node tools/campana.js`.
+- Quitarse de la picada de Doña Aguja casi no sirve con piezas sanas (1 punto). Si la suelta más seguido (`guarda` de 0.03 a 0.15) sirve 7, pero deja de guardarla para el plantado, que es en lo que se le reconoce: baja de 59 a 31 %, y la compuerta pide 45.
 - Los nombres de piezas y acciones son provisionales.
 
 ## Cómo se trabaja
