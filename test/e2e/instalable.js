@@ -307,7 +307,12 @@ async function instalada(browser, url) {
     );
     const mal = await page.evaluate(
       ({ top, bottom }) =>
-        [...document.querySelectorAll("button, header > *, #consejo")]
+        // La calle se recorre: cuenta ella, no cada casa.
+        [
+          ...document.querySelectorAll(
+            "button:not(.paso), #camino, header > *, #consejo",
+          ),
+        ]
           .filter((e) => e.checkVisibility({ visibilityProperty: true }))
           .map((e) => [e.id, e.getBoundingClientRect()])
           .filter(
