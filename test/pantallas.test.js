@@ -218,8 +218,22 @@ test("al perder dice quién se la quedó y cómo regresa; al ganarle, regresa", 
   const nada = juega(nuevo(7), false).cambio;
   assert.match(comoQuedo(nada, ["chicharo"], false).dice, /No perdiste nada/);
   assert.match(comoQuedo(nada, ["chicharo"], true).dice, /Lo golpeado/);
-  const rota = { ...nada, rotas: ["cabeza"] };
-  assert.match(comoQuedo(rota, ["clavo", "paloma"], true).dice, /la cabeza/);
+  // Se nombran todas las que se rompieron.
+  for (const [rotas, dice] of [
+    [["cabeza"], "Se te rompió la cabeza: se compone cuando ganes."],
+    [
+      ["punta", "cuerpo"],
+      "Se te rompieron la punta y el cuerpo: se componen cuando ganes.",
+    ],
+    [
+      ["punta", "cuerpo", "cabeza"],
+      "Se te rompieron la punta, el cuerpo y la cabeza: se componen cuando ganes.",
+    ],
+  ])
+    assert.equal(
+      comoQuedo({ ...nada, rotas }, ["clavo", "paloma"], true).dice,
+      dice,
+    );
 });
 
 test("ningún encabezado de la página está vacío, y lo provisional nace escondido", () => {

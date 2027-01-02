@@ -77,16 +77,25 @@ export const danado = (dano) =>
     })
     .join(", ");
 
+/** Las que se rompieron, todas, y que tienen arreglo.
+ * @type {(rotas: Lugar[]) => { rompio: string, compone: string }} */
+function seRompio(rotas) {
+  const van = rotas.map((l) => `${DE[l].el} ${l}`);
+  const cuales = [van.slice(0, -1).join(", "), ...van.slice(-1)]
+    .filter(Boolean)
+    .join(" y ");
+  return van.length > 1
+    ? { rompio: `Se te rompieron ${cuales}`, compone: "se componen" }
+    : { rompio: `Se te rompió ${cuales}`, compone: "se compone" };
+}
 /** Al perder la apostada: cómo regresa y, si se rompieron otras, cuáles. Si la rota es
  * la misma, no viene en `rotas` (`repite`, en `src/partida/campana.js`).
  * @type {(pierde: Ejemplar, rotas: Lugar[]) => string} */
 function comoRegresa(pierde, rotas) {
   const { el, lo, o } = DE[pierde.lugar];
   if (!rotas.length) return `Gánale y te ${lo} regresa como nuev${o}.`;
-  const [rompio, compone] =
-    rotas.length > 1 ? ["rompieron", "componen"] : ["rompió", "compone"];
-  const cuales = rotas.map((l) => `${DE[l].el} ${l}`).join(" y ");
-  return `Se te ${rompio} ${cuales}. Gánale: se ${compone} y te regresa ${el} ${pierde.lugar}.`;
+  const { rompio, compone } = seRompio(rotas);
+  return `${rompio}. Gánale: ${compone} y te regresa ${el} ${pierde.lugar}.`;
 }
 /** El título y lo de abajo, al acabar una de la campaña. `danado`: si entre lo tuyo
  * hay algo golpeado; si ganaste, había.
@@ -103,14 +112,12 @@ export function comoQuedo({ gano, pierde, rotas }, contra, danado) {
       titulo: `${nombre} se quedó con tu ${pierde.lugar}`,
       dice: comoRegresa(pierde, rotas),
     };
-  const [rota] = rotas;
+  const { rompio, compone } = seRompio(rotas);
   const nada = danado
     ? "Lo golpeado se queda así hasta que ganes."
     : "No perdiste nada. Échale otra vez.";
   return {
     titulo: contra.length > 1 ? "Ganó la junta" : `Ganó ${nombre}`,
-    dice: rota
-      ? `Se te rompió ${DE[rota].el} ${rota}: se compone cuando ganes.`
-      : nada,
+    dice: rotas.length ? `${rompio}: ${compone} cuando ganes.` : nada,
   };
 }
