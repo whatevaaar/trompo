@@ -94,7 +94,14 @@ export function paginas({ archivo, mio, foto, escoge, cambia, otro }) {
     },
     /** @type {(n?: number) => void} */
     cuadra: (n) =>
-      suCuadra.pinta({ ...camino(juego()), van: van(), estampa }, n),
+      suCuadra.pinta(
+        {
+          ...camino(juego()),
+          ...{ van: van(), estampa, mio: comoVas() },
+          aMedias: (juego().partida?.paso ?? -1) + 1,
+        },
+        n,
+      ),
     /** El cuadro del que se habla. */
     escogido: suCuadra.cual,
     /** → la que pide, para aceptarla. @type {(cual: Cual) => string | null} */
@@ -103,7 +110,8 @@ export function paginas({ archivo, mio, foto, escoge, cambia, otro }) {
       if (!f) return null;
       suVecino.pinta({
         ...f,
-        mio: comoVas(),
+        // Por gusto se juega con todo sano.
+        mio: { ...comoVas(), ...(f.repite && { dano: undefined }) },
         varios: mio.cuantos() > 1,
         apuesta: mio.armario.conQueApostar(),
       });

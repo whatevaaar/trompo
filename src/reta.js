@@ -74,7 +74,8 @@ export function retas({
   repinta,
 }) {
   const { careo } = vista;
-  /** La que se está jugando. @type {"campana" | "rapida" | ""} */
+  /** La que se está jugando. `gusto`: contra uno del camino ya vencido.
+   * @type {"campana" | "rapida" | "gusto" | ""} */
   let modo = "";
   /** Los de enfrente, por su maña. @type {string[]} */
   let contra = [];
@@ -84,7 +85,7 @@ export function retas({
   let afina;
   /** Con qué se reconoce la guardada: otra pestaña pudo acabarla. */
   let clave = "";
-  /** La revancha que se escogió; vacío, el paso que toca. @type {Cual} */
+  /** La que se escogió en el camino; vacío, el paso que toca. @type {Cual} */
   let cual = {};
   /** Lo que cambió con la última. @type {Cambio | null} */
   let cambio = null;
@@ -150,6 +151,20 @@ export function retas({
     const sano = mio.armario.dano() ? DICE.rapida : "";
     reto().otraVez(undefined, sano);
   }
+  /** Otra contra quien ya venciste, o una revancha sin qué apostar: con todo sano, y
+   * no se guarda nada. */
+  function porGusto() {
+    const paso = pasoDe(archivo.juego(), cual);
+    if (!paso) return false;
+    modo = "gusto";
+    nivel = paso.nivel;
+    afina = paso.mano;
+    if (!cual.repite) alista(paso.contra);
+    reto().otraVez(undefined, mio.armario.dano() ? DICE.rapida : "");
+    return true;
+  }
+  /** El daño con el que entras: por gusto, ninguno. */
+  const conDano = () => (cual.repite ? undefined : mio.armario.dano());
   /** Como acabó, para enseñarlo. @type {(c: Cambio, traia: boolean, guardado: boolean) => void} */
   function anota(c, traia, guardado) {
     cambio = c;
@@ -173,22 +188,28 @@ export function retas({
     else recado = OTRA_PESTANA;
   }
   return {
-    /** Contra quién: el paso que toca o una revancha. */
+    /** Contra quién: el paso que toca, una revancha o uno ya vencido. */
     cual: () => cual,
-    /** @type {(revancha?: string) => void} */
-    escoge(revancha) {
-      cual = revancha === undefined ? {} : { revancha };
+    /** @type {(otra: Cual) => void} */
+    escoge(otra) {
+      cual = otra;
     },
     /** Se presentan en grande, antes de jugar. @type {(quienes: string[]) => void} */
     presenta(quienes) {
-      alista(quienes, mio.armario.dano());
+      alista(quienes, conDano());
       careo.llega(quienes, true);
     },
     /** Cambiaste de trompo sin moverte de ahí. */
-    cambiaste: () => alista(contra, mio.armario.dano()),
+    cambiaste: () => alista(contra, conDano()),
     /** Le entras. `mia`: la que se enseñó que pedía. → si se pudo.
      * @type {(mia: string | null) => boolean} */
     entra(mia) {
+      const sinApuesta = falta(archivo.juego(), cual) === "falta-apostar";
+      if (cual.repite || sinApuesta) {
+        const va = porGusto();
+        careo.pasa();
+        return va;
+      }
       const r = archivo.haz((j) =>
         empieza(j, susSemillas(j, quienesToca(j)), mia, cual),
       );
@@ -219,7 +240,7 @@ export function retas({
      * algo. */
     otraVez() {
       vista.limpia();
-      if (modo === "rapida") {
+      if (modo === "rapida" || modo === "gusto") {
         reto().otraVez(undefined, "");
         return false;
       }
@@ -252,6 +273,8 @@ export function retas({
     quedo: () => quedo,
     /** Los trompos que llegaron, para estrenarlos uno por uno. */
     llegaron: () => cambio?.trompos.map((t) => t.id) ?? [],
+    /** Si se vino del camino por puro gusto: al acabar se regresa ahí. */
+    porGusto: () => modo === "gusto",
     gano: () => !!cambio?.gano,
     /** La pieza que ganaste, a tu trompo. → cómo se llama su botón. */
     ponselo() {
@@ -301,8 +324,7 @@ export function retas({
   };
   /** @type {(j: Juego) => string[]} */
   function quienesToca(j) {
-    const { revancha } = cual;
-    return revancha ? [revancha] : (pasoDe(j)?.contra ?? []);
+    return pasoDe(j, cual)?.contra ?? [];
   }
 }
 /** @typedef {ReturnType<typeof retas>} Retas */

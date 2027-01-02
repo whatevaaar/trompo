@@ -5,7 +5,9 @@ import { siente } from "./efectos/haptica.js";
 import { resultado } from "./interfaz/pantallas/resultado.js";
 import { paginas } from "./paginas.js";
 import { apartados, estampas, frente, pendiente } from "./partida/cuadra.js";
+import { CUADRA } from "./piezas/campanas.js";
 import { sePinta } from "./piezas/familias.js";
+import { terminada } from "./piezas/juego.js";
 /** @import { Escena } from "./dibujo/escena.js" */
 /** @import { Oido } from "./efectos/sonido.js" */
 /** @import { Archivo } from "./interfaz/archivo.js" */
@@ -118,14 +120,25 @@ export function rumbos({
     const { rapida } = j;
     if (de === "rapida") return vista.lugar.cambia(rapida.donde);
     if (de === "inicio" || de === "cuadra") eligeCual(de);
-    const va = pendiente(j) ?? frente(j, reta().cual());
+    const suya = frente(j, reta().cual());
+    const va = reta().cual().repite ? suya : (pendiente(j) ?? suya);
     vista.lugar.cambia(va?.donde ?? rapida.donde);
   }
-  /** Contra quién: el paso que toca o la revancha del cuadro escogido.
+  /** Contra quién: el del cuadro escogido, que si ya lo venciste es una revancha o se
+   * repite por gusto; sin escoger, el que quedó a medias o el que toca.
    * @type {(de: string) => void} */
   function eligeCual(de) {
     const c = de === "cuadra" ? pagina.escogido() : undefined;
-    reta().escoge(c?.revancha ? c.contra[0] : undefined);
+    const j = archivo.juego();
+    const aMedias = j.partida ? j.partida.paso + 1 : 0;
+    if (j.partida && (!c || c.n === aMedias)) {
+      const [{ vecino }] = j.partida.rivales;
+      return reta().escoge(terminada(j, CUADRA) ? { revancha: vecino } : {});
+    }
+    const vencido = c?.como === "ya" || c?.como === "dorada";
+    if (!c || !vencido) return reta().escoge({});
+    const puede = c.revancha && !j.partida;
+    reta().escoge(puede ? { revancha: c.contra[0] } : { repite: c.n });
   }
   /** Rasparon en esa pantalla. @type {(de: string) => void} */
   function entra(de) {
@@ -141,7 +154,7 @@ export function rumbos({
       else pidio = pagina.vecino(reta().cual());
       return;
     }
-    if (j.partida) {
+    if (j.partida && !reta().cual().repite) {
       if (reta().sigue()) va.juega();
       return;
     }
@@ -240,6 +253,7 @@ export function rumbos({
     const gana = bote ? "Píntalo" : `Póns${suya === "cuerpo" ? "elo" : "ela"}`;
     $("ponselo").textContent = perdio ? "Al taller" : gana;
     $("a-inicio").hidden = !!q?.gano;
+    $("a-inicio").textContent = reta().porGusto() ? "Al camino" : "Salir";
     const gano = reta().llegaron().length ? "¡A ver!" : "Al camino";
     $("otra-vez").textContent = q?.gano ? gano : "Otra vez";
     if (!q?.cosas.length) return;
@@ -270,6 +284,9 @@ export function rumbos({
     if (clave) menu().va.ve("taller");
     else menu().va.ve("vecino", "taller");
   }
+  /** Lo que se ve al salir de la partida: de una por gusto, otra vez el camino.
+   * @type {() => Pantalla[]} */
+  const afuera = () => (reta().porGusto() ? ["cuadra"] : []);
   /** Se acabó, o se dejó: nada de la partida se queda. */
   function sale() {
     avisa("");
@@ -316,7 +333,7 @@ export function rumbos({
   };
   return {
     /** Lo que le toca del menú. */
-    pide: { ...banco, alista, entra, ve, otraVez, ponselo, sale },
+    pide: { ...banco, alista, entra, ve, otraVez, ponselo, afuera, sale },
     /** Lo que dice la caja de la campaña. */
     caja: {
       estampas: () => estampas(archivo.juego()),
