@@ -6,6 +6,7 @@ import { limpia } from "./ficha.js";
 import { destraba, mete, nuevo } from "./juego.js";
 import { muestra, rapidaDe } from "./lectura.js";
 import { deSemilla } from "./pintado.js";
+import { conElRenegado } from "./renegado.js";
 /** @import { Juego } from "./juego.js" */
 
 /**
@@ -40,7 +41,7 @@ function fichaDe(texto, semilla) {
  * `semilla`: para la pinta, si no había. Con lo mismo, da siempre lo mismo.
  * @type {(v: Viejo, semilla: number) => Juego} */
 export function muda({ ficha, coleccion, jugo, acomodo }, semilla) {
-  if (!jugo) return nuevo(semilla);
+  if (!jugo) return conElRenegado(nuevo(semilla));
   const f = fichaDe(ficha, semilla);
   // Las puestas que no se entiendan salen de la ficha, como siempre.
   const { coleccion: c } = lee(coleccion, f.elige);

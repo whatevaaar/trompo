@@ -102,7 +102,7 @@
       </symbol>
     </svg>
     <div id="picada"><b>Picada</b>arrastra</div>
-    <div id="cuerda"><i></i><b>Jala</b></div>
+    <div id="cuerda" class="argolla"><i></i><b>Jala</b></div>
     <section id="fin" aria-labelledby="fin-titulo">
       <div id="resultado" hidden>
         <h2 id="fin-titulo" tabindex="-1">Así quedó</h2>
@@ -146,7 +146,7 @@
         </button>
       </div>
     </aside>
-    <main data-banco="%banco.css%">
+    <main data-banco="%banco.css%" data-apertura="%apertura.css%">
       <!-- Lo demás de estas dos lo arma lo que baja aparte (ADR 0042). -->
       <section
         id="taller"
@@ -222,6 +222,16 @@
                 d="M17 8.4Q19.8 12 17.2 15.8M19.6 5.4Q24 12 19.8 18.8"
               />
               <path class="calla" d="M17.4 8.8 22.8 15.4M22.8 8.6 17.2 15.6" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            id="a-carta"
+            class="ficha"
+            aria-label="Leer la carta de tu abuelo"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 6 12 14 22 6V19H2ZM3 4H21L12 11Z" />
             </svg>
           </button>
           <button

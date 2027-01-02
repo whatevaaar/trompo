@@ -1,32 +1,11 @@
 // El taller y la mesa de pintura (ADR 0042). Lo suyo baja aparte, en cuanto se ve el
 // menú: aquí queda la puerta, para que abrirlos no espere ni truene si no ha llegado.
-import { $, escribe } from "./pagina.js";
+import { $, escribe, estilo } from "./pagina.js";
 /** @import { Pantalla } from "./camino.js" */
 /** @import { Banco, Pedidos } from "./banco/banco.js" */
 
 const MIAS = ["taller", "pintura"];
 const NO_LLEGO = "No llegó el taller. Revisa tu internet y vuelve a entrar.";
-
-/** Su estilo, que también baja aparte. @type {() => Promise<void>} */
-function estilo() {
-  const ya = document.getElementById("estilo-banco");
-  if (ya) return Promise.resolve();
-  const link = document.createElement("link");
-  Object.assign(link, {
-    id: "estilo-banco",
-    rel: "stylesheet",
-    href: document.querySelector("main")?.dataset.banco,
-  });
-  return new Promise((ok, mal) => {
-    link.onload = () => ok();
-    link.onerror = () => {
-      // Para que la próxima vez se vuelva a pedir.
-      link.remove();
-      mal(new Error("No llegó el estilo"));
-    };
-    document.head.append(link);
-  });
-}
 
 /** @param {Pedidos} on */
 export function taller(on) {
@@ -38,7 +17,10 @@ export function taller(on) {
   let nuevo = "";
 
   async function trae() {
-    const [m] = await Promise.all([import("./banco/banco.js"), estilo()]);
+    const [m] = await Promise.all([
+      import("./banco/banco.js"),
+      estilo("banco"),
+    ]);
     banco ??= m.banco(on);
   }
   function entra() {

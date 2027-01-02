@@ -24,9 +24,8 @@ export function marca({ vista, reto, avisa }) {
   return {
     caeEn,
     /** La marca sigue al dedo; al lanzar, se queda donde la dejaste.
-     * `giras`: para dónde va el jalón, si ya se está jalando.
-     * @type {(fase: string | undefined, dedo: Punto | null, giras?: -1 | 0 | 1) => void} */
-    sigue(fase, dedo, giras = 0) {
+     * @type {(fase: string | undefined, dedo: Punto | null) => void} */
+    sigue(fase, dedo) {
       const lanza = fase === "lanza";
       let mal = false;
       if (lanza && dedo) {
@@ -36,7 +35,7 @@ export function marca({ vista, reto, avisa }) {
       }
       const pica = fase === "juega" && !reto.ronda().lados[0].pico;
       const cae = pica && dedo ? caeEn(dedo) : null;
-      vista.meta(lanza ? reto.meta() : cae, mal || cae?.mal, lanza ? giras : 0);
+      vista.meta(lanza ? reto.meta() : cae, mal || cae?.mal);
       if (volado === !!cae?.mal) return;
       volado = !volado;
       avisa(volado ? VOLADO : "");

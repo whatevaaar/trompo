@@ -1,0 +1,121 @@
+/* La hoja de cuaderno de tu abuelo y sus garabatos (ADR 0044). */
+/* --- La carta --------------------------------------------------------------- */
+.escena.es-carta {
+  background: color-mix(in srgb, var(--tinta-sombra) 46%, transparent);
+}
+.hoja-de-carta {
+  position: relative;
+  box-sizing: border-box;
+  width: min(100% - 20px, 430px);
+  height: calc(100dvh - env(safe-area-inset-top) - 74px);
+  margin-top: calc(env(safe-area-inset-top) + 64px);
+  padding: 34px 22px calc(env(safe-area-inset-bottom) + 40px) 46px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  outline: 0;
+  border: 3px solid var(--tinta);
+  border-bottom: 0;
+  /* Los renglones, la raya del margen y la mancha del café. */
+  background:
+    linear-gradient(
+        90deg,
+        transparent 33px,
+        var(--rojo-luz) 33px 35px,
+        transparent 35px
+      )
+      local,
+    radial-gradient(
+        circle at 84% 520px,
+        transparent 40px,
+        var(--mancha) 42px 47px,
+        transparent 50px
+      )
+      local,
+    repeating-linear-gradient(
+        transparent 0 33px,
+        color-mix(in srgb, var(--azul-luz) 60%, var(--papel-luz)) 33px 34px
+      )
+      local,
+    var(--papel-luz);
+  --mancha: color-mix(in srgb, var(--oro-sombra) 24%, transparent);
+  font: 20px/34px var(--letra);
+  animation: desdobla 0.6s ease-out both;
+}
+@keyframes desdobla {
+  from {
+    transform: translateY(60%) scaleY(0.3);
+  }
+}
+.hoja-de-carta p {
+  margin: 0 0 34px;
+}
+.hoja-de-carta p:nth-of-type(even) {
+  rotate: -0.5deg;
+}
+.hoja-de-carta p:nth-of-type(3n) {
+  rotate: 0.4deg;
+}
+.hoja-de-carta .firma {
+  margin: 0;
+  padding-left: 22%;
+  font-size: 23px;
+}
+.hoja-de-carta .principal {
+  display: block;
+  width: 100%;
+  margin-top: 40px;
+}
+.margen {
+  float: right;
+  width: 96px;
+  margin: 4px -6px 2px 8px;
+  shape-outside: margin-box;
+}
+.garabato {
+  display: block;
+  overflow: visible;
+  stroke: var(--tinta);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  width: 100%;
+  fill: none;
+  stroke-width: 2.4 !important;
+}
+.baila,
+.agarra,
+.gotas {
+  animation-play-state: paused !important;
+}
+.vivo :is(.baila, .agarra, .gotas) {
+  animation-play-state: running !important;
+}
+.baila {
+  transform-origin: 45px 78px;
+  animation: baila 0.9s ease-in-out infinite alternate;
+}
+@keyframes baila {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+.agarra {
+  transform-origin: 46px 42px;
+  animation: agarra 1.4s ease-in-out infinite;
+}
+@keyframes agarra {
+  50% {
+    transform: translateY(5px) scale(0.94);
+  }
+}
+.gotas {
+  animation: gotas 0.5s linear infinite;
+}
+@keyframes gotas {
+  to {
+    transform: translate(-5px, 14px);
+  }
+}

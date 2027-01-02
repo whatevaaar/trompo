@@ -7,19 +7,13 @@ import { ladoDe, lee } from "../entrada/gesto.js";
 const CORDEL = 34;
 
 /**
- * @typedef {object} Cuerda
- * @property {() => void} deja  olvida el jalón a medias
- * @property {() => Lado} lado  para dónde va a girar lo que se está jalando; 0, si
- *   no se está jalando
- */
-/**
  * @param {HTMLElement} argolla
  * @param {object} on
  * @param {(j: Jalon) => void} on.jala
  * @param {() => Lado} on.ultimo  el que se repite si se jala derecho
  * @param {(lado: Lado) => void} on.tantea  cambió el lado, o la soltó
  * @param {() => void} on.pulsa  se siente en el dedo
- * @returns {Cuerda}
+ * @returns {() => void} olvida el jalón a medias
  */
 export function cuerda(argolla, { jala, ultimo, tantea, pulsa }) {
   /** @type {Muestra[]} */
@@ -82,5 +76,5 @@ export function cuerda(argolla, { jala, ultimo, tantea, pulsa }) {
   argolla.addEventListener("pointercancel", (e) => {
     if (e.pointerId === dedo) deja();
   });
-  return { deja, lado: () => lado };
+  return deja;
 }

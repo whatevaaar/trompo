@@ -75,6 +75,8 @@ test("bundle: 1 MB de primera descarga y aparte, 100 KB de íconos, de arte y de
           "dist/careo-A.js": careo,
           "dist/banco-A.js": 0,
           "dist/gubia-A.js": gubia,
+          "dist/apertura-A.js": 0,
+          "dist/teatro-A.js": 0,
         })[f] ?? icono,
       () => [
         "main.js",
@@ -83,6 +85,8 @@ test("bundle: 1 MB de primera descarga y aparte, 100 KB de íconos, de arte y de
         "careo-A.js",
         "banco-A.js",
         "gubia-A.js",
+        "apertura-A.js",
+        "teatro-A.js",
       ],
     ).map((p) => p.file);
   const [descarga, iconos] = [KB * KB, 100 * KB];

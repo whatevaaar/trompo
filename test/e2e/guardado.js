@@ -97,13 +97,15 @@ async function sinLugar(sitio) {
       () => {
         const pone = Storage.prototype.setItem;
         Storage.prototype.setItem = function (k, ...o) {
-          return k === "e2e" || k === "trompo.cuadra"
+          return ["e2e", "trompo.cuadra", "trompo.apertura"].includes(k)
             ? undefined
             : pone.call(this, k, ...o);
         };
       },
     ],
   });
+  // Tampoco se acuerda de que ya llegó la caja (ADR 0044): sale primero.
+  await page.click("#apertura .salta");
   await noticia(page).waitFor();
   assert.equal(await page.textContent("#noticia-titulo"), "Aquí no se guarda");
   await cabe(page, "sin lugar");

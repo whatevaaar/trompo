@@ -1,0 +1,121 @@
+/* La ventana de la apertura, cómo entra y sale cada escena y su letrero (ADR 0044). */
+@font-face {
+  font-family: "Cedarville Cursive";
+  src: url("../../../node_modules/@fontsource/cedarville-cursive/files/cedarville-cursive-latin-400-normal.woff2");
+}
+#apertura {
+  --letra: "Cedarville Cursive", "Oleo Script Swash Caps", cursive;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: none;
+  color: var(--tinta);
+  touch-action: none;
+  outline: 0;
+}
+#apertura::backdrop {
+  background: none;
+}
+[data-fase]:has(#apertura.con-foro) #inicio {
+  visibility: hidden;
+}
+#apertura button {
+  color: inherit;
+}
+#apertura .salta {
+  position: absolute;
+  z-index: 3;
+  inset: calc(env(safe-area-inset-top) + 10px) 10px auto auto;
+  min-height: 44px;
+  padding: 0 12px;
+  background: var(--papel-luz);
+  font-size: 17px;
+}
+.escena {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  justify-items: center;
+  animation: entra 0.45s ease-out both;
+}
+.escena.se-va {
+  z-index: 2;
+  animation: se-va 0.45s ease-in both;
+}
+@keyframes entra {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes se-va {
+  to {
+    opacity: 0;
+  }
+}
+.escena .lleno {
+  position: absolute;
+  inset: 0;
+}
+/* Se toca donde sea: lo que se ve es el juego, detrás. */
+#apertura .mano,
+.en-la-mano {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  touch-action: none;
+}
+.escena .narra,
+.escena .pista {
+  position: absolute;
+  z-index: 1;
+  left: 16px;
+  right: 16px;
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  paint-order: stroke fill;
+}
+.escena .narra {
+  bottom: calc(env(safe-area-inset-bottom) + 72px);
+  color: var(--papel-luz);
+  font: 400 31px/1.1 var(--cartel);
+  -webkit-text-stroke: 9px var(--tinta);
+}
+.escena .pista {
+  bottom: calc(env(safe-area-inset-bottom) + 34px);
+  color: var(--papel-luz);
+  font-size: 22px;
+  -webkit-text-stroke: 6px var(--tinta);
+}
+.escena > .principal {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(env(safe-area-inset-bottom) + 18px);
+  width: min(300px, 100% - 40px);
+}
+/* El letrero, arriba del botón. */
+.escena:has(> .principal:not([hidden])) .narra {
+  bottom: calc(env(safe-area-inset-bottom) + 92px);
+}
+#apertura .principal {
+  color: var(--papel);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #apertura * {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01s !important;
+  }
+}

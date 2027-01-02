@@ -3,6 +3,7 @@
 // armónicas entre sí; el barro y la cuerda, a ruido con color.
 
 import { CERILLO, PRENDE } from "./recetas-cerillo.js";
+import { CAJA } from "./recetas-caja.js";
 import { PREMIO } from "./recetas-premio.js";
 
 /**
@@ -256,6 +257,7 @@ export const RECETAS = {
   ...CERILLO,
   // --- Una pieza que cambia de manos ---
   ...PREMIO,
+  ...CAJA,
   // --- El final ---
   // El que pierde se va de lado: rueda, y da dos golpecitos de panza.
   tumba: {
