@@ -93,7 +93,7 @@ async function aPintar(page, lugar) {
   await enPantalla(page, "pintura");
 }
 
-/** Los letreros de los botes caben en su bote, de lo más angosto a lo más ancho. */
+/** Los letreros caben en su botón, de lo más angosto a lo más ancho. */
 async function letreros(page) {
   for (const [width, height] of [
     [320, 568],
@@ -105,10 +105,13 @@ async function letreros(page) {
     await cabe(page, `los botes a ${width}`);
     const mal = await page.evaluate(() => {
       const r = document.createRange();
-      return [...document.querySelectorAll(".opcion-pinta small")]
+      const todos = ".opcion-pinta small, .tema b, .donde";
+      return [...document.querySelectorAll(`#pintura :is(${todos})`)]
         .filter((e) => {
           r.selectNodeContents(e);
-          return r.getBoundingClientRect().width > e.parentElement.clientWidth;
+          // Con tantito aire de cada lado.
+          const cabe = e.closest("button").clientWidth - 2;
+          return r.getBoundingClientRect().width > cabe;
         })
         .map((e) => e.textContent);
     });

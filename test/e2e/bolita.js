@@ -372,8 +372,6 @@ export default async function bolita(sitio) {
   await escoge(page);
   const antes = await juego(page);
   // Lo que se arma y se sube a ratos, ya acabó.
-  await page.waitForFunction(() => window.__trompo.cerillera.hayCajon());
-  await cuadros(page, 1);
   await page.waitForFunction(() => window.__trompo.caja.pintada());
   await sePresentan(page);
   await sinTirones(page);

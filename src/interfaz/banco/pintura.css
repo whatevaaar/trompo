@@ -18,7 +18,7 @@
   gap: 3px;
   min-height: 62px;
   padding: 0;
-  font-size: 18px;
+  font-size: min(18px, 4.6vw);
   line-height: 1;
 }
 .tema canvas {
@@ -36,11 +36,12 @@
   gap: 4px;
   min-height: 44px;
   padding: 0;
-  font-size: 17px;
+  font-size: min(17px, 4.4vw);
 }
 .donde i {
-  width: 14px;
-  height: 14px;
+  flex: none;
+  width: min(14px, 3.4vw);
+  height: min(14px, 3.4vw);
   border: 2px solid var(--tinta);
   border-radius: 50%;
   background: var(--suyo);
@@ -86,7 +87,7 @@
 }
 .opcion-pinta .bote ~ small {
   /* «turquesa» cabe en su bote hasta en 320 px. */
-  font-size: min(14px, 3.8vw);
+  font-size: min(14px, 3.6vw);
   letter-spacing: -0.4px;
 }
 /* La de una junta: el bote con su trapo amarrado. */
