@@ -119,7 +119,7 @@ function mesa(texto) {
   const mio = tuTrompo(caja, () => "patio");
   const pintas = [{ pinta: mio.pinta() }];
   const equipo = [mio.armario.armado(), mio.armario.armado()];
-  const careo = [];
+  const [careo, tallan] = [[], []];
   const vista = {
     limpia() {},
     careo: {
@@ -138,6 +138,7 @@ function mesa(texto) {
     mesa: {
       pintas,
       viste() {},
+      raja: (piezas) => tallan.push(piezas),
       deja() {
         equipo.length = Math.min(2, equipo.length);
         pintas.length = Math.min(2, pintas.length);
@@ -154,7 +155,10 @@ function mesa(texto) {
   });
   const guardado = () => JSON.parse(hay.get(LLAVES.juego));
   const entra = () => reta.entra(pide(caja.juego(), reta.cual())?.id ?? null);
-  return { reta, reto, guardado, entra, estado, hay, careo, caja };
+  return {
+    ...{ reta, reto, guardado, entra, estado, hay, careo, caja },
+    ...{ tallan, pintas },
+  };
 }
 const texto = () => escribe(conAncho());
 
@@ -176,6 +180,20 @@ test("se guarda al aceptar, en cada ronda y al final, y se cobra una vez", () =>
   // Otra vez la misma señal ya no cobra nada.
   reta.cobra({ gano: true, mias: SANAS });
   assert.deepEqual(guardado(), ya);
+});
+test("al presentarse ya están sentados los que van a jugar, y se talla tu daño", () => {
+  const { reta, entra, tallan, pintas } = mesa(
+    escribe({
+      ...conAncho(),
+      ganadas: conAncho().ganadas.map((e) => ({ ...e, estado: 2 })),
+    }),
+  );
+  reta.presenta(["clavo"]);
+  assert.deepEqual(tallan, [[{ ...SANAS, cuerpo: 2 }, {}]]);
+  // Si al entrar cambiaran, lo tallado se tiraría.
+  const antes = structuredClone(pintas);
+  assert.ok(entra());
+  assert.deepEqual(pintas, antes);
 });
 test("cerrar y volver sigue de donde iba; rajarse cobra lo de antes de cerrar", () => {
   const antes = mesa(texto());

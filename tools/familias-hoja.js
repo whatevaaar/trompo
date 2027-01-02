@@ -2,6 +2,7 @@
 // el juego y los acomoda en hojas.
 import * as THREE from "three";
 import { ojoDe, VISTA } from "../src/dibujo/camara.js";
+import { adelanta, cargaGubia } from "../src/dibujo/dano.js";
 import { cargaLetras, DATO } from "../src/dibujo/letras.js";
 import { cargaFamilias } from "../src/dibujo/familias/familias.js";
 import { lienzo } from "../src/dibujo/lienzo.js";
@@ -76,7 +77,11 @@ function pon({
   const [x, z] = ladea ?? [0, 0];
   const eje = new THREE.Vector3(x, 1, z).normalize();
   const pos = eje.clone().multiplyScalar(forma.cm);
-  if (roto) m.raja(roto);
+  if (roto) {
+    m.raja(roto);
+    // Aquí no hay cuadros: se talla de corrido.
+    for (let falta = true; falta;) falta = adelanta(Infinity);
+  }
   m.posa({ pos, eje, fase, giro }, seg);
   escena.add(m.grupo);
   return { m, forma };
@@ -350,7 +355,7 @@ const HOJAS = {
 };
 
 window.hojas = async (pide) => {
-  await Promise.all([cargaLetras(), cargaFamilias()]);
+  await Promise.all([cargaLetras(), cargaFamilias(), cargaGubia()]);
   if (!render) monta();
   return Object.fromEntries(
     pide.map(([id, px, ...mas]) => [
@@ -361,7 +366,7 @@ window.hojas = async (pide) => {
 };
 /** Cuánto tarda en pintarse cada uno y cuánto un cuadro con tres (ms). */
 window.mide = async () => {
-  await Promise.all([cargaLetras(), cargaFamilias()]);
+  await Promise.all([cargaLetras(), cargaFamilias(), cargaGubia()]);
   if (!render) monta();
   const medio = (v) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)];
   const veces = 5;

@@ -3,15 +3,21 @@
 /** @type {(id: string) => HTMLElement} */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
-/** `nombra` se llama al cerrar, se cierre como se cierre.
+/** `nombra` se llama en cuanto se confirma, se cierre como se cierre. Puede repetirse.
  * @type {(nombra: (n: string) => void) => { abre: (nombre: string) => void, cierra: () => void, sugiere: (suyo: string) => void }} */
 export function bautizo(nombra) {
   const caja = /** @type {HTMLDialogElement} */ ($("bautizo"));
   const campo = /** @type {HTMLInputElement} */ ($("nombre"));
+  const guarda = () => nombra(campo.value);
   caja.addEventListener("click", (e) => {
-    if (e.target === caja) caja.close();
+    if (e.target !== caja) return;
+    guarda();
+    caja.close();
   });
-  caja.addEventListener("close", () => nombra(campo.value));
+  // Se guarda al confirmar y no al cerrar: «close» avisa después, y si en ese instante
+  // se recarga la página, el nombre se perdía.
+  for (const cuando of ["submit", "cancel", "close"])
+    caja.addEventListener(cuando, guarda);
   return {
     abre(nombre) {
       campo.value = nombre;
@@ -21,7 +27,7 @@ export function bautizo(nombra) {
     cierra() {
       if (!caja.open) return;
       // «close» avisa después: que quien cierra ya lo encuentre puesto.
-      nombra(campo.value);
+      guarda();
       caja.close();
     },
     /** Lo que se lee si lo dejas vacío: el de su pinta. */

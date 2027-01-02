@@ -5,8 +5,10 @@ import { entre, mezcla } from "../base/num.js";
 import { alturaPiso, relieveDe } from "../fisica/relieve.js";
 import { calidad } from "./calidad.js";
 import { camara } from "./camara.js";
+import { carga } from "./carga.js";
 import { cerillera } from "./cerillera/cerillera.js";
 import { TITULAR } from "./cerillera/cielo.js";
+import { adelanta, pideGubia, ratoDe } from "./dano.js";
 import { efectos } from "./efectos.js";
 import { encuadra, puntas } from "./encuadre.js";
 import { ACABADOS } from "./escenarios.js";
@@ -137,7 +139,10 @@ export function creaEscena(canvas, puesto) {
   function ensaya(que) {
     /** @type {THREE.Object3D[]} */
     const ocultas = [];
+    /** @type {THREE.Object3D[]} */
+    const recortadas = [];
     que.traverse((o) => {
+      if (o.frustumCulled) recortadas.push(o);
       o.frustumCulled = false;
       if (!o.visible) ocultas.push(o);
       o.visible = true;
@@ -151,7 +156,7 @@ export function creaEscena(canvas, puesto) {
     render.render(escena, mira.cam);
     menu.grupo.visible = estaba;
     for (const o of ocultas) o.visible = false;
-    que.traverse((o) => (o.frustumCulled = true));
+    for (const o of recortadas) o.frustumCulled = true;
   }
   const caja = tesoros(
     escena,
@@ -183,18 +188,12 @@ export function creaEscena(canvas, puesto) {
     else luz.modo(cual, { x: menu.acostado() ? lado : 0, z }, cerca);
   }
 
-  /** Lo que se prepara con el menú a la vista, para que después no trabe: los efectos
-   * de la mesa. El primer cuadro sale solo: es el que se está esperando. */
-  let visto = false;
-  let listo = false;
-  function alista() {
-    if (visto && !listo) {
-      deja.prepara();
-      listo = true;
-    }
-    visto = true;
-    return !listo;
-  }
+  const avanzaCarga = carga({
+    marca,
+    deja,
+    sube: (t) => render.initTexture(t),
+    ensaya,
+  });
 
   const rayo = new THREE.Raycaster();
   const plano = new THREE.Plane();
@@ -323,10 +322,15 @@ export function creaEscena(canvas, puesto) {
       }
       mira.avanza(dt);
       mira.cam.updateMatrixWorld();
-      // Una carga a la vez: los efectos, la mesa y lo de Tesoros. Es carga, no lentitud
-      // del aparato.
-      const falta = alista() || lugar.avanza();
-      if (caja.avanza(dt, mira.llego(), falta) || falta) reloj.olvida();
+      // Una carga a la vez: lo de la pelea, la mesa y lo de Tesoros. Es carga, no
+      // lentitud del aparato.
+      const falta = avanzaCarga() || lugar.avanza();
+      const pinta = caja.avanza(dt, mira.llego(), falta) || falta;
+      // Lo que talla el daño baja cuando ya se ve el menú, y trabaja a ratos.
+      if (!pinta) pideGubia();
+      // En el menú espera a lo demás; en la mesa, ella va primero.
+      const talla = (!falta || !menu.grupo.visible) && adelanta(ratoDe(dt));
+      if (talla || pinta) reloj.olvida();
       marca.avanza(dt, t);
       cierre.avanza(dt, t);
       foto.avanza();

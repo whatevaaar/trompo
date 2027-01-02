@@ -54,11 +54,15 @@ El taller era un cajón de la caja de cerillos, con piezas de 40 px. El dueño l
 
 El cajón: la funda, las hileras, las casillas y los botones invisibles que iban encima. También «Otra pinta», al azar.
 
+### El nombre
+
+Se guarda al confirmarlo. Antes esperaba a que el diálogo avisara que cerró, y eso pasa un instante después: si se recargaba ahí, el trompo salía con otro nombre.
+
 ## Consecuencias
 
 - Todos los trompos usan el mismo programa de video, lleven sello o no. Si no, el primero sellado trabaría al salir.
 - La pinta a medio decidir se pierde al recargar.
-- Una pieza de familia suelta se sigue viendo con las tintas de `colores` (ADR 0040).
+- En el taller, las piezas de un trompo de familia salen con su arte y con el daño de su material. La punta es la de todos; del cono, el pedacito que trae.
 
 ## Verificación
 

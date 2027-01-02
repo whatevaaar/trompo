@@ -89,6 +89,8 @@ export default async function portada(sitio) {
         "trompo.mio": { v: 1, semilla: 7, nombre: "Tepachequete", elige },
       },
     });
+    // Lo de «Torneando los trompos…» se quita: si no, tapa el letrero.
+    assert.equal(await page.textContent("#aviso"), "");
     for (const [nombre, width, height] of TAMANOS) {
       await page.setViewportSize({ width, height });
       const donde = `${cual}-${nombre}`;

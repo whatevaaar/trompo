@@ -92,6 +92,29 @@ async function aPintar(page, lugar) {
   await enPantalla(page, "pintura");
 }
 
+/** Los letreros de los botes caben en su bote, de lo más angosto a lo más ancho. */
+async function letreros(page) {
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [360, 640],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await cuadros(page, 3);
+    await cabe(page, `los botes a ${width}`);
+    const mal = await page.evaluate(() => {
+      const r = document.createRange();
+      return [...document.querySelectorAll(".opcion-pinta small")]
+        .filter((e) => {
+          r.selectNodeContents(e);
+          return r.getBoundingClientRect().width > e.parentElement.clientWidth;
+        })
+        .map((e) => e.textContent);
+    });
+    assert.deepEqual(mal, [], `letreros a ${width}`);
+    await foto(page, `pintura-${width}`);
+  }
+}
 /** Cada campo cambia solo, y nada se guarda hasta que se diga. */
 async function porSeparado(page) {
   const antes = await suPinta(page);
@@ -183,6 +206,7 @@ export default async function pintura(sitio) {
   });
   await conFotos(page);
   await aPintar(page, 0);
+  await letreros(page);
   await porSeparado(page);
   await siempreSeLee(page);
   await seQueda(page);

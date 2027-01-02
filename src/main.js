@@ -11,6 +11,7 @@ import { efectosDeMenu } from "./efectos/menu.js";
 import { sonido } from "./efectos/sonido.js";
 import { app } from "./interfaz/app.js";
 import { archivo as abreArchivo } from "./interfaz/archivo.js";
+import { aviso } from "./interfaz/aviso.js";
 import { apagador } from "./interfaz/bocina.js";
 import { cuerda } from "./interfaz/cuerda.js";
 import { escucha, saca } from "./interfaz/dedo.js";
@@ -180,7 +181,6 @@ const elMenu = menu({
     },
   },
 });
-let avisoHasta = 0;
 /** El dedo mientras apunta. @type {Punto | null} */
 let dedo = null;
 
@@ -206,12 +206,11 @@ function oculto(texto) {
   e.textContent = ` ${texto}`;
   return e;
 }
-/** `ademas`: lo que solo se oye. @type {(texto: string, s?: number, ademas?: string) => void} */
-function avisa(texto, s = Infinity, ademas = "") {
+const suAviso = aviso((texto, ademas) => {
   $("aviso").textContent = texto;
   if (ademas) $("aviso").append(oculto(ademas));
-  avisoHasta = performance.now() + s * MS;
-}
+});
+const avisa = suAviso.di;
 
 /** @type {(donde: string, texto: string) => void} */
 const escribe = (donde, texto) => void ($(donde).textContent = texto);
@@ -277,7 +276,7 @@ function cuadro(t) {
   document.body.toggleAttribute("data-mirando", reto.meSacaron());
   if (reto.meSacaron()) picada();
   $("adelanta").hidden = !reto.esperando();
-  if (t > avisoHasta) avisa("");
+  suAviso.avanza(dt);
   $("picada").classList.toggle("gastada", r.lados[0].pico);
   suMarca.sigue(fase(), dedo);
   cerillo.avanza(dt, t / MS);
@@ -333,20 +332,15 @@ new ResizeObserver(vista.mide).observe(lienzo);
 // Solo para mirar desde la consola y los recorridos.
 const { caja, careo, lugar, linea, menu: cerillera } = vista;
 const portada = () => vista.encuadre(mesa.mio());
+const taller = { prueba: mesa.probando, pintado: mesa.pintado };
 const asoma = {
-  caja,
-  careo,
-  cerillera,
-  cerillo,
-  lugar,
-  linea,
-  oido,
-  portada,
-  taller: { prueba: mesa.probando, pintado: mesa.pintado },
+  ...{ caja, careo, cerillera, cerillo, lugar, linea, oido, portada },
+  taller,
 };
 Object.defineProperty(window, "__trompo", {
   get: () => ({
     ...asoma,
+    mio: mesa.mio,
     r: reto.ronda(),
     p: reto.partida(),
     meta: reto.meta(),
@@ -362,7 +356,10 @@ Object.defineProperty(window, "__trompo", {
 function guardaMio() {
   const q = mio.puesto();
   vista.menu.pinta(q);
-  vista.caja.trae(mio.todos());
+  // Uno de familia recién ganado espera a su arte: si no, se pinta sin él.
+  const aLaCaja = () => vista.caja.trae(mio.todos());
+  if (especiales()) cargaFamilias().then(aLaCaja, aLaCaja);
+  else aLaCaja();
   elMenu.dice();
   $("nombre-0").textContent = q.nombre;
   if (!archivo.guardado()) noticia.noGuarda();
@@ -389,6 +386,8 @@ vista.mide();
 mesa.viste();
 mesa.acomoda(true);
 await vista.prepara();
+// Ya se torneó.
+avisa("");
 ponFase("arma");
 mio.cambio();
 guardaMio();

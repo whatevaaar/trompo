@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { armar } from "../piezas/catalogo.js";
 import { LUZ, SIN_TINTE, oro, papel } from "../piezas/tintas.js";
 import { mide, pieza, suelta } from "./cerillera/trofeo.js";
+import { adelanta, cargaGubia, estaMal, hayGubia } from "./dano.js";
 import { despinta, modelo, pinturaChica } from "./modelo.js";
 import { vecinos } from "./rivales/llegada.js";
 /** @import { Armado } from "../piezas/catalogo.js" */
@@ -65,12 +66,19 @@ function* deTrompo({ pinta, armado, dano, sellos }) {
   const piel = yield* pinturaChica(pinta);
   yield;
   const m = modelo(armar(armado), piel, sellos);
+  if (estaMal(dano)) {
+    m.raja(dano, true);
+    // La fila es una sola: si otro va antes, también avanza.
+    while (!m.tallado()) {
+      adelanta(0);
+      yield;
+    }
+  }
   const [pos, eje] = [
     { x: 0, y: 0, z: 0 },
     { x: 0, y: 1, z: 0 },
   ];
   m.posa({ pos, eje, fase: -DE_FRENTE, giro: 0 }, 0);
-  if (dano) m.raja(dano);
   // Parado no corta el aire: esas rayas no cuentan para el encuadre.
   for (const o of m.grupo.children) if (!o.visible) o.scale.setScalar(0);
   return {
@@ -88,15 +96,22 @@ function* deTrompo({ pinta, armado, dano, sellos }) {
 /** Lo que mide: el de la página, lo que se ve; el que no está en ella, lo que trae.
  * @type {(lienzo: HTMLCanvasElement) => { ancho: number, alto: number, nitidez: number }} */
 function tamano(lienzo) {
-  const { isConnected: si, width, height } = lienzo;
+  const si = lienzo.isConnected || !("suelto" in lienzo.dataset);
   return {
-    ancho: si ? lienzo.clientWidth : width,
-    alto: si ? lienzo.clientHeight : height,
+    ancho: si ? lienzo.clientWidth : lienzo.width,
+    alto: si ? lienzo.clientHeight : lienzo.height,
     nitidez: si ? Math.min(NITIDEZ, devicePixelRatio) : 1,
   };
 }
-/** @param {THREE.WebGLRenderer} render */
-export function fotos(render) {
+/** @type {(que: Que) => boolean} */
+const esDanada = (que) =>
+  "pieza" in que
+    ? que.pieza.estado > 0
+    : "trompo" in que && estaMal(que.trompo.dano);
+
+/** @param {THREE.WebGLRenderer} render
+ * @param {() => Promise<Vecinos>} [trae]  de dónde bajan los vecinos */
+export function fotos(render, trae = vecinos) {
   const escena = new THREE.Scene();
   const sol = new THREE.DirectionalLight(SIN_TINTE, SOL.fuerza);
   sol.position.fromArray(SOL.desde);
@@ -112,7 +127,7 @@ export function fotos(render) {
   async function espera(p) {
     esperan.push(p);
     if (esperan.length > 1) return;
-    const { conocido, retrato } = await vecinos();
+    const { conocido, retrato } = await trae();
     caras = { conocido, dibujo: retrato(render) };
     faltan = [...esperan, ...faltan];
     esperan = [];
@@ -121,6 +136,21 @@ export function fotos(render) {
   const avisan = new WeakMap();
   /** @type {Pedido[]} */
   let faltan = [];
+  /** No se pudieron bajar: la próxima vez que se pidan, se intenta otra vez. */
+  function noLlegaron() {
+    for (const { lienzo } of esperan) delete lienzo.dataset.foto;
+    esperan = [];
+  }
+  /** Las de una hoja que se quitó antes de su foto: se toman si regresa.
+   * @type {Pedido[]} */
+  let escondidas = [];
+  function regresan() {
+    const ya = escondidas.filter((p) => tamano(p.lienzo).ancho);
+    faltan.push(...ya);
+    escondidas = escondidas.filter(
+      (p) => p.lienzo.isConnected && !ya.includes(p),
+    );
+  }
   /** La que se está pintando.
    * @type {{ pedido: Pedido, pasos: Generator<void, Posa> } | null} */
   let va = null;
@@ -156,11 +186,7 @@ export function fotos(render) {
     const { ancho, alto, nitidez } = tamano(lienzo);
     const w = Math.min(mesa.width, Math.round(ancho * nitidez));
     const h = Math.min(mesa.height, Math.round(alto * nitidez));
-    if (!w || !h) {
-      // Quitaron la hoja mientras salía: si regresa, se vuelve a pedir.
-      delete lienzo.dataset.foto;
-      return null;
-    }
+    if (!w || !h) return null;
     [lienzo.width, lienzo.height] = [w, h];
     return lienzo.getContext("2d");
   }
@@ -214,6 +240,38 @@ export function fotos(render) {
     lienzo.dataset.lista = "";
     avisan.get(lienzo)?.();
   }
+  /** Un paso de la que sigue. */
+  function toca() {
+    if (!va) {
+      const [pedido, ...resto] = faltan;
+      if (!pedido) return;
+      faltan = resto;
+      const { lienzo, que } = pedido;
+      if (!tamano(lienzo).ancho) return void escondidas.push(pedido);
+      if ("vecino" in que && !caras)
+        return void espera(pedido).catch(noLlegaron);
+      if ("vecino" in que) return retrata(lienzo, que.vecino, que.es);
+      const pasos =
+        "pieza" in que ? dePieza(que.pieza, que.tuya) : deTrompo(que.trompo);
+      va = { pedido, pasos };
+    }
+    const { value, done } = va.pasos.next();
+    if (!done) return;
+    // Si en lo que salía ya pidieron otra, esta no va.
+    const { lienzo, que } = va.pedido;
+    if (lienzo.dataset.foto === JSON.stringify(que)) {
+      if (tamano(lienzo).ancho) toma(lienzo, value);
+      else escondidas.push(va.pedido);
+    }
+    value.suelta();
+    va = null;
+  }
+  /** Un paso. → si queda algo. Cada uno acaba la que va o saca otra de la fila: la de
+   * un lienzo escondido y la que espera a los vecinos salen de ella. */
+  function paso() {
+    toca();
+    return !!va || faltan.length > 0;
+  }
   return {
     /** Lo mismo que ya trae ese lienzo no se toma otra vez. `lista`: ya salió la de un
      * vecino. @type {(lienzo: HTMLCanvasElement, que: Que, lista?: () => void) => void} */
@@ -223,39 +281,25 @@ export function fotos(render) {
       if (lienzo.dataset.foto === clave) return;
       lienzo.dataset.foto = clave;
       delete lienzo.dataset.lista;
-      faltan = [...faltan.filter((p) => p.lienzo !== lienzo), { lienzo, que }];
+      escondidas = escondidas.filter((p) => p.lienzo !== lienzo);
+      const encola = () =>
+        (faltan = [
+          ...faltan.filter((p) => p.lienzo !== lienzo),
+          { lienzo, que },
+        ]);
+      if (!esDanada(que) || hayGubia()) return void encola();
+      // Sin con qué tallar saldría sana, y así se quedaría.
+      faltan = faltan.filter((p) => p.lienzo !== lienzo);
+      void cargaGubia().then(() => {
+        if (lienzo.dataset.foto === clave) encola();
+      });
     },
     /** Un rato de las que siguen, antes de dibujar la mesa. */
     avanza() {
+      regresan();
       const hasta = performance.now() + RATO;
-      while ((va || faltan.length) && performance.now() < hasta) this.paso();
-    },
-    /** Un paso de la que sigue. */
-    paso() {
-      if (!va) {
-        const [pedido, ...resto] = faltan;
-        if (!pedido) return;
-        faltan = resto;
-        const { lienzo, que } = pedido;
-        // Ya quitaron la hoja: si regresa, se vuelve a pedir.
-        if (!tamano(lienzo).ancho) {
-          delete lienzo.dataset.foto;
-          return;
-        }
-        if ("vecino" in que && !caras)
-          return void espera(pedido).catch(() => (esperan = []));
-        if ("vecino" in que) return retrata(lienzo, que.vecino, que.es);
-        const pasos =
-          "pieza" in que ? dePieza(que.pieza, que.tuya) : deTrompo(que.trompo);
-        va = { pedido, pasos };
-      }
-      const { value, done } = va.pasos.next();
-      if (!done) return;
-      // Si en lo que salía ya pidieron otra, esta no va.
-      const { lienzo, que } = va.pedido;
-      if (lienzo.dataset.foto === JSON.stringify(que)) toma(lienzo, value);
-      value.suelta();
-      va = null;
+      let queda = true;
+      while (queda && performance.now() < hasta) queda = paso();
     },
   };
 }

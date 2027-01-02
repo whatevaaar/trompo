@@ -43,7 +43,7 @@ Inicio ─┬─ raspar ─► vecino ─ ¡Va! ─► pelea ─► cómo quedó
 
 ### Lo que baja aparte
 
-La primera descarga no alcanzaba (ADR 0001). Los vecinos (`careo.js`) y el taller (ADR 0042) bajan en cuanto se ve el menú. Si los piden antes, esperan; si no llegan, se juega sin estampas. La app instalada los guarda.
+La primera descarga no alcanzaba (ADR 0001). Los vecinos (`careo.js`), el taller (ADR 0042) y lo que talla el daño (`gubia.js`, ADR 0030) bajan en cuanto se ve el menú. Si los piden antes, esperan; si no llegan, se juega sin estampas. La app instalada los guarda.
 
 ## Consecuencias
 

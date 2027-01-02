@@ -21,7 +21,8 @@ import { oro } from "../piezas/tintas.js";
  *   y, según k, chispas
  * @property {(p: Vec) => void} asoma  se le va la orilla
  * @property {(p: Vec) => void} azota  pegó hasta abajo
- * @property {() => void} prepara  lo que no hace falta al arrancar
+ * @property {() => THREE.Texture[]} prepara  arma lo que no hace falta al arrancar →
+ *   lo que hay que subir antes de la pelea
  * @property {() => void} limpia
  * @property {(color: string) => void} raya  de qué color queda el surco
  * @property {Avanza} avanza
@@ -105,7 +106,7 @@ function vineta(mapa, orden, encima) {
   return s;
 }
 
-/** @type {(escena: THREE.Object3D) => { sale: (p: Vec, tam: number, rapidez: number) => void, avanza: Avanza, limpia: () => void }} */
+/** @type {(escena: THREE.Object3D) => { sale: (p: Vec, tam: number, rapidez: number) => void, avanza: Avanza, limpia: () => void, mapas: THREE.Texture[] }} */
 function polvareda(escena) {
   const cuadros = nubes();
   const todos = lista(POLVO.cuantos, () => ({
@@ -118,6 +119,7 @@ function polvareda(escena) {
   escena.add(...todos.map((c) => c.s));
   let sigue = 0;
   return {
+    mapas: cuadros,
     sale(p, tam, rapidez) {
       const c = todos[sigue++ % todos.length];
       const a = Math.random() * VUELTA;
@@ -177,11 +179,12 @@ function surcos(escena, piso) {
     },
   };
 }
-/** @type {(escena: THREE.Object3D) => { grita: (p: Vec, k: number, cual?: Jugada) => void, avanza: Avanza }} */
+/** @type {(escena: THREE.Object3D) => { grita: (p: Vec, k: number, cual?: Jugada) => void, avanza: Avanza, mapas: THREE.Texture[] }} */
 function gritos(escena) {
-  const voces = estallidos().map((m) => vineta(m, 2, true));
+  const [chicos, suyas] = [estallidos(), jugadas()];
+  const voces = chicos.map((m) => vineta(m, 2, true));
   const grandes = Object.fromEntries(
-    Object.entries(jugadas()).map(([k, m]) => [k, vineta(m, 2, true)]),
+    Object.entries(suyas).map(([k, m]) => [k, vineta(m, 2, true)]),
   );
   escena.add(...voces, ...Object.values(grandes));
   let t = VENCIDO;
@@ -189,6 +192,7 @@ function gritos(escena) {
   let sigue = 0;
   let s = voces[0];
   return {
+    mapas: [...chicos, ...Object.values(suyas)],
     // Una gran jugada calla a las demás.
     grita(p, fuerza, cual) {
       if (t < VOZ.libre && !cual) return;
@@ -313,7 +317,7 @@ export function efectos(escena, piso) {
       if (Math.random() < Math.min(1, d) * punta.veces)
         polvo.sale(p, rango(Math.random, punta.tam), punta.rapidez);
     },
-    prepara: () => void voz(),
+    prepara: () => [...polvo.mapas, ...voz().mapas],
     limpia() {
       antes.fill(null);
       surco.limpia();

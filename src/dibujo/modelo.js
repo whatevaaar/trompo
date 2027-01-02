@@ -4,9 +4,15 @@ import * as THREE from "three";
 import { rampa } from "../base/num.js";
 import { giro } from "../fisica/cuerpo.js";
 import { TINTA, TINTAS, cuarto, oro, papel } from "../piezas/tintas.js";
+import {
+  danable,
+  PATIO as DE_PATIO,
+  METAL as DE_METAL,
+  sigue,
+} from "./adentro.js";
+import { golpeada } from "./dano.js";
 import { esmaltaCabeza, esmaltaPunta } from "./esmalte.js";
 import { trajeDe } from "./familias/familias.js";
-import { grietas } from "./grietas.js";
 import { lienzo, relieve, textura } from "./lienzo.js";
 import {
   deCorrido,
@@ -22,7 +28,7 @@ import { silueta, tornea } from "./torno.js";
 /** @import { Pinta } from "../piezas/pinta.js" */
 /** @import { Sellos } from "../piezas/sello.js" */
 /** @import { Trompo } from "../fisica/cuerpo.js" */
-/** @import { Estados, Grietas } from "./grietas.js" */
+/** @import { Estados, Golpeada } from "./dano.js" */
 /** @import { Traje } from "./familias/arte.js" */
 /** @import { Pintor } from "./familias/pintor.js" */
 
@@ -36,8 +42,10 @@ import { silueta, tornea } from "./torno.js";
  * @property {(quieto: THREE.Texture, bulto: THREE.Texture) => void} viste
  *   cambia lo pintado, sin soltar lo anterior
  * @property {(p: Pintura) => void} repinta  lo mismo, con otra pintura de siempre
- * @property {(e?: Estados) => void} raja  cómo está cada pieza; sin decir,
- *   suelta las grietas. La primera vez las arma: que no sea en un golpe
+ * @property {(e?: Estados, fijo?: boolean) => void} raja  cómo está cada pieza; sin
+ *   decir, regresa a lo sano. La primera vez se empieza a tallar, a ratos (`dano.js`).
+ *   `fijo`: no va a cambiar, y con eso basta
+ * @property {() => boolean} tallado  si ya se ve como está
  * @property {() => void} libera
  */
 
@@ -54,6 +62,12 @@ const CHICA = 1 / 2;
 const FUNDE = [16, 60];
 // El giro dibujado: cuadros por segundo y cuánto avanza el nombre en cada uno.
 const CARICATURA = { cuadros: 12, paso: 0.62 };
+// De quieto, 0, a barrido, 1: a dónde lo dañado ya quedó redondo, y desde dónde la
+// punta gira con el dibujo.
+const REDONDO = 0.7;
+const A_PASOS = 0.5;
+// Con la punta mala el trompo cojea al girar: cuánto (rad) en cada estado.
+const COJEA = [0, 0.012, 0.06, 0.09];
 const AIRE = {
   desde: 0.5,
   corre: 1.9,
@@ -131,27 +145,40 @@ export function despinta(p) {
  * @type {(f: Forma, p: Pintura, sellos?: Sellos) => Modelo} */
 export function modelo(f, p, sellos = {}) {
   const grupo = new THREE.Group();
+  const cojea = new THREE.Group();
   const gira = new THREE.Group();
-  grupo.add(gira);
+  grupo.add(cojea.add(gira));
+  /** Qué tanto lo dañado se ve como su vuelta, de 0 a 1. Lo barrido, siempre. */
+  const barre = { value: 0 };
+  const redonda = { value: 1 };
   const forma = silueta(f);
   const { traje } = p;
   /** @type {(o: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial} */
   const material = (o) =>
     entinta(new THREE.MeshStandardMaterial({ ...PALO, ...o }));
   const marcas = marcasDe(f, p.pinta, sellos);
-  const pintado = material({
-    map: p.quieto,
-    bumpMap: p.bulto,
-    bumpScale: BULTO,
-    ...traje?.material,
-  });
-  const barrido = material({
-    map: p.barrido,
-    ...traje?.material,
-    transparent: true,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-  });
+  const adentro = traje?.dano.adentro ?? DE_PATIO;
+  const pintado = danable(
+    material({
+      map: p.quieto,
+      bumpMap: p.bulto,
+      bumpScale: BULTO,
+      ...traje?.material,
+    }),
+    adentro,
+    barre,
+  );
+  const barrido = danable(
+    material({
+      map: p.barrido,
+      ...traje?.material,
+      transparent: true,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+    }),
+    adentro,
+    redonda,
+  );
   const cuerpo = traje?.cuerpo(forma.cuerpo, f) ?? tornea(forma.cuerpo);
   /** @type {(g: THREE.BufferGeometry, m: THREE.Material) => THREE.Mesh} */
   const pieza = (g, m) => {
@@ -167,25 +194,49 @@ export function modelo(f, p, sellos = {}) {
   const cabeza = de.cabeza ? null : (traje?.cabeza(forma.cabeza, f) ?? null);
   const tapa = cabeza
     ? pintado
-    : material(
-        de.cabeza
-          ? { map: esmaltaCabeza(de.cabeza) }
-          : { color: TINTAS[colores.tapa] },
+    : danable(
+        material(
+          de.cabeza
+            ? { map: esmaltaCabeza(de.cabeza) }
+            : { color: TINTAS[colores.tapa] },
+        ),
+        DE_PATIO,
+        barre,
       );
-  const clavo = material(de.punta ? { map: esmaltaPunta(de.punta) } : METAL);
-  const filos = [
+  const clavo = danable(
+    material(de.punta ? { map: esmaltaPunta(de.punta) } : METAL),
+    DE_METAL,
+  );
+  const mallas = [
     pieza(cuerpo, pintado),
     pieza(cabeza ?? tornea(forma.cabeza), tapa),
     pieza(tornea(forma.clavo), clavo),
-  ].map((m) => delinea(m, GRUESO.trompo));
+  ];
+  const filos = mallas.map((m) => delinea(m, GRUESO.trompo));
+  // El sello se quema antes: lo herido se ve encima (ADR 0042).
   for (const m of new Set([pintado, barrido, tapa])) sella(m, marcas);
   const capas = [cuerpo, cabeza].flatMap((g) => (g ? pieza(g, barrido) : []));
   for (const c of capas) c.castShadow = false;
+  const punta = [mallas[2], filos[2]];
+  const sombra = sigue(
+    new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }),
+    barre,
+  );
+  for (const i of [0, 1]) {
+    mallas[i].customDepthMaterial = sombra;
+    sigue(/** @type {THREE.Material} */ (filos[i].material), barre);
+  }
   const lineas = vientos(f, grupo);
-  /** Se arman la primera vez que se pregunta cómo está: en el menú, solo si trae
-   * algo dañado.
-   * @type {Grietas | null} */
-  let rotas = null;
+  /** @type {Golpeada | null} */
+  let golpes = null;
+  let cuanto = 0;
+  /** Se ladea sobre lo que pisa, hacia donde va la punta.
+   * @type {(k: number, a: number) => void} */
+  function ladea(k, a) {
+    cojea.rotation.set(k * Math.cos(a), 0, -k * Math.sin(a));
+    cojea.position.set(0, f.cm, 0).applyEuler(cojea.rotation);
+    cojea.position.y -= f.cm;
+  }
   const eje = new THREE.Vector3();
 
   /** @type {Modelo["posa"]} */
@@ -198,11 +249,15 @@ export function modelo(f, p, sellos = {}) {
     const va = Math.sign(q.giro) || 1;
     const n = Math.floor(seg * CARICATURA.cuadros);
     barrido.opacity = k;
+    barre.value = Math.min(1, k / REDONDO);
+    const corre = va * n * CARICATURA.paso - q.fase;
     for (const c of capas) {
       c.visible = k > 0;
-      c.rotation.y = va * n * CARICATURA.paso - q.fase;
+      c.rotation.y = corre;
     }
-    rotas?.barre(k);
+    const suyo = cuanto && k > A_PASOS ? corre : 0;
+    for (const m of punta) m.rotation.y = suyo;
+    ladea(k * cuanto, q.fase + suyo);
     lineas.forEach((l, i) => {
       l.visible = k > AIRE.desde && (n + i) % AIRE.descansa !== 0;
       l.rotation.y = va * (n * AIRE.corre + i * AIRE.aparta);
@@ -228,20 +283,41 @@ export function modelo(f, p, sellos = {}) {
         tapa.color.set(TINTAS[otra.pinta.colores.tapa]);
       marcas.sAbajo.value.set(otra.pinta.madera);
     },
-    raja(estados) {
+    tallado: () => !golpes || golpes.listo(),
+    raja(estados, fijo) {
+      cuanto = COJEA[estados?.punta ?? 0];
       if (!estados) {
-        rotas?.libera();
-        rotas = null;
+        golpes?.libera();
+        golpes = null;
         return;
       }
-      // Cada pieza se raja como en el trompo del que salió.
-      rotas ??= grietas((l) => de[l]?.semilla ?? semilla, f, forma, material, {
-        gira,
-        grupo,
-      });
-      rotas.pon(estados);
+      // Cada pieza se daña como en el trompo del que salió, y según de qué es.
+      golpes ??= golpeada(
+        (l) => de[l]?.semilla ?? semilla,
+        {
+          cuerpo: {
+            molde: traje?.molde.cuerpo(forma.cuerpo, f) ?? {
+              pts: forma.cuerpo,
+            },
+            mallas: [mallas[0], filos[0], capas[0]],
+            dano: traje?.dano,
+          },
+          cabeza: {
+            molde: (cabeza && traje?.molde.cabeza(forma.cabeza, f)) || {
+              pts: forma.cabeza,
+            },
+            mallas: [mallas[1], filos[1], ...capas.slice(1)],
+            dano: cabeza ? traje?.dano : undefined,
+          },
+          punta: { molde: { pts: forma.clavo }, mallas: punta },
+        },
+        fijo,
+      );
+      golpes.pon(estados);
     },
     libera() {
+      golpes?.libera();
+      sombra.dispose();
       grupo.traverse((o) => {
         if (!(o instanceof THREE.Mesh)) return;
         o.geometry.dispose();

@@ -17,7 +17,7 @@ Hoy hay un solo trompo, repartido en tres textos: la ficha, la colección y el a
 
 ### Pinta
 
-- **Se guarda por campos:** colores, letra, adorno, cono y madera, más la semilla de sus raspones, su veta y sus grietas. La madera va por su nombre y no por su color. Cambiar las listas de `src/piezas/pinta.js` ya no le cambia la cara a nadie.
+- **Se guarda por campos:** colores, letra, adorno, cono y madera, más la semilla de sus raspones, su veta y su daño. La madera va por su nombre y no por su color. Cambiar las listas de `src/piezas/pinta.js` ya no le cambia la cara a nadie.
 - **Qué se puede escoger son datos** (`OPCIONES`, en `src/piezas/pintado.js`). Las dos juntas abren una tinta cada una, turquesa y rosa, para los cuatro colores.
 - **El nombre siempre se lee** (`seLee`): la letra resalta del fondo, o una de las dos del contorno de tinta. La letra y los filetes no pueden ser del color del fondo. La tapa no toca al nombre: es libre.
 - **Turquesa y rosa se parecen a azul y a rojo.** Para escogerle color a un vecino, la pinta pasa antes por `paraRivales`.

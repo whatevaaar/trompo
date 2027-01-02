@@ -6,6 +6,7 @@ import { entre } from "../base/num.js";
 import { armar, nombre } from "../piezas/catalogo.js";
 import { cachivaches } from "./cachivaches.js";
 import { estuche } from "./estuche.js";
+import { estaMal } from "./dano.js";
 import { TIMBRE } from "./pegadas.js";
 import { mirador } from "./mirador.js";
 import { brinca, descansa, nace, pasa, persigue, quieto } from "./ejemplar.js";
@@ -14,7 +15,7 @@ import { tino } from "./tino.js";
 import { velo } from "./velo.js";
 import { pinturero } from "./pinturero.js";
 /** @import { Armado } from "../piezas/catalogo.js" */
-/** @import { Estados } from "../piezas/coleccion.js" */
+/** @import { Estados } from "./dano.js" */
 /** @import { Pinta } from "../piezas/pinta.js" */
 /** @import { Sellos } from "../piezas/sello.js" */
 /** @import { Pieza } from "./ejemplar.js" */
@@ -98,14 +99,22 @@ export function tesoros(escena, cam, calma, sube, retrata) {
     const piel = pinta.pieles.get(JSON.stringify(suya));
     if (!piel) return;
     const nueva = nace(clave, armar(armado), piel, orden.indexOf(id), sellos);
-    if (dano && Object.values(dano).some(Boolean)) nueva.modelo.raja(dano);
     const { position: en } = nueva.raiz;
     if (!calma) en.set(en.x * LLEGA.x, LLEGA.y, LLEGA.z);
     grupo.add(nueva.raiz);
     // Alguien ya lo había pedido.
     if (id === cerca) pasa(nueva, "cerca");
     piezas[id] = nueva;
+    dana(id, dano);
     turno = LLEGA.cada;
+  }
+  /** Cómo está uno de la caja; sin decir, sano (ADR 0030).
+   * @type {(id: number, estados?: Estados) => void} */
+  function dana(id, estados) {
+    const suyo = piezas[id]?.modelo;
+    suyo?.raja();
+    // Aquí no le va a pasar nada más: con tallar cómo está, basta.
+    if (estaMal(estados)) suyo?.raja(estados, true);
   }
   /** Cambió, o ya no está: el de antes se va. @type {(id: number) => void} */
   function quita(id) {
@@ -170,7 +179,7 @@ export function tesoros(escena, cam, calma, sube, retrata) {
      * @type {(dt: number, llego: number, espera: boolean) => boolean} */
     avanza(dt, llego, espera) {
       const carga = (abierta || !espera) && pinta.pinta(abierta);
-      if (abierta || !espera) pintada = !carga;
+      pintada = (abierta || !espera) && !carga;
       if (!abierta && !llego && !tapa.cuanto()) return carga;
       const paso = tapa.avanza(dt, abierta && llego > TAPA.libra);
       if (paso) avisa(paso);
@@ -196,11 +205,13 @@ export function tesoros(escena, cam, calma, sube, retrata) {
       const antes = ejemplares;
       ejemplares = suyos.map((e) => ({
         ...e,
-        clave: JSON.stringify([e.pinta, nombre(e.armado), e.dano, e.sellos]),
+        clave: JSON.stringify([e.pinta, nombre(e.armado), e.sellos]),
       }));
-      ejemplares.forEach(({ clave, pinta: p }, id) => {
+      ejemplares.forEach(({ clave, pinta: p, dano }, id) => {
         pinta.encarga(JSON.stringify(p), p);
         if (antes[id]?.clave !== clave) quita(id);
+        else if (JSON.stringify(antes[id].dano) !== JSON.stringify(dano))
+          dana(id, dano);
         piezas[id] ??= null;
       });
       for (let id = ejemplares.length; id < piezas.length; id++) quita(id);
@@ -210,7 +221,7 @@ export function tesoros(escena, cam, calma, sube, retrata) {
      * @type {(suyas: readonly Pegada[], faltan: string[]) => void} */
     pega(suyas, faltan) {
       adornos.aparta(faltan);
-      if (JSON.stringify(suyas) === JSON.stringify(pegadas)) return;
+      const otras = JSON.stringify(suyas) !== JSON.stringify(pegadas);
       pegadas = suyas;
       const es = new Map(suyas.map((s) => [s.vecino, s.es]));
       const pinta = () =>
@@ -218,16 +229,19 @@ export function tesoros(escena, cam, calma, sube, retrata) {
           const lienzo = timbres.get(`${v} ${es.get(v)}`);
           return lienzo && "lista" in lienzo.dataset ? lienzo : undefined;
         });
-      pinta();
+      if (otras) pinta();
       for (const { vecino, es } of suyas) {
         const clave = `${vecino} ${es}`;
-        if (!es || timbres.has(clave)) continue;
+        // La que no pudo bajar se queda sin su seña, y se pide otra vez.
+        if (!es || timbres.get(clave)?.dataset.foto) continue;
         const lienzo = document.createElement("canvas");
         [lienzo.width, lienzo.height] = TIMBRE;
+        lienzo.dataset.suelto = "";
         timbres.set(clave, lienzo);
         retrata(lienzo, { vecino, es }, pinta);
       }
     },
+    dana,
     /** Abre la caja con este acomodo. @type {(suyos: Suyo[], acomodo: number[]) => void} */
     abre(suyos, acomodo) {
       abierta = true;

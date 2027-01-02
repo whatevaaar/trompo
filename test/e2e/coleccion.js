@@ -198,6 +198,14 @@ async function trompo(page) {
 
 /** Su nombre y su mano. */
 async function esTuyo(page) {
+  // Queda guardado en el instante en que se confirma: recargar enseguida no lo pierde.
+  await page.click("#nombrar");
+  const guardado = await page.evaluate(() => {
+    document.getElementById("nombre").value = "Canica";
+    document.querySelector("#bautizo button").click();
+    return JSON.parse(localStorage.getItem("trompo.juego")).trompos[0].nombre;
+  });
+  assert.equal(guardado, "Canica");
   await page.click("#nombrar");
   await page.getByLabel("¿Cómo se llama tu trompo?").fill("El Ñandú");
   await boton(page, "Rotularlo").click();

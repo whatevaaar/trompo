@@ -20,6 +20,9 @@ const CABEZA = { mide: 0.56, tope: 0.95, afuera: 0.55, chica: 0.42 };
  * @type {Record<string, string>} */
 const ABAJO = { ring: PLATA, atomicos: papel.sombra };
 
+/** Sin sellos no hace falta dibujar ninguno. */
+const LIMPIO = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1);
+
 /** Lo que recibe el sombreador: cada `marca` dice cuál, a qué altura, cuánto se
  * inclina la pieza ahí y su medio tamaño; en la cabeza, a qué distancia del eje.
  * @typedef {Record<"sFierros" | "sMarca" | "sCorona" | "sAbajo" | "sQuemado" | "sFilo", THREE.IUniform>} Marcas */
@@ -44,7 +47,7 @@ export function marcasDe(f, p, sellos) {
   const latitud = boca - hombro / 2 / panza.r;
   const color = (/** @type {string} */ c) => ({ value: new THREE.Color(c) });
   return {
-    sFierros: { value: fierros() },
+    sFierros: { value: Object.keys(sellos).length ? fierros() : LIMPIO },
     sMarca: {
       value: [
         new THREE.Vector4(

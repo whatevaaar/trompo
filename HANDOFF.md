@@ -22,14 +22,14 @@ El taller es una pantalla completa (ADR 0042): tocas una pieza y tu trompo se la
 ## Qué sigue
 
 1. **Que la ronda se pelee:** ya están la embestida, plantarse y la picada. Falta probarlas con dedos reales y afinar cuánto tiempo da para contestar.
-2. **Que se sienta:** ya hay sonido, remate y grietas. Falta escucharlos, verlos y afinarlos en teléfonos.
+2. **Que se sienta:** ya hay sonido, remate y daño que se ve. Falta escucharlos, verlos y afinarlos en teléfonos.
 3. **Relieve de los escenarios:** ya están el barranco de la Azotea y los montones de la Carpintería. Falta sentirlos con dedos reales.
 4. **Rivales con maña:** ya la tienen (ADR 0029). Falta probarlos con dedos reales y el tercer lado del triángulo de estilos: un andariego que le gane al picador esquivando (ADR 0009).
 5. **Prueba con cinco personas ajenas**, en su teléfono. Si no piden otra partida, se vuelve al 1.
 6. **Contra dos:** ya se juega en la rápida y en las juntas (ADR 0035 y 0036). Falta probarlo con dedos reales. En la Azotea ya convendría ofrecerlo (ADR 0038).
 7. **Medir el carácter de las piezas:** lo que dice el taller es provisional y está en un solo lugar, `src/piezas/caracter.js` (ADR 0042). Las cabezas hoy no cambian el juego, y así se dice.
 8. **Probar el taller y la pintura con personas:** abajo, en Pendientes.
-9. **Materiales,** y que una pieza suelta de familia se vea con su arte (ADR 0040).
+9. **Materiales** (ADR 0040).
 10. **App.**
 
 ## Pendientes
@@ -45,7 +45,7 @@ El taller es una pantalla completa (ADR 0042): tocas una pieza y tu trompo se la
 - Los vecinos nadie los ha visto en un teléfono: falta saber si sus gestos se notan sin distraer y si la presentación cansa (`TIEMPO`, en `src/dibujo/rivales/careo.js`).
 - Las mañas solo las han jugado manos simuladas: falta saber si se reconocen sin ver el nombre.
 - Dos defectos que se dejaron porque arreglarlos mueve las cifras del balance: `adivina` (`src/partida/manos.js`) le cambia un poco la velocidad vertical al rival al calcular a dónde va, y en `tools/juega.js` el lado 1 ve los avisos del otro 0.1 s antes. `tools/manas.js` alterna los lados por eso.
-- Las grietas nadie las ha visto en un teléfono: falta saber si la punta dañada se entiende y cuánto tarda en armarlas al empezar.
+- El daño nadie lo ha visto en un teléfono: falta saber si en la pelea se entiende que la punta está chueca porque el trompo cojea, y cuánto tarda en tallarse al empezar.
 - El gesto solo se ha probado con mouse simulado: sus umbrales (`GESTO` y `LATIGO`, en `src/entrada/gesto.js`) piden dedos reales. Sobre todo, dónde empieza «con madre» y qué tan rápido hay que ir para despegarse estando plantado (`ultimo`).
 - El barranco solo lo han jugado manos simuladas. Falta sentirlo en un teléfono: si la orilla da miedo, si la cámara de la caída marea y si «con madre» ahí es demasiado (ADR 0026).
 - Los montones solo los han jugado manos simuladas: falta saber si en un teléfono se ven como bultos y si la subida se siente (ADR 0033).
@@ -65,6 +65,7 @@ El taller es una pantalla completa (ADR 0042): tocas una pieza y tu trompo se la
 - Cada función trae sus pruebas. Al tocar física, piezas, acciones o manos, corre `npm run balance`.
 - El tuning vive en tablas con nombre: `PISO`, `BORDO`, `BARRANCO` y `LOMA` (`src/fisica/relieve.js`), `CHOQUE` (`src/fisica/mundo.js`), `ORILLA` (`src/partida/orilla.js`), `CAMINO` (`src/partida/lomas.js`), `CUERDA` y `JALON` (`src/partida/lanzar.js`), `EMBESTIDA` (`src/partida/embestida.js`), `PLANTARSE` (`src/partida/plantarse.js`), `PICADA` (`src/partida/picada.js`), `AGUANTE` (`src/partida/dano.js`), `MANAS` (`src/partida/manas.js`), `ESTILO` (`src/partida/estilo.js`), `ATIENDE` y `CALMA` (`src/partida/atiende.js`), `FUERA` (`src/partida/fuera.js`), `PUNTOS` (`src/partida/puntos.js`), `PAREJAS` (`src/partida/parejas.js`), `APURA` (`src/pelea.js`) y el catálogo (`src/piezas/catalogo.js`).
 - Para cambiar un sonido, edita su receta (`src/efectos/recetas.js`) y corre `npm run sonido`: lo mide y deja los WAV en `artifacts/sonido/`.
+- Dónde y cuánto se daña una pieza son tablas: `PATIO` (`src/dibujo/heridas.js`), `DELGADA` y `CHATA` (`src/dibujo/mellas.js`) y una por familia (`src/dibujo/familias/danos.js`).
 - Un lugar es un `Acabado` (`src/dibujo/escenarios.js`): su suelo, bordo o vacío, fondo y utilería. Para verlo sin pasar por el menú, `/?escenario=carpinteria`, `cancha`, `azotea` o `patio`.
 - «Quién es el otro» solo se contesta en `src/partida/rival.js`: nada de `1 - i` en reglas ni en manos. Los duelos se comparan con `test/duelos.json`.
 - Un vecino es una `Ficha` (`src/dibujo/rivales/`) y sus muecas; quién sale en cada lugar está en `vecinos.js`. Cómo juega está en `src/partida/manas.js`: la ficha solo trae la clave. La tabla completa: `node tools/manas.js`.
@@ -75,4 +76,5 @@ El taller es una pantalla completa (ADR 0042): tocas una pieza y tu trompo se la
 - Una foto de una pieza, un trompo o un vecino, para cualquier lienzo: `foto(lienzo, que)` (`src/dibujo/fotos.js`). Con `tuya`, la pieza sale con tu pintura y a la escala de las demás.
 - Cada pantalla del menú es página (`src/interfaz/pantallas/`), con su estilo en `src/interfaz/*.css`. Lo que enseña sale de `src/partida/cuadra.js`; cómo se lee, de `src/interfaz/dichos.js`; a dónde se va, de `src/rumbo.js` (ADR 0041).
 - La campaña son datos: `CAMPANAS` (`src/piezas/campanas.js`); con qué se pinta un trompo, `OPCIONES` (`src/piezas/pintado.js`). Lo que se agregue a lo guardado sube la versión (ADR 0039).
+- Lo que se lee en la pelea se cuenta con el `dt` del juego, no con la hora: en un aparato lento, lo demás también va lento (`src/interfaz/aviso.js`). Lo que sale de golpe se sube antes a la tarjeta de video, en `src/dibujo/carga.js`.
 - Este archivo se actualiza reemplazando lo que dejó de ser cierto.

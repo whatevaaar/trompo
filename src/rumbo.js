@@ -60,7 +60,9 @@ export function rumbos({
 }) {
   /** Un trompo de familia espera a que baje su arte. @type {Foto} */
   const foto = (lienzo, que) => {
-    const especial = "trompo" in que && "familia" in que.trompo.pinta;
+    const suya = "trompo" in que ? que.trompo.pinta : undefined;
+    const pinta = "pieza" in que ? que.tuya : suya;
+    const especial = !!pinta && "familia" in pinta;
     if (!especial) return vista.foto(lienzo, que);
     cargaFamilias().then(
       () => vista.foto(lienzo, que),
@@ -100,7 +102,10 @@ export function rumbos({
     mio.otro();
     cambia("pieza");
     if (menu().cual() === "rapida") paraRapida();
-    else pidio = pagina.vecino(reta().cual());
+    else {
+      pidio = pagina.vecino(reta().cual());
+      reta().cambiaste();
+    }
   }
   /** Los de la rápida, en su ruedo. */
   function paraRapida() {

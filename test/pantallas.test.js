@@ -1,6 +1,7 @@
 // Lo que enseñan las pantallas de la campaña (ADR 0041): qué toca, qué se pide, qué se
 // da y cómo se dice. Lo que se ve de verdad lo revisan los recorridos.
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import test from "node:test";
 import { conocido, elenco } from "../src/dibujo/rivales/vecinos.js";
 import { LLAVES, archivo } from "../src/interfaz/archivo.js";
@@ -214,8 +215,90 @@ test("al perder dice quién se la quedó y cómo regresa; al ganarle, regresa", 
   const nada = juega(nuevo(7), false).cambio;
   assert.match(comoQuedo(nada, ["chicharo"], false).dice, /No perdiste nada/);
   assert.match(comoQuedo(nada, ["chicharo"], true).dice, /Lo golpeado/);
-  const rota = { ...nada, rotas: ["cabeza"] };
-  assert.match(comoQuedo(rota, ["clavo", "paloma"], true).dice, /la cabeza/);
+  // Se nombran todas las que se rompieron.
+  for (const [rotas, dice] of [
+    [["cabeza"], "Se te rompió la cabeza: se compone cuando ganes."],
+    [
+      ["punta", "cuerpo"],
+      "Se te rompieron la punta y el cuerpo: se componen cuando ganes.",
+    ],
+    [
+      ["punta", "cuerpo", "cabeza"],
+      "Se te rompieron la punta, el cuerpo y la cabeza: se componen cuando ganes.",
+    ],
+  ])
+    assert.equal(
+      comoQuedo({ ...nada, rotas }, ["clavo", "paloma"], true).dice,
+      dice,
+    );
+});
+
+test("ningún encabezado de la página está vacío, y lo provisional nace escondido", () => {
+  const html = fs.readFileSync(
+    new URL("../index.html", import.meta.url),
+    "utf8",
+  );
+  const titulos = [...html.matchAll(/<h[1-6]([^>]*)>([^<]*)</g)];
+  assert.ok(titulos.length > 10);
+  for (const [, cual, dice] of titulos) assert.ok(dice.trim(), cual);
+  // Lo llena cada pantalla antes de enseñarse.
+  for (const id of ["resultado", "vecino", "estreno"]) {
+    const abre = html.slice(html.indexOf(`id="${id}"`)).split(">")[0];
+    assert.match(abre, /\shidden\s*$/, id);
+  }
+  assert.match(html, /<dialog id="noticia" aria-labelledby="noticia-titulo">/);
+});
+
+test("si además de la apostada se rompen otras, se dicen las dos cosas", () => {
+  // Trae ganadas las tres, y con estos números Don Clavo pide la cabeza.
+  const g = (id, lugar, modelo) => ({
+    ...{ id, lugar, modelo, estado: 0, inicial: false },
+    origen: { vecino: "seno", semilla: 1 },
+  });
+  const j = hasta(1);
+  const mias = [
+    g("g1", "punta", "bola"),
+    g("g2", "cuerpo", "ancho"),
+    g("g3", "cabeza", "corona"),
+  ];
+  const [t] = j.trompos;
+  const puestas = { punta: "g1", cuerpo: "g2", cabeza: "g3" };
+  const con = { ...j, ganadas: mias, trompos: [{ ...t, puestas }] };
+  const { lugar } = pide(con);
+  assert.equal(lugar, "cabeza");
+  const queda = (dano) => {
+    const { cambio } = juega(con, false, dano);
+    return { ...cambio, ...comoQuedo(cambio, ["clavo"], true) };
+  };
+  const casos = [
+    [{}, "Gánale y te la regresa como nueva."],
+    [
+      { cuerpo: 3 },
+      "Se te rompió el cuerpo. Gánale: se compone y te regresa la cabeza.",
+    ],
+    [
+      { punta: 3, cuerpo: 3 },
+      "Se te rompieron la punta y el cuerpo. Gánale: se componen y te regresa la cabeza.",
+    ],
+    // La rota es la que se quedó: no se dice dos veces.
+    [{ cabeza: 3 }, "Gánale y te la regresa como nueva."],
+    [
+      { punta: 3, cabeza: 3 },
+      "Se te rompió la punta. Gánale: se compone y te regresa la cabeza.",
+    ],
+  ];
+  for (const [dano, dice] of casos) {
+    const q = queda(dano);
+    assert.equal(q.titulo, "Don Clavo se quedó con tu cabeza");
+    assert.equal(q.dice, dice);
+    assert.ok(!q.rotas.includes("cabeza"));
+  }
+  // Y si se queda con el cuerpo, concuerda.
+  const pierde = mias[1];
+  assert.equal(
+    comoQuedo({ gano: false, pierde, rotas: ["cabeza"] }, ["clavo"], true).dice,
+    "Se te rompió la cabeza. Gánale: se compone y te regresa el cuerpo.",
+  );
 });
 
 test("la última dorada en el paso 9 trae dos trompos, y cada uno se estrena aparte", () => {

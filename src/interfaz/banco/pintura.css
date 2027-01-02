@@ -85,8 +85,9 @@
   font-size: 16px;
 }
 .opcion-pinta .bote ~ small {
-  font-size: 15px;
-  letter-spacing: -0.3px;
+  /* «turquesa» cabe en su bote hasta en 320 px. */
+  font-size: min(14px, 3.8vw);
+  letter-spacing: -0.4px;
 }
 /* La de una junta: el bote con su trapo amarrado. */
 .tapada .bote {
