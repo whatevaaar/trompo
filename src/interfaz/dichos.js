@@ -15,8 +15,7 @@ import { VOCES } from "./voces.js";
 /** Lo que se gana, como para enseñarlo.
  * @typedef {{ que: "pieza", pieza: Ejemplar }
  *   | { que: "pintura", cual: string }
- *   | { que: "trompo", nombre: string, pinta: Pinta, armado: import("../piezas/catalogo.js").Armado }
- *   | { que: "estampa", vecino: string, es: "normal" | "dorada" }} Da
+ *   | { que: "trompo", nombre: string, pinta: Pinta, armado: import("../piezas/catalogo.js").Armado }} Da
  */
 /** @type {Record<Lugar, { el: string, lo: string, o: string }>} */
 const DE = {
@@ -26,14 +25,11 @@ const DE = {
 };
 /** «cuerpo ancho». @type {(e: Pick<Ejemplar, "lugar" | "modelo">) => string} */
 export const pieza = ({ lugar, modelo }) => `${lugar} ${comoSeLee(modelo)}`;
-/** «lo», o «la». @type {(e: Pick<Ejemplar, "lugar">) => string} */
-export const lo = ({ lugar }) => DE[lugar].lo;
 /** Lo que se gana: «su punta chata», «pintura rosa». @type {(da: Da) => string} */
 export function loQueDa(da) {
   if (da.que === "pieza") return `su ${pieza(da.pieza)}`;
   if (da.que === "pintura") return `pintura ${da.cual}`;
-  if (da.que === "trompo") return "su trompo completo";
-  return da.es === "dorada" ? "su estampa dorada" : "su estampa";
+  return "su trompo";
 }
 /** «Don Clavo», o «La junta». @type {(contra: string[]) => string} */
 export const quien = (contra) =>
@@ -48,14 +44,6 @@ const dicho = (voz) => `«${voz}»`;
  * @type {(contra: string[]) => string} */
 export const globo = (contra) =>
   contra.length > 1 ? "" : dicho(VOCES[contra[0]].llega);
-/** Por qué no se puede jugar todavía; vacío, si se puede.
- * @type {(falta: string | null, hay: boolean) => string} */
-export function nota(falta, hay) {
-  if (falta !== "falta-apostar") return "";
-  return hay
-    ? "Ponte una punta o un cuerpo que hayas ganado, o juega por gusto."
-    : "Tus puntas y cuerpos los tienen otros. Ésta va por puro gusto.";
-}
 /** Cómo está lo que traes: «cuerpo rajado, punta rota»; vacío, sano.
  * @type {(dano?: Estados) => string} */
 export const danado = (dano) =>
@@ -76,8 +64,8 @@ function seRompio(rotas) {
   return `Se te ${van.length > 1 ? "rompieron" : "rompió"} ${cuales}.`;
 }
 /** El título y lo de abajo, al acabar una de la campaña: lo que dice el vecino y, si
- * perdiste, qué se te rompió.
- * @type {(c: { gano: boolean, pierde: Ejemplar | null, rotas: Lugar[] }, contra: string[]) => { titulo: string, dice: string }} */
+ * perdiste, qué se te rompió. `pierde`: cómo se llama el trompo que se quedó.
+ * @type {(c: { gano: boolean, pierde: string, rotas: Lugar[] }, contra: string[]) => { titulo: string, dice: string }} */
 export function comoQuedo({ gano, pierde, rotas }, contra) {
   const junta = contra.length > 1;
   const nombre = junta ? "la junta" : seLlaman(contra);
@@ -88,9 +76,7 @@ export function comoQuedo({ gano, pierde, rotas }, contra) {
       dice: voz ? dicho(voz.pierde) : "",
     };
   return {
-    titulo: pierde
-      ? `${nombre} se quedó con tu ${pierde.lugar}`
-      : `Ganó ${nombre}`,
+    titulo: pierde ? `${nombre} se quedó con ${pierde}` : `Ganó ${nombre}`,
     dice: [voz && dicho(voz.gana), seRompio(rotas)].filter(Boolean).join(" "),
   };
 }

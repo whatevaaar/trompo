@@ -83,7 +83,7 @@ export function paginas({ archivo, mio, foto, escoge, cambia, otro }) {
         van: van(),
         avance: c.cuadros.map((q) => q.como),
         terminada: c.terminada,
-        faltan: c.de - c.doradas,
+        faltan: c.cuadros.filter((q) => q.trae).length,
         mio: comoVas(),
         rivales: DE_LA_PUERTA.map(({ vecino, semilla }) => ({
           pinta: pintaDeVecino(vecino, semilla),
@@ -104,18 +104,18 @@ export function paginas({ archivo, mio, foto, escoge, cambia, otro }) {
       ),
     /** El cuadro del que se habla. */
     escogido: suCuadra.cual,
-    /** → la que pide, para aceptarla. @type {(cual: Cual) => string | null} */
+    /** → el tuyo que va de por medio, para aceptarlo. @type {(cual: Cual) => string | null} */
     vecino(cual) {
       const f = frente(juego(), cual);
       if (!f) return null;
       suVecino.pinta({
         ...f,
         // Por gusto se juega con todo sano.
-        mio: { ...comoVas(), ...(f.repite && { dano: undefined }) },
+        mio: { ...comoVas(), ...(f.gusto && { dano: undefined }) },
         varios: mio.cuantos() > 1,
-        apuesta: mio.armario.conQueApostar(),
+        fijo: mio.armario.fijo(),
       });
-      return f.pide?.id ?? null;
+      return f.mia;
     },
     /** @type {(contra: string[]) => void} */
     rapida: (contra) =>
@@ -124,18 +124,14 @@ export function paginas({ archivo, mio, foto, escoge, cambia, otro }) {
     estreno(id, ultimo) {
       const j = juego();
       const t = trompo(j, id);
-      const { nombre, deDoradas } = cualLlego(j, id);
+      const { nombre, deQuien } = cualLlego(j, id);
       const deFabrica =
         t && seConoce(t) ? FAMILIAS[t.familia].modelos[t.modelo].nombre : "";
-      const { estampas } = j.campanas[CUADRA];
       suEstreno.pinta({
         nombre: deFabrica || nombre,
-        deDoradas,
+        final: !deQuien,
         ultimo,
-        estampas: conEstampa(CAMPANAS[CUADRA]).map((vecino) => ({
-          vecino,
-          es: estampas[vecino] ?? "normal",
-        })),
+        estampas: conEstampa(CAMPANAS[CUADRA]),
       });
     },
   };

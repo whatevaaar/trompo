@@ -17,9 +17,9 @@ import { seOyen } from "../src/interfaz/caja.js";
 import {
   empieza,
   pasoDe,
-  pide,
   sena,
   termina,
+  tratoDe,
 } from "../src/partida/campana.js";
 import { apartados, estampas, susSemillas } from "../src/partida/cuadra.js";
 import { prueba } from "../src/partida/prueba.js";
@@ -36,7 +36,7 @@ import { VECINOS } from "../src/piezas/trofeos.js";
 const SANAS = { punta: 0, cuerpo: 0, cabeza: 0 };
 const MODELOS = { punta: PUNTAS, cuerpo: CUERPOS, cabeza: CABEZAS };
 const empezada = (j) =>
-  empieza(j, susSemillas(j, pasoDe(j).contra), pide(j)?.id ?? null).juego;
+  empieza(j, susSemillas(j, pasoDe(j).contra), tratoDe(j).mia).juego;
 const juega = (j, gano) => {
   const va = empezada(j);
   return termina(va, sena(va), { gano, mias: SANAS }).juego;
@@ -86,43 +86,27 @@ test("quien empieza ve las tres de siempre y quién trae las demás", () => {
   assert.equal(quienDa("cabeza", "corona"), "chispa");
 });
 test("nada que se diga de una cabeza suena a que se arriesga", () => {
-  const { juego, ...suyo } = suArmario(hasta(7));
-  const puestas = { ...activo(juego()).puestas };
+  const { juego } = suArmario(hasta(7));
   for (const c of cartas(juego(), "cabeza")) {
     const dicen = [nota(c, "", 3), comoVa(c, true), seOye(c), frase(c, "domo")];
     assert.doesNotMatch(dicen.join(" "), /apuest|arriesg|pierd|qued/i);
   }
-  // Con pura cabeza ganada puesta no hay nada que poner en juego.
-  for (const lugar of ["punta", "cuerpo"]) assert.ok(suyo.quita(lugar));
-  assert.equal(activo(juego()).puestas.cabeza, puestas.cabeza);
-  assert.deepEqual(suyo.conQueApostar(), { puesta: false, hay: true });
 });
-test("lo ganado, lo que se quedó un vecino y lo que trae otro trompo se distinguen", () => {
+test("lo ganado dice de quién era, y lo de otro trompo no anda suelto", () => {
   const ganado = hasta(3);
   const suyo = cartas(ganado, "cuerpo").find((c) => c.puesta);
   assert.deepEqual([suyo.pieza.modelo, suyo.vecino], ["alto", "cuete"]);
   assert.equal(seOye(suyo), "alto, era de El Cuete, puesto");
-  // Paloma se queda con una.
-  const sin = juega(ganado, false);
-  const [{ pieza }] = sin.campanas.cuadra.prendas;
-  const ida = cartas(sin, pieza.lugar).find((c) => c.como === "prenda");
-  assert.equal(ida.pieza.id, pieza.id);
-  assert.match(nota(ida, "", 3), /^Paloma se l[oa] quedó\.$/);
-  // Con el trompo de La Seño, lo del tuyo sigue en el tuyo.
-  const dos = { ...hasta(9), activo: "t2" };
-  const otra = cartas(dos, "cabeza").find((c) => c.como === "otro");
-  assert.equal(otra.en.id, "t1");
-  assert.match(nota(otra, "", 3), /¿Se la pasas a éste\?/);
+  for (const lugar of LUGARES)
+    for (const c of cartas(ganado, lugar))
+      assert.ok(c.pieza.modelo !== "grillo" && c.pieza.modelo !== "yunque");
 });
-test("pasarle una pieza a otro trompo deja la de siempre en el que la traía", () => {
-  const a = suArmario({ ...hasta(9), activo: "t2" });
-  const { pieza } = cartas(a.juego(), "cabeza").find((c) => c.como === "otro");
-  assert.ok(a.pon("cabeza", pieza.id));
-  const [t1, t2] = a.juego().trompos;
-  assert.equal(t2.puestas.cabeza, pieza.id);
-  assert.equal(t1.puestas.cabeza, "inicial-cabeza-plana");
-  assert.ok(a.quita("cabeza"));
-  assert.equal(a.juego().trompos[1].puestas.cabeza, "inicial-cabeza-plana");
+test("solo se arma el tuyo", () => {
+  const a = suArmario({ ...hasta(3), activo: "t2" });
+  assert.ok(a.fijo());
+  const [ancho] = a.juego().ganadas;
+  assert.ok(!a.pon("cuerpo", ancho.id) && !a.quita("punta"));
+  assert.ok(!suArmario(hasta(3)).fijo());
 });
 test("la rota no se pone, y con una partida a medias nada se mueve", () => {
   const j = hasta(3);
@@ -270,7 +254,7 @@ test("la tapa lleva las siete estampas y la caja dice qué trompos faltan", () =
   const j = hasta(3);
   assert.deepEqual(
     estampas(j).map((e) => e.es),
-    ["normal", "dorada", "dorada", null, null, null, null],
+    ["normal", "normal", "normal", null, null, null, null],
   );
   // En el orden de la campaña, sin las juntas.
   assert.deepEqual(
@@ -279,12 +263,15 @@ test("la tapa lleva las siete estampas y la caja dice qué trompos faltan", () =
   );
   assert.match(
     seOyen(estampas(j)),
-    /tapa: Chícharo; Don Clavo, dorada; El Cuete, dorada\. Faltan: Paloma/,
+    /tapa: Chícharo; Don Clavo; El Cuete\. Faltan: Paloma/,
   );
-  assert.equal(apartados(j).length, 2);
   assert.deepEqual(
-    apartados(hasta(9)).map((a) => a.quien),
-    ["el de las 7 doradas"],
+    apartados(j).map((a) => a.quien),
+    ["el de Don Clavo", "el de La Seño"],
+  );
+  assert.deepEqual(
+    apartados(hasta(9)).map((a) => a.dice),
+    ["Don Clavo todavía lo trae"],
   );
   assert.equal(activo(hasta(9)).id, "t1");
 });

@@ -100,9 +100,6 @@ body {
   width: clamp(44px, 8dvh, 84px);
   height: clamp(44px, 8dvh, 84px);
 }
-.arriesga span {
-  color: var(--rojo-sombra);
-}
 #regla {
   display: grid;
   gap: 5px;
@@ -155,19 +152,47 @@ body {
   width: 56px;
   height: 56px;
 }
+/* Tu trompo y el suyo, cara a cara. Si van de por medio, adentro del gis. */
+.frente-a-frente .gis ul {
+  gap: clamp(14px, 6vw, 40px);
+  padding: 10px 20px 8px;
+  border-color: transparent;
+  background: none;
+}
+.frente-a-frente.apuesta .gis ul {
+  border-color: var(--papel-luz);
+  background: color-mix(in srgb, var(--papel) 88%, transparent);
+}
+.frente-a-frente .gis li {
+  flex: 0 1 140px;
+}
+.frente-a-frente .gis .recorte {
+  width: clamp(84px, 19dvh, 150px);
+  height: clamp(84px, 19dvh, 150px);
+}
+.frente-a-frente .gis li span {
+  min-height: 0;
+  padding: 1px 8px 3px;
+  border: 3px solid var(--tinta);
+  background: var(--papel-luz);
+  font-size: 19px;
+}
+.frente-a-frente .llevas {
+  grid-template-columns: auto 1fr auto;
+}
+.frente-a-frente .foto {
+  width: auto;
+  min-height: 48px;
+  padding: 0 14px;
+}
+.frente-a-frente .foto canvas,
+.frente-a-frente .foto:disabled,
+.frente-a-frente #vas-con,
+.pantalla:not(.frente-a-frente) .foto b {
+  display: none;
+}
 #al-taller {
   min-height: 48px;
-}
-#al-taller.principal {
-  font-size: 18px;
-}
-#nota {
-  margin-top: 8px;
-  color: var(--azul-sombra);
-  font-size: 17px;
-}
-#nota:empty {
-  margin: 0;
 }
 
 /* En lo más bajito, que quepa todo lo que está en juego. */
@@ -178,6 +203,10 @@ body {
   .gis .recorte,
   .gis .timbre {
     height: 46px;
+  }
+  .frente-a-frente .gis .recorte {
+    width: 76px;
+    height: 76px;
   }
   .gis {
     margin-bottom: 6px;

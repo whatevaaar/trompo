@@ -31,7 +31,6 @@
  * @typedef {object} Campana
  * @property {string} nombre
  * @property {readonly Paso[]} pasos
- * @property {DeTrompo} doradas  lo que dan todas las estampas doradas, una sola vez
  */
 
 /** @type {(lugar: Lugar, modelo: string) => Premio} */
@@ -113,13 +112,6 @@ export const CAMPANAS = {
         },
       },
     ],
-    doradas: {
-      que: "trompo",
-      nombre: "Canica 7",
-      armado: { punta: "clavo", cuerpo: "ancho", cabeza: "corona" },
-      familia: "atomicos",
-      modelo: "canica-7",
-    },
   },
 };
 /** En qué paso se le gana a ese vecino en duelo, y si no hay, -1: las juntas no dan

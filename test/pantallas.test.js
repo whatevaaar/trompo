@@ -11,7 +11,6 @@ import {
   enDonde,
   globo,
   loQueDa,
-  nota,
 } from "../src/interfaz/dichos.js";
 import { tuTrompo } from "../src/interfaz/mio.js";
 import { queSeDice } from "../src/interfaz/noticia.js";
@@ -23,9 +22,9 @@ import {
   empieza,
   mesaDe,
   pasoDe,
-  pide,
   sena,
   termina,
+  tratoDe,
 } from "../src/partida/campana.js";
 import {
   camino,
@@ -39,7 +38,7 @@ import {
 import { MANAS } from "../src/partida/manas.js";
 import { CAMPANAS, CUADRA, conEstampa } from "../src/piezas/campanas.js";
 import { ESCENARIOS } from "../src/piezas/escenarios.js";
-import { activo, nuevo, pon } from "../src/piezas/juego.js";
+import { activo, escoge, nuevo, pon } from "../src/piezas/juego.js";
 import { escribe as guardaJuego } from "../src/piezas/lectura.js";
 import { paraRivales } from "../src/piezas/pintado.js";
 import { pintaDeTrompo } from "../src/piezas/sello.js";
@@ -53,8 +52,8 @@ const bien = (r) => {
   return r;
 };
 const entra = (j, cual) => {
-  const contra = cual ? [cual.revancha] : pasoDe(j).contra;
-  const mia = pide(j, cual)?.id ?? null;
+  const { contra } = pasoDe(j, cual);
+  const { mia } = tratoDe(j, cual);
   return bien(empieza(j, susSemillas(j, contra), mia, cual)).juego;
 };
 /** Juega una. → lo que contesta la regla */
@@ -68,12 +67,13 @@ const conTodo = (j) =>
     const r = pon(va, activo(va).id, e.lugar, e.id);
     return r.ok ? r.juego : va;
   }, j);
-/** Ya venció tantos pasos, arriesgando siempre que se puede. */
+/** Ya venció tantos pasos con el suyo, sin apostar. */
 function hasta(n, semilla = 7) {
   let j = nuevo(semilla);
   for (let i = 0; i < n; i++) j = juega(conTodo(j), true).juego;
   return conTodo(j);
 }
+const conGrillo = (j) => escoge(j, "t2").juego;
 /** Un aparato de mentiras, con lo que traiga guardado. */
 function aparato(hay = {}) {
   const m = new Map(Object.entries(hay));
@@ -98,18 +98,12 @@ test("el camino sale de los datos, en su orden, y dice cómo va cada paso", () =
     assert.ok(como.slice(n + 1).every((q) => q === "falta"));
     assert.equal(c.terminada, n === pasos.length);
   }
-  // A Chícharo se llega sin nada que arriesgar; a los demás, con todo puesto.
-  const c = camino(hasta(pasos.length));
-  const ya = c.cuadros.filter((q) => q.contra.length === 1);
-  assert.deepEqual(
-    ya.map((q) => q.como),
-    ["ya", ...Array.from({ length: 6 }, () => "dorada")],
-  );
-  assert.deepEqual(
-    c.cuadros.filter((q) => q.revancha).map((q) => q.contra),
-    [["chicharo"]],
-  );
-  assert.deepEqual([c.doradas, c.de, c.completa], [6, 7, false]);
+  // Don Clavo todavía trae el suyo, hasta que se lo ganes.
+  const traen = (j) =>
+    camino(j).cuadros.flatMap((q) => (q.trae ? [q.trae.nombre] : []));
+  assert.deepEqual(traen(nuevo(7)), ["El Grillo", "El Yunque"]);
+  assert.deepEqual(traen(hasta(9)), ["El Yunque"]);
+  assert.deepEqual(traen(juega(conGrillo(hasta(1)), true).juego), []);
 });
 
 test("lo que se enseña antes es lo que se gana: la misma pieza y del mismo color", () => {
@@ -152,61 +146,42 @@ test("los dos de una junta traen colores distintos entre sí y del tuyo", () => 
   }
 });
 
-test("antes de «¡Va!» se sabe qué arriesgas, qué ganas y de qué es la estampa", () => {
-  const sola = frente(nuevo(7));
-  assert.deepEqual([sola.pide, sola.dorada], [null, false]);
-  assert.deepEqual(
-    enJuego(sola).map((q) => q.dice),
-    ["Ganas su cuerpo ancho", "y su estampa"],
-  );
-  const con = frente(hasta(1));
-  assert.equal(con.pide.modelo, "ancho");
-  assert.deepEqual(
-    enJuego(con).map((q) => q.dice),
-    [
-      "Arriesgas tu cuerpo ancho",
-      "Ganas su punta chata",
-      "y su estampa dorada",
-    ],
-  );
-  // Si se puede jugar, abajo no se explica nada.
-  assert.equal(nota(con.falta, true), "");
-  // En la junta nadie pide nada.
-  const junta = frente(hasta(4));
-  assert.deepEqual([junta.pide, junta.dorada], [null, false]);
-  assert.deepEqual(
-    enJuego(junta).map((q) => q.dice),
-    ["Ganas pintura turquesa"],
-  );
+test("antes de «¡Va!» se ven los dos trompos; si apuestas, se sabe cuál", () => {
+  const dice = (f) =>
+    enJuego({ ...f, mio: { pinta: { nombre: "El mío" }, armado: {} } }).map(
+      (q) => q.dice,
+    );
+  const j = hasta(1);
+  const sin = frente(j);
+  assert.deepEqual(dice(sin), ["El mío", "El Yunque"]);
+  assert.equal(sin.mia, null);
+  assert.equal(frente(conGrillo(j)).mia, "t2");
+  // Quien todavía no tiene trompo que apostar enseña el premio del paso.
+  assert.deepEqual(dice(frente(hasta(2))), ["Ganas su cuerpo alto"]);
+  assert.deepEqual(dice(frente(hasta(4))), ["Ganas pintura turquesa"]);
+  // Ya vencido: por gusto, o por su trompo si llevas con qué.
+  const repite = { repite: 2 };
+  assert.equal(frente(hasta(2), repite).gusto, true);
+  assert.equal(frente(conGrillo(hasta(2)), repite).gusto, false);
 });
 
-test("al perder dice quién se la quedó y cómo regresa; al ganarle, regresa", () => {
-  const j = hasta(1);
+test("al perder dice con cuál se quedó, y nada de que regresa", () => {
+  const j = conGrillo(hasta(1));
   const r = juega(j, false, { cuerpo: 2 });
-  const perdida = comoQuedo(r.cambio, ["clavo"]);
-  assert.equal(perdida.titulo, "Don Clavo se quedó con tu cuerpo");
+  const perdida = comoQuedo({ ...r.cambio, pierde: "El Grillo" }, ["clavo"]);
+  assert.equal(perdida.titulo, "Don Clavo se quedó con El Grillo");
   assert.equal(perdida.dice, `«${VOCES.clavo.gana}»`);
   assert.deepEqual(
-    cosasDe(r.cambio).map((c) => c.como),
-    ["pierde"],
+    cosasDe(r.cambio).map((c) => [c.da.que, c.da.nombre, c.como]),
+    [["trompo", "El Grillo", "pierde"]],
   );
-  const f = frente(r.juego);
-  assert.equal(f.tiene.modelo, "ancho");
-  assert.ok(f.dorada, "la que él ya tiene también cuenta");
-  assert.ok(
-    enJuego(f).some((q) => q.dice === "Recuperas tu cuerpo ancho"),
-    "se ve que ahí está la tuya",
-  );
-  const gana = juega(r.juego, true);
+  const gana = juega(j, true);
   assert.deepEqual(
     cosasDe(gana.cambio).map((c) => [c.da.que, c.como]),
-    [
-      ["pieza", "gana"],
-      ["estampa", "gana"],
-      ["pieza", "regresa"],
-    ],
+    [["pieza", "gana"]],
+    "el trompo se estrena aparte",
   );
-  const nada = juega(nuevo(7), false).cambio;
+  const nada = { ...juega(nuevo(7), false).cambio, pierde: "" };
   assert.deepEqual(comoQuedo(nada, ["chicharo"]), {
     titulo: "Ganó Chícharo",
     dice: `«${VOCES.chicharo.gana}»`,
@@ -239,78 +214,30 @@ test("ningún encabezado de la página está vacío, y lo provisional nace escon
   assert.match(html, /<dialog id="noticia" aria-labelledby="noticia-titulo">/);
 });
 
-test("si además de la apostada se rompen otras, se dicen las dos cosas", () => {
-  // Trae ganadas las tres, y con estos números Don Clavo pide la punta.
-  const g = (id, lugar, modelo) => ({
-    ...{ id, lugar, modelo, estado: 0, inicial: false },
-    origen: { vecino: "seno", semilla: 1 },
+test("el trompo que llega dice de quién era; el último es de la cuadra", () => {
+  const uno = juega(nuevo(7), true);
+  const [{ id }] = uno.cambio.trompos;
+  assert.deepEqual(estreno(uno.juego, id), {
+    nombre: "El Grillo",
+    deQuien: "chicharo",
   });
-  const j = hasta(1);
-  const mias = [
-    g("g1", "punta", "bola"),
-    g("g2", "cuerpo", "ancho"),
-    g("g3", "cabeza", "corona"),
-  ];
-  const [t] = j.trompos;
-  const puestas = { punta: "g1", cuerpo: "g2", cabeza: "g3" };
-  const con = { ...j, ganadas: mias, trompos: [{ ...t, puestas }] };
-  const { lugar } = pide(con);
-  assert.equal(lugar, "punta");
-  const queda = (dano) => {
-    const { cambio } = juega(con, false, dano);
-    return { ...cambio, ...comoQuedo(cambio, ["clavo"]) };
-  };
-  const casos = [
-    [{}, ""],
-    [{ cuerpo: 3 }, "Se te rompió el cuerpo."],
-    [{ cuerpo: 3, cabeza: 3 }, "Se te rompieron el cuerpo y la cabeza."],
-    // La rota es la que se quedó: no se dice dos veces.
-    [{ punta: 3 }, ""],
-    [{ punta: 3, cabeza: 3 }, "Se te rompió la cabeza."],
-  ];
-  for (const [dano, dice] of casos) {
-    const q = queda(dano);
-    assert.equal(q.titulo, "Don Clavo se quedó con tu punta");
-    assert.equal(q.dice, `«${VOCES.clavo.gana}» ${dice}`.trim());
-    assert.ok(!q.rotas.includes("punta"));
-  }
+  const fin = juega(hasta(8), true);
+  const [suyo] = fin.cambio.trompos;
+  assert.equal(estreno(fin.juego, suyo.id).deQuien, "");
 });
 
-test("la última dorada en el paso 9 trae dos trompos, y cada uno se estrena aparte", () => {
-  // A Chícharo se le saca la dorada con una pieza de antes.
-  let j = { ...nuevo(7), iniciales: "nueve" };
-  const g = { lugar: "punta", modelo: "clavo", estado: 0, inicial: false };
-  j = { ...j, sigue: 2, ganadas: [{ id: "g1", ...g, origen: null }] };
-  let ultimo = null;
-  for (let i = 0; i < pasos.length; i++) {
-    ultimo = juega(conTodo(j), true);
-    j = ultimo.juego;
-  }
-  const llegan = ultimo.cambio.trompos.map((t) => estreno(j, t.id));
-  assert.deepEqual(
-    llegan.map((e) => e.deDoradas),
-    [false, true],
+test("del cuadro se dice quién es y qué trompo trae", () => {
+  const dice = (j, n) => {
+    const c = camino(j);
+    return comoVa(c.cuadros[n - 1], { ...c, van: [], aMedias: 0 });
+  };
+  assert.equal(
+    dice(hasta(1), 2),
+    "Don Clavo, en la carpintería: trae El Yunque.",
   );
-  const c = camino(j);
-  assert.ok(c.completa && c.cuadros.every((q) => !q.revancha));
-  assert.match(comoVa(c.cuadros[0], { ...c, van: [] }), /Puras doradas/);
-});
-
-test("a las revanchas no se va sin una ganada en juego", () => {
-  const j = hasta(pasos.length);
-  const cual = { revancha: "chicharo" };
-  const f = frente(j, cual);
-  assert.ok(f.revancha && f.dorada && !f.falta);
-  assert.deepEqual(f.da, { que: "estampa", vecino: "chicharo", es: "dorada" });
-  const pelon = {
-    ...j,
-    trompos: j.trompos.map((t, i) => (i ? t : nuevo(7).trompos[0])),
-  };
-  const sin = frente(pelon, cual);
-  assert.equal(sin.falta, "falta-apostar");
-  assert.match(nota(sin.falta, true), /^Ponte una punta o un cuerpo/);
-  // Contra quien ya dio la dorada, no hay.
-  assert.equal(frente(j, { revancha: "clavo" }), null);
+  assert.equal(dice(hasta(2), 2), "Don Clavo todavía trae El Yunque.");
+  assert.match(dice(hasta(2), 1), /Ya le ganaste a Chícharo/);
+  assert.equal(dice(nuevo(7), 2), "Más adelante: Don Clavo trae El Yunque.");
 });
 
 test("Inicio dice qué sigue, y lo que quedó a medias va primero", () => {
@@ -326,8 +253,8 @@ test("Inicio dice qué sigue, y lo que quedó a medias va primero", () => {
     raspa: "Seguir",
   });
   const ya = { ...va, contra: [], terminada: true };
-  assert.equal(queSigue({ ...ya, faltan: 1 }).dice, "Te falta 1 dorada");
-  assert.equal(queSigue({ ...ya, faltan: 3 }).raspa, "Revancha");
+  assert.equal(queSigue({ ...ya, faltan: 1 }).dice, "Falta 1 trompo por ganar");
+  assert.equal(queSigue({ ...ya, faltan: 3 }).raspa, "Jugar");
   assert.equal(queSigue({ ...ya, faltan: 0 }).raspa, "Jugar");
   const j = entra(hasta(1));
   assert.deepEqual(pendiente(j), {
@@ -340,11 +267,11 @@ test("Inicio dice qué sigue, y lo que quedó a medias va primero", () => {
 
 test("salir dice que se guarda, y rajarse, lo que cuesta", () => {
   assert.match(comoSePregunta(null, false).texto, /se pierde/);
-  const va = { quien: "Don Clavo", pieza: "tu cuerpo ancho", van: "0 a 1" };
+  const va = { quien: "Don Clavo", trompo: "El Grillo", van: "0 a 1" };
   assert.match(comoSePregunta(va, false).texto, /guardada. Van 0 a 1/);
-  assert.match(comoSePregunta(va, true).texto, /se queda con tu cuerpo ancho/);
+  assert.match(comoSePregunta(va, true).texto, /se queda con El Grillo/);
   assert.doesNotMatch(
-    comoSePregunta({ ...va, pieza: "", van: "" }, true).texto,
+    comoSePregunta({ ...va, trompo: "", van: "" }, true).texto,
     /se queda con/,
   );
 });
@@ -400,15 +327,15 @@ test("tu trompo se guarda en el juego nuevo y no toca lo de antes", () => {
 });
 test("con dos trompos se escoge con cuál, y el de familia no se repinta", () => {
   const mio = tuTrompo(conJuego(hasta(pasos.length)), () => "patio");
-  assert.equal(mio.cuantos(), 2);
-  assert.deepEqual(mio.orden().slice(0, 3), [0, 1, -1]);
+  assert.equal(mio.cuantos(), 3);
+  assert.deepEqual(mio.orden().slice(0, 4), [0, 1, 2, -1]);
   assert.ok(mio.mueve(1, 5) && mio.orden()[5] === 1);
   assert.ok(mio.otro() && !mio.sePinta() && !mio.repinta({ adorno: "sol" }));
   assert.deepEqual(
     mio.enCaja().map((t) => t.activo),
-    [false, true],
+    [false, true, false],
   );
-  assert.ok(mio.otro() && mio.sePinta());
+  assert.ok(mio.elMio() && mio.sePinta());
 });
 test("los nombres de los vecinos son los suyos, y sus ids los de sus mañas", () => {
   const todos = Object.values(elenco).flat();
@@ -420,20 +347,10 @@ test("los nombres de los vecinos son los suyos, y sus ids los de sus mañas", ()
     assert.ok(conocido(v) && MANAS[v], v);
 });
 
-test("la cabeza no se arriesga: nadie la pide y con ella no hay dorada", () => {
-  const j = hasta(1);
-  const domo = { id: "g9", lugar: "cabeza", modelo: "domo", estado: 0 };
-  const g = { ...domo, inicial: false, origen: null };
-  const [t] = nuevo(7).trompos;
-  const puestas = { ...t.puestas, cabeza: "g9" };
-  const con = { ...j, ganadas: [g], trompos: [{ ...t, puestas }] };
-  const f = frente(con);
-  assert.deepEqual([f.pide, f.dorada], [null, false]);
-});
 test("los siete tienen voz, y nadie explica el juego", () => {
   assert.deepEqual(Object.keys(VOCES).sort(), Object.keys(VECINOS).sort());
   const regla =
-    /\b(punta|cuerpo|cabeza|pieza|dorada|estampa|taller|te gano|gánale|gáname)\b/i;
+    /\b(punta|cuerpo|cabeza|pieza|estampa|taller|apuesta|te gano|gánale|gáname)\b/i;
   for (const [quien, voz] of Object.entries(VOCES))
     for (const dice of Object.values(voz)) {
       assert.ok(dice, quien);

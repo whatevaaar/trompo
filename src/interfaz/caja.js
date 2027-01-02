@@ -20,8 +20,8 @@ import { comoSeLeen } from "./opciones.js";
  * @property {() => Pegada[]} estampas  las de los vecinos, pegadas en la tapa
  * @property {() => Apartado[]} faltan  los trompos que se ganan y no has ganado
  *
- * @typedef {{ vecino: string, nombre: string, es: "normal" | "dorada" | null }} Pegada
- * @typedef {{ quien: string, dice: string }} Apartado  de quién es, y cómo se gana
+ * @typedef {{ vecino: string, nombre: string, es: "normal" | null }} Pegada
+ * @typedef {{ quien: string, dice: string }} Apartado  de quién es, y qué se dice de él
  *
  * @typedef {object} Dibujo  la caja de verdad. Los trompos van por su número en la
  *   lista. Los pixeles, desde la esquina de la pantalla
@@ -77,7 +77,7 @@ const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 export function seOyen(suyas) {
   const hay = suyas.filter((s) => s.es);
   const faltan = suyas.filter((s) => !s.es).map((s) => s.nombre);
-  const van = hay.map((s) => s.nombre + (s.es === "dorada" ? ", dorada" : ""));
+  const van = hay.map((s) => s.nombre);
   return [
     hay.length ? `Estampas en la tapa: ${van.join("; ")}.` : "",
     faltan.length ? `Faltan: ${faltan.join(", ")}.` : "",

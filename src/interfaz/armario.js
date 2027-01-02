@@ -1,14 +1,11 @@
 // Las piezas de tu trompo (ADR 0032 y 0039): qué traes puesto, cómo está y por qué algo
 // no se puede. Todo sale del juego guardado, que se vuelve a leer antes de cada acción.
 import { LUGARES } from "../piezas/catalogo.js";
-import { ROTA } from "../piezas/estados.js";
 import {
   activo,
   armadoDe,
   danoDe,
-  dondeAnda,
   pon,
-  puestas,
   quita,
   seApuesta,
 } from "../piezas/juego.js";
@@ -26,6 +23,8 @@ export function armario(archivo) {
   const { juego } = archivo;
   const suyo = () => activo(juego());
   return {
+    /** Si trae uno que no se desarma (ADR 0047). */
+    fijo: () => seApuesta(juego(), suyo()),
     /** Por qué nada se mueve: hay una partida a medias. Vacío, todo se puede. */
     aMedias() {
       const { partida } = juego();
@@ -42,24 +41,10 @@ export function armario(archivo) {
     },
     /** De quién era cada ganada que trae. */
     sellos: () => sellosDe(juego(), suyo()),
-    /** Se la pone. Si la trae otro de tus trompos, se la pasa, y aquél se queda con la
-     * de siempre. → si se pudo. @type {(lugar: Lugar, id: string) => boolean} */
-    pon(lugar, id) {
-      return archivo.haz((j) => {
-        const { id: mio } = activo(j);
-        const otro = dondeAnda(j, id);
-        const libre = otro && otro.id !== mio ? quita(j, otro.id, lugar) : null;
-        if (libre && !libre.ok) return libre;
-        return pon(libre ? libre.juego : j, mio, lugar, id);
-      }).ok;
-    },
+    /** Se la pone. → si se pudo. @type {(lugar: Lugar, id: string) => boolean} */
+    pon: (lugar, id) => archivo.haz((j) => pon(j, activo(j).id, lugar, id)).ok,
     /** Le deja la de siempre. @type {(lugar: Lugar) => boolean} */
     quita: (lugar) => archivo.haz((j) => quita(j, activo(j).id, lugar)).ok,
-    /** Si trae algo que apostar, o lo tiene guardado. */
-    conQueApostar: () => ({
-      puesta: puestas(juego(), suyo()).some(seApuesta),
-      hay: juego().ganadas.some((e) => seApuesta(e) && e.estado !== ROTA),
-    }),
   };
 }
 /** @typedef {ReturnType<typeof armario>} Armario */

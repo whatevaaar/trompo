@@ -13,6 +13,7 @@ import {
 import { disco, VUELTA } from "../lienzo.js";
 import { TEX } from "../pintura.js";
 import { trazo } from "../plumilla.js";
+import { YUNQUE } from "./yunque.js";
 import { arcoDePluma, cerdas, en, recorte } from "./trazos.js";
 /** @import { Azar } from "../../base/rng.js" */
 /** @import { G, P } from "../lienzo.js" */
@@ -23,7 +24,7 @@ import { arcoDePluma, cerdas, en, recorte } from "./trazos.js";
 const VETA = { pasos: 10, mece: 9, riza: 0.9, pasa: 60 };
 /** De un lado al otro, a lo largo de x.
  * @type {(g: G, r: Azar, en: { y: number[], x: number[], n: number, w: number[] }, colores: string[]) => void} */
-function veta(g, r, { y, x, n, w }, colores) {
+export function veta(g, r, { y, x, n, w }, colores) {
   for (let i = 0; i < n; i++) {
     const alto = y[0] + ((y[1] - y[0]) * (i + r())) / n;
     const f = r() * VUELTA;
@@ -273,5 +274,5 @@ export const MERCED = {
     bumpScale: 4,
   },
   dano: DE_MERCED,
-  dibujos: { bascula: BASCULA },
+  dibujos: { bascula: BASCULA, yunque: YUNQUE },
 };

@@ -2,6 +2,8 @@
 // hay «ataque» ni «defensa»; lo que hace en la mesa sale de la física.
 // Unidades: centímetros, gramos, segundos. z corre por el eje desde la punta.
 
+import { UNICAS } from "./unicas.js";
+
 /**
  * @typedef {object} Punta
  * @property {string} id
@@ -110,7 +112,7 @@ export const CABEZAS = {
   corona: { id: "corona", masa: 7, alto: 0.6, radio: 1.35, curva: 0.25 },
 };
 
-/** Todas las combinaciones. @type {() => Armado[]} */
+/** Todas las que se pueden armar en el taller. @type {() => Armado[]} */
 export const armados = () =>
   Object.keys(PUNTAS).flatMap((punta) =>
     Object.keys(CUERPOS).flatMap((cuerpo) =>
@@ -126,9 +128,9 @@ const CANTO = 0.6;
 /** Arma tres piezas: masa, centro e inercias por ejes paralelos.
  * @type {(a: Armado) => Forma} */
 export function armar(a) {
-  const p = PUNTAS[a.punta];
-  const c = CUERPOS[a.cuerpo];
-  const k = CABEZAS[a.cabeza];
+  const p = PUNTAS[a.punta] ?? UNICAS.punta[a.punta];
+  const c = CUERPOS[a.cuerpo] ?? UNICAS.cuerpo[a.cuerpo];
+  const k = CABEZAS[a.cabeza] ?? UNICAS.cabeza[a.cabeza];
   if (!p || !c || !k) throw new Error(`Armado desconocido: ${nombre(a)}`);
   const centro = p.largo + c.centro;
   const cara = centro + Math.sqrt(c.radio ** 2 - k.radio ** 2) + k.alto;

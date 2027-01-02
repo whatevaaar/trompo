@@ -10,6 +10,7 @@ import {
 } from "../../piezas/tintas.js";
 import { disco, polar, VUELTA } from "../lienzo.js";
 import { TEX } from "../pintura.js";
+import { GRILLO } from "./grillo.js";
 import { arco, en, recorte } from "./trazos.js";
 /** @import { G } from "../lienzo.js" */
 /** @import { Dibujo, Tonos } from "./pintor.js" */
@@ -228,5 +229,5 @@ const CANICA_7 = {
 export const ATOMICOS = {
   material: { roughness: 0.3, metalness: 0, envMapIntensity: 2, bumpScale: 3 },
   dano: DE_ATOMICOS,
-  dibujos: { "canica-7": CANICA_7 },
+  dibujos: { "canica-7": CANICA_7, grillo: GRILLO },
 };

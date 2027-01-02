@@ -42,7 +42,7 @@
     transparent 9px 18px
   );
 }
-#camino li:is(.ya, .dorada)::before {
+#camino li.ya::before {
   outline: 3px solid var(--tinta);
   background: var(--oro);
 }
@@ -124,7 +124,7 @@
   font: 400 17px/27px var(--cartel);
   text-align: center;
 }
-:is(.ya, .dorada) > em {
+.ya > em {
   background: var(--oro);
 }
 /* Ahí va tu trompo: el número, en la esquina. */
@@ -164,11 +164,12 @@
 .falta b {
   background: var(--papel-sombra);
 }
-/* Vencido: su estampa pegada, chueca, y su paloma. El premio ya es tuyo. */
-:is(.ya, .dorada) .caras {
+/* Vencido: su estampa pegada, chueca, y su paloma. Si todavía trae su trompo, ahí
+   se queda a la vista. */
+.ya .caras {
   rotate: -5deg;
 }
-:is(.ya, .dorada) .premiecito {
+.ya:not(.trae) .premiecito {
   width: 34px;
   height: 34px;
   border: 0;
@@ -176,29 +177,22 @@
   background: var(--tinta);
   clip-path: polygon(0 52%, 18% 34%, 38% 56%, 82% 6%, 100% 24%, 39% 94%);
 }
-:is(.ya, .dorada) .premiecito > * {
+.ya:not(.trae) .premiecito > * {
   display: none;
 }
-:is(.ya, .dorada) .premiecito::after {
+.ya:not(.trae) .premiecito::after {
   content: "";
   width: 100%;
   height: 100%;
   background: var(--papel-luz);
   clip-path: polygon(9% 52%, 18% 43%, 38% 66%, 82% 16%, 91% 25%, 38% 82%);
 }
-.dorada .premiecito::after {
-  background: var(--oro);
-}
-.dorada b {
-  background: var(--oro-luz);
-}
 .paso.va {
   border-color: var(--tinta);
   background: var(--oro);
   outline: 5px solid var(--papel-luz);
 }
-.paso.va b,
-.revancha b {
+.paso.va b {
   background: var(--oro);
 }
 .va .caras canvas {

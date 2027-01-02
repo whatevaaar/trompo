@@ -2,7 +2,6 @@
 import { diceDe } from "../../piezas/caracter.js";
 import { queCambia } from "../../piezas/comparar.js";
 import { ESTADOS, ROTA } from "../../piezas/estados.js";
-import { pintaDeTrompo } from "../../piezas/sello.js";
 import { VECINOS } from "../../piezas/trofeos.js";
 import { comoSeLee } from "../opciones.js";
 /** @import { Lugar } from "../../piezas/catalogo.js" */
@@ -19,12 +18,10 @@ const golpeada = ({ pieza: { estado, lugar } }) =>
   estado ? `${ESTADOS[estado].slice(0, -1)}${DE[lugar].o}` : "";
 /** El renglón chico de una carta. @type {(c: Carta, mirada: boolean) => string} */
 export function comoVa(c, mirada) {
-  const { como, puesta, vecino, en, pieza } = c;
+  const { como, puesta, vecino, pieza } = c;
   if (mirada && !puesta && como === "tuya" && pieza.estado !== ROTA)
     return `¿${DE[pieza.lugar].este}?`;
   if (como === "falta") return `de ${VECINOS[vecino]}`;
-  if (como === "prenda") return `con ${VECINOS[vecino]}`;
-  if (en) return `en ${pintaDeTrompo(en).nombre}`;
   if (golpeada(c) || puesta) return golpeada(c) || `puest${DE[pieza.lugar].o}`;
   return pieza.inicial ? "de siempre" : `ganad${DE[pieza.lugar].o}`;
 }
@@ -34,8 +31,6 @@ export function seOye(c) {
   const quien = VECINOS[vecino];
   const de = {
     tuya: quien ? `era de ${quien}` : pieza.inicial ? "de siempre" : "ganada",
-    otro: c.en ? `la trae ${pintaDeTrompo(c.en).nombre}` : "",
-    prenda: `la tiene ${quien}`,
     falta: `la da ${quien}`,
   }[como];
   return [
@@ -54,21 +49,18 @@ export const frase = ({ pieza: { lugar, modelo }, puesta }, traes) =>
 /** Lo que hay que saber antes de ponérsela. `aMedias`: por qué nada se mueve.
  * @type {(c: Carta, aMedias: string, hay: number) => string} */
 export function nota(c, aMedias, hay) {
-  const { como, pieza, puesta, vecino, en } = c;
+  const { como, pieza, puesta, vecino } = c;
   const { lo, o } = DE[pieza.lugar];
   const quien = VECINOS[vecino];
   if (como === "falta")
     return `${mayuscula(lo)} da ${quien} en La cuadra: gánale.`;
-  if (como === "prenda") return `${quien} se ${lo} quedó.`;
   if (pieza.estado === ROTA) return `Está rot${o}: se compone cuando ganes.`;
   if (aMedias && !puesta) return `${aMedias}.`;
-  if (en)
-    return `${mayuscula(lo)} trae ${pintaDeTrompo(en).nombre}. ¿Se ${lo} pasas a éste?`;
   if (pieza.estado) return "Se compone cuando ganes.";
   if (!puesta) return quien ? `Era de ${quien}: lleva su sello.` : "";
   return hay > 1 ? "Toca otra para compararlas." : "";
 }
 /** @type {(t: string) => string} */
 const mayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-/** «Ponérselo». @type {(verbo: "Ponér" | "Pasár" | "Quitár", lugar: Lugar) => string} */
+/** «Ponérselo». @type {(verbo: "Ponér" | "Quitár", lugar: Lugar) => string} */
 export const hazlo = (verbo, lugar) => `${verbo}se${DE[lugar].lo}`;

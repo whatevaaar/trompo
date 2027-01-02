@@ -107,8 +107,10 @@ test("la familia actual se pinta igual que antes de haber familias", () => {
 test("cada modelo tiene su dibujo, y cada dibujo su modelo", () => {
   const ids = modelos().map(({ familia, modelo }) => `${familia}/${modelo}`);
   assert.deepEqual(ids, [
+    "merced/yunque",
     "merced/bascula",
     "ring/candado",
+    "atomicos/grillo",
     "atomicos/canica-7",
   ]);
   const dibujos = Object.entries(TALLERES).flatMap(([f, t]) =>
@@ -133,7 +135,13 @@ test("el arte es fijo: solo cambia el nombre, hasta doce letras", () => {
 });
 
 test("el nombre resalta: contra su contorno y contra su placa", () => {
-  const fondos = { bascula: "verde", candado: "costura", "canica-7": "noche" };
+  const fondos = {
+    bascula: "verde",
+    yunque: "hondo",
+    candado: "costura",
+    "canica-7": "noche",
+    grillo: "hondo",
+  };
   for (const { dibujos } of Object.values(TALLERES))
     for (const [id, { tonos, altura }] of Object.entries(dibujos)) {
       assert.ok(contraste(tonos.cara, TINTA) >= 6, id);

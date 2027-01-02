@@ -1,16 +1,15 @@
 // El trompo que te dejó tu abuelo (ADR 0044): con él se empieza. Se puede repintar como
 // cualquiera, pero sus tres golpes se quedan: lo que lo hace ser él es su semilla.
 import { idInicial, porLugar } from "./coleccion.js";
-import { PATIO } from "./familias.js";
-import { SIEMPRE, acomoda } from "./juego.js";
+import { PATIO, sePinta } from "./familias.js";
+import { HEREDADA, SIEMPRE, acomoda, esElRenegado } from "./juego.js";
 /** @import { Juego, Trompo } from "./juego.js" */
 /** @import { Guardada } from "./pintado.js" */
 
-/** Ninguna de las que salen al azar llega a ser negativa. */
-const SEMILLA = -1936;
+export { esElRenegado };
 /** @type {Guardada} */
 export const RENEGADO = {
-  semilla: SEMILLA,
+  semilla: HEREDADA,
   nombre: "El Renegado",
   letra: "rotulo",
   colores: { base: "rojo", cara: "papel", filo: "oro", tapa: "azul" },
@@ -19,8 +18,6 @@ export const RENEGADO = {
   madera: "tostada",
   raspones: 72,
 };
-/** @type {(p: { semilla: number }) => boolean} */
-export const esElRenegado = ({ semilla }) => semilla === SEMILLA;
 
 /** Quien empieza, empieza con él. @type {(j: Juego) => Juego} */
 export const conElRenegado = (j) => ({
@@ -28,8 +25,12 @@ export const conElRenegado = (j) => ({
   trompos: j.trompos.map((t, i) => (i ? t : { ...t, pinta: RENEGADO })),
 });
 
-/** A quien ya jugaba le llega aparte, con las piezas de siempre, y nada de lo suyo
- * cambia. Se juega con él, si no hay una partida a medias.
+/** Con las piezas de siempre. Los de familia son como son.
+ * @type {(t: Trompo) => Trompo} */
+const desarmado = (t) =>
+  sePinta(t) ? { ...t, puestas: porLugar((l) => idInicial(l, SIEMPRE[l])) } : t;
+/** A quien ya jugaba le llega aparte, con las piezas de siempre. Las ganadas son para
+ * él: las que traía otro del patio quedan en el cajón (ADR 0047). Se juega con él, si no hay una partida a medias.
  * @type {(j: Juego) => Juego} */
 export function hereda(j) {
   if (j.trompos.some((t) => esElRenegado(t.pinta))) return j;
@@ -44,7 +45,7 @@ export function hereda(j) {
     pinta: RENEGADO,
     puestas: porLugar((l) => idInicial(l, SIEMPRE[l])),
   };
-  const trompos = [...j.trompos, t];
+  const trompos = [...j.trompos.map(desarmado), t];
   return {
     ...j,
     trompos,

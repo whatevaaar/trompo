@@ -13,9 +13,9 @@ import { seLlaman } from "../armario.js";
  * @property {boolean} estreno    nunca ha ganado nada: todavía no se abre lo demás
  * @property {string[]} contra    con quién sigue; vacío, si ya acabaste
  * @property {number[]} van       cómo va la que quedó a medias; vacío, si no hay
- * @property {("ya" | "dorada" | "va" | "falta")[]} avance
+ * @property {("ya" | "va" | "falta")[]} avance
  * @property {boolean} terminada
- * @property {number} faltan      cuántas doradas
+ * @property {number} faltan      cuántos trompos de la cuadra no has ganado
  * @property {Visto} mio
  * @property {Visto[]} rivales    dos, para la puerta de la rápida
  * @property {string} estampa     la imagen del lugar de la rápida
@@ -31,8 +31,8 @@ export function queSigue({ contra, van, terminada, faltan }) {
   if (!terminada) return { dice: `Te toca ${sigue}`, raspa: "Jugar" };
   if (faltan)
     return {
-      dice: `Te falta${faltan > 1 ? "n" : ""} ${faltan} dorada${faltan > 1 ? "s" : ""}`,
-      raspa: "Revancha",
+      dice: `Falta${faltan > 1 ? "n" : ""} ${faltan} trompo${faltan > 1 ? "s" : ""} por ganar`,
+      raspa: "Jugar",
     };
   return { dice: "Ya es toda tuya", raspa: "Jugar" };
 }

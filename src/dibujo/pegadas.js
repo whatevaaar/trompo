@@ -1,12 +1,12 @@
 // Las estampas de los vecinos, pegadas dentro de la tapa (ADR 0042): las que ya dieron,
-// normales o doradas, chuecas como las pega uno; de las que faltan, su lugar.
+// chuecas como las pega uno; de las que faltan, su lugar.
 import { lista } from "../base/num.js";
 import { azar, rango } from "../base/rng.js";
 import { TINTA, aguada, papel } from "../piezas/tintas.js";
 import { DATO } from "./letras.js";
 /** @import { G } from "./lienzo.js" */
 
-/** @typedef {{ vecino: string, nombre: string, es: "normal" | "dorada" | null }} Pegada
+/** @typedef {{ vecino: string, nombre: string, es: "normal" | null }} Pegada
  *   `es`: nada, todavía no la da */
 // En la tapa (px): cuántas por renglón, a qué altura va cada uno y lo que miden.
 const TAPA = {

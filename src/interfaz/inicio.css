@@ -152,9 +152,6 @@
 .avance .ya {
   background: var(--papel-luz);
 }
-.avance .dorada {
-  background: var(--oro);
-}
 .avance .va {
   background: var(--rojo);
   scale: 1.35;
@@ -202,6 +199,9 @@
 #las-siete {
   display: flex;
   justify-content: space-between;
+}
+#las-siete[hidden] {
+  display: none;
 }
 #las-siete canvas {
   width: 13%;

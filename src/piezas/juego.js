@@ -1,23 +1,25 @@
 // Todo lo tuyo en un solo lugar (ADR 0039): tus trompos, tus piezas, tu caja y cómo
 // va la campaña. Nada de aquí cambia lo que recibe: devuelve un juego nuevo, o el
 // motivo por el que no se pudo. Cómo se guarda está en `lectura.js`.
-import { CAMPANAS, NIVELES, conEstampa } from "./campanas.js";
+import { CAMPANAS, NIVELES } from "./campanas.js";
 import { INICIALES, idInicial, inicialDe, porLugar } from "./coleccion.js";
 import { LUGARES } from "./catalogo.js";
 import { ROTA } from "./estados.js";
 import { PATIO, sePinta } from "./familias.js";
 import { limpia } from "./ficha.js";
 import { deSemilla, repinta as cambiaPinta } from "./pintado.js";
+import { unicoDe } from "./unicos.js";
 /** @import { Armado, Lugar } from "./catalogo.js" */
 /** @import { DeTrompo } from "./campanas.js" */
 /** @import { Ejemplar, Estados, Origen } from "./coleccion.js" */
 /** @import { Escenario } from "./escenarios.js" */
 /** @import { Cambios, Guardada, NoPinta } from "./pintado.js" */
+/** @import { Unico } from "./unicos.js" */
 
 /**
  * @typedef {"derecha" | "zurda"} Cuerda  con qué mano se enreda
  * @typedef {object} Trompo
- * @property {string} id      «t1»: no se reutiliza
+ * @property {string} id      «t1»
  * @property {string} nombre  el que le pusiste; vacío, el de su pinta
  * @property {Cuerda} mano
  * @property {string} familia  «patio» o una especial, con su arte fijo
@@ -35,20 +37,22 @@ import { deSemilla, repinta as cambiaPinta } from "./pintado.js";
  * @typedef {object} Pendiente  la partida de campaña que no ha terminado
  * @property {number} n         cuál es: no se repite
  * @property {string} campana
- * @property {number} paso      cuál se juega, desde 0. Con la campaña terminada es una
- *   revancha
+ * @property {number} paso      cuál se juega, desde 0: el que toca, o uno ya vencido si
+ *   su trompo está de por medio
  * @property {Origen[]} rivales  quiénes son y cómo van pintados
- * @property {string | null} mia  la pieza que te pidió; nada, si no hay apuesta
+ * @property {string | null} mia  el trompo tuyo que va de por medio; nada, si ninguno
  * @property {Avance | null} avance  lo que va, si ya acabó alguna ronda
  *
  * @typedef {object} Progreso
  * @property {number} paso      el que toca, desde 0; con todos vencidos, cuántos son
- * @property {Prenda[]} prendas
- * @property {Record<string, Estampa>} estampas  de cada vecino vencido en duelo
- * @property {boolean} completa  ya dieron su trompo las doradas
- * @typedef {{ tiene: string, pieza: Ejemplar }} Prenda  una tuya que se quedó ese
- *   vecino: te la regresa cuando le ganes
- * @typedef {"normal" | "dorada"} Estampa  dorada: lo venciste con una ganada en juego
+ * @property {string[]} suyos   los vecinos que ya te dieron su trompo, aunque luego lo
+ *   hayas perdido: no hay otro igual
+ *
+ * @typedef {object} Trato  qué va de por medio contra alguien
+ * @property {Unico | null} suyo  el trompo que todavía trae; nada, si no tiene o ya
+ *   cambió de manos
+ * @property {string | null} mia  el tuyo que se quedaría
+ * @property {boolean} va         si ganándole te quedas el suyo
  *
  * @typedef {object} Rapida  cómo se juega una partida rápida
  * @property {number} enemigos
@@ -74,7 +78,7 @@ import { deSemilla, repinta as cambiaPinta } from "./pintado.js";
  * @property {number} viejo        hasta qué pieza se trajo del guardado de antes
  *
  * @typedef {"no-existe" | "otro-lugar" | "rota" | "en-otro-trompo" | "hay-partida"
- *   | "lugar-invalido" | "arte-fijo" | NoPinta} NoSePudo
+ *   | "lugar-invalido" | "arte-fijo" | "no-se-desarma" | NoPinta} NoSePudo
  * @typedef {{ ok: true, juego: Juego } | { ok: false, motivo: NoSePudo }} Resultado
  */
 
@@ -124,10 +128,7 @@ export const nuevo = (semilla) => ({
   pinturas: [],
   regalaron: [],
   campanas: Object.fromEntries(
-    Object.keys(CAMPANAS).map((id) => [
-      id,
-      { paso: 0, prendas: [], estampas: {}, completa: false },
-    ]),
+    Object.keys(CAMPANAS).map((id) => [id, { paso: 0, suyos: [] }]),
   ),
   partida: null,
   jugadas: 0,
@@ -137,7 +138,7 @@ export const nuevo = (semilla) => ({
 
 // --- Preguntas --------------------------------------------------------------
 
-/** Una pieza que tienes. La que se quedó un vecino no está aquí.
+/** Una pieza que tienes.
  * @type {(j: Pick<Juego, "iniciales" | "ganadas">, id: string) => Ejemplar | undefined} */
 export const busca = (j, id) =>
   [...inicialesDe(j), ...j.ganadas].find((e) => e.id === id);
@@ -165,24 +166,52 @@ export const cajon = (j) => j.ganadas.filter((e) => !dondeAnda(j, e.id));
 /** Si ya se vencieron todos los pasos. @type {(j: Juego, cual: string) => boolean} */
 export const terminada = (j, cual) =>
   j.campanas[cual].paso >= CAMPANAS[cual].pasos.length;
-/** Los vecinos que todavía no dan la dorada.
- * @type {(j: Juego, cual: string) => string[]} */
-export const sinDorada = (j, cual) =>
-  conEstampa(CAMPANAS[cual]).filter(
-    (v) => j.campanas[cual].estampas[v] !== "dorada",
-  );
-/** Una rota se compone al ganar. Si ya no hay a quién ganarle, o no queda con qué
- * apostar en una revancha, se compone sola: nadie se queda atorado. Jugando no se
- * llega aquí; sí con un guardado descompuesto o con piezas de una versión vieja.
- * @type {(j: Juego) => Juego} */
+/** Una rota se compone al ganar. Si ya no hay a quién ganarle, se compone sola: nadie
+ * se queda atorado. @type {(j: Juego) => Juego} */
 export function destraba(j) {
-  const ids = Object.keys(CAMPANAS);
-  if (!ids.every((id) => terminada(j, id))) return j;
-  const util =
-    j.ganadas.some((e) => e.estado !== ROTA) ||
-    ids.some((id) => j.campanas[id].prendas.length);
-  if (util && ids.some((id) => sinDorada(j, id).length)) return j;
+  if (!Object.keys(CAMPANAS).every((id) => terminada(j, id))) return j;
   return { ...j, ganadas: j.ganadas.map((e) => ({ ...e, estado: 0 })) };
+}
+
+// --- El tuyo y los que se apuestan (ADR 0047) --------------------------------
+
+/** La semilla de El Renegado. Ninguna de las que salen al azar llega a ser negativa. */
+export const HEREDADA = -1936;
+/** @type {(p: { semilla: number }) => boolean} */
+export const esElRenegado = ({ semilla }) => semilla === HEREDADA;
+/** El que nunca se apuesta y el único que se arma: El Renegado o, si no está, el
+ * primero. @type {(j: Pick<Juego, "trompos">) => Trompo} */
+export const elTuyo = ({ trompos }) =>
+  trompos.find((t) => esElRenegado(t.pinta)) ?? trompos[0];
+/** Si se puede apostar: todos menos ése. Por lo mismo, no se desarma.
+ * @type {(j: Juego, t: Trompo) => boolean} */
+export const seApuesta = (j, t) => t.id !== elTuyo(j).id;
+
+/** Qué va de por medio en ese paso, con el trompo que traes.
+ * @type {(j: Juego, campana: string, paso: number) => Trato} */
+export function trato(j, campana, paso) {
+  const contra = CAMPANAS[campana].pasos[paso]?.contra ?? [];
+  const [vecino] = contra;
+  const tiene = contra.length === 1 ? unicoDe(vecino) : null;
+  if (!tiene || j.campanas[campana].suyos.includes(vecino))
+    return { suyo: null, mia: null, va: false };
+  const t = activo(j);
+  const mia = !tiene.regala && seApuesta(j, t) ? t.id : null;
+  return { suyo: tiene, mia, va: tiene.regala || mia !== null };
+}
+/** Se va un trompo para siempre, con sus piezas, y sales con el tuyo.
+ * @type {(j: Juego, id: string) => Juego} */
+export function pierde(j, id) {
+  const t = trompo(j, id);
+  if (!t || !seApuesta(j, t)) return j;
+  const suyas = Object.values(t.puestas);
+  return {
+    ...j,
+    ganadas: j.ganadas.filter((e) => !suyas.includes(e.id)),
+    trompos: j.trompos.filter((o) => o !== t),
+    caja: j.caja.map((x) => (x === id ? null : x)),
+    activo: elTuyo(j).id,
+  };
 }
 
 // --- Lo que se hace con un trompo --------------------------------------------
@@ -198,13 +227,14 @@ export function escoge(j, id) {
   if (j.partida) return no("hay-partida");
   return trompo(j, id) ? si({ ...j, activo: id }) : no("no-existe");
 }
-/** Le pone una pieza. La que traía, si era ganada, se va al cajón.
+/** Le pone una pieza a El Renegado. La que traía, si era ganada, se va al cajón.
  * @type {(j: Juego, id: string, lugar: Lugar, pieza: string) => Resultado} */
 export function pon(j, id, lugar, pieza) {
   if (j.partida) return no("hay-partida");
   const t = trompo(j, id);
   const e = busca(j, pieza);
   if (!t || !e) return no("no-existe");
+  if (seApuesta(j, t)) return no("no-se-desarma");
   if (e.lugar !== lugar) return no("otro-lugar");
   if (e.estado === ROTA) return no("rota");
   const suyo = e.inicial ? undefined : dondeAnda(j, pieza);
@@ -236,17 +266,6 @@ export function repinta(j, id, cambios) {
   const r = cambiaPinta(t.pinta, cambios, j.pinturas);
   return r.ok ? si(conTrompo(j, id, { pinta: r.pinta })) : no(r.motivo);
 }
-/** «Otra pinta»: toda nueva, de una semilla. El nombre que le pusiste se queda.
- * @type {(j: Juego, id: string, semilla: number) => Resultado} */
-export function otraPinta(j, id, semilla) {
-  if (j.partida) return no("hay-partida");
-  const t = trompo(j, id);
-  if (!t) return no("no-existe");
-  return sePinta(t)
-    ? si(conTrompo(j, id, { pinta: deSemilla(semilla) }))
-    : no("arte-fijo");
-}
-
 // --- La caja ----------------------------------------------------------------
 
 /** Cambia entre sí lo que hay en dos lugares.
@@ -292,7 +311,7 @@ export const mete = (j, piezas) => ({
 });
 /** Llega un trompo completo, con sus tres piezas. `origen`: de quién eran, si eran de
  * alguien. `semilla`: la de la pinta que lleva abajo de su arte.
- * @type {(j: Juego, suyo: DeTrompo, origen: Origen | null, semilla: number) => Juego} */
+ * @type {(j: Juego, suyo: Omit<DeTrompo, "que">, origen: Origen | null, semilla: number) => Juego} */
 export function estrena(
   j,
   { nombre, armado, familia, modelo },
@@ -323,7 +342,3 @@ export function estrena(
   const trompos = [...j.trompos, t];
   return { ...con, trompos, caja: acomoda(j.caja, trompos) };
 }
-/** Si un vecino la puede pedir: una punta o un cuerpo que hayas ganado. La cabeza es de
- * adorno (ADR 0037): arriesgarla no costaría nada.
- * @type {(e: Ejemplar) => boolean} */
-export const seApuesta = ({ inicial, lugar }) => !inicial && lugar !== "cabeza";
