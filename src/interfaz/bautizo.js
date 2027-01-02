@@ -8,22 +8,26 @@ const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 export function bautizo(nombra) {
   const caja = /** @type {HTMLDialogElement} */ ($("bautizo"));
   const campo = /** @type {HTMLInputElement} */ ($("nombre"));
+  const guarda = () => nombra(campo.value);
+  // «close» avisa hasta el cuadro que sigue: si en lo que llega recargan o se van, el
+  // nombre se perdía. Se guarda al cerrar, y repetirlo no cambia nada.
+  function cierra() {
+    if (!caja.open) return;
+    guarda();
+    caja.close();
+  }
   caja.addEventListener("click", (e) => {
-    if (e.target === caja) caja.close();
+    if (e.target === caja) cierra();
   });
-  caja.addEventListener("close", () => nombra(campo.value));
+  for (const cual of ["submit", "cancel", "close"])
+    caja.addEventListener(cual, guarda);
   return {
     abre(nombre) {
       campo.value = nombre;
       caja.showModal();
       campo.select();
     },
-    cierra() {
-      if (!caja.open) return;
-      // «close» avisa después: que quien cierra ya lo encuentre puesto.
-      nombra(campo.value);
-      caja.close();
-    },
+    cierra,
     /** Lo que se lee si lo dejas vacío: el de su pinta. */
     sugiere(suyo) {
       campo.placeholder = suyo;
