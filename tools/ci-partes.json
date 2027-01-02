@@ -8,7 +8,7 @@
     "e": ["instalable"],
     "f": ["patio"],
     "g": ["portada"],
-    "h": ["lugares"],
+    "h": ["lugares", "dano"],
     "i": ["sonido", "coleccion"],
     "j": ["tesoros", "monticulos", "guardado"],
     "k": ["cuadra"],

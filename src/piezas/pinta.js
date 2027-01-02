@@ -131,7 +131,7 @@ export function contrarias(mia, semilla) {
 }
 /** Tu pinta con lo ganado que traes puesto (ADR 0032): cada pieza se ve como el
  * trompo del que salió, y el nombre sigue siendo el tuyo. El cono va con la punta,
- * como sus grietas. @type {(mia: Pinta, de: Partial<Record<Lugar, Pinta>>) => Pinta} */
+ * como su daño. @type {(mia: Pinta, de: Partial<Record<Lugar, Pinta>>) => Pinta} */
 export function conTrofeos(mia, de) {
   const { punta = mia, cuerpo = mia, cabeza = mia } = de;
   if (!Object.keys(de).length) return mia;

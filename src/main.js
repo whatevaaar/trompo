@@ -327,19 +327,11 @@ new ResizeObserver(vista.mide).observe(lienzo);
 // Solo para mirar desde la consola y los recorridos.
 const { caja, careo, lugar, linea, menu: cerillera } = vista;
 const portada = () => vista.encuadre(mesa.mio());
-const asoma = {
-  caja,
-  careo,
-  cerillera,
-  cerillo,
-  lugar,
-  linea,
-  oido,
-  portada,
-};
+const asoma = { caja, careo, cerillera, cerillo, lugar, linea, oido, portada };
 Object.defineProperty(window, "__trompo", {
   get: () => ({
     ...asoma,
+    mio: mesa.mio,
     r: reto.ronda(),
     p: reto.partida(),
     meta: reto.meta(),
@@ -391,6 +383,8 @@ vista.mide();
 mesa.viste();
 mesa.acomoda(true);
 await vista.prepara();
+// Ya se torneó.
+avisa("");
 ponFase("arma");
 mio.cambio();
 guardaMio();

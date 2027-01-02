@@ -116,6 +116,16 @@ export function fotos(render) {
   }
   /** @type {Pedido[]} */
   let faltan = [];
+  /** Las de una hoja que se quitó antes de su foto: se toman si regresa.
+   * @type {Pedido[]} */
+  let escondidas = [];
+  function regresan() {
+    const ya = escondidas.filter((p) => p.lienzo.clientWidth);
+    faltan.push(...ya);
+    escondidas = escondidas.filter(
+      (p) => p.lienzo.isConnected && !ya.includes(p),
+    );
+  }
   /** La que se está pintando.
    * @type {{ pedido: Pedido, pasos: Generator<void, Posa> } | null} */
   let va = null;
@@ -212,6 +222,7 @@ export function fotos(render) {
       if (lienzo.dataset.foto === clave) return;
       lienzo.dataset.foto = clave;
       delete lienzo.dataset.lista;
+      escondidas = escondidas.filter((p) => p.lienzo !== lienzo);
       const encola = () =>
         (faltan = [
           ...faltan.filter((p) => p.lienzo !== lienzo),
@@ -226,6 +237,7 @@ export function fotos(render) {
     },
     /** Un rato de las que siguen, antes de dibujar la mesa. */
     avanza() {
+      regresan();
       const hasta = performance.now() + RATO;
       while ((va || faltan.length) && performance.now() < hasta) this.paso();
     },
@@ -236,11 +248,7 @@ export function fotos(render) {
         if (!pedido) return;
         faltan = resto;
         const { lienzo, que } = pedido;
-        // Ya quitaron la hoja: si regresa, se vuelve a pedir.
-        if (!lienzo.clientWidth) {
-          delete lienzo.dataset.foto;
-          return;
-        }
+        if (!lienzo.clientWidth) return void escondidas.push(pedido);
         if ("vecino" in que && !caras)
           return void espera(pedido).catch(() => (esperan = []));
         if ("vecino" in que) return retrata(lienzo, que.vecino, que.es);
@@ -252,7 +260,10 @@ export function fotos(render) {
       if (!done) return;
       // Si en lo que salía ya pidieron otra, esta no va.
       const { lienzo, que } = va.pedido;
-      if (lienzo.dataset.foto === JSON.stringify(que)) toma(lienzo, value);
+      if (lienzo.dataset.foto === JSON.stringify(que)) {
+        if (lienzo.clientWidth) toma(lienzo, value);
+        else escondidas.push(va.pedido);
+      }
       value.suelta();
       va = null;
     },
