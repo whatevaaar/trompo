@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
+  LENTO,
   alVecino,
   cabe,
   decide,
@@ -154,6 +155,8 @@ async function dosPestanas(sitio) {
   await raspa(page, "va");
   await enFase(page, "lanza");
   const otra = await page.context().newPage();
+  // Como todas las páginas de los recorridos.
+  otra.setDefaultTimeout(LENTO);
   await otra.goto(sitio.url);
   await enFase(otra, "arma");
   await raspa(otra, "jugar");

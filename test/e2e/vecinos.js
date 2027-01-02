@@ -113,15 +113,20 @@ async function reacciona(page) {
     [0, "pierde"],
     [1, "gana"],
   ]) {
-    // Al que pierde se le acaba el giro.
+    // Al que pierde se le acaba el giro, y el otro se sostiene: en un recorrido lento
+    // alcanzaba a caerse antes y la ronda acababa al revés.
     await page.waitForFunction((pierde) => {
       const { r } = window.__trompo;
       if (r.gana !== null) return true;
       if (!r.lados.every((l) => l.lanzado)) return false;
-      const { L } = r.lados[pierde].trompo;
-      L.x = L.y = L.z = 0;
+      r.lados.forEach(({ trompo: t }, i) => {
+        t.vel = { x: 0, y: 0, z: 0 };
+        t.eje = { x: 0, y: 1, z: 0 };
+        t.L = { x: 0, y: i === pierde ? 0 : 420 * t.forma.giro, z: 0 };
+      });
       return false;
     }, 1 - gana);
+    assert.equal(await page.evaluate(() => window.__trompo.r.gana), gana);
     await cara(page, como);
     await page.waitForFunction(() =>
       ["acabo", "fin"].includes(document.body.dataset.fase),
