@@ -71,19 +71,11 @@ async function recorre(page, nombre) {
   await enPantalla(page, "inicio");
   await abre(page, "rapida");
   await mira("rapida");
-  // En la Azotea, con algo ligero, es cuando más dice.
   await page.check("[name=donde][value=azotea]");
   await enLugar(page, "azotea");
-  assert.ok(await page.isVisible("#aviso-rapida.ojo"), nombre);
   await mira("rapida-azotea");
   await boton(page, "Poner otro rival").click();
   await mira("rapida-azotea-dos");
-  const [aviso, quita] = await Promise.all(
-    ["#aviso-rapida", "#otro-rival"].map((id) =>
-      page.locator(id).boundingBox(),
-    ),
-  );
-  assert.ok(aviso.y + aviso.height <= quita.y, `el aviso y la ×, ${nombre}`);
   await boton(page, "Quitar a uno").click();
   await page.check("[name=donde][value=patio]");
   await enLugar(page, "patio");
@@ -131,8 +123,7 @@ export default async function tamanos(sitio) {
   await cierra();
   await enLaAzotea(sitio);
 }
-/** Paloma, con todo lo que puede decir: lo que pide, el daño y que el trompo es
- * ligero. */
+/** Paloma, con todo lo que puede decir: lo que pide y el daño. */
 async function enLaAzotea(sitio) {
   const origen = { vecino: "cuete", semilla: 20 };
   const g = { id: "g1", lugar: "cuerpo", modelo: "alto", estado: 2, origen };
@@ -162,7 +153,6 @@ async function enLaAzotea(sitio) {
     await page.setViewportSize({ width, height });
     await conFotos(page);
     await cuadros(page, 3);
-    assert.ok(await page.isVisible("#aviso-lugar.ojo"), nombre);
     await cabe(page, `la Azotea ${nombre}`);
     const [juego, pie] = await Promise.all(
       ["#en-juego", "#vecino .pie"].map((q) => page.locator(q).boundingBox()),
@@ -170,7 +160,7 @@ async function enLaAzotea(sitio) {
     const aUnLado = pie.x >= juego.x + juego.width;
     assert.ok(
       aUnLado || juego.y + juego.height <= pie.y,
-      `${nombre}: el aviso tapa lo que está en juego`,
+      `${nombre}: la hoja tapa lo que está en juego`,
     );
     await foto(page, `tam-azotea-${nombre}`);
   }

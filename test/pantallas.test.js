@@ -6,7 +6,6 @@ import test from "node:test";
 import { conocido, elenco } from "../src/dibujo/rivales/vecinos.js";
 import { LLAVES, archivo } from "../src/interfaz/archivo.js";
 import {
-  avisoDe,
   comoQuedo,
   danado,
   enDonde,
@@ -44,6 +43,7 @@ import { activo, nuevo, pon } from "../src/piezas/juego.js";
 import { escribe as guardaJuego } from "../src/piezas/lectura.js";
 import { paraRivales } from "../src/piezas/pintado.js";
 import { pintaDeTrompo } from "../src/piezas/sello.js";
+import { VOCES } from "../src/interfaz/voces.js";
 import { VECINOS } from "../src/piezas/trofeos.js";
 
 const SANAS = { punta: 0, cuerpo: 0, cabeza: 0 };
@@ -155,14 +155,12 @@ test("los dos de una junta traen colores distintos entre sí y del tuyo", () => 
 test("antes de «¡Va!» se sabe qué arriesgas, qué ganas y de qué es la estampa", () => {
   const sola = frente(nuevo(7));
   assert.deepEqual([sola.pide, sola.dorada], [null, false]);
-  assert.match(globo(sola), /no te pido nada/);
   assert.deepEqual(
     enJuego(sola).map((q) => q.dice),
     ["Ganas su cuerpo ancho", "y su estampa"],
   );
   const con = frente(hasta(1));
   assert.equal(con.pide.modelo, "ancho");
-  assert.equal(globo(con), "«Si te gano, me quedo con tu cuerpo ancho.»");
   assert.deepEqual(
     enJuego(con).map((q) => q.dice),
     [
@@ -171,15 +169,8 @@ test("antes de «¡Va!» se sabe qué arriesgas, qué ganas y de qué es la esta
       "y su estampa dorada",
     ],
   );
-  const apuesta = { puesta: true, hay: true };
-  assert.equal(
-    nota(con, apuesta),
-    "Si lo pierdes, te lo regresa cuando le ganes.",
-  );
-  // Con una guardada y sin ponérsela, se le dice para qué sirve.
-  const sin = frente(juega(nuevo(7), true).juego);
-  assert.equal(sin.pide, null);
-  assert.match(nota(sin, { puesta: false, hay: true }), /dorada/);
+  // Si se puede jugar, abajo no se explica nada.
+  assert.equal(nota(con.falta, true), "");
   // En la junta nadie pide nada.
   const junta = frente(hasta(4));
   assert.deepEqual([junta.pide, junta.dorada], [null, false]);
@@ -192,9 +183,9 @@ test("antes de «¡Va!» se sabe qué arriesgas, qué ganas y de qué es la esta
 test("al perder dice quién se la quedó y cómo regresa; al ganarle, regresa", () => {
   const j = hasta(1);
   const r = juega(j, false, { cuerpo: 2 });
-  const perdida = comoQuedo(r.cambio, ["clavo"], false);
+  const perdida = comoQuedo(r.cambio, ["clavo"]);
   assert.equal(perdida.titulo, "Don Clavo se quedó con tu cuerpo");
-  assert.equal(perdida.dice, "Gánale y te lo regresa como nuevo.");
+  assert.equal(perdida.dice, `«${VOCES.clavo.gana}»`);
   assert.deepEqual(
     cosasDe(r.cambio).map((c) => c.como),
     ["pierde"],
@@ -202,7 +193,10 @@ test("al perder dice quién se la quedó y cómo regresa; al ganarle, regresa", 
   const f = frente(r.juego);
   assert.equal(f.tiene.modelo, "ancho");
   assert.ok(f.dorada, "la que él ya tiene también cuenta");
-  assert.match(globo(f), /Aquí tengo tu cuerpo ancho/);
+  assert.ok(
+    enJuego(f).some((q) => q.dice === "Recuperas tu cuerpo ancho"),
+    "se ve que ahí está la tuya",
+  );
   const gana = juega(r.juego, true);
   assert.deepEqual(
     cosasDe(gana.cambio).map((c) => [c.da.que, c.como]),
@@ -212,26 +206,21 @@ test("al perder dice quién se la quedó y cómo regresa; al ganarle, regresa", 
       ["pieza", "regresa"],
     ],
   );
-  // Sin apuesta, perder no cuesta nada y se dice.
   const nada = juega(nuevo(7), false).cambio;
-  assert.match(comoQuedo(nada, ["chicharo"], false).dice, /No perdiste nada/);
-  assert.match(comoQuedo(nada, ["chicharo"], true).dice, /Lo golpeado/);
+  assert.deepEqual(comoQuedo(nada, ["chicharo"]), {
+    titulo: "Ganó Chícharo",
+    dice: `«${VOCES.chicharo.gana}»`,
+  });
   // Se nombran todas las que se rompieron.
   for (const [rotas, dice] of [
-    [["cabeza"], "Se te rompió la cabeza: se compone cuando ganes."],
-    [
-      ["punta", "cuerpo"],
-      "Se te rompieron la punta y el cuerpo: se componen cuando ganes.",
-    ],
+    [["cabeza"], "Se te rompió la cabeza."],
+    [["punta", "cuerpo"], "Se te rompieron la punta y el cuerpo."],
     [
       ["punta", "cuerpo", "cabeza"],
-      "Se te rompieron la punta, el cuerpo y la cabeza: se componen cuando ganes.",
+      "Se te rompieron la punta, el cuerpo y la cabeza.",
     ],
   ])
-    assert.equal(
-      comoQuedo({ ...nada, rotas }, ["clavo", "paloma"], true).dice,
-      dice,
-    );
+    assert.equal(comoQuedo({ ...nada, rotas }, ["clavo", "paloma"]).dice, dice);
 });
 
 test("ningún encabezado de la página está vacío, y lo provisional nace escondido", () => {
@@ -269,37 +258,22 @@ test("si además de la apostada se rompen otras, se dicen las dos cosas", () => 
   assert.equal(lugar, "punta");
   const queda = (dano) => {
     const { cambio } = juega(con, false, dano);
-    return { ...cambio, ...comoQuedo(cambio, ["clavo"], true) };
+    return { ...cambio, ...comoQuedo(cambio, ["clavo"]) };
   };
   const casos = [
-    [{}, "Gánale y te la regresa como nueva."],
-    [
-      { cuerpo: 3 },
-      "Se te rompió el cuerpo. Gánale: se compone y te regresa la punta.",
-    ],
-    [
-      { cuerpo: 3, cabeza: 3 },
-      "Se te rompieron el cuerpo y la cabeza. Gánale: se componen y te regresa la punta.",
-    ],
+    [{}, ""],
+    [{ cuerpo: 3 }, "Se te rompió el cuerpo."],
+    [{ cuerpo: 3, cabeza: 3 }, "Se te rompieron el cuerpo y la cabeza."],
     // La rota es la que se quedó: no se dice dos veces.
-    [{ punta: 3 }, "Gánale y te la regresa como nueva."],
-    [
-      { punta: 3, cabeza: 3 },
-      "Se te rompió la cabeza. Gánale: se compone y te regresa la punta.",
-    ],
+    [{ punta: 3 }, ""],
+    [{ punta: 3, cabeza: 3 }, "Se te rompió la cabeza."],
   ];
   for (const [dano, dice] of casos) {
     const q = queda(dano);
     assert.equal(q.titulo, "Don Clavo se quedó con tu punta");
-    assert.equal(q.dice, dice);
+    assert.equal(q.dice, `«${VOCES.clavo.gana}» ${dice}`.trim());
     assert.ok(!q.rotas.includes("punta"));
   }
-  // Y si se queda con el cuerpo, concuerda.
-  const pierde = mias[1];
-  assert.equal(
-    comoQuedo({ gano: false, pierde, rotas: ["cabeza"] }, ["clavo"], true).dice,
-    "Se te rompió la cabeza. Gánale: se compone y te regresa el cuerpo.",
-  );
 });
 
 test("la última dorada en el paso 9 trae dos trompos, y cada uno se estrena aparte", () => {
@@ -334,10 +308,7 @@ test("a las revanchas no se va sin una ganada en juego", () => {
   };
   const sin = frente(pelon, cual);
   assert.equal(sin.falta, "falta-apostar");
-  assert.match(
-    nota(sin, { puesta: false, hay: true }),
-    /^Ponte una punta o un cuerpo/,
-  );
+  assert.match(nota(sin.falta, true), /^Ponte una punta o un cuerpo/);
   // Contra quien ya dio la dorada, no hay.
   assert.equal(frente(j, { revancha: "clavo" }), null);
 });
@@ -458,17 +429,16 @@ test("la cabeza no se arriesga: nadie la pide y con ella no hay dorada", () => {
   const con = { ...j, ganadas: [g], trompos: [{ ...t, puestas }] };
   const f = frente(con);
   assert.deepEqual([f.pide, f.dorada], [null, false]);
-  assert.match(globo(f), /no te pido nada/);
 });
-test("la Azotea avisa antes de jugar, y más fuerte si traes algo ligero", () => {
-  const de = (cuerpo) => avisoDe("azotea", cuerpo);
-  assert.deepEqual(
-    ["panzon", "alto", "ancho"].map((c) => de(c).ojo),
-    [false, true, false],
-  );
-  assert.match(de("panzon").dice, /ligero sale volando: ponte algo pesado/);
-  assert.match(de("alto").dice, /^Tu cuerpo alto aquí sale volando/);
-  assert.match(de("ancho").dice, /tu cuerpo ancho aguanta/);
-  for (const donde of ["patio", "carpinteria", "cancha"])
-    assert.deepEqual(avisoDe(donde, "alto"), { dice: "", ojo: false });
+test("los siete tienen voz, y nadie explica el juego", () => {
+  assert.deepEqual(Object.keys(VOCES).sort(), Object.keys(VECINOS).sort());
+  const regla =
+    /\b(punta|cuerpo|cabeza|pieza|dorada|estampa|taller|te gano|gánale|gáname)\b/i;
+  for (const [quien, voz] of Object.entries(VOCES))
+    for (const dice of Object.values(voz)) {
+      assert.ok(dice, quien);
+      assert.doesNotMatch(dice, regla, quien);
+    }
+  assert.match(globo(["clavo"]), /^«.+»$/);
+  assert.equal(globo(["clavo", "paloma"]), "");
 });

@@ -17,8 +17,7 @@
   border-radius: 50%;
   font: 400 26px/1 var(--cartel);
 }
-#contra,
-#aviso-rapida {
+#contra {
   position: absolute;
   inset: 44% 0 auto;
   margin: 0;
@@ -28,25 +27,6 @@
   text-wrap: balance;
   -webkit-text-stroke: 6px var(--tinta);
   paint-order: stroke fill;
-}
-/* Arriba, en el cielo: que no tape a nadie. */
-#aviso-rapida {
-  inset: 2px 0 auto;
-  width: fit-content;
-  max-width: min(330px, 92%);
-  margin-inline: auto;
-  font-size: 19px;
-  line-height: 1.1;
-}
-#aviso-rapida.ojo {
-  color: var(--tinta);
-  -webkit-text-stroke: 0;
-}
-/* Contra dos hay uno en cada esquina de arriba: en un renglón, y nunca sobre la ×. */
-.quita ~ #aviso-rapida {
-  max-width: 97%;
-  padding-inline: 8px;
-  font-size: 17px;
 }
 #cambia-rapida {
   position: absolute;

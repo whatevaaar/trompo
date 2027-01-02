@@ -23,7 +23,7 @@ import {
   teTocan,
 } from "./partida/cuadra.js";
 import { MANAS, conMana } from "./partida/manas.js";
-import { activo, busca, cajon, danoDe, pon } from "./piezas/juego.js";
+import { activo, busca, pon } from "./piezas/juego.js";
 /** @import { Estados } from "./dibujo/dano.js" */
 /** @import { Escena } from "./dibujo/escena.js" */
 /** @import { Archivo } from "./interfaz/archivo.js" */
@@ -43,14 +43,7 @@ import { activo, busca, cajon, danoDe, pon } from "./piezas/juego.js";
 
 /** @typedef {"novato" | "aprendiz" | "experto"} Nivel */
 const OTRA_PESTANA = "Esa partida ya se acabó en otra pestaña";
-const DICE = {
-  campana: "El daño se queda hasta que ganes",
-  rapida: "Aquí nada se daña ni se pierde",
-};
-/** Lo que traes golpeado o guardado así. @type {(j: Juego) => boolean} */
-const danado = (j) =>
-  cajon(j).some((e) => e.estado) ||
-  Object.values(danoDe(j, activo(j))).some(Boolean);
+const DE_RAPIDA = "Aquí nada se daña ni se pierde";
 
 /**
  * @param {object} on
@@ -132,8 +125,7 @@ export function retas({
     );
     const { marcador, abre, piezas, cuenta } = va;
     const sigue = marcador.some(Boolean);
-    const apuesta = j.partida?.mia || danado(j) ? DICE.campana : "";
-    const dice = sigue ? `Le siguen: van ${marcador.join(" a ")}` : apuesta;
+    const dice = sigue ? `Le siguen: van ${marcador.join(" a ")}` : "";
     reto().otraVez({ marcador, abre, piezas, cuenta }, dice);
     return true;
   }
@@ -147,29 +139,26 @@ export function retas({
     nivel = /** @type {Nivel} */ (archivo.juego().rapida.nivel);
     afina = undefined;
     careo.llega(contra);
-    const sano = mio.armario.dano() ? DICE.rapida : "";
+    const sano = mio.armario.dano() ? DE_RAPIDA : "";
     reto().otraVez(undefined, sano);
   }
-  /** Como acabó, para enseñarlo. @type {(c: Cambio, traia: boolean, guardado: boolean) => void} */
-  function anota(c, traia, guardado) {
+  /** Como acabó, para enseñarlo. @type {(c: Cambio, guardado: boolean) => void} */
+  function anota(c, guardado) {
     cambio = c;
     quedo = {
       gano: c.gano,
       pierde: c.pierde,
       rotas: c.rotas,
       contra,
-      danado: c.gano ? traia : danado(archivo.juego()),
       cosas: cosasDe(c),
       guardado,
     };
   }
   /** @type {(f: Fin) => void} */
   function acaba(f) {
-    const antes = archivo.juego();
-    const traia = danado(antes) || Object.values(f.mias).some(Boolean);
     const r = archivo.haz((j) => termina(j, clave, f));
     clave = "";
-    if (r.ok) anota(r.cambio, traia, r.guardado);
+    if (r.ok) anota(r.cambio, r.guardado);
     else recado = OTRA_PESTANA;
   }
   return {

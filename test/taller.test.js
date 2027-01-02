@@ -107,7 +107,7 @@ test("lo ganado, lo que se quedó un vecino y lo que trae otro trompo se disting
   const [{ pieza }] = sin.campanas.cuadra.prendas;
   const ida = cartas(sin, pieza.lugar).find((c) => c.como === "prenda");
   assert.equal(ida.pieza.id, pieza.id);
-  assert.match(nota(ida, "", 3), /^Paloma se l[oa] quedó\. Gánale/);
+  assert.match(nota(ida, "", 3), /^Paloma se l[oa] quedó\.$/);
   // Con el trompo de La Seño, lo del tuyo sigue en el tuyo.
   const dos = { ...hasta(9), activo: "t2" };
   const otra = cartas(dos, "cabeza").find((c) => c.como === "otro");

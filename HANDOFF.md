@@ -61,7 +61,7 @@ La historia va primero: que cada vecino cuente algo de tu abuelo y de quién es 
 - El taller y la pintura solo se han probado con dedo simulado y en Chromium. Falta saber: si se entiende que tocar es probarse y no ponerse, si «se ladea» se lee como bueno o malo, si reconocen de quién es cada fierro y cuánto tarda en repintarse en gama media (`RATO`, en `src/dibujo/repinte.js`).
 - El guardado v2 se ha probado en Node y en Chromium con guardados de versiones viejas: falta en Safari y en modo privado.
 - El carácter de las piezas lo midió una mano simulada, con un corte puesto por nosotros: falta que una persona diga sin ayuda qué cambia con el clavo o con el ancho (ADR 0037).
-- En la Azotea lo ligero sale volando: los 27 armados van de 30 a 67 % (chata y alto, el peor; bola y ancho, el mejor), cuando antes iban de 40 a 61. Se queda así y se avisa antes de jugar (ADR 0037). Ahí la compuerta no revisa los 27 armados.
+- En la Azotea lo ligero sale volando: los 27 armados van de 30 a 67 % (chata y alto, el peor; bola y ancho, el mejor), cuando antes iban de 40 a 61. Ya no se avisa antes de jugar (ADR 0045). Ahí la compuerta no revisa los 27 armados.
 - La curva de la campaña la midieron manos simuladas (ADR 0038): falta que la juegue gente. Cada paso se afina con `nivel` y `mano` en `src/piezas/campanas.js`, y se mide con `node tools/campana.js`.
 - Quitarse de la picada de Doña Aguja casi no sirve con piezas sanas (1 punto). Si la suelta más seguido (`guarda` de 0.03 a 0.15) sirve 7, pero deja de guardarla para el plantado, que es en lo que se le reconoce: baja de 59 a 31 %, y la compuerta pide 45.
 - Los nombres de piezas y acciones son provisionales.
@@ -84,7 +84,7 @@ La historia va primero: que cada vecino cuente algo de tu abuelo y de quién es 
 - El taller y la pintura son `src/interfaz/banco/`, y bajan aparte. Lo que hay en cada lugar sale de `src/piezas/banco.js`; qué se dice de una pieza, de `src/piezas/caracter.js`; cómo se compara con otra, de `src/piezas/comparar.js`; cómo se acomodan los colores, de `src/piezas/combina.js`. Para abrirlos enseñando algo: `ensena("cuerpo:g3")` o `ensena("turquesa")` del menú.
 - El fierro de un vecino es un trazo en `src/dibujo/fierros.js`; dónde se quema y cuánto, en `src/dibujo/sellado.js`.
 - Una foto de una pieza, un trompo o un vecino, para cualquier lienzo: `foto(lienzo, que)` (`src/dibujo/fotos.js`). Con `tuya`, la pieza sale con tu pintura y a la escala de las demás.
-- Cada pantalla del menú es página (`src/interfaz/pantallas/`), con su estilo en `src/interfaz/*.css`. Lo que enseña sale de `src/partida/cuadra.js`; cómo se lee, de `src/interfaz/dichos.js`; a dónde se va, de `src/rumbo.js` (ADR 0041).
+- Cada pantalla del menú es página (`src/interfaz/pantallas/`), con su estilo en `src/interfaz/*.css`. Lo que enseña sale de `src/partida/cuadra.js`; cómo se lee, de `src/interfaz/dichos.js`; qué dice cada vecino, de `src/interfaz/voces.js`, y nunca explica el juego (ADR 0045); a dónde se va, de `src/rumbo.js` (ADR 0041).
 - La campaña son datos: `CAMPANAS` (`src/piezas/campanas.js`); con qué se pinta un trompo, `OPCIONES` (`src/piezas/pintado.js`). Lo que se agregue a lo guardado sube la versión (ADR 0039).
 - Lo que se lee en la pelea se cuenta con el `dt` del juego, no con la hora: en un aparato lento, lo demás también va lento (`src/interfaz/aviso.js`). Lo que sale de golpe se sube antes a la tarjeta de video, en `src/dibujo/carga.js`.
 - Este archivo se actualiza reemplazando lo que dejó de ser cierto.

@@ -59,7 +59,7 @@ export function nota(c, aMedias, hay) {
   const quien = VECINOS[vecino];
   if (como === "falta")
     return `${mayuscula(lo)} da ${quien} en La cuadra: gánale.`;
-  if (como === "prenda") return `${quien} se ${lo} quedó. Gánale y regresa.`;
+  if (como === "prenda") return `${quien} se ${lo} quedó.`;
   if (pieza.estado === ROTA) return `Está rot${o}: se compone cuando ganes.`;
   if (aMedias && !puesta) return `${aMedias}.`;
   if (en)

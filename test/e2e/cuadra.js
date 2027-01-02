@@ -49,7 +49,8 @@ async function primeraVez(page) {
   await cabe(page, "la primera vez");
   await foto(page, "cuadra-primera");
   await alVecino(page);
-  assert.match(await texto(page, "globo"), /no te pido nada/);
+  assert.match(await texto(page, "globo"), /sangre del Zurdo/);
+  assert.ok(!(await page.isVisible("#nota")), "nada que explicar");
   assert.deepEqual(await cosas(page, "en-juego"), [
     "Ganas su cuerpo ancho",
     "y su estampa",
@@ -112,16 +113,11 @@ async function apuesta(page) {
   await cabe(page, "el camino");
   await foto(page, "cuadra-camino");
   await siguiente(page);
-  assert.equal(
-    await texto(page, "globo"),
-    "«Si te gano, me quedo con tu cuerpo ancho.»",
-  );
   assert.deepEqual(await cosas(page, "en-juego"), [
     "Arriesgas tu cuerpo ancho",
     "Ganas su punta chata",
     "y su estampa dorada",
   ]);
-  assert.match(await texto(page, "nota"), /te lo regresa cuando le ganes/);
   await conFotos(page);
   await cabe(page, "el vecino");
   await foto(page, "cuadra-vecino");
@@ -140,12 +136,19 @@ async function apuesta(page) {
   await page.click(`[data-pieza=${ancho.id}]`);
   assert.match(
     await page.textContent("#taller .nota"),
-    /Don Clavo se lo quedó\. Gánale/,
+    /^Don Clavo se lo quedó\.$/,
   );
   await cabe(page, "la tiene otro");
   await atras(page);
   await enPantalla(page, "vecino");
-  assert.match(await texto(page, "globo"), /Aquí tengo tu cuerpo ancho/);
+  assert.deepEqual(await cosas(page, "en-juego"), [
+    "Ganas su punta chata",
+    "Recuperas tu cuerpo ancho",
+    "y su estampa dorada",
+  ]);
+  await conFotos(page);
+  await cabe(page, "lo tuyo, con él");
+  await foto(page, "cuadra-recuperas");
   await entrale(page);
   await decide(page, true);
   assert.deepEqual(await cosas(page, "cosas"), [
@@ -233,41 +236,12 @@ async function estrenaPintura(page, cual) {
   await page.click("#a-cuadra");
   await enPantalla(page, "cuadra");
 }
-/** La Azotea castiga lo ligero: lo dice antes de jugar, y más fuerte si lo traes. */
-async function enLaAzotea(page) {
-  const aviso = page.locator("#aviso-lugar");
-  assert.match(await aviso.textContent(), /ponte algo pesado/);
-  assert.ok(await aviso.isVisible());
-  await cabe(page, "el aviso");
-  const alto = (await juego(page)).ganadas.find((e) => e.modelo === "alto");
-  await page.click("#al-taller");
-  await enPantalla(page, "taller");
-  await ponle(page, "cuerpo", alto.id);
-  await atras(page);
-  await enPantalla(page, "vecino");
-  assert.match(await aviso.textContent(), /Tu cuerpo alto aquí sale volando/);
-  assert.match(await aviso.getAttribute("class"), /\bojo\b/);
-  await conFotos(page);
-  await cabe(page, "el aviso de lo ligero");
-  await foto(page, "cuadra-azotea");
-  // Con algo pesado ya no se queja.
-  const ancho = (await juego(page)).ganadas.find((e) => e.modelo === "ancho");
-  await page.click("#al-taller");
-  await enPantalla(page, "taller");
-  await ponle(page, "cuerpo", ancho.id);
-  await atras(page);
-  await enPantalla(page, "vecino");
-  assert.match(await aviso.textContent(), /tu cuerpo ancho aguanta/);
-  assert.doesNotMatch(await aviso.getAttribute("class"), /\bojo\b/);
-}
 /** Lo demás del camino, siempre arriesgando. */
 async function hastaElFinal(page) {
   await page.click("#a-cuadra");
   await enPantalla(page, "cuadra");
   for (let n = 4; n <= 9; n++) {
     await siguiente(page);
-    if (n === 4) await enLaAzotea(page);
-    else assert.ok(!(await page.isVisible("#aviso-lugar")));
     const junta = n === 5 || n === 8;
     assert.equal(await page.isVisible("#regla"), junta);
     if (junta) {

@@ -9,7 +9,6 @@
  * @property {string} vamos
  * @property {boolean} [barranco]  se acaba el piso, y caerse pierde la ronda
  * @property {boolean} [montones]  hay montículos en el ruedo
- * @property {string} [aviso]  lo que conviene saber antes de escogerlo
  */
 /** @type {Record<Escenario, Donde>} */
 export const ESCENARIOS = {
@@ -18,13 +17,11 @@ export const ESCENARIOS = {
     nombre: "Carpintería",
     vamos: "A la carpintería",
     montones: true,
-    aviso: "Con montones: la subida frena",
   },
   cancha: { nombre: "Cancha", vamos: "A la cancha" },
   azotea: {
     nombre: "Azotea",
     vamos: "A la azotea",
     barranco: true,
-    aviso: "Aquí lo ligero sale volando",
   },
 };

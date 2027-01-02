@@ -14,7 +14,6 @@ import { pon } from "./cosas.js";
  * @property {Ejemplar | null} pierde
  * @property {Lugar[]} rotas
  * @property {string[]} contra
- * @property {boolean} danado  traías algo golpeado
  * @property {{ da: Da, como: "gana" | "regresa" | "pierde" }[]} cosas
  * @property {boolean} guardado
  */
@@ -41,7 +40,7 @@ export function resultado(foto) {
         delete cosas.dataset.trae;
         return;
       }
-      const { titulo, dice } = comoQuedo(q, q.contra, q.danado);
+      const { titulo, dice } = comoQuedo(q, q.contra);
       escribe($("fin-titulo"), titulo);
       const pierde = q.cosas.some((c) => c.como === "pierde");
       pon(

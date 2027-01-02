@@ -77,12 +77,9 @@ test("sin relieve, la física de siempre: las mismas rondas, al paso", () => {
   });
 });
 test("el lugar escoge su relieve, y solo la azotea no tiene bordo", () => {
-  for (const [id, { barranco, montones, aviso }] of Object.entries(
-    ESCENARIOS,
-  )) {
+  for (const [id, { barranco, montones }] of Object.entries(ESCENARIOS)) {
     if (!montones) assert.equal(relieveDe(id), barranco ? BARRANCO : CERCADO);
     assert.equal(!!relieveDe(id).bordo, !barranco);
-    assert.equal(!!aviso, !!(barranco || montones), "se avisa");
   }
   assert.ok(ESCENARIOS.azotea.barranco);
 });

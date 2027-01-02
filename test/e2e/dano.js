@@ -177,7 +177,7 @@ async function familia(sitio, familia, modelo) {
   await conFotos(page);
   assert.equal(
     await page.textContent("#fin-dice"),
-    "Se te rompieron el cuerpo y la cabeza. Gánale: se componen y te regresa la punta.",
+    "«¿Gané? ¡¿Le gané a El Renegado?!» Se te rompieron el cuerpo y la cabeza.",
   );
   await cabe(page, `${modelo}: pierde y se le rompen`);
   await foto(page, `dano-${modelo}-pierde`);

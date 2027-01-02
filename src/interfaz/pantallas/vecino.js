@@ -1,7 +1,7 @@
 // El vecino (ADR 0041): quién es, qué pide, qué da y con qué trompo vas, parado en su
 // ruedo. Su estampa la dibuja el careo, que de aquí se va a su lugar en la partida.
 import { ESCENARIOS } from "../../piezas/escenarios.js";
-import { avisoDe, danado, globo, loQueDa, nota, pieza } from "../dichos.js";
+import { danado, globo, loQueDa, nota, pieza } from "../dichos.js";
 import { seLlaman } from "../armario.js";
 import { $, escribe, lienzos } from "../pagina.js";
 import { pon } from "./cosas.js";
@@ -26,13 +26,10 @@ import { pon } from "./cosas.js";
  * @property {boolean} varios  si tienes otro trompo con cual ir
  * @property {{ puesta: boolean, hay: boolean }} apuesta
  */
-/** La junta, en dos renglones. */
-const REGLA = [
-  "Todos contra todos: por cada uno que saques, prendes un cerillo.",
-  "El primero con tres cerillos gana.",
-];
+/** La junta, en un renglón. */
+const REGLA = "Por cada uno que saques, un cerillo. Con tres ganas.";
 /** Lo que está en juego, como se lee. @type {(f: Frente) => { da: Da, dice: string, clase?: string }[]} */
-export function enJuego({ contra, pide, da, dorada, revancha }) {
+export function enJuego({ contra, pide, tiene, da, dorada, revancha }) {
   /** @type {{ da: Da, dice: string, clase?: string }[]} */
   const van = [];
   if (pide)
@@ -42,6 +39,11 @@ export function enJuego({ contra, pide, da, dorada, revancha }) {
       clase: "arriesga",
     });
   van.push({ da, dice: `Ganas ${loQueDa(da)}` });
+  if (tiene)
+    van.push({
+      da: { que: "pieza", pieza: tiene },
+      dice: `Recuperas tu ${pieza(tiene)}`,
+    });
   if (contra.length > 1 || revancha) return van;
   const es = dorada ? "dorada" : "normal";
   /** @type {Da} */
@@ -63,30 +65,21 @@ export function vecino(foto) {
         junta ? "La junta" : ESCENARIOS[f.donde].nombre,
       );
       $("globo").hidden = junta;
-      escribe($("globo"), globo(f));
+      escribe($("globo"), globo(f.contra));
       const regla = $("regla");
       regla.hidden = !junta;
-      regla.replaceChildren(
-        ...REGLA.map((r) => {
-          const b = document.createElement("span");
-          b.textContent = r;
-          return b;
-        }),
-      );
+      escribe(regla, REGLA);
       pon($("en-juego"), enJuego(f), foto);
       const { pinta, dano } = f.mio;
       escribe($("vas-con"), `Vas con ${pinta.nombre}`);
       escribe($("vas-dano"), danado(dano));
-      const { dice, ojo } = avisoDe(f.donde, f.mio.armado.cuerpo);
-      escribe($("aviso-lugar"), dice);
-      $("aviso-lugar").classList.toggle("ojo", ojo);
       const cambia = $("cambia-aqui");
       foto(lienzos(cambia)[0], { trompo: f.mio });
       /** @type {HTMLButtonElement} */ (cambia).disabled = !f.varios;
       cambia.ariaLabel = f.varios
         ? `${pinta.nombre}: cambia de trompo`
         : pinta.nombre;
-      escribe($("nota"), nota(f, f.apuesta));
+      escribe($("nota"), nota(f.falta, f.apuesta.hay));
       const va = $("va");
       va.ariaDisabled = String(!!f.falta);
       va.ariaLabel = `¡Va! contra ${seLlaman(f.contra)}`;
