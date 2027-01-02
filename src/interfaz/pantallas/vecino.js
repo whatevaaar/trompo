@@ -19,7 +19,8 @@ import { pon } from "./cosas.js";
  * @property {boolean} revancha
  * @property {Ejemplar | null} pide
  * @property {Ejemplar | null} tiene
- * @property {Da} da
+ * @property {boolean} repite  ya le ganaste: va por puro gusto
+ * @property {Da | null} da
  * @property {boolean} dorada
  * @property {string | null} falta
  * @property {{ pinta: Pinta, armado: Armado, dano?: Estados }} mio
@@ -30,6 +31,7 @@ import { pon } from "./cosas.js";
 const REGLA = "Por cada uno que saques, un cerillo. Con tres ganas.";
 /** Lo que está en juego, como se lee. @type {(f: Frente) => { da: Da, dice: string, clase?: string }[]} */
 export function enJuego({ contra, pide, tiene, da, dorada, revancha }) {
+  if (!da) return [];
   /** @type {{ da: Da, dice: string, clase?: string }[]} */
   const van = [];
   if (pide)
@@ -81,7 +83,8 @@ export function vecino(foto) {
         : pinta.nombre;
       escribe($("nota"), nota(f.falta, f.apuesta.hay));
       const va = $("va");
-      va.ariaDisabled = String(!!f.falta);
+      // Sin qué apostar se puede, por puro gusto.
+      va.ariaDisabled = String(!!f.falta && f.falta !== "falta-apostar");
       va.ariaLabel = `¡Va! contra ${seLlaman(f.contra)}`;
       $("al-taller").classList.toggle("principal", !!f.falta && f.apuesta.hay);
     },

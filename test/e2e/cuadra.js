@@ -90,6 +90,28 @@ async function primeraVez(page) {
     assert.ok(await page.isVisible(`#${id}`), `${id} ya está`);
 }
 
+/** Repite ése, por gusto: entra, se acaba y de regreso al camino todo sigue igual. */
+async function repite(page, n, quien) {
+  const antes = await juego(page);
+  await page.click(`#camino [data-n='${n}']`);
+  assert.match(await texto(page, "cuadra-dice"), quien);
+  assert.equal(await page.getAttribute("#vamos", "aria-disabled"), "false");
+  await siguiente(page);
+  assert.deepEqual(await cosas(page, "en-juego"), []);
+  assert.match(await texto(page, "nota"), /va por gusto/);
+  await conFotos(page);
+  await cabe(page, "por gusto");
+  await foto(page, `cuadra-repite-${n}`);
+  await entrale(page);
+  await decide(page, n !== 1, { cuerpo: 2 });
+  await page.click("#otra-vez");
+  await enFase(page, "lanza");
+  await decide(page, true);
+  await page.click("#a-inicio");
+  await enPantalla(page, "cuadra");
+  assert.deepEqual(await juego(page), antes, "no se guarda nada");
+}
+
 /** La apuesta: se ve antes, se pierde, se dice cómo regresa y regresa. */
 async function apuesta(page) {
   await page.click("#a-cuadra");
@@ -107,6 +129,12 @@ async function apuesta(page) {
     await page.getAttribute("#vamos", "aria-disabled"),
     "true",
     "todavía no se juega",
+  );
+  await repite(page, 1, /Ya le ganaste a Chícharo/);
+  assert.equal(
+    await page.getAttribute("#camino [aria-pressed=true]", "data-n"),
+    "2",
+    "de regreso, en el que toca",
   );
   await page.click("#camino [data-n='2']");
   await conFotos(page);
@@ -296,11 +324,8 @@ async function revancha(page) {
   }
   await atras(page);
   await enPantalla(page, "vecino");
-  assert.equal(await page.getAttribute("#va", "aria-disabled"), "true");
-  assert.match(
-    await texto(page, "nota"),
-    /Ponte una punta o un cuerpo que hayas ganado/,
-  );
+  assert.equal(await page.getAttribute("#va", "aria-disabled"), "false");
+  assert.match(await texto(page, "nota"), /o juega por gusto/);
   await foto(page, "cuadra-falta-apostar");
   await page.click("#al-taller");
   await enPantalla(page, "taller");
@@ -327,6 +352,12 @@ async function revancha(page) {
   assert.equal(await texto(page, "inicio-dice"), "Ya es toda tuya");
   await raspa(page, "jugar");
   await enPantalla(page, "rapida");
+  // Y en el camino se repite a quien sea, hasta una junta.
+  await atras(page);
+  await enPantalla(page, "inicio");
+  await page.click("#a-cuadra");
+  await enPantalla(page, "cuadra");
+  await repite(page, 5, /doradas/);
 }
 
 /** Los dos trompos en la misma partida: uno por uno, aunque te regreses. */

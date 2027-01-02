@@ -23,6 +23,7 @@ import { telon } from "./telon.js";
  * @property {(tapa: { arriba: number, abajo: number, derecha: number }, ya: boolean) => void} libre
  *   lo que tapa la página (px)
  * @property {() => void} otraVez    los mismos trompos y el mismo rival
+ * @property {() => Pantalla[]} afuera  a dónde se sale de ésta; vacío, a Inicio
  * @property {() => void} sale       se acabó la partida, o se dejó
  * @property {() => void} ponselo    lo que ganaste, a tu trompo
  * @property {() => EnJuego | null} enJuego  lo que se pierde si te rajas
@@ -146,7 +147,7 @@ export function menu(on) {
   const suSalida = salida({
     enJuego: on.enJuego,
     raja: on.raja,
-    sale: () => va.ve(),
+    sale: () => va.ve(...on.afuera()),
     sigue: va.sigue,
   });
   const tesoros = caja(on.caja, on.tuyos, va);
@@ -196,11 +197,11 @@ export function menu(on) {
     if (e.key === "Escape" && mia && !estorba) va.cierra();
   });
   $("salir").addEventListener("click", () =>
-    aMedias() ? suSalida.pregunta() : va.ve(),
+    aMedias() ? suSalida.pregunta() : va.ve(...on.afuera()),
   );
   $("otra-vez").addEventListener("click", on.otraVez);
   $("ponselo").addEventListener("click", on.ponselo);
-  $("a-inicio").addEventListener("click", () => va.ve());
+  $("a-inicio").addEventListener("click", () => va.ve(...on.afuera()));
   new ResizeObserver(() => mide(true)).observe($("mesa"));
 
   return {

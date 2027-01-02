@@ -44,8 +44,9 @@ import { MANAS } from "./manas.js";
  * @property {Lugar[]} rotas  las que se rompieron y te quitaste
  * @property {boolean} termino  con ésta se acabó la campaña
  *
- * @typedef {{ campana?: string, revancha?: string }} Cual  sin decir, el paso que toca
- *   en la cuadra; `revancha`: el vecino, ya con la campaña terminada
+ * @typedef {{ campana?: string, revancha?: string, repite?: number }} Cual  sin decir,
+ *   el paso que toca en la cuadra; `revancha`: el vecino, ya con la campaña terminada;
+ *   `repite`: un paso ya vencido, desde 1, por puro gusto: ni se apuesta ni se guarda
  * @typedef {Paso & { n: number, de: number }} PasoQueToca  `n`: cuál es, desde 1
  * @typedef {object} Revancha
  * @property {string} vecino
@@ -72,10 +73,15 @@ function pasoNumero(campana, i) {
   const paso = pasos[i];
   return paso ? { ...paso, n: i + 1, de: pasos.length } : null;
 }
-/** Contra quién se juega: el paso que toca o, si se dice, una revancha. Nada, si la
- * campaña ya se terminó o si ese vecino no la da.
+/** Contra quién se juega: el paso que toca o, si se dice, una revancha o uno ya
+ * vencido. Nada, si la campaña ya se terminó, si ese vecino no da revancha o si a ése
+ * todavía no le ganas.
  * @type {(j: Juego, cual?: Cual) => PasoQueToca | null} */
-export function pasoDe(j, { campana = CUADRA, revancha } = {}) {
+export function pasoDe(j, { campana = CUADRA, revancha, repite } = {}) {
+  if (repite !== undefined)
+    return repite <= j.campanas[campana].paso
+      ? pasoNumero(campana, repite - 1)
+      : null;
   if (revancha === undefined)
     return pasoNumero(campana, j.campanas[campana].paso);
   const hay = terminada(j, campana) && sinDorada(j, campana).includes(revancha);
@@ -93,7 +99,7 @@ const loQueTiene = ({ prendas }, vecino) =>
  * @type {(j: Juego, cual?: Cual) => Ejemplar | null} */
 export function pide(j, cual = {}) {
   const paso = pasoDe(j, cual);
-  if (paso?.contra.length !== 1) return null;
+  if (cual.repite || paso?.contra.length !== 1) return null;
   const [vecino] = paso.contra;
   if (cual.revancha && loQueTiene(j.campanas[cual.campana ?? CUADRA], vecino))
     return null;
@@ -133,7 +139,8 @@ export const revanchas = (j, campana = CUADRA) =>
 export function empieza(j, semillas, mia, cual = {}) {
   const motivo = falta(j, cual);
   const paso = pasoDe(j, cual);
-  if (motivo || !paso) return no(motivo ?? "terminada");
+  // La de por gusto no es de la campaña: no se empieza ni se cobra aquí.
+  if (motivo || !paso || cual.repite) return no(motivo ?? "terminada");
   const valen =
     semillas.length === paso.contra.length &&
     semillas.every((n) => Number.isSafeInteger(n));

@@ -394,6 +394,15 @@ test("ni con un vecino con varias prendas se atora, ni una cabeza entra a la apu
 });
 
 // Jugando como sea: qué hay siempre se cuenta aparte.
+test("por gusto se repite a cualquiera ya vencido, y no es de la campaña", () => {
+  const { j } = juega(nuevo(7), true);
+  const cual = { repite: 1 };
+  assert.deepEqual(pasoDe(j, cual).contra, ["chicharo"]);
+  assert.equal(pasoDe(j, { repite: 2 }), null, "al que sigue no le ganas aún");
+  assert.equal(pide(ponTodo(j), cual), null, "no pide nada");
+  assert.equal(empieza(j, [3], null, cual).ok, false, "ni se guarda");
+});
+
 test("nunca atorado: cientos de caminos al azar, y de cualquiera se completa todo", () => {
   for (let s = 0; s < 400; s++) {
     const r = azar(s);

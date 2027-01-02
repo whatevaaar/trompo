@@ -1,83 +1,73 @@
-/* --- La cuadra: un avión de gis sobre la tierra ------------------------------ */
+/* --- La cuadra: la calle derecha, de la primera casa a la última ----------- */
 #cuadra {
   background:
     radial-gradient(var(--papel-sombra) 1.4px, transparent 1.7px) 0 0/9px 9px,
     var(--tierra);
 }
 #camino {
-  /* Lo que alcanza para tres renglones entre el título y la hoja. */
-  --alto: clamp(92px, calc((100dvh - 232px) / 3), 176px);
+  /* Lo que mide una casa; la que toca, más. */
+  --alto: 78px;
+  position: relative;
   display: grid;
   flex: 1;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-content: space-evenly;
-  gap: 0 22px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-height: 0;
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
-  padding: 2px 20px 6px;
+  padding: 12px 18px 16px 68px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  touch-action: pan-y;
 }
 #camino li {
   position: relative;
 }
-/* De abajo para arriba y de ida y vuelta, como se brinca. */
-#camino li:nth-child(1) {
-  grid-area: 3 / 1;
+#camino li.va {
+  --alto: 138px;
 }
-#camino li:nth-child(2) {
-  grid-area: 3 / 2;
-}
-#camino li:nth-child(3) {
-  grid-area: 3 / 3;
-}
-#camino li:nth-child(4) {
-  grid-area: 2 / 3;
-}
-#camino li:nth-child(5) {
-  grid-area: 2 / 2;
-}
-#camino li:nth-child(6) {
-  grid-area: 2 / 1;
-}
-#camino li:nth-child(7) {
-  grid-area: 1 / 1;
-}
-#camino li:nth-child(8) {
-  grid-area: 1 / 2;
-}
-#camino li:nth-child(9) {
-  grid-area: 1 / 3;
-}
-/* La flecha al que sigue. */
-#camino li:not(:last-child)::after {
+/* La calle, derecha: pintada hasta donde vas y punteada de ahí en adelante. */
+#camino li:not(:last-child)::before {
   content: "";
   position: absolute;
-  top: calc(50% - 11px);
-  left: calc(100% + 3px);
-  width: 16px;
-  height: 22px;
-  background: var(--tinta);
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  top: 50%;
+  left: -39px;
+  width: 10px;
+  /* Hasta la mitad de la que sigue: si es la que toca, mide más. */
+  height: calc(100% + 14px);
+  background: repeating-linear-gradient(
+    var(--papel-luz) 0 9px,
+    transparent 9px 18px
+  );
 }
-#camino li:is(:nth-child(4), :nth-child(5))::after {
-  left: auto;
-  right: calc(100% + 3px);
-  scale: -1 1;
+#camino li:is(.ya, .dorada)::before {
+  outline: 3px solid var(--tinta);
+  background: var(--oro);
 }
-#camino li:is(:nth-child(3), :nth-child(6))::after {
-  z-index: 2;
-  top: -19px;
-  left: calc(50% - 8px);
-  rotate: -90deg;
+#camino li:has(+ .va)::before {
+  height: calc(100% + 44px);
+}
+/* Tu trompo, donde vas. */
+.voy {
+  position: absolute;
+  z-index: 3;
+  top: calc(50% - 41px);
+  left: -65px;
+  width: 58px;
+  height: 84px;
+  pointer-events: none;
 }
 .paso {
   position: relative;
   display: grid;
-  grid-template-rows: 1fr auto;
-  justify-items: center;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
   width: 100%;
   height: var(--alto);
-  padding: 0;
+  padding: 0 58px 0 10px;
   border: 5px solid var(--papel-luz);
   border-radius: 2px;
   background: var(--papel-sombra);
@@ -87,70 +77,91 @@
   position: absolute;
   inset: 0;
   width: 100%;
-  height: calc(100% - 24px);
+  height: 100%;
   object-fit: cover;
 }
 .paso .caras {
   position: relative;
   align-items: center;
-  min-height: 0;
 }
 .paso .caras canvas {
-  width: calc(var(--alto) * 0.56);
-  height: calc(var(--alto) * 0.67);
+  width: calc(var(--alto) * 0.78);
+  height: calc(var(--alto) * 0.93);
 }
 .paso .caras canvas:not([hidden]) + canvas:not([hidden]) {
-  margin: 12px 0 -6px calc(var(--alto) * -0.17);
+  margin: 8px 0 -8px calc(var(--alto) * -0.24);
 }
 .paso .caras:has(canvas + canvas:not([hidden])) canvas {
-  width: calc(var(--alto) * 0.42);
-  height: calc(var(--alto) * 0.5);
+  width: calc(var(--alto) * 0.67);
+  height: calc(var(--alto) * 0.8);
 }
 .paso b {
   position: relative;
-  width: 100%;
-  padding: 2px 0 3px;
-  background: var(--papel-sombra);
-  font-size: 17px;
-  line-height: 19px;
+  justify-self: start;
+  padding: 3px 9px 4px;
+  border: 3px solid var(--tinta);
+  background: var(--papel-luz);
+  font-size: 19px;
+  line-height: 20px;
   white-space: nowrap;
+}
+.va.paso b {
+  align-self: end;
+  margin-bottom: 14px;
+  font-size: 24px;
+  line-height: 25px;
 }
 .paso em {
   position: absolute;
-  top: -11px;
-  left: -11px;
+  top: calc(50% - 17px);
+  left: -56px;
   z-index: 1;
-  min-width: 27px;
-  height: 27px;
+  width: 34px;
+  height: 34px;
   border: 3px solid var(--tinta);
   border-radius: 50%;
   background: var(--papel-luz);
-  font: 400 15px/21px var(--cartel);
+  font: 400 17px/27px var(--cartel);
   text-align: center;
+}
+:is(.ya, .dorada) > em {
+  background: var(--oro);
+}
+/* Ahí va tu trompo: el número, en la esquina. */
+.va > em {
+  top: -14px;
+  left: -14px;
 }
 .premiecito {
   position: absolute;
-  right: -11px;
-  bottom: 17px;
+  top: calc(50% - 23px);
+  right: 6px;
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 46px;
+  height: 46px;
   overflow: hidden;
   border: 3px solid var(--tinta);
   border-radius: 50%;
   background: var(--papel-luz);
 }
+/* En teléfonos chicos, el letrero grande llega hasta la orilla. */
+.va .premiecito {
+  top: 10px;
+}
 .premiecito :is(canvas, svg) {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
 }
 /* Todavía no: su puro retrato, con una orilla punteada donde va la estampa. */
 .falta .caras canvas {
   border: 2px dashed var(--papel-luz);
   outline: 2px solid var(--tinta);
 }
-.falta {
+.falta :is(.donde, .caras) {
+  filter: saturate(0.25) brightness(0.85);
+}
+.falta b {
   background: var(--papel-sombra);
 }
 /* Vencido: su estampa pegada, chueca, y su paloma. El premio ya es tuyo. */
@@ -197,7 +208,6 @@
 /* De la que se habla. */
 .paso[aria-pressed="true"] {
   z-index: 2;
-  scale: 1.07;
   outline: 5px solid var(--papel-luz);
   border-color: var(--tinta);
 }
@@ -206,12 +216,6 @@
     scale: 1.25;
     opacity: 0;
   }
-}
-#camino li:nth-child(3n + 2) .paso {
-  animation-delay: 0.05s;
-}
-#camino li:nth-child(3n) .paso {
-  animation-delay: 0.1s;
 }
 #cuadra .hoja {
   display: grid;
@@ -258,7 +262,6 @@
 
 @media (min-aspect-ratio: 1/1) {
   #camino {
-    --alto: clamp(84px, calc((100dvh - 84px) / 3), 176px);
     width: auto;
     margin: 0 min(50%, 360px) 0 0;
   }

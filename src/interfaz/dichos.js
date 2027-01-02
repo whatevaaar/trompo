@@ -53,8 +53,8 @@ export const globo = (contra) =>
 export function nota(falta, hay) {
   if (falta !== "falta-apostar") return "";
   return hay
-    ? "Ponte una punta o un cuerpo que hayas ganado."
-    : "Tus puntas y cuerpos los tienen otros: gánales primero.";
+    ? "Ponte una punta o un cuerpo que hayas ganado, o juega por gusto."
+    : "Tus puntas y cuerpos los tienen otros. Ésta va por puro gusto.";
 }
 /** Cómo está lo que traes: «cuerpo rajado, punta rota»; vacío, sano.
  * @type {(dano?: Estados) => string} */

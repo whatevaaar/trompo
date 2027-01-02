@@ -1,6 +1,6 @@
 # ADR 0041 · Las pantallas de la cuadra
 
-Estado: aceptada (2027-01-01). Conecta los ADR 0038 y 0039 y reemplaza el menú del ADR 0025, menos el raspado y el taller. El ADR 0042 hace el taller y la pintura.
+Estado: aceptada (2027-01-01). Conecta los ADR 0038 y 0039 y reemplaza el menú del ADR 0025, menos el raspado y el taller. El ADR 0042 hace el taller y la pintura, y el 0046 cambia cómo se ve el camino y deja repetir.
 
 ## Contexto
 
