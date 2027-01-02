@@ -1,6 +1,6 @@
 # ADR 0045 · Los vecinos no son instructivo
 
-Estado: aceptada (2027-01-02). Reemplaza «Lo que se dice» del ADR 0041 en lo que dicen el vecino, el aviso de la Azotea y el final.
+Estado: aceptada (2027-01-02). Reemplaza «Lo que se dice» del ADR 0041 en lo que dicen el vecino, el aviso de la Azotea y el final. El ADR 0047 cambia las reglas de la apuesta.
 
 ## Contexto
 

@@ -61,8 +61,6 @@ await Promise.all([
   cargaEstampas(),
   especiales() ? cargaFamilias().catch(() => {}) : null,
 ]);
-// Los vecinos traen trompos de familia: que su arte ya venga en camino.
-cargaFamilias().catch(() => {});
 /** @type {(r: Partial<Rapida>) => void} */
 const ponRapida = (r) =>
   void archivo.haz((j) => ({

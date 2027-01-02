@@ -164,11 +164,13 @@ body {
   background: color-mix(in srgb, var(--papel) 88%, transparent);
 }
 .frente-a-frente .gis li {
-  flex: 0 1 140px;
+  flex: 0 1 auto;
+  width: clamp(106px, 19dvh, 150px);
 }
 .frente-a-frente .gis .recorte {
-  width: clamp(84px, 19dvh, 150px);
-  height: clamp(84px, 19dvh, 150px);
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
 }
 .frente-a-frente .gis li span {
   min-height: 0;
@@ -176,6 +178,7 @@ body {
   border: 3px solid var(--tinta);
   background: var(--papel-luz);
   font-size: 19px;
+  white-space: nowrap;
 }
 .frente-a-frente .llevas {
   grid-template-columns: auto 1fr auto;
@@ -223,6 +226,20 @@ body {
   }
   .gis li {
     font-size: 15px;
+  }
+  /* Acostado, el nombre va a un lado de su trompo. */
+  .frente-a-frente .gis ul {
+    gap: 14px;
+    padding: 3px 14px;
+  }
+  .frente-a-frente .gis li {
+    flex: none;
+    width: auto;
+    grid-auto-flow: column;
+    align-items: center;
+  }
+  .frente-a-frente .gis .recorte {
+    width: clamp(52px, 15dvh, 130px);
   }
   [data-pantalla="vecino"] header #estampa-1.grande {
     right: calc(min(50%, 360px) + 12px);

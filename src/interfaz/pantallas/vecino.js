@@ -28,9 +28,10 @@ import { pon } from "./cosas.js";
 const REGLA = "Por cada uno que saques, un cerillo. Con tres ganas.";
 /** @type {(f: Frente) => string} */
 function regla({ contra, mia, gusto }) {
+  // Quien repite una junta ya sabe cómo se juega.
+  if (gusto) return "Ésta va por gusto: nada se daña ni se pierde.";
   if (contra.length > 1) return REGLA;
-  if (mia) return "El que gane se queda con los dos.";
-  return gusto ? "Ésta va por gusto: nada se daña ni se pierde." : "";
+  return mia ? "El que gane se queda con los dos." : "";
 }
 /** Lo que se ve en medio del ruedo: los dos trompos o, si ya no trae el suyo, el premio
  * del paso. @type {(f: Frente) => { da: Da, dice: string, clase?: string }[]} */

@@ -117,12 +117,18 @@ export function empieza(j, semillas, mia, cual = {}) {
  * acabarla o avanzarla. @type {(j: Juego) => string} */
 export const sena = ({ partida }) => (partida ? JSON.stringify(partida) : "");
 
+/** Con su trompo de por medio nadie juega de a mentiritas: si no, apostar sale gratis
+ * (ADR 0047). Lo que afina el paso es para su nivel.
+ * @type {(paso: Paso) => Paso} */
+const enSerio = (paso) => ({ ...paso, nivel: "experto", mano: undefined });
+
 /** Cómo se pone la mesa: desde cero o desde donde se quedó.
  * @type {(j: Juego) => Mesa | null} */
 export function mesaDe(j) {
   const { partida } = j;
-  const paso = partida && pasoNumero(partida.campana, partida.paso);
-  if (!paso) return null;
+  const suPaso = partida && pasoNumero(partida.campana, partida.paso);
+  if (!suPaso) return null;
+  const paso = partida.mia ? enSerio(suPaso) : suPaso;
   const { suyo: unico } = trato(j, partida.campana, partida.paso);
   const rivales = partida.rivales.map((r) => ({
     ...r,

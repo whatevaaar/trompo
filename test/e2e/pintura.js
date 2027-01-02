@@ -202,18 +202,25 @@ async function deFamilia(page) {
   await boton(page, "Pintar otro").click();
   await page.waitForSelector("#pintura .tema >> visible=true");
   assert.equal((await juego(page)).activo, "t1");
-  // Lo que trae el otro se le pasa a éste en el mismo toque, y aquél se queda con la de
-  // siempre.
+  // Lo que trae el de La Seño es suyo: ni se desarma ni se le pasa al tuyo.
   await atras(page);
   await enPantalla(page, "taller");
   await page.click(".parte-cabeza");
-  await page.click("#taller [data-pieza=g3]");
-  await boton(page, "Pasársela").waitFor();
-  const { trompos } = await alToque(page, "#taller .botones .principal");
-  assert.deepEqual(
-    trompos.map((t) => t.puestas.cabeza),
-    ["g3", "inicial-cabeza-plana"],
-  );
+  assert.equal(await page.locator("#taller [data-pieza=g3]").count(), 0);
+  await atras(page);
+  await enPantalla(page, "tesoros");
+  await atras(page);
+  await enPantalla(page, "inicio");
+  await aPintar(page, 1);
+  await atras(page);
+  await enPantalla(page, "taller");
+  assert.equal(await page.textContent("#taller .frase"), "Kilo no se desarma.");
+  assert.equal(await page.locator("#taller .carta:visible").count(), 0);
+  await cabe(page, "el que no se desarma");
+  await foto(page, "taller-no-se-desarma");
+  const { activo } = await alToque(page, "#taller .botones button");
+  assert.equal(activo, "t1");
+  await page.waitForSelector("#taller .carta >> visible=true");
 }
 
 export default async function pintura(sitio) {

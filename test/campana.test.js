@@ -149,7 +149,7 @@ test("la campaña de principio a fin, de siempre: dos pinturas, seis piezas y lo
   );
   assert.deepEqual(
     [suyo.nombre, suyo.familia, suyo.modelo],
-    ["La Seño", "merced", "bascula"],
+    ["La Báscula", "merced", "bascula"],
   );
   assert.deepEqual(armadoDe(j, suyo), MANAS.seno.armado);
   assert.equal(j.caja[2], suyo.id);
@@ -169,7 +169,10 @@ test("Chícharo da el primero; con él se le gana el suyo a Don Clavo", () => {
   const j = conEse(r.j, "grillo");
   assert.equal(tratoDe(j).mia, grillo.id);
   assert.equal(empieza(j, [1], null).motivo, "cambio-el-trato");
-  assert.deepEqual(mesaDe(entra(j)).rivales[0].armado, UNICOS.clavo.armado);
+  const mesa = mesaDe(entra(j));
+  assert.deepEqual(mesa.rivales[0].armado, UNICOS.clavo.armado);
+  assert.equal(mesa.paso.nivel, "experto", "con su trompo en juego, en serio");
+  assert.equal(mesaDe(entra(r.j)).paso.nivel, "novato", "sin él, como siempre");
   r = juega(j, true);
   assert.equal(r.cambio.trompos.length, 1);
   assert.ok(de(r.j, "yunque") && de(r.j, "grillo"), "te quedas con los dos");

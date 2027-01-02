@@ -3,8 +3,8 @@
 import { ALTURA, TINTA, YUNQUE as Y, oro, papel } from "../../piezas/tintas.js";
 import { disco, polar, VUELTA } from "../lienzo.js";
 import { TEX } from "../pintura.js";
-import { veta } from "./merced.js";
 import { arco, en, recorte } from "./trazos.js";
+import { veta } from "./veta.js";
 /** @import { G } from "../lienzo.js" */
 /** @import { Dibujo, Tonos } from "./pintor.js" */
 

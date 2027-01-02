@@ -1,6 +1,6 @@
 # ADR 0046 · La calle derecha
 
-Estado: aceptada (2027-01-02). Cambia el camino del ADR 0041 y agrega la partida por gusto.
+Estado: aceptada (2027-01-02). Cambia el camino del ADR 0041 y agrega la partida por gusto. El ADR 0047 quita las doradas: a un vencido que todavía trae su trompo se le puede apostar.
 
 ## Contexto
 

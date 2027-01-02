@@ -6,13 +6,13 @@
 
 La primera vez llega por correo una caja con una carta de tu abuelo y su trompo, El Renegado; lo limpias, le hallas tres golpes y te vas a la cuadra (ADR 0044). La carta se vuelve a leer desde Inicio.
 
-Juegas «La cuadra»: nueve pasos contra los vecinos, en orden, y al final te llevas un trompo (ADR 0038). Inicio enseña tu trompo y una cajita de cerillos con lo que sigue; se raspa para avanzar. El camino es una calle derecha, con tu trompo parado donde vas, y a los ya vencidos se les repite por gusto (ADR 0046); en cada vecino se ve qué arriesgas y qué ganas, sobre el ruedo donde se va a jugar; al acabar, una hoja dice qué llegó o qué se fue (ADR 0041). Arriesgar una punta o un cuerpo ganado hace dorada la estampa del vecino, y las siete doradas dan otro trompo. Aparte está la partida rápida, contra uno o dos, a tres niveles y en cuatro lugares, sin nada en juego. Quien empieza solo ve el trompo y la cajita hasta vencer a Chícharo.
+Juegas «La cuadra»: nueve pasos contra los vecinos, en orden, y al final te llevas un trompo (ADR 0038). Inicio enseña tu trompo y una cajita de cerillos con lo que sigue; se raspa para avanzar. El camino es una calle derecha, con tu trompo parado donde vas, y a los ya vencidos se les repite por gusto (ADR 0046); en cada vecino se ve tu trompo frente al suyo, sobre el ruedo donde se va a jugar; al acabar, una hoja dice qué llegó o qué se fue (ADR 0041). **Se apuestan trompos completos y se pierden para siempre** (ADR 0047): vas con uno ganado y el que gane se queda con los dos. El Renegado no se apuesta, y las piezas son solo para él. Por ahora tienen trompo único Chícharo, que te lo da al vencerlo (El Grillo), y Don Clavo (El Yunque). Aparte está la partida rápida, contra uno o dos, a tres niveles y en cuatro lugares, sin nada en juego. Quien empieza solo ve el trompo y la cajita hasta vencer a Chícharo.
 
 Todo lo tuyo vive en un solo texto, `trompo.juego` (ADR 0039): tus trompos, sus piezas, su pinta por campos, tu caja y la campaña. Lo de versiones anteriores se muda solo y no se borra; a quien ya jugaba se le dice una vez. Una partida de campaña a medias se sigue desde la última ronda.
 
 La mecánica: física 3D con bordo, jalón en tres zonas y hacia el lado que quieras girar (ADR 0043), embestida, plantarse y picada, que se contestan entre sí (ADR 0017 y 0018), desgaste y 27 armados cuyas puntas y cuerpos se distinguen en la pelea (la cabeza es de adorno, ADR 0037), con el estilo «Patio dibujado» (ADR 0011) y la paleta «Lotería» (ADR 0024). Los gestos se enseñan con pistas mientras juegas (ADR 0019). Cuatro lugares: el Patio y la Cancha solo cambian el aspecto; la Carpintería tiene montones de aserrín (ADR 0033), y la Azotea no tiene bordo y caerse pierde la ronda (ADR 0026). Siete vecinos que hacen gestos y juegan a su modo (ADR 0027 y 0029). Contra dos se juega a tres puntos, con cerillos (ADR 0035 y 0036). Suena (ADR 0023), el daño se ve (ADR 0030) y se instala como app, sin internet (ADR 0028).
 
-El taller es una pantalla completa (ADR 0042): tocas una pieza y tu trompo se la prueba ahí mismo, se compara con la que trae y «Échalo» la echa con la física de verdad. Al lado está la mesa de pintura, con color, letra, adorno, cono y madera por separado. Cada pieza ganada lleva quemado el fierro de su vecino. La caja de Tesoros enseña tus trompos y ahí se escoge con cuál juegas (ADR 0021); en la tapa van las estampas. Hay tres familias con un modelo cada una (ADR 0040); dos se ganan en la campaña.
+El taller es una pantalla completa (ADR 0042): tocas una pieza y tu trompo se la prueba ahí mismo, se compara con la que trae y «Échalo» la echa con la física de verdad. Al lado está la mesa de pintura, con color, letra, adorno, cono y madera por separado. Cada pieza ganada lleva quemado el fierro de su vecino. La caja de Tesoros enseña tus trompos y ahí se escoge con cuál juegas (ADR 0021); en la tapa van las estampas. Hay tres familias y cinco modelos (ADR 0040); tres se ganan en la campaña: El Grillo, El Yunque y La Báscula.
 
 ## Visión
 
@@ -38,12 +38,14 @@ La historia va primero: que cada vecino cuente algo de tu abuelo y de quién es 
 
 ## Pendientes
 
+- **La apuesta va a la mitad** (ADR 0047). Faltan los trompos únicos de los otros cinco vecinos. Mientras, quien pierde El Grillo no tiene qué apostar hasta La Báscula, y Canica 7 y El Candado no se ganan en ningún lado. Falta pasar la cabeza a la pintura, como adorno, y darles otro premio a los pasos que dan cabezas.
+- Los nombres de El Grillo y El Yunque, y lo que dicen los vecinos al entregar su trompo (`entrega`, en `src/interfaz/voces.js`), no los ha revisado el dueño.
 - La apertura solo se ha visto con dedo simulado: falta saber en un teléfono si se siente, si sobra alguna escena, si 11 segundos de camión son muchos y si suena bien.
 - La app instalada solo se ha probado en Chromium de escritorio. En iPhone falta todo: agregarla a inicio, la imagen de arranque, la hora sobre el cielo, las orillas y que se actualice. En Android falta el aviso de verdad y el «atrás» en pantalla completa.
 - En iPhone, la app no comparte lo guardado con Safari: se empieza con otro trompo. El ADR 0028 propone cómo traérselo.
 - Protección de `main` en GitHub.
 - El estilo corre a 60 cuadros en computadora; falta medirlo en un teléfono de gama media, también al cambiar de lugar.
-- Las pantallas solo se han probado con dedo simulado y en Chromium: faltan iPhone, un lector de pantalla y cinco personas que no conozcan el juego. Qué preguntar: si entienden qué arriesgan antes de «¡Va!», si saben qué les toca al ver el camino y cuántas veces repiten un paso antes de dejarlo.
+- Las pantallas solo se han probado con dedo simulado y en Chromium: faltan iPhone, un lector de pantalla y cinco personas que no conozcan el juego. Qué preguntar: si entienden qué se juegan antes de «¡Va!», si saben qué les toca al ver el camino y cuántas veces repiten un paso antes de dejarlo.
 - Las fotos de la página se toman de a 6 ms por cuadro: falta ver en un teléfono de gama media cuánto tardan las del camino.
 - «Tierra», el raspado de los trompos, se escogió de oído con clavo contra bola; la punta chata y el cuerpo ancho nadie los ha oído.
 - Falta oír el resto en iPhone y Android: volumen, si cansa, y que regrese después de una llamada.
@@ -85,6 +87,7 @@ La historia va primero: que cada vecino cuente algo de tu abuelo y de quién es 
 - El fierro de un vecino es un trazo en `src/dibujo/fierros.js`; dónde se quema y cuánto, en `src/dibujo/sellado.js`.
 - Una foto de una pieza, un trompo o un vecino, para cualquier lienzo: `foto(lienzo, que)` (`src/dibujo/fotos.js`). Con `tuya`, la pieza sale con tu pintura y a la escala de las demás.
 - Cada pantalla del menú es página (`src/interfaz/pantallas/`), con su estilo en `src/interfaz/*.css`. Lo que enseña sale de `src/partida/cuadra.js`; cómo se lee, de `src/interfaz/dichos.js`; qué dice cada vecino, de `src/interfaz/voces.js`, y nunca explica el juego (ADR 0045); a dónde se va, de `src/rumbo.js` (ADR 0041).
+- Un trompo único son sus piezas en `src/piezas/unicas.js`, que no entran al catálogo ni al taller, y de quién es en `src/piezas/unicos.js`; su dibujo es un modelo de familia. Para medirlo: `PASO=2 node tools/campana.js`.
 - La campaña son datos: `CAMPANAS` (`src/piezas/campanas.js`); con qué se pinta un trompo, `OPCIONES` (`src/piezas/pintado.js`). Lo que se agregue a lo guardado sube la versión (ADR 0039).
 - Lo que se lee en la pelea se cuenta con el `dt` del juego, no con la hora: en un aparato lento, lo demás también va lento (`src/interfaz/aviso.js`). Lo que sale de golpe se sube antes a la tarjeta de video, en `src/dibujo/carga.js`.
 - Este archivo se actualiza reemplazando lo que dejó de ser cierto.

@@ -105,7 +105,7 @@ export const CAMPANAS = {
         mano: { jalon: [0.5, 0.12] },
         premio: {
           que: "trompo",
-          nombre: "La Seño",
+          nombre: "La Báscula",
           armado: { punta: "bola", cuerpo: "alto", cabeza: "plana" },
           familia: "merced",
           modelo: "bascula",

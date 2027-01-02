@@ -64,6 +64,8 @@ export function rumbos({
   reta,
   reto,
 }) {
+  // Los vecinos traen trompos de familia: que su arte ya venga en camino.
+  cargaFamilias().catch(() => {});
   /** Un trompo de familia espera a que baje su arte. @type {Foto} */
   const foto = (lienzo, que) => {
     const suya = "trompo" in que ? que.trompo.pinta : undefined;
@@ -247,8 +249,9 @@ export function rumbos({
     bote = q?.cosas.flatMap(({ da }) =>
       da.que === "pintura" ? da.cual : [],
     )[0];
-    // Si se lo llevaron, en el taller no hay nada que hacer.
-    $("ponselo").hidden = (!suya && !perdio && !bote) || !!q?.pierde;
+    // Si se lo llevaron, en el taller no hay nada que hacer; si llegó uno, va primero.
+    const otro = !!q?.pierde || reta().llegaron().length > 0;
+    $("ponselo").hidden = (!suya && !perdio && !bote) || otro;
     const gana = bote ? "Píntalo" : `Póns${suya === "cuerpo" ? "elo" : "ela"}`;
     $("ponselo").textContent = perdio ? "Al taller" : gana;
     $("a-inicio").hidden = !!q?.gano;
