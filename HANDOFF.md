@@ -78,4 +78,5 @@ El taller es todavía la caja de cerillos abierta, con solo las piezas que tiene
 - El ícono se vuelve a dibujar con `npm run icono`. Si un service worker sale mal, `SIN_CONEXION = false` en `tools/build.js` y publicar: se retira solo (ADR 0028).
 - Cada pantalla del menú es página (`src/interfaz/pantallas/`), con su estilo en `src/interfaz/*.css`. Lo que enseña sale de `src/partida/cuadra.js`; cómo se lee, de `src/interfaz/dichos.js`; a dónde se va, de `src/rumbo.js` (ADR 0041).
 - La campaña son datos: `CAMPANAS` (`src/piezas/campanas.js`); con qué se pinta un trompo, `OPCIONES` (`src/piezas/pintado.js`). Lo que se agregue a lo guardado sube la versión (ADR 0039).
+- Lo que se lee en la pelea se cuenta con el `dt` del juego, no con la hora: en un aparato lento, lo demás también va lento (`src/interfaz/aviso.js`). Lo que sale de golpe se sube antes a la tarjeta de video, en `cajon()` de `src/dibujo/escena.js`.
 - Este archivo se actualiza reemplazando lo que dejó de ser cierto.

@@ -21,6 +21,9 @@ export const LLAVES = {
  *   cómo se abrió. futuro: lo guardó una versión más nueva y no se toca. sin-lugar:
  *   no hay dónde guardar y dura lo que dure la página */
 
+/** @typedef {{ juego: Juego, aviso: Aviso, escribible: boolean }} Apertura  lo que se
+ *   entendió al abrir. `escribible`: si se puede guardar encima de lo que había */
+
 /** @type {() => Almacen | null} */
 function delAparato() {
   try {
@@ -34,14 +37,8 @@ function delAparato() {
  * @param {number} semilla  para la pinta de quien empieza
  * @param {Almacen | null} almacen */
 export function archivo(semilla, almacen = delAparato()) {
-  /** Si se puede escribir. Lo de una versión futura, no. */
-  let abierto = true;
   /** Lo que se sabe que hay en el aparato. @type {string | null} */
   let puesto = null;
-  /** Lo de la memoria todavía no está en el aparato. */
-  let debe = false;
-  /** @type {Aviso} */
-  let aviso = null;
 
   /** @type {(llave: string) => string | null} */
   const toma = (llave) => almacen?.getItem(llave) ?? null;
@@ -70,6 +67,62 @@ export function archivo(semilla, almacen = delAparato()) {
     const jugo = [ficha, coleccion, caja].some((t) => t !== null);
     return { ficha, coleccion, jugo, acomodo: acomodo(caja) };
   }
+  /** De lo de antes. Si es de una versión futura, se juega pero no se guarda.
+   * @type {() => Apertura} */
+  function mudado() {
+    const v = viejo();
+    const juego = muda(v, semilla);
+    if (esDeDespues(v)) return { juego, aviso: "futuro", escribible: false };
+    return { juego, aviso: v.jugo ? "mudado" : "nuevo", escribible: true };
+  }
+  /** Lo que dice el aparato. @type {(texto: string | null) => Apertura} */
+  function entiende(texto) {
+    if (texto === null) return mudado();
+    if (esFuturo(texto))
+      return {
+        juego: muda(viejo(), semilla),
+        aviso: "futuro",
+        escribible: false,
+      };
+    const leido = lee(texto, semilla);
+    if (leido && !leido.rescatado)
+      return { juego: leido.juego, aviso: null, escribible: true };
+    // Antes de escribir encima, se aparta tal como estaba.
+    const apartado = deja(LLAVES.roto, texto);
+    if (leido)
+      return {
+        juego: leido.juego,
+        aviso: "rescatado",
+        escribible: apartado,
+      };
+    const de = mudado();
+    return {
+      juego: de.juego,
+      aviso: de.aviso === "futuro" ? "futuro" : "rescatado",
+      escribible: apartado && de.escribible,
+    };
+  }
+  /** @type {() => Apertura} */
+  function abre() {
+    try {
+      puesto = toma(LLAVES.juego);
+      const de = entiende(puesto);
+      return { ...de, juego: recoge(de.juego, toma(LLAVES.coleccion)) };
+    } catch {
+      // Ni leer se puede.
+      const nada = { ficha: null, coleccion: null, jugo: false, acomodo: [] };
+      return {
+        juego: muda(nada, semilla),
+        aviso: "sin-lugar",
+        escribible: false,
+      };
+    }
+  }
+
+  const apertura = abre();
+  let { juego } = apertura;
+  /** Si se puede escribir. Lo de una versión futura, no. */
+  let abierto = apertura.escribible;
   /** Guarda, si se puede y nadie más escribió mientras tanto.
    * @type {(j: Juego) => boolean} */
   function guarda(j) {
@@ -78,47 +131,12 @@ export function archivo(semilla, almacen = delAparato()) {
     puesto = texto;
     return true;
   }
-  /** De lo de antes. @type {() => Juego} */
-  function mudado() {
-    const v = viejo();
-    if (esDeDespues(v)) {
-      abierto = false;
-      aviso = "futuro";
-    } else aviso = v.jugo ? "mudado" : "nuevo";
-    return muda(v, semilla);
-  }
-  /** Lo que dice el aparato. @type {(texto: string | null) => Juego} */
-  function entiende(texto) {
-    if (texto === null) return mudado();
-    if (esFuturo(texto)) {
-      abierto = false;
-      aviso = "futuro";
-      return muda(viejo(), semilla);
-    }
-    const leido = lee(texto, semilla);
-    if (leido && !leido.rescatado) return leido.juego;
-    // Antes de escribir encima, se aparta tal como estaba.
-    if (!deja(LLAVES.roto, texto)) abierto = false;
-    const j = leido?.juego ?? mudado();
-    aviso = aviso === "futuro" ? aviso : "rescatado";
-    return j;
-  }
-
-  /** @type {Juego} */
-  let juego;
-  try {
-    puesto = toma(LLAVES.juego);
-    juego = recoge(entiende(puesto), toma(LLAVES.coleccion));
-  } catch {
-    // Ni leer se puede.
-    abierto = false;
-    juego = muda(
-      { ficha: null, coleccion: null, jugo: false, acomodo: [] },
-      semilla,
-    );
-  }
-  debe = !guarda(juego);
-  if (debe && aviso !== "futuro") aviso = "sin-lugar";
+  /** Lo de la memoria todavía no está en el aparato. */
+  let debe = !guarda(juego);
+  // Lo de una versión futura tampoco se guarda, pero no es por falta de lugar.
+  const sinLugar = debe && apertura.aviso !== "futuro";
+  /** @type {Aviso} */
+  let aviso = sinLugar ? "sin-lugar" : apertura.aviso;
 
   /** Lo último, aunque lo haya guardado otra pestaña. */
   function actual() {

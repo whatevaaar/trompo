@@ -140,7 +140,10 @@ export function creaEscena(canvas, puesto) {
   function ensaya(que) {
     /** @type {THREE.Object3D[]} */
     const ocultas = [];
+    /** @type {THREE.Object3D[]} */
+    const recortadas = [];
     que.traverse((o) => {
+      if (o.frustumCulled) recortadas.push(o);
       o.frustumCulled = false;
       if (!o.visible) ocultas.push(o);
       o.visible = true;
@@ -154,7 +157,7 @@ export function creaEscena(canvas, puesto) {
     render.render(escena, mira.cam);
     menu.grupo.visible = estaba;
     for (const o of ocultas) o.visible = false;
-    que.traverse((o) => (o.frustumCulled = true));
+    for (const o of recortadas) o.frustumCulled = true;
   }
   const caja = tesoros(escena, mira.cam, calma, (que) => {
     if (que instanceof THREE.Object3D) ensaya(que);
@@ -190,7 +193,14 @@ export function creaEscena(canvas, puesto) {
     yield;
     void render.compileAsync(menu.cajon, mira.cam, escena);
     yield;
-    deja.prepara();
+    // Lo que sale de golpe a media pelea: la diana de una picada, las estacas, los
+    // gritos. Si se sube ahí, traba el cuadro en que más importa verlo.
+    for (const t of [...marca.mapas, ...deja.prepara()]) {
+      yield;
+      render.initTexture(t);
+    }
+    yield;
+    ensaya(marca.grupo);
   }
   const obra = cajon();
   let [listo, visto] = [false, false];

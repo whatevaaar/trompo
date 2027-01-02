@@ -190,7 +190,7 @@ async function mesas(veces) {
     const f = cifras[i];
     console.log(
       `${donde}: ${ids.join(" / ")}`.padEnd(54) +
-        `${pct(f.gana[0])} · ${f.puesto.map(pct).join("")} · ${f.rondas} ${f.largas} ·` +
+        `${pct(f.gana[0])} · ${f.puesto.map((x) => pct(x)).join("")} · ${f.rondas} ${f.largas} ·` +
         ` ${f.dura.toFixed(0)} · ${f.cuesta.toFixed(1)}`,
     );
   });
@@ -209,7 +209,9 @@ async function parejas(veces) {
   const cifras = await mide(casos);
   console.log(`Error: ${error(veces * CUANTAS.pareja)} puntos.`);
   casos.forEach(({ ids }, i) =>
-    console.log(ids.join(" / ").padEnd(50) + cifras[i].gana.map(pct).join("")),
+    console.log(
+      ids.join(" / ").padEnd(50) + cifras[i].gana.map((x) => pct(x)).join(""),
+    ),
   );
 }
 
