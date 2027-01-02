@@ -1,4 +1,4 @@
-// La campaña (ADR 0038 y 0047): qué paso toca, qué va de por medio y qué se gana o se
+// La campaña (ADR 0038 y 0048): qué paso toca, qué va de por medio y qué se gana o se
 // pierde al acabar. Perder repite el paso; el trompo que apostaste no regresa.
 // Nada de aquí cambia lo que recibe.
 import { CAMPANAS, CUADRA } from "../piezas/campanas.js";
@@ -118,7 +118,7 @@ export function empieza(j, semillas, mia, cual = {}) {
 export const sena = ({ partida }) => (partida ? JSON.stringify(partida) : "");
 
 /** Con su trompo de por medio nadie juega de a mentiritas: si no, apostar sale gratis
- * (ADR 0047). Lo que afina el paso es para su nivel.
+ * (ADR 0048). Lo que afina el paso es para su nivel.
  * @type {(paso: Paso) => Paso} */
 const enSerio = (paso) => ({ ...paso, nivel: "experto", mano: undefined });
 

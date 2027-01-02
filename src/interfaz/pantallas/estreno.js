@@ -1,4 +1,4 @@
-// El trompo que llega (ADR 0041 y 0047): el de un vecino o, al acabar la cuadra, el de
+// El trompo que llega (ADR 0041 y 0048): el de un vecino o, al acabar la cuadra, el de
 // La Seño. Lo ves girar en grande. Si llegan dos, cada uno tiene su pantalla.
 import { $, escribe, lienzos, nodo } from "../pagina.js";
 import { VOCES } from "../voces.js";

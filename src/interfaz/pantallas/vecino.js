@@ -1,4 +1,4 @@
-// El vecino (ADR 0041 y 0047): quién es y tu trompo frente al suyo, parado en su ruedo.
+// El vecino (ADR 0041 y 0048): quién es y tu trompo frente al suyo, parado en su ruedo.
 // Si van los dos de por medio, quedan adentro del gis. Su estampa la dibuja el careo, que de aquí se va a su lugar en la partida.
 import { ESCENARIOS } from "../../piezas/escenarios.js";
 import { danado, globo, loQueDa } from "../dichos.js";

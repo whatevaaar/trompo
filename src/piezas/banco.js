@@ -26,7 +26,7 @@ export const quienDa = (lugar, modelo) =>
   )?.contra[0] ?? "";
 
 /** Las de un lugar: primero las de siempre, luego las ganadas y las que faltan. Las de
- * un trompo que no se desarma no andan sueltas (ADR 0047).
+ * un trompo que no se desarma no andan sueltas (ADR 0048).
  * @type {(j: Juego, lugar: Lugar) => Carta[]} */
 export function cartas(j, lugar) {
   const t = activo(j);

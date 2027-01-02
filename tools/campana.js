@@ -46,7 +46,7 @@ export const loGanado = (paso) =>
 
 /** Un caso: quiénes se paran. «yo:nivel:paso» es la mano sin maña con lo que ganó;
  * «yo:nivel:paso:cuerpo», con otro cuerpo. «nivel+vecino+suyo», con el trompo que se
- * le puede ganar, y «yo:nivel:de:vecino», tú con ése (ADR 0047);
+ * le puede ganar, y «yo:nivel:de:vecino», tú con ése (ADR 0048);
  * lo demás, como en tools/bolita.js: «nivel», «nivel+vecino» o «nivel~escondido». */
 function lado(id, n, mano) {
   if (id.startsWith("yo:")) {

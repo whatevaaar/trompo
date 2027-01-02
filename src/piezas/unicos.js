@@ -1,4 +1,4 @@
-// El trompo de cada vecino (ADR 0047): hay uno de cada uno, hace algo que ningún otro
+// El trompo de cada vecino (ADR 0048): hay uno de cada uno, hace algo que ningún otro
 // hace y es lo que se apuesta. Se gana completo, no se desarma y, si lo pierdes, no
 // regresa.
 /** @import { Armado } from "./catalogo.js" */

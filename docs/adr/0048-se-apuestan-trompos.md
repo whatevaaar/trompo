@@ -1,4 +1,4 @@
-# ADR 0047 · Se apuestan trompos completos
+# ADR 0048 · Se apuestan trompos completos
 
 Estado: aceptada (2027-01-02), a la mitad: están Chícharo y Don Clavo. Reemplaza la apuesta, las prendas y las doradas del ADR 0038, lo que de eso enseñaba el 0041 y que «un trompo nunca se pierde» del 0039.
 

@@ -1,4 +1,4 @@
-// Las piezas de los trompos de los vecinos (ADR 0047). No están en el catálogo del
+// Las piezas de los trompos de los vecinos (ADR 0048). No están en el catálogo del
 // taller: nacieron con su trompo y no se pasan a otro. Mismas unidades que
 // `catalogo.js`.
 /** @import { Cabeza, Cuerpo, Punta } from "./catalogo.js" */

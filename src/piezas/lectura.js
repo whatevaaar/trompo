@@ -1,4 +1,4 @@
-// El juego como texto, versión 3 (ADR 0039 y 0047). Al leer se rescata todo lo que sirva:
+// El juego como texto, versión 3 (ADR 0039 y 0048). Al leer se rescata todo lo que sirva:
 // una parte descompuesta no se lleva a las demás.
 import { CAMPANAS, NIVELES, PUNTOS_JUNTA } from "./campanas.js";
 import { LUGARES } from "./catalogo.js";

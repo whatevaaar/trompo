@@ -1,4 +1,4 @@
-// La cuadra de principio a fin (ADR 0041 y 0047): la primera vez, el trompo que
+// La cuadra de principio a fin (ADR 0041 y 0048): la primera vez, el trompo que
 // te dan para apostar, perderlo y ganar el de Don Clavo, el daño, las juntas, seguir una
 // a medias y volver por lo que falta. Las reglas, en test/campana.test.js; aquí, lo que se ve.
 import assert from "node:assert/strict";

@@ -173,7 +173,7 @@ export function destraba(j) {
   return { ...j, ganadas: j.ganadas.map((e) => ({ ...e, estado: 0 })) };
 }
 
-// --- El tuyo y los que se apuestan (ADR 0047) --------------------------------
+// --- El tuyo y los que se apuestan (ADR 0048) --------------------------------
 
 /** La semilla de El Renegado. Ninguna de las que salen al azar llega a ser negativa. */
 export const HEREDADA = -1936;

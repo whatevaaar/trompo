@@ -1,4 +1,4 @@
-// La campaña, lo que se apuesta y la partida rápida (ADR 0038 y 0047): qué se gana, qué
+// La campaña, lo que se apuesta y la partida rápida (ADR 0038 y 0048): qué se gana, qué
 // se va para siempre y que nadie se atore.
 import assert from "node:assert/strict";
 import test from "node:test";

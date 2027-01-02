@@ -1,4 +1,4 @@
-// El Yunque, el trompo de Don Clavo (ADR 0047): un tronco ahumado que se ve pesado,
+// El Yunque, el trompo de Don Clavo (ADR 0048): un tronco ahumado que se ve pesado,
 // fajado con cinchos de fierro y remaches, y el nombre en una placa atornillada.
 import { ALTURA, TINTA, YUNQUE as Y, oro, papel } from "../../piezas/tintas.js";
 import { disco, polar, VUELTA } from "../lienzo.js";

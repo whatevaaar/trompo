@@ -1,4 +1,4 @@
-// El Grillo, el trompo de Chícharo (ADR 0047): un juguete de plástico verde con cara
+// El Grillo, el trompo de Chícharo (ADR 0048): un juguete de plástico verde con cara
 // de grillo, ojos saltones y las patas dobladas, listo para brincar.
 import {
   ALTURA,

@@ -23,7 +23,7 @@ export function armario(archivo) {
   const { juego } = archivo;
   const suyo = () => activo(juego());
   return {
-    /** Si trae uno que no se desarma (ADR 0047). */
+    /** Si trae uno que no se desarma (ADR 0048). */
     fijo: () => seApuesta(juego(), suyo()),
     /** Por qué nada se mueve: hay una partida a medias. Vacío, todo se puede. */
     aMedias() {

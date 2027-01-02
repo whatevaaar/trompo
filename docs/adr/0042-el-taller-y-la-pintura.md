@@ -1,6 +1,6 @@
 # ADR 0042 · El taller, la mesa de pintura y el sello
 
-Estado: aceptada (2027-01-01). Reemplaza el taller del ADR 0025 y lo que el ADR 0032 decía de cómo se ve una ganada. Completa los ADR 0021, 0039 y 0041. Desde el ADR 0047 el taller solo arma a El Renegado y no hay estampas doradas.
+Estado: aceptada (2027-01-01). Reemplaza el taller del ADR 0025 y lo que el ADR 0032 decía de cómo se ve una ganada. Completa los ADR 0021, 0039 y 0041. Desde el ADR 0048 el taller solo arma a El Renegado y no hay estampas doradas.
 
 ## Contexto
 

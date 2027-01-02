@@ -30,7 +30,7 @@ export const conElRenegado = (j) => ({
 const desarmado = (t) =>
   sePinta(t) ? { ...t, puestas: porLugar((l) => idInicial(l, SIEMPRE[l])) } : t;
 /** A quien ya jugaba le llega aparte, con las piezas de siempre. Las ganadas son para
- * él: las que traía otro del patio quedan en el cajón (ADR 0047). Se juega con él, si no hay una partida a medias.
+ * él: las que traía otro del patio quedan en el cajón (ADR 0048). Se juega con él, si no hay una partida a medias.
  * @type {(j: Juego) => Juego} */
 export function hereda(j) {
   if (j.trompos.some((t) => esElRenegado(t.pinta))) return j;

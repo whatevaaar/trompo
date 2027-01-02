@@ -6,7 +6,14 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import * as esbuild from "esbuild";
-import { juega, juegaRapida, LENTO, sale, VIEJA } from "./comunes.js";
+import {
+  enPantalla,
+  juega,
+  juegaRapida,
+  LENTO,
+  sale,
+  VIEJA,
+} from "./comunes.js";
 
 const TIPOS = {
   ".html": "text/html",
@@ -129,7 +136,15 @@ async function sinInternet(browser) {
     () => window.__trompo.careo.como().paso !== "nadie",
   );
   await gana(page);
-  await page.click("#ponselo");
+  // El trompo que te dan también baja aparte.
+  await page.click("#otra-vez");
+  await enPantalla(page, "estreno");
+  await page.waitForFunction(() => window.__trompo.pinta.modelo === "grillo");
+  await page.keyboard.press("Escape");
+  await enPantalla(page, "cuadra");
+  await page.press("#vamos", "Enter");
+  await enPantalla(page, "vecino");
+  await page.click("#al-taller");
   await page.waitForSelector("#taller .carta");
   await page.click("#a-pintura");
   await page.waitForSelector("#pintura .opcion-pinta");
