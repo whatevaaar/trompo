@@ -47,7 +47,7 @@ Cada material trae su tabla (`src/dibujo/familias/danos.js`) y se talla como tod
 
 - Al partir la descarga, Three.js queda en su propio archivo. La página lo pide a la par del juego.
 - Pintar uno cuesta como un tercio más que uno de siempre, y ocupa unos 29 MB de video en vez de 25. En la caja, 5 en vez de 2.
-- Una pieza suelta de familia, en el menú o en una foto, todavía se ve con las tintas de `colores` y no con su arte. Falta cuando se conecten.
+- Las piezas de un trompo de familia salen en el taller con su arte (ADR 0042).
 - Nada de esto sale aún en el juego: falta guardar la familia y escogerla.
 
 ## Verificación
