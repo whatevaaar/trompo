@@ -17,7 +17,7 @@ function dedo(t) {
     addEventListener: (que, f) => (oye[que] = f),
     setPointerCapture() {},
   };
-  escucha(lienzo, {
+  const olvida = escucha(lienzo, {
     apuntando: () => false,
     arrastra() {},
     suelta() {},
@@ -53,6 +53,7 @@ function dedo(t) {
     },
     sube: () => (manda("pointerup"), d),
     cancela: () => (manda("pointercancel"), d),
+    olvida: () => (olvida(), d),
   };
   return d;
 }
@@ -97,19 +98,40 @@ test("un arrastre lento no ensucia el latigazo que sigue", (t) => {
   assert.ok(l.potencia > 0.95, `${l.potencia}`);
   assert.ok(Math.abs(l.dy) < 0.1 * l.dx, `${l.dx} ${l.dy}`);
 });
-test("moverse y quedarse quieto acaba plantado", (t) => {
-  for (const [dx, ms] of [
-    [20, 40],
-    [80, 64],
+test("un latigazo que se frena sin levantar el dedo embiste, y no planta", (t) => {
+  for (const frena of [
+    (d) => d.espera(1500),
+    (d) => d.mueve(3, 0, 120).espera(300),
   ]) {
-    const d = dedo(t).baja().mueve(dx, 0, ms).espera(200);
-    assert.ok(d.plantado(), `${dx} px`);
-    assert.equal(d.sube().latigo(), undefined);
+    const d = dedo(t).baja().mueve(130, 0, 64);
+    frena(d);
+    assert.ok(!d.plantado(), "no se queda plantado");
+    assert.ok(d.latigo().dx > 0 && d.latigo().potencia > 0.9);
+    // Hasta levantar el dedo, nada más; y al levantarlo no embiste otra vez.
+    d.mueve(-130, 0, 64).espera(300).sube();
+    assert.deepEqual(
+      d.pasa.map((p) => (typeof p === "object" ? "latiga" : p)),
+      ["planta", "suelta", "latiga"],
+    );
     t.mock.timers.reset();
   }
+});
+test("después de un latigazo, otro toque vuelve a plantar", (t) => {
+  const d = dedo(t).baja().mueve(130, 0, 64).espera(300).sube();
+  assert.ok(d.baja().espera(200).plantado());
+});
+test("moverse tantito y quedarse quieto sigue plantado", (t) => {
+  const d = dedo(t).baja().mueve(20, 0, 40).espera(200);
+  assert.ok(d.plantado());
+  assert.equal(d.sube().latigo(), undefined);
 });
 test("pointercancel: suelta y olvida el latigazo", (t) => {
   const d = dedo(t).baja().espera(300).mueve(120, 0, 64).cancela();
   d.espera(500);
+  assert.deepEqual(d.pasa, ["planta", "suelta"]);
+});
+test("olvidado a medio latigazo, ni embiste ni planta", (t) => {
+  const d = dedo(t).baja().mueve(120, 0, 64).olvida();
+  d.espera(500).mueve(120, 0, 64).sube();
   assert.deepEqual(d.pasa, ["planta", "suelta"]);
 });

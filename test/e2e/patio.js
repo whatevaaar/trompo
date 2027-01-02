@@ -55,10 +55,10 @@ async function saca(page) {
   await page.waitForSelector("#picada.sacando");
 }
 /** Un latigazo desde el centro. Cada evento lleva su hora (ms), así que dura lo
- * mismo en un CI lento. `antes` y `enMedio` son lo que pasa mientras el dedo
+ * mismo en un CI lento. `antes` es lo que pasa mientras el dedo
  * está abajo; `tras`, cuánto llevaba puesto (ms).
  * → cómo quedó el tuyo justo al soltar: preguntarlo después llega tarde. */
-async function latiga(page, dx, dy, { antes, enMedio, tras = 0 } = {}) {
+async function latiga(page, dx, dy, { antes, tras = 0 } = {}) {
   const cdp = await page.context().newCDPSession(page);
   const empieza = Date.now();
   const manda = (type, k, ms) =>
@@ -75,7 +75,6 @@ async function latiga(page, dx, dy, { antes, enMedio, tras = 0 } = {}) {
   await antes?.();
   await manda("mouseMoved", 0.5, tras + 30);
   await manda("mouseMoved", 1, tras + 60);
-  await enMedio?.();
   await page.evaluate(() => {
     const mira = () => {
       const { embiste, aprieta } = window.__trompo.r.lados[0];
@@ -110,9 +109,13 @@ const sigue = async (page) => {
 
 /** Lo que se quedó a medias al preguntar si sales no pasa al regresar. */
 async function seOlvida(page) {
-  await latiga(page, 150, 0, { enMedio: () => atras(page) });
+  // Con el dedo puesto: el latigazo que siga ya no cuenta. A medio latigazo lo
+  // prueba test/dedo.test.js: aquí, al frenar, ya habría salido.
+  await latiga(page, 150, 0, { antes: () => atras(page) });
   await sigue(page);
-  assert.equal((await mio(page)).embiste, null, "el latigazo se olvida");
+  const { embiste, aprieta } = await mio(page);
+  assert.equal(embiste, null, "el latigazo se olvida");
+  assert.ok(!aprieta, "y no se queda plantado");
   await saca(page);
   await atras(page);
   assert.equal(await page.locator("#picada.sacando").count(), 0);

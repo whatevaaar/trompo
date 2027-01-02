@@ -7,7 +7,7 @@ const DEDO = {
   // Soltar antes de esto (ms) sin moverse más que esto (px) es un toque.
   toque: 170,
   mueve: 12,
-  // Si deja de moverse este rato (ms) sin soltar, vuelve a mantener.
+  // Si deja de moverse este rato (ms) sin soltar, el latigazo ya acabó.
   reposa: 90,
   // Lo que se recuerda del trazo (ms).
   memoria: 250,
@@ -43,23 +43,41 @@ export function escucha(lienzo, on) {
   let bajo = 0;
   let dedo = -1;
   let reloj = 0;
-  /** @type {"nada" | "mantiene" | "latiga" | "apunta"} */
+  /** `embistio`: el latigazo ya salió, y hasta levantar el dedo no hace nada más.
+   * @type {"nada" | "mantiene" | "latiga" | "embistio" | "apunta"} */
   let hace = "nada";
+  /** Lo más fuerte del latigazo que lleva. @type {Latigazo | null} */
+  let lleva = null;
   /** @type {(e: PointerEvent) => void} */
   const junta = (e) => {
     trazo.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
     while (trazo.length > 2 && e.timeStamp - trazo[1].t > DEDO.memoria)
       trazo.shift();
   };
-  /** Mantiene mientras no vaya rápido. Un dedo quieto no manda eventos: por eso
-   * el reloj. @type {(que: "mantiene" | "latiga") => void} */
+  /** Mantiene hasta que arranca un latigazo.
+   * @type {(que: "mantiene" | "latiga") => void} */
   const cambia = (que) => {
-    clearTimeout(reloj);
-    if (que === "latiga")
-      reloj = window.setTimeout(() => cambia("mantiene"), DEDO.reposa);
     if (que === hace) return;
     hace = que;
     on.mantiene(que === "mantiene");
+  };
+  /** Embiste al frenar el dedo, aunque no se levante: si no, quien lo deja puesto
+   * acaba plantado en vez de embestir. */
+  const sale = () => {
+    clearTimeout(reloj);
+    hace = "embistio";
+    if (lleva) on.latiga(lleva);
+    lleva = null;
+  };
+  /** Un dedo quieto no manda eventos: por eso el reloj.
+   * @type {(l: Latigazo | null) => void} */
+  const sigue = (l) => {
+    if (hace === "embistio") return;
+    if (!l) return hace === "latiga" ? sale() : cambia("mantiene");
+    if (!lleva || l.potencia >= lleva.potencia) lleva = l;
+    cambia("latiga");
+    clearTimeout(reloj);
+    reloj = window.setTimeout(sale, DEDO.reposa);
   };
   const acaba = () => {
     if (dedo < 0) return;
@@ -68,6 +86,7 @@ export function escucha(lienzo, on) {
     on.arrastra(null);
     dedo = -1;
     hace = "nada";
+    lleva = null;
   };
   lienzo.addEventListener("pointerdown", (e) => {
     if (dedo >= 0) return;
@@ -90,15 +109,16 @@ export function escucha(lienzo, on) {
     // Un latigazo cabe en dos cuadros: hacen falta los puntos de en medio.
     for (const q of e.getCoalescedEvents?.() ?? []) junta(q);
     junta(e);
-    cambia(latigazo(ultimo(trazo), innerHeight) ? "latiga" : "mantiene");
+    sigue(latigazo(ultimo(trazo), innerHeight));
   });
   lienzo.addEventListener("pointerup", (e) => {
     if (e.pointerId !== dedo) return;
     junta(e);
-    const apuntaba = hace === "apunta";
+    const [apuntaba, ya] = [hace === "apunta", hace === "embistio"];
     const pronto = e.timeStamp - bajo < DEDO.toque;
     acaba();
     if (apuntaba) return on.suelta(marca(e));
+    if (ya) return;
     const l = latigazo(pronto ? trazo : ultimo(trazo), innerHeight);
     const lejos = Math.hypot(e.clientX - baja.x, e.clientY - baja.y);
     if (l) on.latiga(l);
