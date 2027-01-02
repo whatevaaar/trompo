@@ -1,6 +1,5 @@
 // La argolla de la cuerda: se jala hacia abajo, a la izquierda o a la derecha, y se
 // suelta (ADR 0043).
-import { siente } from "../efectos/haptica.js";
 import { ladoDe, lee } from "../entrada/gesto.js";
 /** @import { Jalon, Lado, Muestra } from "../entrada/gesto.js" */
 
@@ -19,9 +18,10 @@ const CORDEL = 34;
  * @param {(j: Jalon) => void} on.jala
  * @param {() => Lado} on.ultimo  el que se repite si se jala derecho
  * @param {(lado: Lado) => void} on.tantea  cambió el lado, o la soltó
+ * @param {() => void} on.pulsa  se siente en el dedo
  * @returns {Cuerda}
  */
-export function cuerda(argolla, { jala, ultimo, tantea }) {
+export function cuerda(argolla, { jala, ultimo, tantea, pulsa }) {
   /** @type {Muestra[]} */
   let trazo = [];
   let dedo = -1;
@@ -31,7 +31,7 @@ export function cuerda(argolla, { jala, ultimo, tantea }) {
   const anuncia = (va) => {
     if (va === lado) return;
     lado = va;
-    if (va) siente("escoge");
+    if (va) pulsa();
     tantea(va);
   };
   /** La argolla sigue al dedo, y el cordel va de ella a donde cuelga.

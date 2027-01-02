@@ -318,6 +318,7 @@ const picada = saca($("picada"), {
 const argolla = cuerda($("cuerda"), {
   ultimo: mio.lado,
   tantea: reto.tantea,
+  pulsa: () => siente("escoge"),
   jala(jalon) {
     if (fase() !== "lanza") return;
     if (jalon.lado) mio.enreda(jalon.lado);
