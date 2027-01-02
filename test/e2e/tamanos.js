@@ -53,10 +53,17 @@ async function recorre(page, nombre) {
   await page.click("#al-taller");
   await enPantalla(page, "taller");
   await mira("taller");
+  await page.click("[data-pieza=inicial-cuerpo-alto]");
+  await mira("taller-compara");
   await page.click("#nombrar");
   await cabe(page, `nombre ${nombre}`);
   await page.keyboard.press("Escape");
-  await page.evaluate(() => history.go(-3));
+  await page.click("#a-pintura");
+  await enPantalla(page, "pintura");
+  await mira("pintura");
+  await page.click(".tema:nth-child(3)");
+  await mira("pintura-adorno");
+  await page.evaluate(() => history.go(-4));
   await enPantalla(page, "inicio");
   await abre(page, "rapida");
   await mira("rapida");

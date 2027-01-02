@@ -273,7 +273,7 @@ export default async function patio(sitio) {
   await enPantalla(page, "taller");
   assert.equal(await page.textContent("#nombre-0"), "La Ñera");
   assert.equal(await semilla(), antes);
-  await page.click("#cierra-taller");
+  await page.click("#taller .atras");
   await enPantalla(page, "vecino");
   await raspa(page, "va");
 

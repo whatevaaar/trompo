@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { camino } from "../src/interfaz/camino.js";
-import { aDedo } from "../src/interfaz/blancos.js";
 import { resorte } from "../src/dibujo/cerillera/resorte.js";
 
 /** Un historial de navegador, sin navegador: `sal` cuenta las veces que «atrás»
@@ -191,23 +190,6 @@ test("si el navegador tarda en regresar, manda la pantalla que se ve", () => {
   assert.deepEqual(esta(), ["inicio", 0]);
   assert.deepEqual(h.state.pila, ["inicio"]);
   assert.equal(h.sal, 0);
-});
-test("lo que se toca mide como un dedo y no se sale de la pantalla", () => {
-  for (const [m, quiere] of [
-    [
-      { x: 100, y: 100, w: 80, h: 60 },
-      { x: 100, y: 100, w: 80, h: 60 },
-    ],
-    [
-      { x: 100, y: 100, w: 20, h: 60 },
-      { x: 87, y: 100, w: 46, h: 60 },
-    ],
-    [
-      { x: -30, y: 620, w: 60, h: 60 },
-      { x: 0, y: 594, w: 46, h: 46 },
-    ],
-  ])
-    assert.deepEqual(aDedo(m, 360, 640), quiere);
 });
 test("el resorte llega, aunque un cuadro tarde; con calma, de una vez", () => {
   for (const [dt, calma] of [

@@ -16,6 +16,7 @@ import {
   juego,
   juega,
   pagina,
+  ponle,
   raspa,
 } from "./comunes.js";
 
@@ -75,7 +76,13 @@ async function primeraVez(page) {
   await enPantalla(page, "taller");
   const { ganadas, trompos } = await juego(page);
   assert.equal(trompos[0].puestas.cuerpo, ganadas[0].id);
-  assert.ok(await page.isChecked(`#cuerpo-${ganadas[0].id}`));
+  assert.equal(
+    await page.getAttribute(
+      `[data-pieza=${ganadas[0].id}].puesta`,
+      "aria-pressed",
+    ),
+    "true",
+  );
   await page.keyboard.press("Escape");
   await enPantalla(page, "inicio");
   for (const id of ["a-tesoros", "a-rapida", "a-cuadra"])
@@ -127,9 +134,15 @@ async function apuesta(page) {
   await conFotos(page);
   await cabe(page, "pierdes la apuesta");
   await foto(page, "cuadra-pierdes");
+  const [{ pieza: ancho }] = (await juego(page)).campanas.cuadra.prendas;
   await page.click("#ponselo");
   await enPantalla(page, "taller");
-  assert.match(await texto(page, "taller-dice"), /Don Clavo tiene tu cuerpo/);
+  await page.click(`[data-pieza=${ancho.id}]`);
+  assert.match(
+    await page.textContent("#taller .nota"),
+    /Don Clavo se lo quedó\. Gánale/,
+  );
+  await cabe(page, "la tiene otro");
   await atras(page);
   await enPantalla(page, "vecino");
   assert.match(await texto(page, "globo"), /Aquí tengo tu cuerpo ancho/);
@@ -153,7 +166,7 @@ async function aMedias(page) {
   await siguiente(page);
   await page.click("#al-taller");
   await enPantalla(page, "taller");
-  await page.click(`#punta-${chata.id}`);
+  await ponle(page, "punta", chata.id);
   await atras(page);
   await enPantalla(page, "vecino");
   await entrale(page);
@@ -200,6 +213,26 @@ async function aMedias(page) {
   assert.equal(antes.campanas.cuadra.paso, 3);
 }
 
+/** De la hoja, directo a la mesa de pintura con la nueva a la mano. */
+async function estrenaPintura(page, cual) {
+  assert.deepEqual(await cosas(page, "cosas"), [`Pintura ${cual}`]);
+  if (cual === "rosa") return;
+  await page.click("#ponselo");
+  await enPantalla(page, "pintura");
+  assert.match(
+    await page.textContent("#pintura .nota"),
+    /Ya es tuya la turquesa/,
+  );
+  await page.click(`.opcion-pinta[data-id=${cual}]`);
+  await page.getByRole("button", { name: "Así se queda" }).click();
+  await enPantalla(page, "taller");
+  assert.equal((await juego(page)).trompos[0].pinta.colores.base, cual);
+  await foto(page, "cuadra-estrena-pintura");
+  await page.keyboard.press("Escape");
+  await enPantalla(page, "inicio");
+  await page.click("#a-cuadra");
+  await enPantalla(page, "cuadra");
+}
 /** Lo demás del camino, siempre arriesgando. */
 async function hastaElFinal(page) {
   await page.click("#a-cuadra");
@@ -217,11 +250,8 @@ async function hastaElFinal(page) {
     }
     await entrale(page);
     await decide(page, true);
-    if (junta)
-      assert.deepEqual(await cosas(page, "cosas"), [
-        n === 5 ? "Pintura turquesa" : "Pintura rosa",
-      ]);
-    if (n < 9) await alCamino(page);
+    if (junta) await estrenaPintura(page, n === 5 ? "turquesa" : "rosa");
+    if (n < 9 && n !== 5) await alCamino(page);
   }
   // Su trompo, en grande y aparte.
   await page.click("#otra-vez");
@@ -256,9 +286,10 @@ async function revancha(page) {
   // Con puras de siempre no se puede, y dice qué falta.
   await page.click("#al-taller");
   await enPantalla(page, "taller");
-  for (const id of ["punta-bola", "cuerpo-panzon", "cabeza-plana"]) {
-    await page.focus(`#${id}`);
-    await page.keyboard.press("Space");
+  for (const lugar of ["punta", "cuerpo", "cabeza"]) {
+    await page.click(`.parte-${lugar}`);
+    const quita = page.getByRole("button", { name: /^Quitárse/ });
+    if (await quita.isVisible()) await quita.click();
   }
   await atras(page);
   await enPantalla(page, "vecino");
@@ -268,8 +299,7 @@ async function revancha(page) {
   await page.click("#al-taller");
   await enPantalla(page, "taller");
   const [ancho] = (await juego(page)).ganadas;
-  await page.focus(`#cuerpo-${ancho.id}`);
-  await page.keyboard.press("Space");
+  await ponle(page, "cuerpo", ancho.id);
   await atras(page);
   await enPantalla(page, "vecino");
   await entrale(page);

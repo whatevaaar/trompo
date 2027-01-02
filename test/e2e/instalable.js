@@ -126,8 +126,9 @@ async function sinInternet(browser) {
   );
   await gana(page);
   await page.click("#ponselo");
-  await page.waitForSelector("#taller.lista");
-  await page.locator("#taller input").first().waitFor({ state: "attached" });
+  await page.waitForSelector("#taller .carta");
+  await page.click("#a-pintura");
+  await page.waitForSelector("#pintura .opcion-pinta");
   // Con internet, la página se vuelve a pedir.
   casa.corta(false);
   await context.setOffline(false);

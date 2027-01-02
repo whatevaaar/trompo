@@ -1,11 +1,13 @@
-// El taller con lo ganado (ADR 0032 y 0041): solo está lo que tienes, se recorre, se
-// pone, se pinta y se nombra, con dedo y con teclado. Las reglas, en
-// test/pantallas.test.js y campana.test.js.
+// El taller (ADR 0042): las piezas que tienes y las que faltan, probarse una sin
+// ponérsela, compararlas, ponerla, quitarla, el nombre, la mano y «Échalo», con dedo y
+// con teclado. Las reglas, en test/taller.test.js; la pintura, en pintura.js.
 import assert from "node:assert/strict";
 import {
   alVecino,
+  atras,
   boton,
   cabe,
+  conFotos,
   cuadros,
   enFase,
   enPantalla,
@@ -14,6 +16,7 @@ import {
   foto,
   juego,
   pagina,
+  ponle,
   raspa,
   VIEJA,
 } from "./comunes.js";
@@ -53,160 +56,171 @@ const COLECCION = {
   regalaron: [],
 };
 const puestas = async (page) => (await juego(page)).trompos[0].puestas;
-const dice = (page) => page.textContent("#taller-dice");
-const marco = (page, clave) =>
-  page.evaluate((c) => window.__trompo.cerillera.marco(c), clave);
-const ganadas = (page) =>
-  page.evaluate(() => window.__trompo.cerillera.hilera.ganadas());
-/** Ya está a la vista, con su botón encima. */
-const seVe = (page, id) => page.waitForSelector(`#${id}:not(.oculto)`);
+const dice = (page, que) => page.textContent(`#taller .${que}`);
+const armado = (page) => page.evaluate(() => window.__trompo.r.lados[0].armado);
+const carta = (id) => `#taller [data-pieza="${id}"]`;
+const mirada = (page) =>
+  page.getAttribute("#taller .carta[aria-pressed=true]", "data-pieza");
+const cartas = (page) =>
+  page.locator("#taller .carta").evaluateAll((l) => l.map((e) => e.ariaLabel));
 const alTaller = async (page) => {
   await alVecino(page);
   await page.click("#al-taller");
   await enPantalla(page, "taller");
 };
+/** Cómo está volteado el trompo: inclinado y girado (rad). */
+const volteado = (page) =>
+  page.evaluate(() => window.__trompo.cerillera.volteado());
 
-/** Quien empieza ve tres piezas y lo demás vacío. */
+/** Quien empieza ve la suya y de quién son las demás, sin candados. */
 async function soloLoTuyo(sitio) {
   const { page, cierra } = await pagina(sitio);
   await alTaller(page);
-  assert.deepEqual(
-    await page.locator("#taller input").evaluateAll((l) => l.map((e) => e.id)),
-    ["cabeza-plana", "cuerpo-panzon", "punta-bola"],
-  );
+  assert.deepEqual(await cartas(page), [
+    "panzón, de siempre, puesto",
+    "alto, la da El Cuete",
+    "ancho, la da Chícharo",
+  ]);
+  await conFotos(page);
   await cuadros(page, 3);
   await cabe(page, "con tres");
   await foto(page, "taller-tres");
+  // La que falta se prueba y se compara, pero no se pone.
+  await page.click(carta("falta-alto"));
+  assert.match(await dice(page, "nota"), /Lo da El Cuete en La cuadra/);
+  assert.match(await dice(page, "frase"), /golpes lo avientan menos/);
+  assert.equal((await armado(page)).cuerpo, "alto");
+  assert.ok(!(await page.isVisible("#taller .botones .principal")));
+  await cabe(page, "la que falta");
+  // Al salir regresa la suya.
+  await atras(page);
+  await enPantalla(page, "vecino");
+  assert.equal((await armado(page)).cuerpo, "panzon");
+  assert.equal((await puestas(page)).cuerpo, "inicial-cuerpo-panzon");
   await cierra();
 }
 
-/** Veinte en la hilera: se recorre con el dedo y solo existe lo que se ve. */
+/** Con veinte, la tira se recorre con el dedo y con el foco. */
 async function recorre(page) {
   await alTaller(page);
-  await page.waitForFunction(
-    () => window.__trompo.cerillera.hilera.ganadas().pintadas,
-  );
-  for (const [width, height] of [
-    [360, 560],
-    [640, 360],
-    [360, 640],
-  ]) {
-    await page.setViewportSize({ width, height });
-    await cuadros(page, 3);
-    await cabe(page, `con veinte ${width}x${height}`);
-  }
-  const armadas = (await ganadas(page)).vivas;
-  assert.ok(
-    armadas.every((n) => n < 6),
-    `${armadas} armadas`,
-  );
-  await seVe(page, "cuerpo-g1");
-  const antes = await puestas(page);
-  const ultima = page.locator("#cuerpo-g20");
-  assert.match(await ultima.getAttribute("class"), /oculto/);
-  const m = await marco(page, "hilera:cuerpo");
-  const y = m.y + m.h / 2;
-  for (let i = 0; /oculto/.test(await ultima.getAttribute("class")); i++) {
-    assert.ok(i < 30, "nunca llegó a la última");
-    await page.mouse.move(m.x + m.w * 0.85, y);
-    await page.mouse.down();
-    await page.mouse.move(m.x + m.w * 0.1, y, { steps: 3 });
-    await page.mouse.up();
-    await cuadros(page, 2);
-  }
+  await conFotos(page);
+  const [primera, ultima] = ["inicial-cuerpo-panzon", "g20"];
+  const dentro = (id) =>
+    page.locator(carta(id)).evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return r.left >= 0 && r.right <= innerWidth;
+    });
+  // Abre con la puesta a la vista.
+  await page.waitForFunction(() => {
+    const r = document
+      .querySelector("#taller .carta.puesta")
+      .getBoundingClientRect();
+    return r.left >= 0 && r.right <= innerWidth;
+  });
+  assert.ok(!(await dentro(ultima)));
+  const tira = await page.locator("#taller .tira").boundingBox();
+  await page.mouse.move(tira.x + 100, tira.y + 50);
+  await page.mouse.wheel(4000, 0);
+  await page.waitForFunction(() => {
+    const t = document.querySelector("#taller .tira");
+    return (
+      t.scrollLeft > 0 && t.scrollLeft + t.clientWidth >= t.scrollWidth - 2
+    );
+  });
+  await cuadros(page, 2);
   await foto(page, "taller-al-final");
-  assert.ok((await ganadas(page)).vivas.every((n) => n < 6));
-  // Arrastrar no escoge ninguna, ni cierra la caja.
-  assert.deepEqual(await puestas(page), antes);
-  assert.ok(await page.isVisible("#taller"));
+  await page.locator(carta(primera)).focus();
+  assert.ok(await dentro(primera), "el foco la asoma");
+  assert.equal(await mirada(page), "inicial-cuerpo-alto", "recorrer no escoge");
 }
 
-/** Se pone: se guarda, es lo que gira, y el trompo se sigue viendo como el tuyo. */
+/** Probarse una, arrepentirse y ponérsela. */
 async function pone(page) {
-  await page.click("#cuerpo-g20");
+  const antes = await puestas(page);
+  await page.click(carta("g20"));
+  assert.equal((await armado(page)).cuerpo, MODELOS.cuerpo[20 % 3]);
+  assert.deepEqual(await puestas(page), antes, "probarse no es ponerse");
+  assert.equal(await page.locator("#taller .cuerda .nueva").count(), 2);
+  await cabe(page, "comparando");
+  await foto(page, "taller-compara");
+  await boton(page, "Como estaba").click();
+  assert.equal((await armado(page)).cuerpo, "alto");
+  // Con el teclado, igual.
+  await page.locator(carta("g20")).focus();
+  await page.keyboard.press("Enter");
+  await boton(page, "Ponérselo").focus();
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(`${carta("g20")}.puesta`);
   assert.equal((await puestas(page)).cuerpo, "g20");
-  const { pinta, armado } = await page.evaluate(() => ({
-    pinta: window.__trompo.pinta,
-    armado: window.__trompo.r.lados[0].armado,
-  }));
-  assert.equal(armado.cuerpo, MODELOS.cuerpo[20 % 3]);
+  const pinta = await page.evaluate(() => window.__trompo.pinta);
   assert.deepEqual(
-    [pinta.semilla, pinta.nombre, pinta.de],
-    [VIEJA.semilla, VIEJA.nombre, undefined],
+    [pinta.semilla, pinta.nombre],
+    [VIEJA.semilla, VIEJA.nombre],
   );
-  // Con las flechas se pasa a la de junto, y la hilera corre con el foco.
-  await page.locator("#cuerpo-g20").focus();
-  await page.keyboard.press("ArrowRight");
-  await enfocado(page, "cuerpo-panzon");
-  await seVe(page, "cuerpo-panzon");
-  await page.keyboard.press("ArrowLeft");
-  await enfocado(page, "cuerpo-g20");
-  await seVe(page, "cuerpo-g20");
-  // Al volver a entrar, lo puesto está a la vista.
   await page.reload();
   await enFase(page, "arma");
   await enPantalla(page, "taller");
-  await seVe(page, "cuerpo-g20");
-  assert.ok(await page.isChecked("#cuerpo-g20"));
-  // La rota no se pone, y dice cuándo se compone; la rajada sí.
-  await page.locator("#punta-g30").focus();
-  await page.keyboard.press("Enter");
-  assert.equal(await dice(page), "Está rota: se compone cuando ganes");
-  await cuadros(page, 3);
+  assert.equal(await mirada(page), "g20");
+  await boton(page, "Quitárselo").click();
+  assert.equal((await puestas(page)).cuerpo, "inicial-cuerpo-panzon");
+  await ponle(page, "cuerpo", "g20");
+  // La rota no se pone y dice cuándo se compone; la rajada, sí.
+  await page.click(".parte-punta");
+  await page.click(carta("g30"));
+  assert.equal(await dice(page, "nota"), "Está rota: se compone cuando ganes.");
+  assert.ok(!(await page.isVisible("#taller .botones .principal")));
+  await conFotos(page);
   await foto(page, "taller-rota");
-  await page.locator("#cabeza-g40").focus();
-  await page.keyboard.press("Space");
-  assert.equal((await puestas(page)).cabeza, "g40");
-  assert.equal(await dice(page), "Se compone cuando ganes");
+  await ponle(page, "cabeza", "g40");
+  assert.equal(await dice(page, "nota"), "Se compone cuando ganes.");
+  assert.match(await dice(page, "frase"), /puro adorno/);
 }
 
-/** Su nombre, su mano y su pintura. */
+/** El trompo se voltea a enseñar cada parte, con el dedo, y se echa. */
+async function trompo(page) {
+  await page.click(".parte-cabeza");
+  await cuadros(page, 3);
+  assert.ok((await volteado(page))[0] > 0.3, "la cabeza, de cara");
+  await page.click(".parte-punta");
+  await cuadros(page, 3);
+  const [inclina, gira] = await volteado(page);
+  assert.ok(inclina < -0.3, "la punta, por abajo");
+  const { x, y, width, height } = await page
+    .locator("#taller .estrado")
+    .boundingBox();
+  const [cx, cy] = [x + width / 2, y + height / 2];
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + 60, cy, { steps: 4 });
+  await page.mouse.up();
+  assert.ok((await volteado(page))[1] > gira + 0.3, "el dedo lo voltea");
+}
+
+/** Su nombre y su mano. */
 async function esTuyo(page) {
   await page.click("#nombrar");
   await page.getByLabel("¿Cómo se llama tu trompo?").fill("El Ñandú");
   await boton(page, "Rotularlo").click();
-  await boton(page, "El Ñandú: cámbiale el nombre").waitFor();
+  await page.waitForFunction(
+    () => document.getElementById("taller-titulo").textContent === "El Ñandú",
+  );
   const [antes] = (await juego(page)).trompos;
   assert.equal(antes.nombre, "El Ñandú");
   await page.click("#mano");
-  await boton(page, "Otra pinta").click();
   const [ya] = (await juego(page)).trompos;
   assert.notEqual(ya.mano, antes.mano);
-  assert.notDeepEqual(ya.pinta, antes.pinta);
+  await boton(page, `Cuerda ${ya.mano}: cámbiala de mano`).waitFor();
   // Dejar el nombre vacío es quedarse con el de su pinta.
   await page.click("#nombrar");
   await page.getByLabel("¿Cómo se llama tu trompo?").fill("");
   await boton(page, "Rotularlo").click();
-  await boton(page, `${ya.pinta.nombre}: cámbiale el nombre`).waitFor();
-}
-
-/** La caja se cierra jalando la funda de regreso, bajando el dedo o tocando afuera; un
- * jaloncito no. */
-async function dedo(page) {
-  const jala = async (x0, y0, x1, y1) => {
-    await page.mouse.move(x0, y0);
-    await page.mouse.down();
-    await page.mouse.move(x1, y1, { steps: 6 });
-    await cuadros(page, 6);
-    await page.mouse.up();
-  };
-  const abre = async () => {
-    await page.click("#al-taller");
-    await enPantalla(page, "taller");
-    await cuadros(page, 3);
-  };
-  const m = await marco(page, "nombrar");
-  const [x, y] = [m.x + m.w / 2, m.y + m.h / 2];
-  await jala(x, y, x - 12, y);
-  assert.ok(await page.isVisible("#taller"), "un jaloncito no la cierra");
-  await jala(x, y, x - 200, y);
+  await page.waitForFunction(
+    (n) => document.getElementById("taller-titulo").textContent === n,
+    ya.pinta.nombre,
+  );
+  await atras(page);
   await enPantalla(page, "vecino");
-  await abre();
-  await jala(x, y, x, y + 70);
-  await enPantalla(page, "vecino");
-  await abre();
-  await page.mouse.click(180, 24);
-  await enPantalla(page, "vecino");
+  await enfocado(page, "al-taller");
 }
 
 /** Con una a medias nada se mueve, y dice por qué. */
@@ -217,8 +231,29 @@ async function aMedias(page) {
   await page.click("#salir");
   await page.click("#al-rato");
   await enPantalla(page, "inicio");
-  assert.match(await page.textContent("#inicio-dice"), /te espera/);
+  await page.click("#a-tesoros");
+  await page.waitForFunction(() => window.__trompo.caja.quieta());
+  await page.locator("#lugares button").first().focus();
+  await page.keyboard.press("Enter");
+  await enfocado(page, "rotulo");
+  await boton(page, "Al taller").click();
+  await enPantalla(page, "tesoros");
+  assert.match(await page.textContent("#pista"), /Primero acaba con/);
   assert.deepEqual(await juego(page), antes);
+}
+
+/** «Échalo»: con movimiento, anda con su física y luego se para solo. */
+async function echalo(sitio) {
+  const { page, cierra } = await pagina(sitio, {
+    reducedMotion: "no-preference",
+  });
+  await alTaller(page);
+  const va = () => page.evaluate(() => window.__trompo.taller.prueba());
+  assert.ok(!(await va()));
+  await page.click("#echalo");
+  assert.ok(await va());
+  await page.waitForFunction(() => !window.__trompo.taller.prueba());
+  await cierra();
 }
 
 export default async function coleccionEnElTaller(sitio) {
@@ -228,8 +263,9 @@ export default async function coleccionEnElTaller(sitio) {
   });
   await recorre(page);
   await pone(page);
+  await trompo(page);
   await esTuyo(page);
-  await dedo(page);
   await aMedias(page);
   await cierra();
+  await echalo(sitio);
 }

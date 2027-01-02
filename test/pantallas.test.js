@@ -3,9 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { conocido, elenco } from "../src/dibujo/rivales/vecinos.js";
-import { armario } from "../src/interfaz/armario.js";
 import { LLAVES, archivo } from "../src/interfaz/archivo.js";
-import { seOye } from "../src/interfaz/blancos.js";
 import {
   comoQuedo,
   danado,
@@ -37,7 +35,6 @@ import {
   pintaDeVecino,
   susSemillas,
 } from "../src/partida/cuadra.js";
-import { estado } from "../src/partida/dano.js";
 import { MANAS } from "../src/partida/manas.js";
 import { CAMPANAS, CUADRA, conEstampa } from "../src/piezas/campanas.js";
 import { ESCENARIOS } from "../src/piezas/escenarios.js";
@@ -325,42 +322,7 @@ test("los lugares y lo que se da se leen bien", () => {
   assert.equal(danado(), "");
 });
 
-// --- El taller ----------------------------------------------------------------
-test("en el taller solo está lo que tienes, y dice por qué algo no se puede", () => {
-  const vacio = armario(conJuego(nuevo(7)));
-  const { iniciales, ganadas } = vacio.cajon();
-  assert.deepEqual(iniciales, {
-    punta: ["bola"],
-    cuerpo: ["panzon"],
-    cabeza: ["plana"],
-  });
-  assert.deepEqual(ganadas, []);
-  assert.ok(!vacio.pon("punta", "clavo"), "esa no la tiene");
-
-  const j = hasta(3);
-  const a = armario(conJuego(j));
-  const [ancho] = j.ganadas;
-  assert.ok(a.pon("cuerpo", ancho.id) && a.trae("cuerpo", ancho.id));
-  assert.equal(a.mirada(), `cuerpo:${ancho.id}`);
-  const mal = {
-    ...j,
-    ganadas: j.ganadas.map((e, i) => ({ ...e, estado: i ? 1 : 3 })),
-    trompos: nuevo(7).trompos,
-  };
-  const b = armario(conJuego(mal));
-  assert.ok(!b.pon("cuerpo", ancho.id));
-  assert.equal(b.cajon().dice, "Está roto: se compone cuando ganes");
-  b.toca("punta", mal.ganadas[1].id);
-  assert.equal(b.cajon().dice, "Se compone cuando ganes");
-
-  const c = armario(conJuego(entra(j)));
-  assert.ok(c.detenida() && !c.pon("cuerpo", "panzon"));
-  assert.equal(c.cajon().dice, "Primero acaba con Paloma");
-  // Lo que se quedó alguien se recuerda al abrir.
-  const d = armario(conJuego(juega(j, false).juego));
-  d.abre();
-  assert.match(d.cajon().dice, /^Paloma tiene tu .+: gánale$/);
-});
+// --- Lo tuyo ------------------------------------------------------------------
 test("tu trompo se guarda en el juego nuevo y no toca lo de antes", () => {
   const a = aparato();
   const caja = archivo(7, a);
@@ -372,7 +334,7 @@ test("tu trompo se guarda en el juego nuevo y no toca lo de antes", () => {
     [mio.pinta().nombre, mio.deSuyo(), mio.nombre()],
     ["El Ñandú", suyo, "El Ñandú"],
   );
-  assert.ok(mio.repinta(99));
+  assert.ok(mio.repinta({ adorno: "sol" }) || mio.repinta({ adorno: "ojo" }));
   assert.deepEqual([...a.m.keys()], [LLAVES.juego]);
   const otra = tuTrompo(archivo(1, a), () => "patio");
   assert.deepEqual(otra.pinta(), mio.pinta());
@@ -382,21 +344,12 @@ test("con dos trompos se escoge con cuál, y el de familia no se repinta", () =>
   assert.equal(mio.cuantos(), 2);
   assert.deepEqual(mio.orden().slice(0, 3), [0, 1, -1]);
   assert.ok(mio.mueve(1, 5) && mio.orden()[5] === 1);
-  assert.ok(mio.otro() && !mio.sePinta() && !mio.repinta(5));
+  assert.ok(mio.otro() && !mio.sePinta() && !mio.repinta({ adorno: "sol" }));
   assert.deepEqual(
     mio.enCaja().map((t) => t.activo),
     [false, true],
   );
   assert.ok(mio.otro() && mio.sePinta());
-});
-test("la ganada lleva el nombre de quien la traía, y se oye cómo está", () => {
-  const [e] = hasta(1).ganadas;
-  const como = (x) => estado(x.lugar, x.estado);
-  assert.equal(seOye(e, como), "ancho, era de Chícharo");
-  assert.equal(
-    seOye({ ...e, estado: 2, origen: null }, como),
-    "ancho, ganada, cuerpo rajado",
-  );
 });
 test("los nombres de los vecinos son los suyos, y sus ids los de sus mañas", () => {
   const todos = Object.values(elenco).flat();

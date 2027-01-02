@@ -73,14 +73,14 @@ test("bundle: 1 MB de primera descarga y aparte, 100 KB de íconos, de arte y de
           "dist/main.js": juego,
           "dist/arte-A.js": arte,
           "dist/careo-A.js": careo,
-          "dist/cajon-A.js": 0,
+          "dist/banco-A.js": 0,
         })[f] ?? icono,
       () => [
         "main.js",
         "icono-512.png",
         "arte-A.js",
         "careo-A.js",
-        "cajon-A.js",
+        "banco-A.js",
       ],
     ).map((p) => p.file);
   const [descarga, iconos] = [KB * KB, 100 * KB];
@@ -93,7 +93,7 @@ test("bundle: 1 MB de primera descarga y aparte, 100 KB de íconos, de arte y de
   );
   assert.match(
     pesa(descarga, iconos, 1, iconos + 1).join(),
-    /^dist\/ \(los vecinos y el cajón/,
+    /^dist\/ \(los vecinos y el taller/,
   );
   assert.match(pesa(descarga, iconos + 1).join(), /^dist\/ \(íconos/);
 });

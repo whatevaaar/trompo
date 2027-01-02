@@ -24,12 +24,13 @@ export const VIEJA = {
 export const boton = (page, name) =>
   page.getByRole("button", { name, exact: true });
 export const enFase = (page, f) => page.waitForSelector(`[data-fase=${f}]`);
+/** Lo que arma lo que baja aparte: sin eso, todavía no se alcanza. */
+const ADENTRO = { taller: " #taller .carta", pintura: " #pintura .tema" };
 /** Esa es la pantalla, y ya se alcanza. */
 export const enPantalla = (page, p) =>
-  page.waitForSelector(
-    p === "taller" ? "#taller.lista" : `[data-pantalla=${p}]`,
-    { state: "attached" },
-  );
+  page.waitForSelector(`[data-pantalla=${p}]${ADENTRO[p] ?? ""}`, {
+    state: "attached",
+  });
 export const enfocado = (page, id) =>
   page.waitForFunction((id) => document.activeElement.id === id, id);
 export const atras = (page) => page.evaluate(() => history.back());
@@ -128,6 +129,14 @@ export async function decide(page, gano, dano = {}) {
   );
 }
 
+/** En el taller: escoge esa pieza y se la pone. */
+export async function ponle(page, lugar, id) {
+  await page.click(`.parte-${lugar}`);
+  await page.click(`[data-pieza="${id}"]`);
+  await page.getByRole("button", { name: /^(Ponér|Pasár)se/ }).click();
+  await page.waitForSelector(`[data-pieza="${id}"].puesta`);
+}
+
 /** Un jalón corto de la cuerda, y a jugar. */
 export async function jala(page) {
   const { x, y, width, height } = await page.locator("#cuerda").boundingBox();
@@ -156,22 +165,25 @@ export async function noJunta(vuelta) {
 export async function cabe(page, donde) {
   const mal = await page.evaluate((min) => {
     const abre = document.querySelector("dialog[open]");
-    const abierta = !document.querySelector("#taller[hidden]");
     const todo = [...(abre ?? document).querySelectorAll("button, input")]
       // De lo que se escoge, lo que se toca es su etiqueta completa.
       .map((e) => e.closest("label") ?? e)
       .map((e) => [e.id || e.textContent.trim(), e.getBoundingClientRect(), e])
       .filter(
         ([, r, e]) =>
-          r.width &&
-          // Fuera de su hilera: solo se alcanza con el teclado (ADR 0032).
-          !e.classList.contains("oculto") &&
-          e.checkVisibility({ visibilityProperty: true }),
+          r.width && e.checkVisibility({ visibilityProperty: true }),
       );
+    /** De la tira de piezas, lo que sobra se recorre. */
+    const sobra = (e) => {
+      const tira = e.closest(".tira")?.getBoundingClientRect();
+      const c = e.closest(".tira li")?.getBoundingClientRect();
+      return !!c && (c.left < tira.left || c.right > tira.right + 1);
+    };
     const mal = [];
     for (const s of document.querySelectorAll(".pantalla"))
       if (s.scrollTop || s.scrollLeft) mal.push(`${s.id}: se recorrió`);
     for (const [quien, r, e] of todo) {
+      if (sobra(e)) continue;
       if (r.width < min || r.height < min) mal.push(`${quien}: chico`);
       if (
         r.left < 0 ||
@@ -183,8 +195,6 @@ export async function cabe(page, donde) {
       // A un cuadro del camino se le salen el número y el premio: a propósito.
       const corta = e.scrollWidth > e.clientWidth + 1;
       if (corta && !e.matches(".paso")) mal.push(`${quien}: se corta`);
-      // La funda abierta tapa a medias al trompo: a propósito.
-      if (abierta && e.closest("#siempre")) continue;
       const en = document.elementFromPoint(
         (r.left + r.right) / 2,
         (r.top + r.bottom) / 2,
@@ -197,6 +207,7 @@ export async function cabe(page, donde) {
     )) {
       const r = e.getBoundingClientRect();
       const se = e.checkVisibility({ visibilityProperty: true });
+      if (sobra(e)) continue;
       if (!se || !r.width || e.closest(".oculto")) continue;
       const dice = e.textContent.trim().slice(0, 20);
       if (r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)

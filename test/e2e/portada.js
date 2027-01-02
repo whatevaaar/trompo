@@ -40,6 +40,8 @@ const mide = (page) =>
       vibra: caja("vibra"),
       abajo: caja("a-tesoros"),
       cajita: caja("jugar"),
+      titulo: caja("taller-titulo"),
+      banco: caja("taller-pie"),
       pantalla: { left: 0, top: 0, right: innerWidth, bottom: innerHeight },
     };
   });
@@ -57,7 +59,7 @@ const separados = (a, b) =>
   b.bottom <= a.top;
 
 /** Lo que está mal, así como se ve ahora. */
-async function revisa(page, donde, acostado) {
+async function revisa(page, donde) {
   await page.evaluate(async () => {
     for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
   });
@@ -65,15 +67,15 @@ async function revisa(page, donde, acostado) {
   const como = `${donde}: ${JSON.stringify(m, (_, v) => (typeof v === "number" ? Math.round(v) : v))}`;
   await page.screenshot({ path: `artifacts/portada/${donde}.png` });
   const mal = [];
-  // Acostado y abierta, el letrero sale de cuadro: manda la caja.
-  if (!acostado || donde.endsWith("cerrada")) {
+  // En el taller no hay letrero: va el nombre, y el trompo queda entre él y el banco.
+  if (donde.endsWith("cerrada")) {
     if (!cabe(m.letrero, m.pantalla)) mal.push(`letrero cortado · ${como}`);
     if (!separados(m.letrero, m.trompo)) mal.push(`letrero tapado · ${como}`);
   }
   if (!cabe(m.trompo, m.pantalla)) mal.push(`trompo cortado · ${como}`);
   for (const que of ["sonido", "vibra"])
     if (!separados(m[que], m.letrero)) mal.push(`${que} en letrero · ${como}`);
-  for (const que of ["abajo", "cajita"])
+  for (const que of ["abajo", "cajita", "titulo", "banco"])
     if (!separados(m[que], m.trompo)) mal.push(`${que} en trompo · ${como}`);
   return mal;
 }
@@ -90,12 +92,11 @@ export default async function portada(sitio) {
     for (const [nombre, width, height] of TAMANOS) {
       await page.setViewportSize({ width, height });
       const donde = `${cual}-${nombre}`;
-      const acostado = width > height;
-      mal.push(...(await revisa(page, `${donde}-cerrada`, acostado)));
+      mal.push(...(await revisa(page, `${donde}-cerrada`)));
       await alVecino(page);
       await page.click("#al-taller");
       await enPantalla(page, "taller");
-      mal.push(...(await revisa(page, `${donde}-abierta`, acostado)));
+      mal.push(...(await revisa(page, `${donde}-abierta`)));
       await page.evaluate(() => history.go(-2));
       await enPantalla(page, "inicio");
     }
