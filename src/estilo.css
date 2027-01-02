@@ -122,9 +122,12 @@ header {
 [data-fase="carga"] #aviso {
   inset: 45% 20px auto;
 }
-/* La cuerda del trompo: un cordel torcido y su argolla. */
+/* La cuerda del trompo: un cordel torcido y su argolla, que se va para tu lado. */
 #cuerda {
   --tira: 0px;
+  --corre: 0px;
+  --largo: 34px;
+  --ladea: 0rad;
   position: fixed;
   inset: auto auto calc(env(safe-area-inset-bottom) + 128px) 50%;
   display: grid;
@@ -138,7 +141,7 @@ header {
   color: var(--papel);
   font: 400 21px/1 var(--cartel);
   touch-action: none;
-  transform: translateY(var(--tira));
+  transform: translate(var(--corre), var(--tira));
   transition: transform 0.18s ease-out;
 }
 #cuerda.jalando {
@@ -149,7 +152,7 @@ header {
   position: absolute;
   bottom: calc(100% + 2px);
   width: 14px;
-  height: calc(34px + var(--tira));
+  height: var(--largo);
   border: solid var(--tinta);
   border-width: 3px 3px 0;
   background: repeating-linear-gradient(
@@ -157,15 +160,27 @@ header {
     var(--papel) 0 7px,
     var(--oro) 7px 11px
   );
+  transform: rotate(var(--ladea));
+  transform-origin: 50% 100%;
 }
+/* Para los dos lados. */
 #cuerda b::after {
   content: "";
   display: block;
-  width: 0;
+  width: 46px;
+  height: 16px;
   margin: 5px auto 0;
-  border: solid transparent;
-  border-width: 10px 11px 0;
-  border-top-color: currentcolor;
+  background: currentcolor;
+  clip-path: polygon(
+    0 50%,
+    34% 0,
+    34% 100%,
+    0 50%,
+    100% 50%,
+    66% 0,
+    66% 100%,
+    100% 50%
+  );
 }
 /* Una pista no se toca: letra sobre la tierra, sin forma de botón. */
 #consejo {

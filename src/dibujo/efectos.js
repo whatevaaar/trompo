@@ -15,7 +15,8 @@ import { oro } from "../piezas/tintas.js";
  * @typedef {object} Efectos
  * @property {(p: Vec, fuerza: number) => void} golpe
  * @property {(p: Vec) => void} arranca
- * @property {(lado: number, p: Vec | null) => void} rastro
+ * @property {(lado: number, p: Vec | null, va?: number) => void} rastro  `va`: hacia
+ *   dónde gira (-1 o 1), que es para donde avienta la tierra
  * @property {(cual: Jugada, p: Vec) => void} jugada
  * @property {(p: Vec, k: number) => void} aterriza  algo pesado que cae: tierra
  *   y, según k, chispas
@@ -40,6 +41,9 @@ const POLVO = {
   alza: 0.45,
   crece: 0.7,
   ladea: [-0.25, 0.25],
+  // La de un trompo que gira sale de su orilla (cm) y se va con él (rad).
+  lejos: 1.4,
+  tuerce: 1.2,
   // Cuánto, tamaño (cm) y rapidez hacia afuera (cm/s) según qué lo levanta.
   cae: { n: 4, tam: 3.4, rapidez: 13 },
   // La grava que se va por la orilla, y el golpe allá abajo.
@@ -106,7 +110,7 @@ function vineta(mapa, orden, encima) {
   return s;
 }
 
-/** @type {(escena: THREE.Object3D) => { sale: (p: Vec, tam: number, rapidez: number) => void, avanza: Avanza, limpia: () => void, mapas: THREE.Texture[] }} */
+/** @type {(escena: THREE.Object3D) => { sale: (p: Vec, tam: number, rapidez: number, va?: number) => void, avanza: Avanza, limpia: () => void, mapas: THREE.Texture[] }} */
 function polvareda(escena) {
   const cuadros = nubes();
   const todos = lista(POLVO.cuantos, () => ({
@@ -120,13 +124,16 @@ function polvareda(escena) {
   let sigue = 0;
   return {
     mapas: cuadros,
-    sale(p, tam, rapidez) {
+    sale(p, tam, rapidez, va = 0) {
       const c = todos[sigue++ % todos.length];
       const a = Math.random() * VUELTA;
       Object.assign(c, { t: 0, dura: rango(Math.random, POLVO.vida), tam });
-      c.v.set(Math.cos(a), POLVO.abre, Math.sin(a)).multiplyScalar(rapidez);
+      const b = a - va * POLVO.tuerce;
+      c.v.set(Math.cos(b), POLVO.abre, Math.sin(b)).multiplyScalar(rapidez);
       c.v.y += POLVO.sube;
-      c.s.position.set(p.x, p.y + POLVO.alza, p.z);
+      const q = Math.abs(va) * POLVO.lejos;
+      const [x, z] = [p.x + q * Math.cos(a), p.z + q * Math.sin(a)];
+      c.s.position.set(x, p.y + POLVO.alza, z);
       c.s.material.rotation = rango(Math.random, POLVO.ladea);
     },
     avanza(dt) {
@@ -302,12 +309,13 @@ export function efectos(escena, piso) {
       astilla.salta(p, k);
       if (k > GOLPE.grita) voz().grita(p, k);
     },
-    rastro(lado, p) {
+    rastro(lado, p, va = 0) {
       const a = antes[lado];
       if (!p || !a) {
         antes[lado] = p;
         if (p)
-          for (let i = 0; i < cae.n; i++) polvo.sale(p, cae.tam, cae.rapidez);
+          for (let i = 0; i < cae.n; i++)
+            polvo.sale(p, cae.tam, cae.rapidez, va);
         return;
       }
       const d = Math.hypot(p.x - a.x, p.z - a.z);
@@ -315,7 +323,7 @@ export function efectos(escena, piso) {
       surco.marca(a, p, d);
       antes[lado] = p;
       if (Math.random() < Math.min(1, d) * punta.veces)
-        polvo.sale(p, rango(Math.random, punta.tam), punta.rapidez);
+        polvo.sale(p, rango(Math.random, punta.tam), punta.rapidez, va);
     },
     prepara: () => [...polvo.mapas, ...voz().mapas],
     limpia() {

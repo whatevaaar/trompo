@@ -11,7 +11,7 @@ Con Node 24: `npm ci`, `npm run dev` y abre http://localhost:5173.
 ## Cómo se juega
 
 - **Apuntar:** arrastra la marca a donde quieres que caiga.
-- **Jalar:** baja la argolla y suelta. Largo da fuerza. Rápido da giro, hasta donde conviene: con madre sale bravo, pero ladeado y se cansa antes.
+- **Jalar:** baja la argolla y suelta. Hacia donde la jales, izquierda o derecha, gira. Largo da fuerza. Rápido da giro, hasta donde conviene: con madre sale bravo, pero ladeado y se cansa antes.
 - **Latigazo:** embiste hacia donde va el dedo, las veces que quieras. Cuesta estabilidad, y más si no le pegas a nadie.
 - **Mantener:** te plantas. Quien te embista rebota y se ladea. Quema giro mientras aprietas.
 - **Picada, arrastrando su botón:** una vez por ronda. Tu trompo salta y cae de punta donde apuntes. A un plantado lo acaba; quien se mueve la esquiva.

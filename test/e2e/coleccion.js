@@ -203,7 +203,7 @@ async function trompo(page) {
   assert.ok((await volteado(page))[1] > gira + 0.3, "el dedo lo voltea");
 }
 
-/** Su nombre y su mano. */
+/** Su nombre. */
 async function esTuyo(page) {
   await page.click("#nombrar");
   await page.getByLabel("¿Cómo se llama tu trompo?").fill("El Ñandú");
@@ -213,17 +213,13 @@ async function esTuyo(page) {
   );
   const [antes] = (await juego(page)).trompos;
   assert.equal(antes.nombre, "El Ñandú");
-  await page.click("#mano");
-  const [ya] = (await juego(page)).trompos;
-  assert.notEqual(ya.mano, antes.mano);
-  await boton(page, `Cuerda ${ya.mano}: cámbiala de mano`).waitFor();
   // Dejar el nombre vacío es quedarse con el de su pinta.
   await page.click("#nombrar");
   await page.getByLabel("¿Cómo se llama tu trompo?").fill("");
   await boton(page, "Rotularlo").click();
   await page.waitForFunction(
     (n) => document.getElementById("taller-titulo").textContent === n,
-    ya.pinta.nombre,
+    antes.pinta.nombre,
   );
   await atras(page);
   await enPantalla(page, "vecino");

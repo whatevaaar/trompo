@@ -37,10 +37,6 @@ export function piezas(on) {
     });
     return b;
   });
-  const mano = nodo("button", "mano");
-  mano.type = "button";
-  mano.id = "mano";
-  mano.addEventListener("click", () => on.otraMano());
   const echalo = nodo("button", "echalo principal", "Échalo");
   echalo.type = "button";
   echalo.id = "echalo";
@@ -54,7 +50,7 @@ export function piezas(on) {
   const grupo = nodo("div", "partes", ...partes);
   grupo.role = "group";
   grupo.ariaLabel = "Qué parte";
-  estrado.append(grupo, mano, echalo);
+  estrado.append(grupo, echalo);
 
   const tira = nodo("ul", "tira");
   const dice = nodo("p", "frase");
@@ -171,9 +167,6 @@ export function piezas(on) {
     if (mira && !van.some((c) => c.pieza.id === mira)) mira = "";
     const [c, traes] = [mirada(), puesta()];
     partes.forEach((b, i) => (b.ariaPressed = String(PARTES[i].id === lugar)));
-    const { mano: suya } = on.mio();
-    mano.replaceChildren(nodo("i", ""), "cuerda", nodo("span", "", suya));
-    mano.ariaLabel = `Cuerda ${suya}: cámbiala de mano`;
     pintaTira();
     // El pro en un renglón y el contra en el otro.
     const suFrase = frase(c, traes.pieza.modelo);

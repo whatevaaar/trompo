@@ -51,11 +51,13 @@ import { tuyo } from "./tuyo.js";
  *   hacia dónde del piso va un trazo del dedo (px), visto desde ese punto
  * @property {(donde: Vec, fuerza: number) => void} golpe
  * @property {(donde: Vec) => void} arranca  la tierra que levanta quien se avienta
- * @property {(lado: number, p: Vec | null) => void} rastro  la punta en el piso
+ * @property {(lado: number, p: Vec | null, va?: number) => void} rastro  la punta en el piso,
+ *   y hacia dónde gira
  * @property {(cual: "rebota" | "pica", donde: Vec) => void} jugada
  * @property {Marcas["meta"]} meta
  * @property {Marcas["cae"]} cae
  * @property {Marcas["planta"]} planta
+ * @property {Marcas["gira"]} gira
  * @property {Tesoros & { asoma: (x: number, y: number) => void }} caja  abrirla
  *   lleva la cámara a ella, y cerrarla la regresa al menú
  * @property {(o: THREE.Object3D) => object} encuadre  en el menú, dónde quedan
@@ -242,6 +244,7 @@ export function creaEscena(canvas, puesto) {
     meta: marca.meta,
     cae: marca.cae,
     planta: marca.planta,
+    gira: marca.gira,
     limpia() {
       deja.limpia();
       marca.limpia();

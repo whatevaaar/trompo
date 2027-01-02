@@ -26,9 +26,21 @@ async function lanza(page, dx = 0) {
   const { x, y, width, height } = await page.locator("#cuerda").boundingBox();
   await page.mouse.move(x + width / 2, y + height / 2);
   await page.mouse.down();
-  await page.mouse.move(x + width / 2, y + height / 2 + 90, { steps: 3 });
+  const jala = (dx) =>
+    page.mouse.move(x + width / 2 + dx, y + height / 2 + 90, { steps: 3 });
+  const dice = (que) => page.getByText(que).first().waitFor();
+  const contra = await page.evaluate(() => window.__trompo.r.lados[1].lanzado);
+  // Primero a la derecha, y se arrepiente: cuenta el lado en que suelta.
+  await jala(60);
+  await dice(contra ? "Mismo giro" : "Gira a la derecha");
+  await jala(-60);
+  await dice(contra ? "Giro contrario" : "Gira a la izquierda");
   assert.deepEqual(await meta(), antes, "jalar no mueve la puntería");
   await page.mouse.up();
+  assert.ok(
+    await page.evaluate(() => window.__trompo.r.lados[0].trompo.L.y < 0),
+    "jalar a la izquierda gira a la izquierda",
+  );
 }
 
 /** Los pone de pie, girando y sanos: aquí se prueba el dedo, no el aguante, y

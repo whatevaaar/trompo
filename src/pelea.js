@@ -1,6 +1,7 @@
 // El ciclo de la partida: a quién le toca, los relojes de cada ronda, la acción
 // paso a paso y cómo acaba. Las reglas son de `src/partida/`.
 import { SIN_JALAR } from "./entrada/gesto.js";
+import { giro } from "./fisica/cuerpo.js";
 import { DT } from "./fisica/mundo.js";
 import { guardaPistas, recuerdaPistas } from "./interfaz/guardado.js";
 import { pistas } from "./interfaz/pistas.js";
@@ -33,6 +34,8 @@ const ESPERA = {
 // Ya fuera de la bolita, cuántas veces más rápido va lo que falta. Son los mismos
 // pasos: acaba igual. De cada diez veces, en nueve tarda menos de 4 s.
 const APURA = 4;
+const ABRES = "Tú abres: apunta y jala para un lado";
+const TE_TOCA = "¡Te toca! Apunta y jala para un lado";
 // Antes de esto (s) un toque todavía es de tu pelea.
 const ATIENDE = 0.5;
 /**
@@ -158,7 +161,7 @@ export function pelea({
     const mia = p.abre === 0;
     falta = mia ? Infinity : ESPERA.rival[0];
     const quien = bolita() ? rival(p.abre) : "el rival";
-    avisa(mia ? "Tú abres: apunta y jala la cuerda" : `Abre ${quien}`);
+    avisa(mia ? ABRES : `Abre ${quien}`);
     ponFase("lanza");
     marcador();
     if (r.mundo.relieve.filo) maestro.toca("orilla");
@@ -175,7 +178,7 @@ export function pelea({
       falta = a + rand() * (b - a);
     } else {
       falta = ESPERA.tuya;
-      avisa("¡Te toca! Apunta y jala la cuerda");
+      avisa(TE_TOCA);
     }
   }
   /** @type {(t: Jalon) => void} */
@@ -187,6 +190,18 @@ export function pelea({
     fondo = "";
     faltan = faltan.filter((i) => i);
     sigue();
+  }
+  /** Lo que va a pasar si sueltas para ese lado; 0, ya no estás jalando. Contra uno
+   * que ya gira, cómo le vas a pegar (ADR 0043). @type {(lado: -1 | 0 | 1) => void} */
+  function tantea(lado) {
+    // Ya salió, o salió solo por tardarse.
+    if (r.lados[0].lanzado) return;
+    if (!lado) return avisa(r.lados.some((l) => l.lanzado) ? TE_TOCA : ABRES);
+    const el = bolita() ? null : r.lados[1];
+    if (!el?.lanzado)
+      return avisa(`Gira a la ${lado < 0 ? "izquierda" : "derecha"}`);
+    const igual = Math.sign(giro(el.trompo)) === lado;
+    avisa(igual ? "Mismo giro: pegas derecho" : "Giro contrario: sale de lado");
   }
   /** Llegó la hora del tiro que se esperaba. */
   function toca() {
@@ -282,6 +297,7 @@ export function pelea({
     /** @type {(m: { x: number, z: number }) => void} */
     apunta: (m) => void (meta = m),
     lanzoYo,
+    tantea,
     cuentas,
     /** Los trompos del taller, sin partida. */
     prueba() {

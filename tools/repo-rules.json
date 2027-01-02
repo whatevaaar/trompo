@@ -254,7 +254,10 @@
       "height",
       "translate",
       "width",
-      "--tira"
+      "--tira",
+      "--corre",
+      "--largo",
+      "--ladea"
     ]
   }
 }

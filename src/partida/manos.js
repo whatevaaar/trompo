@@ -57,6 +57,8 @@ import { otros, rival } from "./rival.js";
  *   jalón, cuántas veces más embiste
  * @property {[number, number]} [empuja]  cuántas veces más embiste hacia la orilla,
  *   y hacia adentro
+ * @property {"orilla" | "pesado"} [contradice]  si tira después, gira al revés que
+ *   el otro donde no hay bordo, o si pesa más; si no, gira igual
  * @property {number} [centro]  0 a 1: qué tanto tira al centro y no al otro
  */
 
@@ -168,6 +170,16 @@ function meta(r, i, m, rand) {
   return { x: x * k, z: z * k };
 }
 
+/** Hacia dónde lo echa: a la derecha, salvo quien se fija en cómo gira el otro
+ * (ADR 0043). @type {(r: Ronda, i: number, m: Mano) => 1 | -1} */
+function lado(r, i, { contradice }) {
+  const o = r.lados[rival(r, i)];
+  if (!contradice || !o.lanzado) return 1;
+  const pesado = o.trompo.forma.masa > r.lados[i].trompo.forma.masa;
+  const va = contradice === "orilla" ? !!r.mundo.relieve.filo : pesado;
+  return giro(o.trompo) > 0 === va ? -1 : 1;
+}
+
 /** @type {(r: Ronda, i: number, m: Mano, rand: Azar) => Tiro} */
 export function tiroDe(r, i, m, rand) {
   atiende(r, i, m);
@@ -177,7 +189,7 @@ export function tiroDe(r, i, m, rand) {
     ...meta(r, i, m, rand),
     fuerza: bajo + (alto - bajo) * rand(),
     jalon: entre(media + normal(rand) * m.jalon[1], 0, 1),
-    mano: 1,
+    mano: lado(r, i, m),
     ladeo: rand() * 2 * Math.PI,
   };
 }

@@ -131,11 +131,6 @@ const rumbo = rumbos({
 const elMenu = menu({
   armario: mio.armario,
   cambia,
-  otraMano() {
-    mio.otraMano();
-    suena("toca");
-    guardaMio();
-  },
   suena: (como) => {
     suena(como);
     siente("escoge");
@@ -151,7 +146,7 @@ const elMenu = menu({
   echalo() {
     suena("gira");
     // Con menos movimiento gira en su lugar, sin pasearse.
-    mesa.echa(calma ? undefined : { zurda: mio.mano() === "zurda" });
+    mesa.echa(calma ? undefined : { zurda: mio.lado() < 0 });
   },
   cerillera: vista.menu,
   cerillo,
@@ -228,7 +223,7 @@ const reto = pelea({
   equipo,
   suMano: (i) => reta.mano(i),
   tablero: puntos,
-  zurda: () => mio.mano() === "zurda",
+  zurda: () => mio.lado() < 0,
   relieve,
   escribe,
   avisa,
@@ -278,7 +273,7 @@ function cuadro(t) {
   $("adelanta").hidden = !reto.esperando();
   suAviso.avanza(dt);
   $("picada").classList.toggle("gastada", r.lados[0].pico);
-  suMarca.sigue(fase(), dedo);
+  suMarca.sigue(fase(), dedo, argolla.lado());
   cerillo.avanza(dt, t / MS);
   vista.pinta(dt, t / MS);
   elMenu.cuadro();
@@ -320,13 +315,20 @@ const picada = saca($("picada"), {
     if (fase() === "juega" && pica(reto.ronda(), 0, x, z)) siente("embiste");
   },
 });
-const argolla = cuerda($("cuerda"), (jalon) => {
-  if (fase() === "lanza") reto.lanzoYo(jalon);
+const argolla = cuerda($("cuerda"), {
+  ultimo: mio.lado,
+  tantea: reto.tantea,
+  pulsa: () => siente("escoge"),
+  jala(jalon) {
+    if (fase() !== "lanza") return;
+    if (jalon.lado) mio.enreda(jalon.lado);
+    reto.lanzoYo(jalon);
+  },
 });
 $("adelanta").addEventListener("click", reto.apura);
 /** Lo que cada dedo traía a medias, se olvida. */
 const suelten = () =>
-  [dedoEnMesa, picada, argolla].forEach((olvida) => olvida());
+  [dedoEnMesa, picada, argolla.deja].forEach((olvida) => olvida());
 // También cuando se esconde la barra del navegador, que no siempre avisa.
 new ResizeObserver(vista.mide).observe(lienzo);
 // Solo para mirar desde la consola y los recorridos.

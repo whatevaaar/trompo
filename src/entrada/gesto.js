@@ -5,7 +5,8 @@
 import { rampa } from "../base/num.js";
 
 /** @typedef {{ x: number, y: number, t: number }} Muestra  píxeles y ms */
-/** @typedef {{ fuerza: number, jalon: number }} Jalon  de 0 a 1 */
+/** @typedef {-1 | 0 | 1} Lado  izquierda, sin decir, derecha */
+/** @typedef {{ fuerza: number, jalon: number, lado: Lado }} Jalon  lo demás, de 0 a 1 */
 
 export const GESTO = {
   // Largos, en partes del alto de la pantalla. Soltar con menos que esto es
@@ -18,6 +19,9 @@ export const GESTO = {
   // Rapidez (altos por segundo) para 0 y 1. Qué giro da cada una lo dicen las
   // zonas del jalón (`JALON`, en src/partida/lanzar.js).
   baja: [0.3, 3.2],
+  // Para irse de lado, lo que se abre (partes de lo que se jaló): unos 12 grados.
+  // Con menos va derecho, y eso es no decir.
+  abre: 0.2,
 };
 export const LATIGO = {
   // Solo cuenta lo último antes de soltar (ms): detenerse es arrepentirse.
@@ -34,19 +38,32 @@ const CUADRO = 16;
 // Temblar o rodar el dedo así de poco (px) todavía es estar quieto.
 const TIEMBLA = 6;
 /** Si se acaba el tiempo, el juego lanza por ti: cae suave y con menos giro. */
-export const SIN_JALAR = { fuerza: 0, jalon: 0 };
+/** @type {Jalon} */
+export const SIN_JALAR = { fuerza: 0, jalon: 0, lado: 0 };
 const MS = 1000;
+
+/** Cuánto se ha jalado (px). De lado también cuenta; hacia arriba, no.
+ * @type {(dx: number, dy: number) => number} */
+const jalado = (dx, dy) => Math.hypot(dx, Math.max(0, dy));
+/** Hacia qué lado va el jalón (ADR 0043). `H`, el alto: con poco todavía no se sabe.
+ * @type {(dx: number, dy: number, H: number) => Lado} */
+export function ladoDe(dx, dy, H) {
+  const tramo = jalado(dx, dy);
+  if (tramo / H < GESTO.minimo || Math.abs(dx) < GESTO.abre * tramo) return 0;
+  return dx < 0 ? -1 : 1;
+}
 
 /** Lee el jalón completo. Esperar con la cuerda en la mano no cuesta: el reloj
  * corre desde que baja. → null si se arrepintió.
  * @type {(m: Muestra[], H: number) => Jalon | null} */
 export function lee(m, H) {
   if (!m.length) return null;
-  const y0 = m[0].y;
+  const { x: x0, y: y0 } = m[0];
   /** @type {(q: Muestra) => number} */
-  const baja = (q) => (q.y - y0) / H;
-  if (baja(m[m.length - 1]) < GESTO.minimo) return null;
-  const hondo = m.reduce((a, q) => (q.y > a.y ? q : a), m[0]);
+  const baja = (q) => jalado(q.x - x0, q.y - y0) / H;
+  const fin = m[m.length - 1];
+  if (baja(fin) < GESTO.minimo) return null;
+  const hondo = m.reduce((a, q) => (baja(q) > baja(a) ? q : a), m[0]);
   let sale = m[0];
   for (const q of m) {
     if (q === hondo) break;
@@ -59,6 +76,8 @@ export function lee(m, H) {
     jalon:
       rampa(rapidez, GESTO.baja[0], GESTO.baja[1]) *
       rampa(tramo, 0, GESTO.tramo),
+    // El de donde se suelta, que es el que se ve: se puede cambiar de idea.
+    lado: ladoDe(fin.x - x0, fin.y - y0, H),
   };
 }
 

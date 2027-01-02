@@ -416,7 +416,8 @@ test("tu trompo se guarda en el juego nuevo y no toca lo de antes", () => {
   const mio = tuTrompo(caja, () => "patio");
   const suyo = mio.pinta().nombre;
   assert.ok(mio.nombra("El Ñandú") && !mio.nombra("El Ñandú"));
-  assert.ok(mio.otraMano() && mio.mano() === "zurda");
+  assert.equal(mio.lado(), 1);
+  assert.ok(mio.enreda(-1) && mio.lado() === -1);
   assert.deepEqual(
     [mio.pinta().nombre, mio.deSuyo(), mio.nombre()],
     ["El Ñandú", suyo, "El Ñandú"],
