@@ -160,24 +160,11 @@ async function sePresentan(page) {
   assert.ok(aviso.y >= caja.y + caja.height, "el aviso no tapa el marcador");
 }
 
-/** Lanza, si todavía no, y espera a que los tres estén en la mesa. */
-async function lanza(page) {
-  await page.waitForFunction(() => window.__trompo.r.gana === null);
-  await page.evaluate(() => document.getElementById("salir").focus());
-  if ((await page.evaluate(() => document.body.dataset.fase)) === "lanza") {
-    const { x, y } = await page.locator("#cuerda").boundingBox();
-    await page.mouse.move(x + 46, y + 46);
-    await page.mouse.down();
-    await page.mouse.move(x + 46, y + 136, { steps: 3 });
-    await page.mouse.up();
-  }
-  await page.waitForFunction(() =>
-    window.__trompo.r.lados.every((l) => l.lanzado),
-  );
-}
 /** Los que siguen se quedan girando y sin pelear hasta que se diga otra cosa: entre
  * paso y paso de un recorrido lento, los vecinos alcanzaban a sacarse de verdad y la
- * ronda acababa de otra forma. `quien`: a ése no se le toca; `pica`: la que traen todos.
+ * ronda acababa de otra forma. Cada uno en su lugar y en el piso: si se le quita lo que
+ * trae cuando va encima de otro, ya no resbala y ahí se queda, sin poder plantarse.
+ * `quien`: a ése no se le toca; `pica`: la que traen todos.
  * @param {{ quien?: number, pica?: object | null }} como */
 const sostiene = (page, { quien = -1, pica = null } = {}) =>
   page.evaluate(
@@ -187,11 +174,15 @@ const sostiene = (page, { quien = -1, pica = null } = {}) =>
       const cuadro = () => {
         const { r, quien, pica } = window.__sostiene;
         r.lados.forEach((l, i) => {
-          if (l.fuera || i === quien || r.gana !== null) return;
+          if (!l.lanzado || l.fuera || i === quien || r.gana !== null) return;
           const { trompo: t } = l;
           for (const k in l.piezas) l.piezas[k] = 0;
           l.embiste = l.toque = null;
           l.pica = pica;
+          const a = (i * 2 * Math.PI) / r.lados.length;
+          // El piso sube hacia la orilla: a 15 cm del centro, 15² / 200.
+          const y = 15 ** 2 / 200 + t.forma.cm;
+          t.pos = { x: 15 * Math.cos(a), y, z: 15 * Math.sin(a) };
           t.vel = { x: 0, y: 0, z: 0 };
           t.eje = { x: 0, y: 1, z: 0 };
           t.L = { x: 0, y: 420 * t.forma.giro, z: 0 };
@@ -206,6 +197,23 @@ const sostiene = (page, { quien = -1, pica = null } = {}) =>
     },
     { quien, pica },
   );
+/** Lanza, si todavía no, y espera a que los tres estén en la mesa. Se sostienen desde
+ * que caen: si no, mientras el recorrido se entera, uno ya pudo salir. */
+async function lanza(page) {
+  await page.waitForFunction(() => window.__trompo.r.gana === null);
+  await sostiene(page);
+  await page.evaluate(() => document.getElementById("salir").focus());
+  if ((await page.evaluate(() => document.body.dataset.fase)) === "lanza") {
+    const { x, y } = await page.locator("#cuerda").boundingBox();
+    await page.mouse.move(x + 46, y + 46);
+    await page.mouse.down();
+    await page.mouse.move(x + 46, y + 136, { steps: 3 });
+    await page.mouse.up();
+  }
+  await page.waitForFunction(() =>
+    window.__trompo.r.lados.every((l) => l.lanzado),
+  );
+}
 /** A ese se le acaba el giro, por obra de `de`, y a los demás no. */
 async function saca(page, quien, de) {
   await sostiene(page, { quien });
@@ -235,12 +243,37 @@ const anuncios = (page) =>
     }).observe(document.getElementById("aviso"), { childList: true });
   });
 
+/** Espera a que el tuyo se plante. Si ya no puede, no espera de más; y si no se plantó,
+ * dice cómo quedó todo. */
+async function seClava(page) {
+  const espera = page.waitForFunction(() => {
+    const { r } = window.__trompo;
+    const [l] = r.lados;
+    return l.planta > 0.5 || l.fuera || r.gana !== null || !l.aprieta;
+  });
+  const falla = await espera.then(
+    () => "",
+    (e) => e.message,
+  );
+  const como = await page.evaluate(() => {
+    const { gana, mundo, lados } = window.__trompo.r;
+    const { planta, fuera, aprieta, embiste, pica } = lados[0];
+    const van = lados.map((l) => l.trompo.pos);
+    const { fase } = document.body.dataset;
+    const t = mundo.t;
+    return { planta, fuera, aprieta, embiste, pica, gana, t, fase, van };
+  });
+  assert.ok(
+    como.planta > 0.5,
+    `${falla} No se plantó: ${JSON.stringify(como)}`,
+  );
+}
+
 const gasta = (page) => page.evaluate(() => ({ ...window.__gasta }));
 /** Las dianas de las picadas y las estacas ya estaban en la tarjeta de video: la
  * primera vez que salen no suben nada, que es cuando más se notaría el tirón. */
 async function sinTirones(page) {
   await lanza(page);
-  await sostiene(page);
   await cuadros(page, 3);
   const antes = await gasta(page);
   const t = await page.evaluate(() => window.__trompo.r.mundo.t);
@@ -251,7 +284,7 @@ async function sinTirones(page) {
   const planta = (si) =>
     page.evaluate((si) => (window.__trompo.r.lados[0].aprieta = si), si);
   await planta(true);
-  await page.waitForFunction(() => window.__trompo.r.lados[0].planta > 0.5);
+  await seClava(page);
   await cuadros(page, 3);
   await planta(false);
   assert.deepEqual(await gasta(page), antes);
