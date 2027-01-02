@@ -148,6 +148,51 @@ async function roto(sitio) {
   await cierra();
 }
 
+/** Lo que cambias queda guardado en ese toque, no un cuadro después: si recargas o te
+ * vas enseguida, no se pierde. Se lee sin soltar la página. */
+async function enElToque(sitio) {
+  const { guardado } = casos.findLast((c) => c.caso === "con dano y una rota");
+  const { page, cierra } = await pagina(sitio, { guardado });
+  await alVecino(page);
+  await page.click("#al-taller");
+  await enPantalla(page, "taller");
+  /** Cómo queda tu trompo justo después de hacer eso. */
+  const tras = (que) =>
+    page.evaluate((que) => {
+      const $ = (id) => document.getElementById(id);
+      const suyo = (cual) => document.querySelector(cual);
+      const campo = $("nombre");
+      const haz = {
+        enter: () => campo.form.requestSubmit(),
+        escape: () => $("bautizo").requestClose(),
+        afuera: () => $("bautizo").click(),
+        mano: () => $("mano").click(),
+        pinta: () => suyo("#pintura .botones .principal").click(),
+        pieza() {
+          suyo('[data-pieza="inicial-cuerpo-alto"]').click();
+          suyo("#taller .botones .principal").click();
+        },
+      }[que];
+      if (["enter", "escape", "afuera"].includes(que)) {
+        $("nombrar").click();
+        campo.value = `Con ${que}`;
+      }
+      haz();
+      return JSON.parse(localStorage.getItem("trompo.juego")).trompos[0];
+    }, que);
+  const antes = (await juego(page)).trompos[0];
+  for (const que of ["enter", "escape", "afuera"])
+    assert.equal((await tras(que)).nombre, `Con ${que}`);
+  assert.notEqual((await tras("mano")).mano, antes.mano);
+  assert.equal((await tras("pieza")).puestas.cuerpo, "inicial-cuerpo-alto");
+  await page.click("#a-pintura");
+  await enPantalla(page, "pintura");
+  const base = antes.pinta.colores.base === "rojo" ? "azul" : "rojo";
+  await page.click(`.opcion-pinta[data-id=${base}]`);
+  assert.equal((await tras("pinta")).pinta.colores.base, base);
+  await cierra();
+}
+
 /** La que acabó en otra pestaña no se cobra dos veces, y se dice. */
 async function dosPestanas(sitio) {
   const { page, cierra } = await pagina(sitio);
@@ -178,5 +223,6 @@ export default async function guardado(sitio) {
   await sinLugar(sitio);
   await futuro(sitio);
   await roto(sitio);
+  await enElToque(sitio);
   await dosPestanas(sitio);
 }

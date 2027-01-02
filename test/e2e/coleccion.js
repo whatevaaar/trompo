@@ -3,6 +3,7 @@
 // con teclado. Las reglas, en test/taller.test.js; la pintura, en pintura.js.
 import assert from "node:assert/strict";
 import {
+  alToque,
   alVecino,
   atras,
   boton,
@@ -161,9 +162,12 @@ async function pone(page) {
   await enFase(page, "arma");
   await enPantalla(page, "taller");
   assert.equal(await mirada(page), "g20");
-  await boton(page, "Quitárselo").click();
-  assert.equal((await puestas(page)).cuerpo, "inicial-cuerpo-panzon");
-  await ponle(page, "cuerpo", "g20");
+  // Quitar y poner se guardan en el mismo toque.
+  const quita = await alToque(page, "#taller .botones button");
+  assert.equal(quita.trompos[0].puestas.cuerpo, "inicial-cuerpo-panzon");
+  await page.click(carta("g20"));
+  const pon = await alToque(page, "#taller .botones .principal");
+  assert.equal(pon.trompos[0].puestas.cuerpo, "g20");
   // La rota no se pone y dice cuándo se compone; la rajada, sí.
   await page.click(".parte-punta");
   await page.click(carta("g30"));
@@ -198,14 +202,6 @@ async function trompo(page) {
 
 /** Su nombre y su mano. */
 async function esTuyo(page) {
-  // Queda guardado en el instante en que se confirma: recargar enseguida no lo pierde.
-  await page.click("#nombrar");
-  const guardado = await page.evaluate(() => {
-    document.getElementById("nombre").value = "Canica";
-    document.querySelector("#bautizo button").click();
-    return JSON.parse(localStorage.getItem("trompo.juego")).trompos[0].nombre;
-  });
-  assert.equal(guardado, "Canica");
   await page.click("#nombrar");
   await page.getByLabel("¿Cómo se llama tu trompo?").fill("El Ñandú");
   await boton(page, "Rotularlo").click();

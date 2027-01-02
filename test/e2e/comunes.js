@@ -129,6 +129,14 @@ export async function decide(page, gano, dano = {}) {
   );
 }
 
+/** Toca ese botón y lee lo guardado en el mismo instante, antes de otro cuadro: aunque
+ * se recargue ahí mismo, ya quedó. */
+export const alToque = (page, boton) =>
+  page.evaluate((b) => {
+    const suyo = [...document.querySelectorAll(b)].find((e) => e.offsetParent);
+    suyo.click();
+    return JSON.parse(localStorage.getItem("trompo.juego"));
+  }, boton);
 /** En el taller: escoge esa pieza y se la pone. */
 export async function ponle(page, lugar, id) {
   await page.click(`.parte-${lugar}`);

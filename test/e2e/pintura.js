@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { deSemilla } from "../../src/piezas/pintado.js";
 import {
+  alToque,
   atras,
   boton,
   cabe,
@@ -170,9 +171,9 @@ async function seQueda(page) {
   await enPantalla(page, "pintura");
   assert.match(await nota(page), /falta decir si se queda/);
   await pintado(page, "base", "turquesa");
-  await boton(page, "Así se queda").click();
+  const ya = await alToque(page, "#pintura .botones .principal");
+  assert.equal(ya.trompos[0].pinta.colores.base, "turquesa", "en el toque");
   await enPantalla(page, "taller");
-  assert.equal((await suPinta(page)).colores.base, "turquesa");
   await page.reload();
   await enPantalla(page, "taller");
   assert.equal((await seVe(page)).colores.base, "turquesa");
@@ -198,6 +199,18 @@ async function deFamilia(page) {
   await boton(page, "Pintar otro").click();
   await page.waitForSelector("#pintura .tema >> visible=true");
   assert.equal((await juego(page)).activo, "t1");
+  // Lo que trae el otro se le pasa a éste en el mismo toque, y aquél se queda con la de
+  // siempre.
+  await atras(page);
+  await enPantalla(page, "taller");
+  await page.click(".parte-cabeza");
+  await page.click("#taller [data-pieza=g3]");
+  await boton(page, "Pasársela").waitFor();
+  const { trompos } = await alToque(page, "#taller .botones .principal");
+  assert.deepEqual(
+    trompos.map((t) => t.puestas.cabeza),
+    ["g3", "inicial-cabeza-plana"],
+  );
 }
 
 export default async function pintura(sitio) {
