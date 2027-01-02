@@ -176,6 +176,30 @@ async function picada(page) {
   });
   await page.waitForFunction(() => !window.__trompo.r.lados[0].pica);
 }
+/** Te va a caer una: el botón avisa, y con un toque la contestas. */
+async function chocala(page) {
+  await acerca(page, 20);
+  await page.evaluate(() => {
+    const { r } = window.__trompo;
+    const { t } = r.mundo;
+    const [yo, el] = r.lados;
+    yo.pico = false;
+    Object.assign(el, { aprieta: false, embiste: null, pico: true });
+    // Con la hora corrida: en un CI lento, alcanza a tocarse antes de que salte.
+    el.pica = { x: 0, z: 0, empieza: t, sale: t + 1, cae: t + 1.42, ang: 0 };
+  });
+  await page.waitForSelector("#picada.urge");
+  assert.match(await page.locator("#picada").innerText(), /Chócala/);
+  await page.screenshot({ path: "artifacts/chocala.png" });
+  const { x, y } = await page.locator("#picada").boundingBox();
+  await page.mouse.move(x + 40, y + 40);
+  await page.mouse.down();
+  await page.waitForFunction(() => window.__trompo.r.lados[0].pico);
+  await page.mouse.up();
+  // Le atinó: se la regresan, y al otro lo ladea.
+  await page.waitForFunction(() => !window.__trompo.r.lados[0].pico);
+  await page.screenshot({ path: "artifacts/choca.png" });
+}
 /** Con la marca en el cuerpo del rival, cae en su eje y no en el piso de atrás. */
 async function atina(page) {
   await acerca(page, 20);
@@ -224,6 +248,8 @@ async function contraataca(page) {
       lados[1].embiste = {
         rumbo: { x: -1, z: 0 },
         potencia: 1,
+        aviso: 0.18,
+        quite: false,
         sale: mundo.t + 0.18,
         hasta: mundo.t + 0.58,
         desde: null,
@@ -264,7 +290,8 @@ async function pistas(page) {
     await page.waitForFunction(() => !window.__trompo.r.lados[0].embiste);
   }
   assert.equal(await van(), 2);
-  assert.equal(await page.textContent("#consejo"), "");
+  // El vecino también ataca: la de mantener puede estar puesta.
+  assert.doesNotMatch(await page.textContent("#consejo"), /latigazo con/);
 }
 
 export default async function patio(sitio) {
@@ -318,6 +345,7 @@ export default async function patio(sitio) {
       await firme(page);
       await contraataca(page);
       await firme(page);
+      await chocala(page);
       await picada(page);
       await firme(page);
       await atina(page);

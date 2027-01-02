@@ -1,6 +1,6 @@
 // La marca de a dónde vas a caer: sigue al dedo al apuntar y en la picada, y avisa
 // si de ahí te irías al vacío. También el botón de la picada, que avisa cuando con
-// un toque contestas la que te va a caer (ADR 0045).
+// un toque contestas la que te va a caer (ADR 0047).
 import { siente } from "./efectos/haptica.js";
 import { riesgosa } from "./partida/orilla.js";
 import { amenazado, contrapica } from "./partida/picada.js";

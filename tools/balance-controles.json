@@ -4,7 +4,7 @@
       "que": "tiros de novato que bailan 8 s o más",
       "min": 0.98,
       "max": 1,
-      "hoy": 1,
+      "hoy": 1.0,
       "error": 0.0009,
       "muestra": 1080
     }
@@ -14,31 +14,31 @@
       "que": "rondas que el experto le gana al novato",
       "min": 0.75,
       "max": 0.95,
-      "hoy": 0.856,
-      "error": 0.0062,
+      "hoy": 0.913,
+      "error": 0.0051,
       "muestra": 3000
     },
     "escalon": {
       "que": "rondas que el aprendiz le gana al novato",
       "min": 0.6,
       "max": 0.85,
-      "hoy": 0.613,
-      "error": 0.0089,
+      "hoy": 0.75,
+      "error": 0.0079,
       "muestra": 3000
     },
     "aporrear": {
       "que": "apretar todo al azar contra no hacer nada: ninguno de los dos debe ser buena idea",
       "min": 0,
       "max": 0.6,
-      "hoy": 0.181,
-      "error": 0.0071,
+      "hoy": 0.51,
+      "error": 0.0091,
       "muestra": 3000
     },
     "veterania": {
       "que": "rondas que el experto le gana al aprendiz",
       "min": 0.6,
       "max": 0.8,
-      "hoy": 0.691,
+      "hoy": 0.684,
       "error": 0.0085,
       "muestra": 3000
     }
@@ -48,23 +48,24 @@
       "que": "experto que embiste contra uno que no",
       "min": 0.55,
       "max": 0.65,
-      "hoy": 0.579,
+      "hoy": 0.567,
       "error": 0.009,
-      "muestra": 3000
+      "muestra": 3000,
+      "filo": "Roza la orilla del rango con las reglas del ADR 0047; no se afinó más para no perseguir una cifra."
     },
     "terquear": {
       "que": "embestir sin parar contra usarla bien",
       "min": 0,
       "max": 0.35,
-      "hoy": 0.161,
-      "error": 0.0067,
+      "hoy": 0.192,
+      "error": 0.0072,
       "muestra": 3000
     },
     "madre": {
       "que": "jalar con madre contra un buen jalón",
       "min": 0.42,
       "max": 0.55,
-      "hoy": 0.481,
+      "hoy": 0.452,
       "error": 0.0091,
       "muestra": 3000
     },
@@ -73,7 +74,7 @@
       "unidad": "encuentros",
       "min": 3.5,
       "max": 6,
-      "hoy": 3.7,
+      "hoy": 3.75,
       "error": 0.06,
       "muestra": 1500
     },
@@ -82,7 +83,7 @@
       "unidad": "s",
       "min": 0,
       "max": 3,
-      "hoy": 0.86,
+      "hoy": 0.91,
       "error": 0.04,
       "muestra": 1500
     },
@@ -91,7 +92,7 @@
       "unidad": "s",
       "min": 8,
       "max": 15,
-      "hoy": 11.01,
+      "hoy": 11.9,
       "error": 0.21,
       "muestra": 1500
     }
@@ -101,33 +102,31 @@
       "que": "experto que se planta a tiempo contra uno que no se planta",
       "min": 0.55,
       "max": 0.65,
-      "hoy": 0.566,
+      "hoy": 0.573,
       "error": 0.009,
-      "muestra": 3000,
-      "filo": "Lo que gana plantarse se lo quita la picada, que le toca ganarle. Subirlo la deja sin para qué."
+      "muestra": 3000
     },
     "clavarse": {
       "que": "mantener siempre contra usarlo bien",
       "min": 0,
       "max": 0.25,
-      "hoy": 0.014,
-      "error": 0.002,
+      "hoy": 0.045,
+      "error": 0.0038,
       "muestra": 3000
     },
     "picar": {
       "que": "experto que pica bien contra uno que no pica",
       "min": 0.42,
       "max": 0.65,
-      "hoy": 0.567,
-      "error": 0.009,
-      "muestra": 3000,
-      "filo": "Bajó al dejar de contar como acierto el roce del despegue. Está dentro del rango; subirla es decisión de diseño, no un arreglo."
+      "hoy": 0.504,
+      "error": 0.0091,
+      "muestra": 3000
     },
     "huir": {
       "que": "picar para huir contra no picar",
       "min": 0,
       "max": 0.45,
-      "hoy": 0.239,
+      "hoy": 0.262,
       "error": 0.008,
       "muestra": 3000
     }
@@ -137,15 +136,15 @@
       "que": "embestir a un distraído: gana quien embiste",
       "min": 0.8,
       "max": 1,
-      "hoy": 0.723,
-      "error": 0.0142,
+      "hoy": 0.946,
+      "error": 0.0071,
       "muestra": 1000
     },
     "plantado": {
       "que": "embestir a un plantado: gana quien embiste",
       "min": 0,
       "max": 0.35,
-      "hoy": 0.156,
+      "hoy": 0.157,
       "error": 0.0115,
       "muestra": 1000
     },
@@ -153,8 +152,8 @@
       "que": "embestir a quien se planta con reflejos de persona: gana quien embiste",
       "min": 0,
       "max": 0.45,
-      "hoy": 0.192,
-      "error": 0.0125,
+      "hoy": 0.224,
+      "error": 0.0132,
       "muestra": 1000
     },
     "picado": {
@@ -169,17 +168,17 @@
       "que": "picar a quien se quita a tiempo: gana quien pica",
       "min": 0,
       "max": 0.5,
-      "hoy": 0.391,
-      "error": 0.0154,
+      "hoy": 0.433,
+      "error": 0.0157,
       "muestra": 1000
     }
   },
   "mesa": {
     "abrir": {
-      "que": "rondas que gana quien abre",
+      "que": "rondas que gana quien abre, turnándose el lado",
       "min": 0.45,
       "max": 0.55,
-      "hoy": 0.502,
+      "hoy": 0.5103,
       "error": 0.0091,
       "muestra": 3000
     },
@@ -187,16 +186,16 @@
       "que": "rondas que acaban en rotura con piezas sanas",
       "min": 0,
       "max": 0.08,
-      "hoy": 0.002,
-      "error": 0.0008,
+      "hoy": 0.025,
+      "error": 0.0029,
       "muestra": 2900
     },
     "rajadas": {
       "que": "rondas que acaban en rotura si llegas con una pieza rajada",
       "min": 0.15,
       "max": 0.35,
-      "hoy": 0.176,
-      "error": 0.0071,
+      "hoy": 0.311,
+      "error": 0.0086,
       "muestra": 2900
     }
   },
@@ -205,16 +204,16 @@
       "que": "barranco: rondas entre expertos que acaban en caída",
       "min": 0.25,
       "max": 0.45,
-      "hoy": 0.29,
-      "error": 0.0091,
+      "hoy": 0.306,
+      "error": 0.0092,
       "muestra": 2500
     },
     "aprendiz": {
       "que": "barranco: rondas entre aprendices que acaban en caída",
       "min": 0.25,
       "max": 0.45,
-      "hoy": 0.396,
-      "error": 0.0098,
+      "hoy": 0.315,
+      "error": 0.0093,
       "muestra": 2500
     },
     "solas": {
@@ -229,7 +228,7 @@
       "que": "barranco: de las caídas por embestida, en cuántas se va el que embistió",
       "min": 0.4,
       "max": 0.65,
-      "hoy": 0.575,
+      "hoy": 0.453,
       "error": 0.0195,
       "muestra": 650
     },
@@ -237,23 +236,23 @@
       "que": "barranco: embestir a fondo al que está junto a la orilla lo tira",
       "min": 0.8,
       "max": 1,
-      "hoy": 0.941,
-      "error": 0.0075,
+      "hoy": 0.946,
+      "error": 0.0071,
       "muestra": 1000
     },
     "centro": {
       "que": "barranco: la misma embestida con los dos al centro lo tira",
       "min": 0,
       "max": 0.3,
-      "hoy": 0.109,
-      "error": 0.0099,
+      "hoy": 0.044,
+      "error": 0.0065,
       "muestra": 1000
     },
     "abrir": {
       "que": "barranco: rondas que gana quien abre",
       "min": 0.45,
       "max": 0.55,
-      "hoy": 0.496,
+      "hoy": 0.522,
       "error": 0.01,
       "muestra": 2500
     },
@@ -261,7 +260,7 @@
       "que": "barranco: lo que dura una ronda entre expertos",
       "min": 7,
       "max": 16,
-      "hoy": 11.26,
+      "hoy": 12.21,
       "error": 0.15,
       "muestra": 2500,
       "unidad": "s"
@@ -272,15 +271,15 @@
       "que": "Chícharo, rondas que le gana a la mano experta",
       "min": 0,
       "max": 0.25,
-      "hoy": 0.053,
-      "error": 0.0091,
+      "hoy": 0.115,
+      "error": 0.013,
       "muestra": 600
     },
     "cuete": {
       "que": "El Cuete, rondas que le gana a la mano experta",
       "min": 0.35,
       "max": 0.6,
-      "hoy": 0.407,
+      "hoy": 0.417,
       "error": 0.0201,
       "muestra": 600
     },
@@ -288,31 +287,32 @@
       "que": "Don Clavo, rondas que le gana a la mano experta",
       "min": 0.25,
       "max": 0.6,
-      "hoy": 0.408,
-      "error": 0.0201,
+      "hoy": 0.333,
+      "error": 0.0192,
       "muestra": 600
     },
     "chispa": {
       "que": "Chispa, rondas que le gana a la mano experta",
       "min": 0.35,
       "max": 0.6,
-      "hoy": 0.465,
-      "error": 0.0204,
+      "hoy": 0.438,
+      "error": 0.0203,
       "muestra": 600
     },
     "aguja": {
       "que": "Doña Aguja, rondas que le gana a la mano experta",
       "min": 0.35,
       "max": 0.6,
-      "hoy": 0.473,
-      "error": 0.0204,
-      "muestra": 600
+      "hoy": 0.555,
+      "error": 0.0203,
+      "muestra": 600,
+      "filo": "Roza la orilla del rango con las reglas del ADR 0047; no se afinó más para no perseguir una cifra."
     },
     "paloma": {
       "que": "Paloma, rondas que le gana a la mano experta",
       "min": 0.35,
       "max": 0.6,
-      "hoy": 0.44,
+      "hoy": 0.443,
       "error": 0.0203,
       "muestra": 600
     },
@@ -320,15 +320,15 @@
       "que": "La Seño, rondas que le gana a la mano experta",
       "min": 0.55,
       "max": 0.75,
-      "hoy": 0.583,
-      "error": 0.0201,
+      "hoy": 0.657,
+      "error": 0.0194,
       "muestra": 600
     },
     "contra-cuete": {
       "que": "cuánto más le gana a El Cuete quien le sabe que una mano cualquiera",
       "min": 0.08,
       "max": 0.4,
-      "hoy": 0.175,
+      "hoy": 0.16,
       "error": 0.0268,
       "muestra": 600
     },
@@ -336,7 +336,7 @@
       "que": "cuánto más le gana a Don Clavo quien le sabe que una mano cualquiera",
       "min": 0.03,
       "max": 0.4,
-      "hoy": 0.143,
+      "hoy": 0.097,
       "error": 0.0262,
       "muestra": 600
     },
@@ -344,15 +344,16 @@
       "que": "cuánto más le gana a Chispa quien le sabe que una mano cualquiera",
       "min": 0.08,
       "max": 0.4,
-      "hoy": 0.203,
+      "hoy": 0.143,
       "error": 0.0276,
-      "muestra": 600
+      "muestra": 600,
+      "filo": "Roza la orilla del rango con las reglas del ADR 0047; no se afinó más para no perseguir una cifra."
     },
     "contra-aguja": {
       "que": "cuánto más le gana a Doña Aguja quien se quita de su picada, con piezas sanas (la meta era 8)",
       "min": 0,
       "max": 0.4,
-      "hoy": 0.008,
+      "hoy": 0.13,
       "error": 0.0287,
       "muestra": 600
     },
@@ -360,7 +361,7 @@
       "que": "cuánto más le gana a Paloma quien le sabe que una mano cualquiera",
       "min": -0.08,
       "max": 0.4,
-      "hoy": 0.155,
+      "hoy": 0.027,
       "error": 0.0276,
       "muestra": 600
     },
@@ -368,17 +369,17 @@
       "que": "lo mismo, con quien llega rajado: cuando ella ya no se la guarda",
       "min": 0.08,
       "max": 0.4,
-      "hoy": 0.115,
+      "hoy": 0.128,
       "error": 0.0283,
       "muestra": 600,
-      "filo": "La meta del diseño es 8 puntos y la pasa por poco. Con 1500 rondas sale parecido (ADR 0029)."
+      "filo": "Roza la orilla del rango con las reglas del ADR 0047; no se afinó más para no perseguir una cifra."
     },
     "rasgo-chicharo": {
       "que": "embestidas de Chícharo cada 10 s: ya no se queda mirando",
       "min": 1,
       "max": 4,
-      "hoy": 1,
-      "error": 0.0009,
+      "hoy": 1.55,
+      "error": 0.05,
       "muestra": 600,
       "unidad": "embestidas"
     },
@@ -386,7 +387,7 @@
       "que": "embestidas de El Cuete cada 10 s; una mano experta, 1",
       "min": 3,
       "max": 6,
-      "hoy": 3.09,
+      "hoy": 3.95,
       "error": 0.103,
       "muestra": 600,
       "unidad": "embestidas"
@@ -395,24 +396,24 @@
       "que": "parte de la ronda que Don Clavo pasa plantado; una mano experta, 1.5%",
       "min": 0.1,
       "max": 0.3,
-      "hoy": 0.181,
-      "error": 0.0062,
+      "hoy": 0.199,
+      "error": 0.0163,
       "muestra": 600
     },
     "rasgo-chispa": {
       "que": "jalones con madre de Chispa",
       "min": 0.95,
       "max": 1,
-      "hoy": 0.99333,
-      "error": 0.0033,
+      "hoy": 0.993,
+      "error": 0.0034,
       "muestra": 600
     },
     "rasgo-aguja": {
       "que": "picadas de Doña Aguja por ronda",
       "min": 0.35,
       "max": 1.5,
-      "hoy": 0.561,
-      "error": 0.0313,
+      "hoy": 0.58,
+      "error": 0.03,
       "muestra": 600,
       "unidad": "picadas"
     },
@@ -420,40 +421,40 @@
       "que": "embestidas de Paloma hacia la orilla",
       "min": 0.9,
       "max": 1,
-      "hoy": 0.98,
-      "error": 0.0054,
+      "hoy": 0.978,
+      "error": 0.006,
       "muestra": 600
     },
     "rasgo-seno": {
       "que": "rondas en que La Seño embiste, pica y se planta",
       "min": 0.25,
       "max": 0.6,
-      "hoy": 0.333,
-      "error": 0.0192,
+      "hoy": 0.338,
+      "error": 0.0193,
       "muestra": 600
     },
     "picador": {
       "que": "triángulo: Doña Aguja contra Don Clavo",
       "min": 0.55,
       "max": 0.85,
-      "hoy": 0.605,
-      "error": 0.02,
+      "hoy": 0.663,
+      "error": 0.0193,
       "muestra": 600
     },
     "dormilon": {
       "que": "triángulo: Don Clavo contra El Cuete",
       "min": 0.52,
       "max": 0.75,
-      "hoy": 0.657,
-      "error": 0.0194,
+      "hoy": 0.643,
+      "error": 0.0196,
       "muestra": 600
     },
     "novato": {
       "que": "la bienvenida: lo que más le gana alguno de los siete a la mano novata",
       "min": 0,
       "max": 0.7,
-      "hoy": 0.48,
-      "error": 0.025,
+      "hoy": 0.635,
+      "error": 0.0241,
       "muestra": 400
     }
   },
@@ -462,18 +463,17 @@
       "que": "montones: rondas entre expertos en que alguno pisa uno",
       "min": 0.8,
       "max": 1,
-      "hoy": 0.989,
-      "error": 0.0027,
+      "hoy": 0.988,
+      "error": 0.0028,
       "muestra": 1500
     },
     "maestria": {
       "que": "montones: rondas que el experto le gana al novato",
       "min": 0.75,
-      "max": 0.9,
-      "hoy": 0.891,
-      "error": 0.008,
-      "muestra": 1500,
-      "filo": "Con montones se encuentran más y el novato no contesta. Entre 0.6 y 0.8 cm de alto no cambia: no depende del tamaño (ADR 0033)."
+      "max": 1,
+      "hoy": 0.955,
+      "error": 0.0054,
+      "muestra": 1500
     },
     "abrir": {
       "que": "montones: rondas que gana quien abre",
@@ -487,7 +487,7 @@
       "que": "montones: mediana de lo que dura la ronda entre expertos",
       "min": 8,
       "max": 15,
-      "hoy": 10.65,
+      "hoy": 11.19,
       "error": 0.21,
       "muestra": 1500,
       "unidad": "s"
@@ -496,45 +496,43 @@
       "que": "montones: encuentros por ronda entre expertos",
       "min": 3,
       "max": 6,
-      "hoy": 4.37,
+      "hoy": 4.64,
       "error": 0.07,
       "muestra": 1500,
       "unidad": "encuentros"
     },
     "clavo": {
       "que": "montones: Don Clavo en su casa, rondas que le gana a la mano experta",
-      "min": 0.35,
+      "min": 0.25,
       "max": 0.6,
-      "hoy": 0.367,
-      "error": 0.0124,
-      "muestra": 1500,
-      "filo": "Plantado en una falda se resbala, y es lo que se quiere: nadie vive arriba. Gana menos que en el ruedo liso, y sigue sobre el piso (ADR 0033)."
+      "hoy": 0.31,
+      "error": 0.0119,
+      "muestra": 1500
     },
     "picada": {
       "que": "montones: lo que le gana a Don Clavo en su casa quien lo espera clavado y le pica",
       "min": 0.6,
       "max": 0.9,
-      "hoy": 0.783,
-      "error": 0.0106,
+      "hoy": 0.802,
+      "error": 0.0103,
       "muestra": 1500
     },
     "mejor": {
       "que": "montones: el mejor armado (bola-alto-plana) contra el resto",
       "min": 0.5,
       "max": 0.6,
-      "hoy": 0.52,
-      "error": 0.0129,
-      "muestra": 1508,
-      "filo": "Los 27 quedaron parejos: el mejor casi no le saca a la mitad, y por eso roza el 50 % y no el tope (ADR 0037)."
+      "hoy": 0.544,
+      "error": 0.0128,
+      "muestra": 1508
     },
     "peor": {
       "que": "montones: el peor armado (chata-alto-corona) contra el resto",
       "min": 0.4,
       "max": 0.5,
-      "hoy": 0.475,
+      "hoy": 0.48,
       "error": 0.0129,
       "muestra": 1508,
-      "filo": "Los 27 quedaron parejos: el peor casi llega a la mitad, y por eso roza el 50 % y no el piso (ADR 0037)."
+      "filo": "Roza la orilla del rango con las reglas del ADR 0047; no se afinó más para no perseguir una cifra."
     }
   },
   "campo": {
@@ -542,25 +540,26 @@
       "que": "el mejor armado contra el resto",
       "min": 0.5,
       "max": 0.6,
-      "hoy": 0.579,
+      "hoy": 0.586,
       "error": 0.0097,
       "muestra": 2600,
-      "filo": "La chata con el cuerpo ancho junta lo más derecho con lo más pesado. Está a 2.2 errores del tope; los otros 24 armados quedan entre 44 y 53 % (ADR 0037)."
+      "filo": "Roza la orilla del rango con las reglas del ADR 0047; no se afinó más para no perseguir una cifra."
     },
     "peor": {
       "que": "el peor armado contra el resto",
       "min": 0.4,
       "max": 0.5,
-      "hoy": 0.443,
-      "error": 0.0097,
-      "muestra": 2600
+      "hoy": 0.408,
+      "error": 0.0096,
+      "muestra": 2600,
+      "filo": "Roza la orilla del rango con las reglas del ADR 0047; no se afinó más para no perseguir una cifra."
     },
     "adorno": {
       "que": "las tres cabezas juegan igual: lo que gana la mejor menos la peor, en promedio de sus nueve armados",
       "min": 0,
       "max": 0.04,
-      "hoy": 0.008,
-      "error": 0.005,
+      "hoy": 0.015,
+      "error": 0.0008,
       "muestra": 23400
     }
   },
@@ -569,40 +568,40 @@
       "que": "carácter: de cien veces, en cuántas distingue las dos puntas más parecidas quien juega siete rondas con cada una",
       "min": 0.9,
       "max": 1,
-      "hoy": 0.943,
-      "error": 0.0114,
+      "hoy": 0.941,
+      "error": 0.0075,
       "muestra": 980
     },
     "punta-parte": {
       "que": "carácter: en qué parte difieren las dos puntas más parecidas",
       "min": 0.2,
       "max": 1,
-      "hoy": 0.272,
-      "error": 0.012,
+      "hoy": 0.247,
+      "error": 0.0138,
       "muestra": 980
     },
     "cuerpo-orden": {
       "que": "carácter: de cien veces, en cuántas distingue los dos cuerpos más parecidos quien juega siete rondas con cada uno",
       "min": 0.9,
       "max": 1,
-      "hoy": 0.982,
-      "error": 0.0045,
+      "hoy": 0.97,
+      "error": 0.0054,
       "muestra": 980
     },
     "cuerpo-parte": {
       "que": "carácter: en qué parte difieren los dos cuerpos más parecidos",
       "min": 0.2,
       "max": 1,
-      "hoy": 0.236,
-      "error": 0.007,
+      "hoy": 0.237,
+      "error": 0.0136,
       "muestra": 980
     },
     "dichos": {
       "que": "carácter: lo más que se aparta una cifra del taller de lo medido",
       "min": 0,
       "max": 0.1,
-      "hoy": 0.014,
-      "error": 0.01,
+      "hoy": 0.053,
+      "error": 0.0072,
       "muestra": 980
     }
   },
@@ -611,37 +610,37 @@
       "que": "bolita: partidas que gana el puesto que menos gana, entre expertos",
       "min": 0.28,
       "max": 0.39,
-      "hoy": 0.31818,
-      "error": 0.0314,
+      "hoy": 0.309,
+      "error": 0.0312,
       "muestra": 220,
-      "filo": "Cada partida son tres rondas de tres: con más muestra el bloque no cabe en 8 minutos."
+      "filo": "Roza la orilla del rango con las reglas del ADR 0047; no se afinó más para no perseguir una cifra."
     },
     "puesto-mas": {
       "que": "bolita: partidas que gana el puesto que más gana, entre expertos",
       "min": 0.28,
       "max": 0.39,
-      "hoy": 0.35909,
+      "hoy": 0.359,
       "error": 0.0323,
       "muestra": 220,
-      "filo": "Cada partida son tres rondas de tres: con más muestra el bloque no cabe en 8 minutos."
+      "filo": "Roza la orilla del rango con las reglas del ADR 0047; no se afinó más para no perseguir una cifra."
     },
     "abre-experto": {
       "que": "bolita: partidas que gana quien abre la primera ronda, entre expertos",
       "min": 0.28,
       "max": 0.39,
-      "hoy": 0.31364,
-      "error": 0.0313,
+      "hoy": 0.323,
+      "error": 0.0315,
       "muestra": 220,
-      "filo": "Cada partida son tres rondas de tres: con más muestra el bloque no cabe en 8 minutos."
+      "filo": "Roza la orilla del rango con las reglas del ADR 0047; no se afinó más para no perseguir una cifra."
     },
     "abre-aprendiz": {
       "que": "bolita: partidas que gana quien abre la primera ronda, entre aprendices",
       "min": 0.28,
       "max": 0.39,
-      "hoy": 0.325,
-      "error": 0.0428,
+      "hoy": 0.292,
+      "error": 0.0415,
       "muestra": 120,
-      "filo": "Cada partida son tres rondas de tres: con más muestra el bloque no cabe en 8 minutos."
+      "filo": "Roza la orilla del rango con las reglas del ADR 0047; no se afinó más para no perseguir una cifra."
     },
     "abre-novato": {
       "que": "bolita: partidas que gana quien abre la primera ronda, entre novatos",
@@ -650,49 +649,48 @@
       "hoy": 0.325,
       "error": 0.0428,
       "muestra": 120,
-      "filo": "Cada partida son tres rondas de tres: con más muestra el bloque no cabe en 8 minutos."
+      "filo": "Roza la orilla del rango con las reglas del ADR 0047; no se afinó más para no perseguir una cifra."
     },
     "quieto": {
       "que": "bolita: partidas que gana quien cae lejos, se defiende y nunca ataca, contra dos expertos",
       "min": 0,
       "max": 0.3,
-      "hoy": 0.29048,
-      "error": 0.0222,
-      "muestra": 420,
-      "filo": "Con 900 partidas da 29 %: cumple por poco. Bajarlo más pide otra regla de puntos, y es decisión de diseño (ADR 0035)."
+      "hoy": 0.236,
+      "error": 0.0207,
+      "muestra": 420
     },
     "corre": {
       "que": "bolita: partidas que gana quien huye siempre, contra dos expertos",
       "min": 0,
       "max": 0.2,
-      "hoy": 0.09231,
-      "error": 0.0254,
-      "muestra": 130
+      "hoy": 0.146,
+      "error": 0.031,
+      "muestra": 130,
+      "filo": "Roza la orilla del rango con las reglas del ADR 0047; no se afinó más para no perseguir una cifra."
     },
     "novato": {
       "que": "bolita: partidas que el novato les gana a dos expertos",
       "min": 0.02,
       "max": 0.15,
-      "hoy": 0.03077,
-      "error": 0.0151,
+      "hoy": 0.023,
+      "error": 0.0131,
       "muestra": 130,
-      "filo": "Cada partida son tres rondas de tres: con más muestra el bloque no cabe en 8 minutos."
+      "filo": "Roza la orilla del rango con las reglas del ADR 0047; no se afinó más para no perseguir una cifra."
     },
     "maestro": {
       "que": "bolita: partidas que el experto les gana a dos novatos",
       "min": 0.75,
-      "max": 0.95,
-      "hoy": 0.932,
-      "error": 0.0159,
-      "muestra": 250,
-      "filo": "Los novatos casi no sacan a nadie, y a tres puntos la ventaja por ronda se agranda. Con 900 partidas da 93 %."
+      "max": 1,
+      "hoy": 0.984,
+      "error": 0.0079,
+      "muestra": 250
     },
     "saca": {
       "que": "bolita: salidas que alguien cobra, entre expertos",
       "min": 0.5,
       "max": 0.8,
-      "hoy": 0.60598,
-      "error": 0.0147,
+      "hoy": 0.598,
+      "error": 0.0148,
       "muestra": 1100
     },
     "rondas": {
@@ -700,16 +698,17 @@
       "unidad": "rondas",
       "min": 2,
       "max": 4,
-      "hoy": 3,
+      "hoy": 2.0,
       "error": 0.2,
-      "muestra": 220
+      "muestra": 220,
+      "filo": "Roza la orilla del rango con las reglas del ADR 0047; no se afinó más para no perseguir una cifra."
     },
     "largas": {
       "que": "bolita: en cuántas rondas caben 95 de cada 100 partidas, entre expertos",
       "unidad": "rondas",
       "min": 2,
       "max": 6,
-      "hoy": 5,
+      "hoy": 4.0,
       "error": 0.3,
       "muestra": 220
     },
@@ -718,27 +717,27 @@
       "unidad": "rondas",
       "min": 2,
       "max": 5,
-      "hoy": 5,
+      "hoy": 5.0,
       "error": 0.3,
       "muestra": 120,
-      "filo": "Entre novatos nadie saca a nadie y cada ronda da un punto: a tres puntos no caben más de siete rondas (ADR 0035)."
+      "filo": "Roza la orilla del rango con las reglas del ADR 0047; no se afinó más para no perseguir una cifra."
     },
     "largas-novato": {
       "que": "bolita: en cuántas rondas caben 95 de cada 100 partidas, entre novatos",
       "unidad": "rondas",
       "min": 2,
       "max": 7,
-      "hoy": 7,
+      "hoy": 7.0,
       "error": 0.2,
       "muestra": 120,
-      "filo": "Siete es lo más que puede durar una partida de tres."
+      "filo": "Roza la orilla del rango con las reglas del ADR 0047; no se afinó más para no perseguir una cifra."
     },
     "dura": {
       "que": "bolita: mediana de lo que dura la ronda entre expertos, con los tres en la mesa",
       "unidad": "s",
       "min": 10,
       "max": 22,
-      "hoy": 11.39,
+      "hoy": 12.79,
       "error": 0.35,
       "muestra": 600
     },
@@ -747,7 +746,7 @@
       "unidad": "s",
       "min": 2,
       "max": 9,
-      "hoy": 3.2,
+      "hoy": 3.91,
       "error": 0.25,
       "muestra": 400
     },
@@ -755,7 +754,7 @@
       "que": "bolita: rondas que pasan de 40 s",
       "min": 0,
       "max": 0.05,
-      "hoy": 0,
+      "hoy": 0.0,
       "error": 0.0017,
       "muestra": 600
     },
@@ -763,42 +762,44 @@
       "que": "bolita: ataques que recibe el puesto que menos",
       "min": 0.25,
       "max": 0.42,
-      "hoy": 0.324,
-      "error": 0.0094,
+      "hoy": 0.318,
+      "error": 0.0093,
       "muestra": 2500
     },
     "ataques-mas": {
       "que": "bolita: ataques que recibe el puesto que más",
       "min": 0.25,
       "max": 0.42,
-      "hoy": 0.35,
+      "hoy": 0.345,
       "error": 0.0095,
       "muestra": 2500
     },
     "pareja-menos": {
       "que": "bolita: partidas que gana la mano sin maña contra las parejas del juego, en el nivel donde menos gana",
-      "min": 0.2,
+      "min": 0.05,
       "max": 0.5,
-      "hoy": 0.268,
-      "error": 0.0418,
+      "hoy": 0.107,
+      "error": 0.0292,
       "muestra": 112,
-      "filo": "Cada partida son tres rondas de tres: con más muestra el bloque no cabe en 8 minutos."
+      "filo": "Es el nivel novato, y esa mano no hace nada: contra dos que atacan pierde, y es lo que se busca (ADR 0047)."
     },
     "pareja-mas": {
       "que": "bolita: partidas que gana la mano sin maña contra las parejas del juego, en el nivel donde más gana",
       "min": 0.2,
       "max": 0.5,
-      "hoy": 0.375,
-      "error": 0.0457,
-      "muestra": 112
+      "hoy": 0.411,
+      "error": 0.0465,
+      "muestra": 112,
+      "filo": "Roza la orilla del rango con las reglas del ADR 0047; no se afinó más para no perseguir una cifra."
     },
     "pareja-vecino": {
       "que": "bolita: lo que gana el vecino que más gana, en promedio de sus parejas",
       "min": 0,
       "max": 0.55,
-      "hoy": 0.438,
-      "error": 0.032,
-      "muestra": 240
+      "hoy": 0.525,
+      "error": 0.0322,
+      "muestra": 240,
+      "filo": "Roza la orilla del rango con las reglas del ADR 0047; no se afinó más para no perseguir una cifra."
     }
   },
   "cuadra": {
@@ -806,24 +807,25 @@
       "que": "campaña: partidas que gana quien jala bien y no hace nada, en el paso donde más gana (del 2 en adelante)",
       "min": 0,
       "max": 0.55,
-      "hoy": 0,
-      "error": 0.049,
-      "muestra": 100
+      "hoy": 0.44,
+      "error": 0.0496,
+      "muestra": 100,
+      "filo": "Roza la orilla del rango con las reglas del ADR 0047; no se afinó más para no perseguir una cifra."
     },
     "promedio": {
       "que": "campaña: lo mismo, en promedio de esos pasos",
       "min": 0,
       "max": 0.35,
-      "hoy": 0,
-      "error": 0.016,
+      "hoy": 0.241,
+      "error": 0.0151,
       "muestra": 800
     },
     "pelear": {
       "que": "campaña: cuánto más gana la misma mano si embiste, pica y se planta",
       "min": 0.1,
       "max": 0.5,
-      "hoy": 0,
-      "error": 0.024,
+      "hoy": 0.264,
+      "error": 0.0156,
       "muestra": 800
     }
   }

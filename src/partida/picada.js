@@ -1,6 +1,6 @@
 // La picada (ADR 0018): una vez por ronda, el trompo salta y cae de punta donde
 // se pidió. El golpe es de la física; se ve venir y el otro puede quitarse o
-// contestar con la suya (ADR 0045).
+// contestar con la suya (ADR 0047).
 import { vec } from "../base/vec.js";
 import {
   giro,

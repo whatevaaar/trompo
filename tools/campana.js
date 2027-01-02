@@ -43,7 +43,7 @@ export const loGanado = (paso) =>
       SIEMPRE,
     );
 
-/** Jala como un aprendiz y ya no hace nada (ADR 0045). */
+/** Jala como un aprendiz y ya no hace nada (ADR 0047). */
 const QUIETO = {
   ...MANOS.aprendiz,
   embiste: "nunca",

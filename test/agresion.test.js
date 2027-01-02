@@ -1,4 +1,4 @@
-// Pelear se premia (ADR 0045): robar giro, atinarle a la picada, quitarse,
+// Pelear se premia (ADR 0047): robar giro, atinarle a la picada, quitarse,
 // contestarla con la tuya y salir volando parejo donde no hay bordo.
 import assert from "node:assert/strict";
 import test from "node:test";

@@ -51,7 +51,7 @@ const corre = (r, s, pasa) => {
 };
 
 test("sin relieve, la física de siempre: las mismas rondas, al paso", () => {
-  // Medidas con las reglas del ADR 0045. Si cambian a propósito, se vuelven a escribir: quién gana, pasos, golpes y giros.
+  // Medidas con las reglas del ADR 0047. Si cambian a propósito, se vuelven a escribir: quién gana, pasos, golpes y giros.
   const HUELLA = [
     [1, 6351, 3, 13.94, 443.003],
     [0, 10060, 3, 161.562, 13.853],

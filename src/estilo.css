@@ -227,6 +227,9 @@ header {
   color: var(--tinta);
   scale: 1.16;
 }
+#picada.urge b {
+  font-size: 16px;
+}
 #picada.gastada {
   translate: 0 4px;
   border-style: dashed;

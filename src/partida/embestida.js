@@ -43,7 +43,7 @@ export const EMBESTIDA = {
   // cada cm/s que lo movió el golpe.
   recupera: 0.05,
   vuelca: 0.0055,
-  // Y el giro que le roba (ADR 0045), en partes de un buen jalón: lo que gana
+  // Y el giro que le roba (ADR 0047), en partes de un buen jalón: lo que gana
   // quien pega y lo que pierde el otro. Crece con el golpe (cm/s) hasta lleno, y
   // nadie pasa por esto de lo que da un buen jalón.
   gana: 0.12,
@@ -129,7 +129,7 @@ function avisa(t, e, desde, k) {
  * @type {(t: Trompo) => number} */
 export const ligereza = (t) => EMBESTIDA.masa / (t.forma.masa * t.lastre);
 /** Lo que le falta para pesar como el común al chocar y al embestir, donde no hay
- * bordo: ahí todos salen volando igual, traigan el cuerpo que traigan (ADR 0045).
+ * bordo: ahí todos salen volando igual, traigan el cuerpo que traigan (ADR 0047).
  * @type {(t: Trompo, hayFilo: boolean) => number} */
 export const lastreDe = (t, hayFilo) =>
   hayFilo ? EMBESTIDA.masa / t.forma.masa : 1;

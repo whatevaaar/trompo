@@ -220,7 +220,7 @@ export const BLOQUES = {
   bolita: () => mideBolita(N.bolita),
   // Que las piezas se sientan distintas (ADR 0037). La tabla: node tools/piezas.js
   caracter: () => mideCaracter(N.caracter),
-  // Que no hacer nada no gane la campaña (ADR 0045).
+  // Que no hacer nada no gane la campaña (ADR 0047).
   cuadra: () => mideQuieto(N.cuadra),
   campo: async () => {
     const c = resume(await juegaCampo(N.campo, {}));
