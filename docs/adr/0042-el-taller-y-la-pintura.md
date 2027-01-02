@@ -19,8 +19,9 @@ El taller era un cajón de la caja de cerillos, con piezas de 40 px. El dueño l
 
 ### Lo que se dice de una pieza
 
-- **Solo lo medido.** Los números viven en un solo módulo, `src/piezas/caracter.js`; las frases que comparan se arman con ellos. Una medida dice cómo se lee de más y de menos, y qué conviene: primero lo bueno, luego el «pero».
-- **Hoy son provisionales,** de la propuesta de diseño. Al cerrar la medición nueva se cambian ahí.
+- **Solo lo medido.** Las cifras y la frase de cada pieza son de `src/piezas/caracter.js`, y la compuerta las vigila (ADR 0037).
+- **Cómo se leen juntas** está aparte, en `src/piezas/comparar.js`: qué se dice de más y de menos, y qué conviene. Entre dos cuerpos siempre sale un pro y un contra. No lleva ningún número.
+- **Hasta tres cuerdas.** En la punta: se ladea, camina y cabecea. En el cuerpo: embiste, lo empujan y camina. La última de cada lugar no entra en la frase. Las cuerdas empiezan en cero, para no agrandar las diferencias.
 - **Las cabezas no cambian el juego y así se dice.** No llevan cuerdas.
 
 ### La mesa de pintura

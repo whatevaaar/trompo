@@ -1,7 +1,7 @@
 // El taller (ADR 0042): escoges cabeza, cuerpo o punta, tocas una pieza y tu trompo la
 // prueba ahí mismo; abajo se compara con la que trae. Nada cambia hasta que se la pones.
 import { cartas, probando } from "../../piezas/banco.js";
-import { MEDIDAS, compara } from "../../piezas/caracter.js";
+import { compara } from "../../piezas/comparar.js";
 import { ROTA } from "../../piezas/estados.js";
 import { PARTES, comoSeLee } from "../opciones.js";
 import { $, escribe, nodo, oculto } from "../pagina.js";
@@ -10,11 +10,12 @@ import { comoVa, frase, hazlo, nota, seOye } from "./dichos.js";
 /** @import { Carta } from "../../piezas/banco.js" */
 /** @import { Pedidos } from "./banco.js" */
 
-const CIEN = 100;
+// Hasta dónde llega la que más tiene (% de la cuerda).
+const ORILLA = 96;
 /** Cuál de las dos está más a la derecha, para quien no lo ve.
  * @type {(de: number, a: number) => string} */
 const contra = (de, a) => {
-  if (Math.abs(a - de) < 1 / CIEN) return "igual";
+  if (Math.abs(a - de) < 1 / ORILLA) return "igual";
   return a > de ? "más" : "menos";
 };
 
@@ -148,13 +149,12 @@ export function piezas(on) {
     const [de, a] = [traes.pieza.modelo, c.pieza.modelo];
     const dos = de !== a;
     return compara(lugar, de, a).map((m) => {
-      const { rotulo } = MEDIDAS[m.medida];
       const [trae, nueva] = [nodo("i", "trae"), nodo("i", "nueva")];
-      trae.style.translate = `${m.de * CIEN}cqw`;
-      nueva.style.translate = `${m.a * CIEN}cqw`;
+      trae.style.translate = `${m.de * ORILLA}cqw`;
+      nueva.style.translate = `${m.a * ORILLA}cqw`;
       const cuerda = nodo("span", "cuerda", ...(dos ? [trae, nueva] : [trae]));
       const suena = dos ? `: ${contra(m.de, m.a)}` : "";
-      return nodo("li", "", nodo("b", "", rotulo), oculto(suena), cuerda);
+      return nodo("li", "", nodo("b", "", m.rotulo), oculto(suena), cuerda);
     });
   }
   /** @type {(b: HTMLButtonElement, texto: string, haz: () => void, apagado?: boolean) => void} */

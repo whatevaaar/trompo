@@ -89,7 +89,10 @@ async function soloLoTuyo(sitio) {
   // La que falta se prueba y se compara, pero no se pone.
   await page.click(carta("falta-alto"));
   assert.match(await dice(page, "nota"), /Lo da El Cuete en La cuadra/);
-  assert.match(await dice(page, "frase"), /golpes lo avientan menos/);
+  assert.match(
+    await dice(page, "frase"),
+    /^Embiste más rápido\. Pero los golpes lo avientan más\.$/,
+  );
   assert.equal((await armado(page)).cuerpo, "alto");
   assert.ok(!(await page.isVisible("#taller .botones .principal")));
   await cabe(page, "la que falta");
@@ -141,7 +144,7 @@ async function pone(page) {
   await page.click(carta("g20"));
   assert.equal((await armado(page)).cuerpo, MODELOS.cuerpo[20 % 3]);
   assert.deepEqual(await puestas(page), antes, "probarse no es ponerse");
-  assert.equal(await page.locator("#taller .cuerda .nueva").count(), 2);
+  assert.equal(await page.locator("#taller .cuerda .nueva").count(), 3);
   await cabe(page, "comparando");
   await foto(page, "taller-compara");
   await boton(page, "Como estaba").click();
@@ -177,7 +180,7 @@ async function pone(page) {
   await foto(page, "taller-rota");
   await ponle(page, "cabeza", "g40");
   assert.equal(await dice(page, "nota"), "Se compone cuando ganes.");
-  assert.match(await dice(page, "frase"), /puro adorno/);
+  assert.match(await dice(page, "frase"), /de adorno/);
 }
 
 /** El trompo se voltea a enseñar cada parte, con el dedo, y se echa. */

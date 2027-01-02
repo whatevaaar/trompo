@@ -24,15 +24,10 @@ import {
 import { apartados, estampas, susSemillas } from "../src/partida/cuadra.js";
 import { prueba } from "../src/partida/prueba.js";
 import { cartas, probando, quienDa } from "../src/piezas/banco.js";
-import {
-  CARACTER,
-  MEDIDAS,
-  compara,
-  enCuerda,
-  queCambia,
-} from "../src/piezas/caracter.js";
+import { MEDIDAS, diceDe } from "../src/piezas/caracter.js";
 import { CABEZAS, CUERPOS, LUGARES, PUNTAS } from "../src/piezas/catalogo.js";
 import { combina } from "../src/piezas/combina.js";
+import { CAMBIOS, compara, queCambia } from "../src/piezas/comparar.js";
 import { activo, nuevo, pon } from "../src/piezas/juego.js";
 import { escribe } from "../src/piezas/lectura.js";
 import { OPCIONES, abiertas, deSemilla, seLee } from "../src/piezas/pintado.js";
@@ -149,51 +144,54 @@ test("probarse una no la pone, y trae su daño y su sello", () => {
   assert.equal(probando(j, panzon.pieza).sellos.cuerpo, undefined);
 });
 
-test("cada pieza tiene su frase, y las que no cambian el juego lo dicen", () => {
+test("toda comparación se lee corta, y una cabeza no promete nada", () => {
   for (const lugar of LUGARES) {
     const modelos = Object.keys(MODELOS[lugar]);
-    assert.deepEqual(
-      Object.keys(CARACTER[lugar]).toSorted(),
-      modelos.toSorted(),
-    );
-    for (const a of modelos) {
-      assert.ok(CARACTER[lugar][a].dice.length < 60);
+    for (const que of Object.keys(CAMBIOS[lugar]))
+      assert.ok(MEDIDAS[lugar][que], `${que} no está medido`);
+    for (const a of modelos)
       for (const b of modelos.filter((m) => m !== a)) {
         const dice = queCambia(lugar, a, b);
         assert.match(dice, /^[A-ZÁÉÍÓÚ].*\.$/);
         assert.ok(dice.length <= 80, dice);
-        assert.ok(compara(lugar, a, b).length <= 3);
-        if (lugar === "cabeza") {
-          assert.match(dice, /juega igual/);
-          assert.deepEqual(compara(lugar, a, b), []);
+        const cuerdas = compara(lugar, a, b);
+        assert.equal(cuerdas.length, lugar === "cabeza" ? 0 : 3);
+        for (const c of cuerdas) {
+          assert.ok(!c.rotulo.endsWith(" a"), c.rotulo);
+          assert.ok(c.de > 0 && c.de <= 1 && c.a > 0 && c.a <= 1);
         }
+        if (lugar === "cabeza") assert.match(dice, /adorno/);
       }
-    }
+    assert.match(queCambia(lugar, modelos[0], modelos[0]), /Juega igual/);
   }
 });
-test("primero lo que conviene y luego el pero; al revés, lo contrario", () => {
+test("entre dos cuerpos siempre hay un pro y un contra", () => {
+  const modelos = Object.keys(CUERPOS);
+  for (const a of modelos)
+    for (const b of modelos.filter((m) => m !== a))
+      assert.match(queCambia("cuerpo", a, b), /\. Pero /, `${a} por ${b}`);
   assert.equal(
-    queCambia("punta", "bola", "clavo"),
-    "Camina menos. Pero se ladea más fácil y se daña más si lo pican.",
+    queCambia("cuerpo", "ancho", "alto"),
+    "Embiste más rápido. Pero los golpes lo avientan más.",
+  );
+  assert.equal(
+    queCambia("cuerpo", "panzon", "ancho"),
+    "Los golpes lo avientan menos. Pero embiste más lento.",
   );
   assert.equal(
     queCambia("punta", "bola", "chata"),
-    "Camina más y se ladea menos.",
+    "Se ladea menos y se pasea más.",
   );
   assert.equal(
-    queCambia("cuerpo", "ancho", "alto"),
-    "Los golpes lo avientan menos y se daña menos si lo pican.",
+    queCambia("punta", "chata", "clavo"),
+    "Se pasea menos. Pero se ladea más.",
   );
-  for (const m of Object.keys(MEDIDAS)) {
-    const [a, b] = MEDIDAS[m].entre;
-    assert.deepEqual([enCuerda(m, a - 1), enCuerda(m, b + 1)], [0, 1]);
-  }
 });
 test("ponérselo y ponérsela: cada pieza con su género", () => {
   assert.equal(hazlo("Ponér", "cuerpo"), "Ponérselo");
   assert.equal(hazlo("Quitár", "punta"), "Quitársela");
   const [c] = cartas(nuevo(7), "punta");
-  assert.equal(frase(c, "bola"), CARACTER.punta.bola.dice);
+  assert.equal(frase(c, "bola"), diceDe("punta", "bola"));
 });
 
 test("cualquier color se puede escoger en cualquier parte y el nombre se lee", () => {

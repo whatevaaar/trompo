@@ -28,7 +28,7 @@ Queremos piso (cualquiera echa a andar un trompo), techo (quien sabe, gana) y va
 | Final sin contacto entre expertos, mediana | ≤ 3 s | 0.9 s |
 | Todo al azar contra nada | ≤ 45 % | 18.1 % |
 | Gana quien abre | 45–55 % | 50.2 % |
-| Mejor y peor de los 27 armados contra el resto | 40–60 % | 47.2–54.9 % |
+| Mejor y peor de los 27 armados contra el resto | 40–60 % | 44.3–57.9 % |
 
 Quién le gana a quién se mide aparte, en la situación concreta: dos trompos cerca y una sola jugada (`tools/contras.js`). La persona simulada contesta entre 0.24 y 0.34 s después del aviso.
 
@@ -40,7 +40,7 @@ Quién le gana a quién se mide aparte, en la situación concreta: dos trompos c
 | Picar a un plantado | ≥ 75 % | 99.9 % |
 | Picar a quien se quita | ≤ 45 % | 39.1 % |
 
-Los controles del barranco están en el ADR 0026; los de las mañas, en el 0029, los de los montones, en el 0033, y los de tres trompos, en el 0035. Las cifras vigentes, con muestra y error, están en `tools/balance-controles.json`.
+Los controles del barranco están en el ADR 0026; los de las mañas, en el 0029, los de los montones, en el 0033, los de tres trompos, en el 0035, y los de que las piezas se distingan, en el 0037. Las cifras vigentes, con muestra y error, están en `tools/balance-controles.json`.
 
 **Cambios frente a lo platicado:** el mínimo de experto contra novato se propuso en 80 % y quedó en 75 %. Se midió que subir el piso baja el techo, y ganó el piso. Una partida es a dos de tres, así que la ventaja por partida es mayor.
 

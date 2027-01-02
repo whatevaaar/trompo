@@ -1,5 +1,6 @@
 // Lo que dice el banco de una pieza (ADR 0042), en pocas palabras.
-import { CARACTER, queCambia } from "../../piezas/caracter.js";
+import { diceDe } from "../../piezas/caracter.js";
+import { queCambia } from "../../piezas/comparar.js";
 import { ESTADOS, ROTA } from "../../piezas/estados.js";
 import { pintaDeTrompo } from "../../piezas/sello.js";
 import { VECINOS } from "../../piezas/trofeos.js";
@@ -48,7 +49,7 @@ export function seOye(c) {
 }
 /** La frase grande. `traes`: el modelo que trae puesto. @type {(c: Carta, traes: string) => string} */
 export const frase = ({ pieza: { lugar, modelo }, puesta }, traes) =>
-  puesta ? CARACTER[lugar][modelo].dice : queCambia(lugar, traes, modelo);
+  puesta ? diceDe(lugar, modelo) : queCambia(lugar, traes, modelo);
 
 /** Lo que hay que saber antes de ponérsela. `aMedias`: por qué nada se mueve.
  * @type {(c: Carta, aMedias: string, hay: number) => string} */

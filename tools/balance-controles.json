@@ -272,24 +272,23 @@
       "que": "Chícharo, rondas que le gana a la mano experta",
       "min": 0,
       "max": 0.25,
-      "hoy": 0.055,
-      "error": 0.0093,
+      "hoy": 0.053,
+      "error": 0.0091,
       "muestra": 600
     },
     "cuete": {
       "que": "El Cuete, rondas que le gana a la mano experta",
       "min": 0.35,
       "max": 0.6,
-      "hoy": 0.37667,
-      "error": 0.0198,
-      "muestra": 600,
-      "filo": "Más bravo se reconoce mejor, pero gana menos: embestir sin parar sale caro. Así se queda apenas arriba del piso."
+      "hoy": 0.407,
+      "error": 0.0201,
+      "muestra": 600
     },
     "clavo": {
       "que": "Don Clavo, rondas que le gana a la mano experta",
       "min": 0.35,
       "max": 0.6,
-      "hoy": 0.415,
+      "hoy": 0.408,
       "error": 0.0201,
       "muestra": 600
     },
@@ -297,15 +296,15 @@
       "que": "Chispa, rondas que le gana a la mano experta",
       "min": 0.35,
       "max": 0.6,
-      "hoy": 0.45833,
-      "error": 0.0203,
+      "hoy": 0.465,
+      "error": 0.0204,
       "muestra": 600
     },
     "aguja": {
       "que": "Doña Aguja, rondas que le gana a la mano experta",
       "min": 0.35,
       "max": 0.6,
-      "hoy": 0.49167,
+      "hoy": 0.473,
       "error": 0.0204,
       "muestra": 600
     },
@@ -313,32 +312,31 @@
       "que": "Paloma, rondas que le gana a la mano experta",
       "min": 0.35,
       "max": 0.6,
-      "hoy": 0.41667,
-      "error": 0.0201,
+      "hoy": 0.44,
+      "error": 0.0203,
       "muestra": 600
     },
     "seno": {
       "que": "La Seño, rondas que le gana a la mano experta",
       "min": 0.5,
       "max": 0.65,
-      "hoy": 0.575,
-      "error": 0.0202,
+      "hoy": 0.583,
+      "error": 0.0201,
       "muestra": 600
     },
     "contra-cuete": {
       "que": "cuánto más le gana a El Cuete quien le sabe que una mano cualquiera",
       "min": 0.08,
       "max": 0.4,
-      "hoy": 0.10667,
+      "hoy": 0.175,
       "error": 0.0268,
-      "muestra": 600,
-      "filo": "La meta del diseño es 8 puntos y la pasa por poco. Con 1500 rondas sale parecido (ADR 0029)."
+      "muestra": 600
     },
     "contra-clavo": {
       "que": "cuánto más le gana a Don Clavo quien le sabe que una mano cualquiera",
       "min": 0.08,
       "max": 0.4,
-      "hoy": 0.2,
+      "hoy": 0.143,
       "error": 0.0262,
       "muestra": 600
     },
@@ -346,7 +344,7 @@
       "que": "cuánto más le gana a Chispa quien le sabe que una mano cualquiera",
       "min": 0.08,
       "max": 0.4,
-      "hoy": 0.165,
+      "hoy": 0.203,
       "error": 0.0276,
       "muestra": 600
     },
@@ -354,7 +352,7 @@
       "que": "cuánto más le gana a Doña Aguja quien se quita de su picada, con piezas sanas (la meta era 8)",
       "min": 0,
       "max": 0.4,
-      "hoy": 0.06667,
+      "hoy": 0.008,
       "error": 0.0287,
       "muestra": 600
     },
@@ -362,16 +360,15 @@
       "que": "cuánto más le gana a Paloma quien le sabe que una mano cualquiera",
       "min": 0.08,
       "max": 0.4,
-      "hoy": 0.10833,
+      "hoy": 0.155,
       "error": 0.0276,
-      "muestra": 600,
-      "filo": "La meta del diseño es 8 puntos y la pasa por poco. Con 1500 rondas sale parecido (ADR 0029)."
+      "muestra": 600
     },
     "contra-aguja-rajado": {
       "que": "lo mismo, con quien llega rajado: cuando ella ya no se la guarda",
       "min": 0.08,
       "max": 0.4,
-      "hoy": 0.12,
+      "hoy": 0.115,
       "error": 0.0283,
       "muestra": 600,
       "filo": "La meta del diseño es 8 puntos y la pasa por poco. Con 1500 rondas sale parecido (ADR 0029)."
@@ -388,7 +385,7 @@
       "que": "embestidas de El Cuete cada 10 s; una mano experta, 1",
       "min": 2,
       "max": 4,
-      "hoy": 2.47535,
+      "hoy": 3.09,
       "error": 0.103,
       "muestra": 600,
       "unidad": "embestidas"
@@ -397,7 +394,7 @@
       "que": "parte de la ronda que Don Clavo pasa plantado; una mano experta, 1.5%",
       "min": 0.1,
       "max": 0.3,
-      "hoy": 0.15787,
+      "hoy": 0.181,
       "error": 0.0062,
       "muestra": 600
     },
@@ -413,7 +410,7 @@
       "que": "picadas de Doña Aguja a quien está plantado o rajado; una mano experta, menos del 10%",
       "min": 0.45,
       "max": 0.9,
-      "hoy": 0.59671,
+      "hoy": 0.561,
       "error": 0.0313,
       "muestra": 600
     },
@@ -421,7 +418,7 @@
       "que": "embestidas de Paloma hacia la orilla",
       "min": 0.9,
       "max": 1,
-      "hoy": 0.97701,
+      "hoy": 0.98,
       "error": 0.0054,
       "muestra": 600
     },
@@ -429,31 +426,31 @@
       "que": "rondas en que La Seño embiste, pica y se planta",
       "min": 0.25,
       "max": 0.6,
-      "hoy": 0.30833,
-      "error": 0.0189,
+      "hoy": 0.333,
+      "error": 0.0192,
       "muestra": 600
     },
     "picador": {
       "que": "triángulo: Doña Aguja contra Don Clavo",
       "min": 0.55,
       "max": 0.85,
-      "hoy": 0.71333,
-      "error": 0.0185,
+      "hoy": 0.605,
+      "error": 0.02,
       "muestra": 600
     },
     "dormilon": {
       "que": "triángulo: Don Clavo contra El Cuete",
       "min": 0.52,
       "max": 0.75,
-      "hoy": 0.585,
-      "error": 0.0201,
+      "hoy": 0.657,
+      "error": 0.0194,
       "muestra": 600
     },
     "novato": {
       "que": "la bienvenida: lo que más le gana alguno de los siete a la mano novata",
       "min": 0,
       "max": 0.55,
-      "hoy": 0.4825,
+      "hoy": 0.48,
       "error": 0.025,
       "muestra": 400
     }
@@ -506,8 +503,8 @@
       "que": "montones: Don Clavo en su casa, rondas que le gana a la mano experta",
       "min": 0.35,
       "max": 0.6,
-      "hoy": 0.373,
-      "error": 0.0125,
+      "hoy": 0.367,
+      "error": 0.0124,
       "muestra": 1500,
       "filo": "Plantado en una falda se resbala, y es lo que se quiere: nadie vive arriba. Gana menos que en el ruedo liso, y sigue sobre el piso (ADR 0033)."
     },
@@ -515,25 +512,27 @@
       "que": "montones: lo que le gana a Don Clavo en su casa quien lo espera clavado y le pica",
       "min": 0.6,
       "max": 0.9,
-      "hoy": 0.77,
-      "error": 0.0109,
+      "hoy": 0.783,
+      "error": 0.0106,
       "muestra": 1500
     },
     "mejor": {
-      "que": "montones: el mejor armado (clavo-alto-domo) contra el resto",
+      "que": "montones: el mejor armado (bola-alto-plana) contra el resto",
       "min": 0.5,
       "max": 0.6,
-      "hoy": 0.552,
-      "error": 0.0127,
-      "muestra": 1508
+      "hoy": 0.52,
+      "error": 0.0129,
+      "muestra": 1508,
+      "filo": "Los 27 quedaron parejos: el mejor casi no le saca a la mitad, y por eso roza el 50 % y no el tope (ADR 0037)."
     },
     "peor": {
-      "que": "montones: el peor armado (chata-ancho-corona) contra el resto",
+      "que": "montones: el peor armado (chata-alto-corona) contra el resto",
       "min": 0.4,
       "max": 0.5,
-      "hoy": 0.468,
-      "error": 0.0127,
-      "muestra": 1508
+      "hoy": 0.475,
+      "error": 0.0129,
+      "muestra": 1508,
+      "filo": "Los 27 quedaron parejos: el peor casi llega a la mitad, y por eso roza el 50 % y no el piso (ADR 0037)."
     }
   },
   "campo": {
@@ -541,17 +540,68 @@
       "que": "el mejor armado contra el resto",
       "min": 0.5,
       "max": 0.6,
-      "hoy": 0.549,
-      "error": 0.0098,
-      "muestra": 2600
+      "hoy": 0.579,
+      "error": 0.0097,
+      "muestra": 2600,
+      "filo": "La chata con el cuerpo ancho junta lo más derecho con lo más pesado. Está a 2.2 errores del tope; los otros 24 armados quedan entre 44 y 53 % (ADR 0037)."
     },
     "peor": {
       "que": "el peor armado contra el resto",
       "min": 0.4,
       "max": 0.5,
-      "hoy": 0.472,
-      "error": 0.0098,
+      "hoy": 0.443,
+      "error": 0.0097,
       "muestra": 2600
+    },
+    "adorno": {
+      "que": "las tres cabezas juegan igual: lo que gana la mejor menos la peor, en promedio de sus nueve armados",
+      "min": 0,
+      "max": 0.04,
+      "hoy": 0.008,
+      "error": 0.005,
+      "muestra": 23400
+    }
+  },
+  "caracter": {
+    "punta-orden": {
+      "que": "carácter: de cien veces, en cuántas distingue las dos puntas más parecidas quien juega siete rondas con cada una",
+      "min": 0.9,
+      "max": 1,
+      "hoy": 0.943,
+      "error": 0.0114,
+      "muestra": 980
+    },
+    "punta-parte": {
+      "que": "carácter: en qué parte difieren las dos puntas más parecidas",
+      "min": 0.2,
+      "max": 1,
+      "hoy": 0.272,
+      "error": 0.012,
+      "muestra": 980
+    },
+    "cuerpo-orden": {
+      "que": "carácter: de cien veces, en cuántas distingue los dos cuerpos más parecidos quien juega siete rondas con cada uno",
+      "min": 0.9,
+      "max": 1,
+      "hoy": 0.982,
+      "error": 0.0045,
+      "muestra": 980
+    },
+    "cuerpo-parte": {
+      "que": "carácter: en qué parte difieren los dos cuerpos más parecidos",
+      "min": 0.2,
+      "max": 1,
+      "hoy": 0.236,
+      "error": 0.007,
+      "muestra": 980
+    },
+    "dichos": {
+      "que": "carácter: lo más que se aparta una cifra del taller de lo medido",
+      "min": 0,
+      "max": 0.1,
+      "hoy": 0.014,
+      "error": 0.01,
+      "muestra": 980
     }
   },
   "bolita": {
@@ -736,16 +786,15 @@
       "que": "bolita: partidas que gana la mano sin maña contra las parejas del juego, en el nivel donde más gana",
       "min": 0.2,
       "max": 0.5,
-      "hoy": 0.40625,
+      "hoy": 0.365,
       "error": 0.0501,
-      "muestra": 96,
-      "filo": "Cada partida son tres rondas de tres: con más muestra el bloque no cabe en 8 minutos."
+      "muestra": 96
     },
     "pareja-vecino": {
       "que": "bolita: lo que gana el vecino que más gana, en promedio de sus parejas",
       "min": 0,
       "max": 0.55,
-      "hoy": 0.46354,
+      "hoy": 0.438,
       "error": 0.036,
       "muestra": 192
     }
