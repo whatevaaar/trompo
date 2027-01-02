@@ -1,7 +1,9 @@
 /* La invitación a instalar (ADR 0028): una estampa pegada con cinta. */
 #invita {
   position: fixed;
-  inset: auto 14px calc(env(safe-area-inset-bottom) + 94px);
+  /* Sobre Inicio, sin tapar la cajita. */
+  z-index: 4;
+  inset: auto 14px calc(env(safe-area-inset-bottom) + 196px);
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
@@ -61,11 +63,11 @@
 [data-como="pasos"] .aviso {
   display: none;
 }
-/* Acostado, arriba de los botones y del mismo ancho. */
+/* Acostado, del lado de los botones. */
 @media (min-aspect-ratio: 1/1) {
   #invita {
-    right: calc(env(safe-area-inset-right) + 14px);
-    left: auto;
+    inset: auto calc(env(safe-area-inset-right) + 14px)
+      calc(env(safe-area-inset-bottom) + 14px) auto;
     width: 310px;
   }
 }

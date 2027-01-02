@@ -3,7 +3,12 @@
 @import "./interfaz/menu.css";
 @import "./interfaz/caja.css";
 @import "./interfaz/invita.css";
-@import "./interfaz/trato.css";
+@import "./interfaz/pantallas.css";
+@import "./interfaz/inicio.css";
+@import "./interfaz/cuadra.css";
+@import "./interfaz/vecino.css";
+@import "./interfaz/rapida.css";
+@import "./interfaz/fin.css";
 @import "./interfaz/tablero.css";
 @font-face {
   font-family: "Alfa Slab One";
@@ -60,9 +65,6 @@ body {
   width: 100%;
   /* Lo que se ve de verdad, con la barra del navegador o sin ella. */
   height: 100dvh;
-  /* No se recorre: así `escena.js` sabe cuánto miden las áreas seguras. */
-  scroll-padding: env(safe-area-inset-top) env(safe-area-inset-right)
-    env(safe-area-inset-bottom) env(safe-area-inset-left);
   touch-action: none;
 }
 header {
@@ -214,8 +216,14 @@ header {
   pointer-events: none;
 }
 /* El remate lo dice la caja de cerillos; esto queda para el lector de pantalla. */
-:is([data-fase="acabo"], [data-fase="premio"], [data-fase="fin"]) #aviso {
+:is([data-fase="acabo"], [data-fase="fin"]) #aviso {
   opacity: 0;
+}
+/* En el menú, arriba de todo. */
+:is([data-fase="arma"], [data-fase="mira"]) #aviso {
+  inset: calc(env(safe-area-inset-top) + 66px) 20px auto;
+  z-index: 5;
+  font-size: 21px;
 }
 /* Ya no hay picada de ese lado. */
 :is([data-fase="lanza"], [data-fase="acabo"]) #consejo {
@@ -226,6 +234,7 @@ body:not([data-fase="lanza"], [data-fase="juega"], [data-fase="acabo"])
 body:not([data-fase="juega"]) #picada,
 body:not([data-fase="lanza"]) #cuerda,
 body[data-fase="arma"] header,
+body[data-pantalla="rapida"] header,
 body[data-fase="carga"] header {
   display: none;
 }

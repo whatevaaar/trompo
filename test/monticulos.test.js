@@ -3,8 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { asienta } from "../src/dibujo/montones.js";
-import { dondeQueda } from "../src/dibujo/premio.js";
-import { CAJA, dondeCae } from "../src/dibujo/remate.js";
+import { CAJA } from "../src/dibujo/remate.js";
 import { largo, menos, vec } from "../src/base/vec.js";
 import { energia, ponGiro, trompo } from "../src/fisica/cuerpo.js";
 import { DT, G, detenido, mundo, paso } from "../src/fisica/mundo.js";
@@ -211,9 +210,8 @@ test("la mano lee el camino: cuesta arriba se aguanta y cuesta abajo se anima", 
 /** Lo más cerca de `v` que llega algo centrado en `en`, así de ancho. */
 const cerca = (v, en, ancho) =>
   Math.min(en + ancho / 2, Math.max(en - ancho / 2, v));
-test("ni la caja ni el premio quedan atravesados por un montón", () => {
+test("la caja no queda atravesada por un montón", () => {
   const [w, , d] = CAJA.cm;
-  const nunca = { x: 99, z: 99 };
   for (const mide of [
     [w, d],
     [w * CAJA.grande, d * CAJA.grande],
@@ -233,10 +231,4 @@ test("ni la caja ni el premio quedan atravesados por un montón", () => {
         }
   // Sin montones, a la altura de su centro, como siempre.
   assert.equal(asienta({ x: 9, z: 4 }, [13, 4], CERCADO), alturaPiso(9, 4));
-  // Y la pieza cae junto a la caja, no encima, en cualquiera de los tres.
-  for (const m of montones) {
-    const caja = dondeCae(m, nunca, 0, CAJA.grande, LOMAS);
-    const p = dondeQueda(caja, [m], LOMAS);
-    assert.ok(Math.abs(p.x - caja.x) > (w * CAJA.grande) / 2 + 2);
-  }
 });

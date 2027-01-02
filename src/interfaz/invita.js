@@ -1,5 +1,5 @@
-// La invitación a instalar (ADR 0028): un papelito, al terminar una partida, una
-// sola vez.
+// La invitación a instalar (ADR 0028): un papelito en Inicio, después de la primera
+// partida, una sola vez.
 import { invitado } from "./guardado.js";
 
 /** Lo que el navegador ofrece cuando la app se puede instalar.
@@ -28,7 +28,7 @@ export const instalada = () =>
   matchMedia(INSTALADA).matches ||
   ("standalone" in navigator && navigator.standalone === true);
 
-/** → la partida cambió de fase. @type {() => (f: string) => void} */
+/** → cambió la pantalla (`app.js`). @type {() => (f: string) => void} */
 export function invita() {
   const papelito = $("invita");
   /** @type {Ofrece | null} */

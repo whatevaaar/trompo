@@ -1,0 +1,342 @@
+/* El taller (ADR 0042): tu trompo en el sol de papel y, abajo, el banco de madera con
+ * lo que se escoge. También lo que comparte con la mesa de pintura. */
+.banco .cabecera {
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+}
+.titular {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+}
+.titular h2 {
+  overflow: visible;
+  white-space: nowrap;
+}
+#nombrar {
+  flex: none;
+  width: 44px;
+  margin-right: -14px;
+  border: 0;
+  background: none;
+  color: var(--papel-luz);
+}
+#nombrar svg {
+  width: 21px;
+  overflow: visible;
+  stroke: var(--tinta);
+  stroke-width: 6px;
+  paint-order: stroke fill;
+}
+#a-pintura {
+  width: 48px;
+  min-height: 46px;
+}
+#a-pintura svg {
+  width: 27px;
+  height: 31px;
+}
+.estrado {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  pointer-events: auto;
+  touch-action: none;
+}
+#taller-falta,
+#pintura-falta {
+  position: absolute;
+  inset: auto 20px 24px;
+  margin: 0;
+  color: var(--papel-luz);
+  text-align: center;
+  font-size: 21px;
+  -webkit-text-stroke: 6px var(--tinta);
+  paint-order: stroke fill;
+}
+#taller .pie {
+  max-width: none;
+  padding-inline: 0;
+  padding-bottom: 0;
+}
+
+/* --- A los lados del trompo ------------------------------------------------ */
+.partes {
+  position: absolute;
+  inset: 4% auto 4% 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.partes button,
+.mano,
+#pintura-nombre {
+  min-height: 46px;
+  padding: 0 10px;
+  font-size: 19px;
+}
+[aria-pressed="true"]:is(.partes button, .carta, .tema, .donde, .opcion-pinta) {
+  background: var(--oro);
+}
+.mano {
+  position: absolute;
+  top: 4%;
+  right: 10px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0;
+  width: 74px;
+  min-height: 62px;
+  padding: 0;
+  font-size: 17px;
+  line-height: 1;
+}
+/* El cordel, torcido para el lado en que se enreda. */
+.mano i {
+  margin-bottom: 3px;
+  width: 46px;
+  height: 11px;
+  border: 2px solid var(--tinta);
+  border-radius: 6px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--papel-luz) 0 5px,
+    var(--oro) 5px 8px
+  );
+}
+.echalo {
+  position: absolute;
+  right: 10px;
+  bottom: 5%;
+  min-height: 52px;
+  border-radius: 26px;
+  font: inherit;
+  font-size: 21px;
+}
+#pintura-nombre {
+  position: absolute;
+  top: 5%;
+  right: 10px;
+}
+
+/* --- Las piezas ------------------------------------------------------------ */
+.tira {
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px 9px;
+  overflow: auto hidden;
+  border-top: 4px solid var(--tinta);
+  background: var(--papel-sombra);
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+.pantalla .tira {
+  padding: 8px 12px 9px;
+}
+.tira li {
+  flex: none;
+}
+.carta {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  justify-items: center;
+  width: 101px;
+  height: clamp(92px, 16dvh, 124px);
+  padding: 2px 4px 4px;
+  line-height: 1;
+}
+.carta .recorte {
+  width: 82px;
+  /* Si la pantalla cambia de alto, la foto no se estira. */
+  object-fit: contain;
+  height: 100%;
+  min-height: 0;
+}
+.carta b {
+  font-size: 19px;
+}
+.carta b::first-letter {
+  text-transform: uppercase;
+}
+.carta small {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.carta .timbre {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 29px;
+  height: 35px;
+  rotate: 5deg;
+}
+/* La que trae puesta, con su paloma. */
+.carta.puesta::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 15px;
+  height: 13px;
+  background: var(--tinta);
+  clip-path: polygon(0 56%, 17% 38%, 37% 60%, 84% 4%, 100% 19%, 38% 97%);
+}
+/* Las que no tienes: se ven, pero todavía son de otro. */
+.carta:is(.falta, .prenda):not([aria-pressed="true"]) {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--papel) 45%, transparent);
+}
+.carta:is(.falta, .prenda) .recorte {
+  opacity: 0.6;
+}
+
+/* --- Lo que cambia ------------------------------------------------------------ */
+#taller .hoja {
+  padding: 8px 12px calc(env(safe-area-inset-bottom) + 11px);
+}
+.hoja .frase {
+  display: grid;
+  align-content: center;
+  min-height: 2.3em;
+  white-space: pre-line;
+  font-size: 20px;
+  line-height: 1.12;
+}
+/* Sin nada que comparar, la frase va en medio; lo de abajo mide lo mismo. */
+.cuerdas:empty {
+  display: none;
+}
+.frase:has(+ .cuerdas:empty) {
+  min-height: calc(2.3em + 57px);
+}
+.hoja .nota {
+  min-height: 1.15em;
+  margin-top: 2px;
+  color: var(--azul-sombra);
+  font-size: 17px;
+  line-height: 1.1;
+}
+.cuerdas {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  min-height: 54px;
+  text-align: left;
+}
+.pantalla .cuerdas {
+  margin-block: 3px 0;
+}
+.cuerdas li {
+  display: grid;
+  grid-template-columns: 82px 1fr;
+  align-items: center;
+  height: 17px;
+  margin-right: 92px;
+  font-size: 18px;
+  line-height: 1;
+}
+.cuerda {
+  position: relative;
+  height: 7px;
+  margin-inline: 8px;
+  border: 2px solid var(--tinta);
+  border-radius: 4px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--papel-sombra) 0 5px,
+    var(--oro-sombra) 5px 7px
+  );
+  container-type: inline-size;
+}
+.cuerda i,
+.cual span::before {
+  position: absolute;
+  box-sizing: border-box;
+  width: 15px;
+  height: 15px;
+  border: 3px solid var(--tinta);
+  border-radius: 50%;
+  background: var(--papel-luz);
+}
+.cuerda i {
+  top: -6px;
+  left: -7px;
+}
+.cuerda .nueva,
+.cual .nueva::before {
+  background: var(--rojo);
+}
+.cuerdas .cual {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+  width: 84px;
+  height: auto;
+  margin: 0;
+  translate: 0 -50%;
+}
+.cual span {
+  position: relative;
+  padding-left: 21px;
+}
+.cual span::before {
+  content: "";
+  top: 1px;
+  left: 0;
+}
+.cual span::first-letter {
+  text-transform: uppercase;
+}
+#taller .botones {
+  margin-top: 5px;
+}
+.banco .botones button {
+  min-height: 50px;
+  padding: 0 6px;
+  font-size: 20px;
+  white-space: nowrap;
+}
+.banco .botones button:not(.principal) {
+  flex: 1.25;
+}
+.banco [aria-disabled="true"] {
+  background: var(--papel-sombra);
+  box-shadow: none;
+  color: var(--tinta-luz);
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .banco .cabecera {
+    margin-right: min(50%, 360px);
+  }
+  .banco .estrado {
+    margin-right: min(50%, 360px);
+  }
+  #taller .pie {
+    gap: 0;
+    padding-top: 0;
+    border-left: 4px solid var(--tinta);
+    background: var(--papel);
+  }
+  .tira {
+    border-top: 0;
+    border-bottom: 4px solid var(--tinta);
+  }
+  #taller .hoja {
+    border-left: 0;
+  }
+  .carta {
+    width: 92px;
+    height: 100px;
+  }
+}

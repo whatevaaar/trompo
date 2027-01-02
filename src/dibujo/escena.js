@@ -5,17 +5,18 @@ import { entre, mezcla } from "../base/num.js";
 import { alturaPiso, relieveDe } from "../fisica/relieve.js";
 import { calidad } from "./calidad.js";
 import { camara } from "./camara.js";
+import { carga } from "./carga.js";
 import { cerillera } from "./cerillera/cerillera.js";
 import { TITULAR } from "./cerillera/cielo.js";
+import { adelanta, pideGubia, ratoDe } from "./dano.js";
 import { efectos } from "./efectos.js";
 import { encuadra, puntas } from "./encuadre.js";
 import { ACABADOS } from "./escenarios.js";
 import { fotos } from "./fotos.js";
 import { marcas } from "./marcas.js";
-import { premio } from "./premio.js";
-import { careo } from "./rivales/careo.js";
+import { careo } from "./rivales/llegada.js";
 import { remate } from "./remate.js";
-import { sitio, texturas } from "./sitio.js";
+import { sitio } from "./sitio.js";
 import { tarde } from "./tarde.js";
 import { tesoros } from "./tesoros.js";
 import { late, ponPunto } from "./tinta.js";
@@ -36,8 +37,10 @@ import { tuyo } from "./tuyo.js";
  * @property {(menu: boolean) => void} modo
  * @property {() => Promise<unknown>} prepara  compila lo que se va a ver, sin
  *   trabar la página
- * @property {Omit<Cerillera, "marco" | "avanza" | "mide" | "arma" | "cajon" | "lejos"> & { marco: (clave: string) => { x: number, y: number, w: number, h: number } | null }} menu
- *   `marco`: dónde se ve algo de lo que se toca (px)
+ * @property {(tapa: Tapa, ya?: boolean) => void} libre  lo que la página tapa: lo
+ *   demás se encuadra en lo que queda
+ * @property {(si: boolean) => void} tapa  la página cubre todo: no se dibuja
+ * @property {Omit<Cerillera, "avanza" | "mide" | "lejos">} menu
  * @property {Pick<Sitio, "cambia" | "listo" | "cual">} lugar  dónde se juega
  * @property {(dt: number, seg: number) => void} pinta
  * @property {(x: number, y: number) => { x: number, z: number, fuera: boolean }} enPiso
@@ -65,9 +68,10 @@ import { tuyo } from "./tuyo.js";
  * @property {(p: Vec) => void} azota  el que se cayó pegó hasta abajo
  * @property {Pick<Remate, "prepara" | "sale" | "donde">} remate  la caja que cae al
  *   acabar
- * @property {Pick<ReturnType<typeof premio>, "prepara" | "sale">} premio  la pieza que
- *   cambió de manos
- * @property {ReturnType<typeof fotos>["pide"]} foto  de una pieza, en ese lienzo
+ * @property {ReturnType<typeof fotos>["pide"]} foto  de una pieza, un trompo o un
+ *   vecino, en ese lienzo
+ *
+ * @typedef {{ arriba: number, abajo: number, derecha: number }} Tapa  en px
  */
 
 const DPR = 2;
@@ -92,12 +96,12 @@ const LUZ = {
   menu: { z: 4, alcance: 24, lado: 4 },
   caja: 8,
 };
-// Lo que se arma de la caja de cerillos por cuadro, ya con el menú a la vista (ms).
-const RATO = 5;
 
 /** @type {(canvas: HTMLCanvasElement, puesto: Puesto) => Escena} */
 export function creaEscena(canvas, puesto) {
-  const render = new THREE.WebGLRenderer({ canvas, antialias: true });
+  // Con `alpha`, las fotos se recortan sin fondo (`fotos.js`).
+  const como = { canvas, antialias: true, alpha: true };
+  const render = new THREE.WebGLRenderer(como);
   const escena = new THREE.Scene();
   const luz = tarde(render, escena);
   const piso = () => relieveDe(lugar.cual());
@@ -125,10 +129,9 @@ export function creaEscena(canvas, puesto) {
     prepara: (o) => void render.compileAsync(o, mira.cam, escena),
   };
   const cierre = remate(calma, enRuedo);
-  const ganada = premio(calma, enRuedo);
   const sena = tuyo(escena, calma);
   const foto = fotos(render);
-  escena.add(cierre.grupo, ganada.grupo);
+  escena.add(cierre.grupo);
   /** Dibuja algo donde nadie lo ve, para que sus programas ya estén listos: si
    * se compilan al abrir la caja, la congelan. Va sin el menú, porque el de la
    * sombra depende de quién se dibuja primero; si es parte de él, con todo.
@@ -155,10 +158,16 @@ export function creaEscena(canvas, puesto) {
     for (const o of ocultas) o.visible = false;
     for (const o of recortadas) o.frustumCulled = true;
   }
-  const caja = tesoros(escena, mira.cam, calma, (que) => {
-    if (que instanceof THREE.Object3D) ensaya(que);
-    else render.initTexture(que);
-  });
+  const caja = tesoros(
+    escena,
+    mira.cam,
+    calma,
+    (que) => {
+      if (que instanceof THREE.Object3D) ensaya(que);
+      else render.initTexture(que);
+    },
+    foto.pide,
+  );
   const menu = cerillera(puesto, caja.grupo, calma);
   menu.grupo.add(portada);
   escena.add(menu.grupo);
@@ -179,35 +188,12 @@ export function creaEscena(canvas, puesto) {
     else luz.modo(cual, { x: menu.acostado() ? lado : 0, z }, cerca);
   }
 
-  /** Arma el cajón y lo sube a la tarjeta de video, para que abrirlo no trabe. */
-  function* cajon() {
-    while (menu.arma()) yield;
-    for (const t of texturas([menu.cajon])) {
-      yield;
-      render.initTexture(t);
-    }
-    yield;
-    void render.compileAsync(menu.cajon, mira.cam, escena);
-    yield;
-    // Lo que sale de golpe a media pelea: la diana de una picada, las estacas, los
-    // gritos. Si se sube ahí, traba el cuadro en que más importa verlo.
-    for (const t of [...marca.mapas, ...deja.prepara()]) {
-      yield;
-      render.initTexture(t);
-    }
-    yield;
-    ensaya(marca.grupo);
-  }
-  const obra = cajon();
-  let [listo, visto] = [false, false];
-  /** Un rato de eso. → si falta. */
-  function avanzaCajon() {
-    // El primer cuadro sale solo: es el que se está esperando.
-    const hasta = visto ? performance.now() + RATO : 0;
-    visto = true;
-    while (!listo && performance.now() < hasta) listo = !!obra.next().done;
-    return !listo;
-  }
+  const avanzaCarga = carga({
+    marca,
+    deja,
+    sube: (t) => render.initTexture(t),
+    ensaya,
+  });
 
   const rayo = new THREE.Raycaster();
   const plano = new THREE.Plane();
@@ -220,6 +206,8 @@ export function creaEscena(canvas, puesto) {
     return { de: rayo.ray.origin, hacia: rayo.ray.direction };
   }
   let parte = 1;
+  let tapada = { arriba: 0, abajo: 0, derecha: 0 };
+  let cubierta = false;
   function resuelve() {
     const suya = Math.min(DPR, devicePixelRatio);
     const menos = menu.grupo.visible ? Math.min(DPR_MENU, suya) : 0;
@@ -233,6 +221,15 @@ export function creaEscena(canvas, puesto) {
     resuelve();
     luz.sombra(nivel.sombra);
   });
+
+  /** @type {Escena["libre"]} */
+  function libre(tapa, ya) {
+    tapada = tapa;
+    const { clientWidth: w, clientHeight: h } = canvas;
+    const { arriba, abajo, derecha } = tapa;
+    mira.libre(tapa, ya);
+    menu.mide(w / h, (w - derecha) / (h - arriba - abajo));
+  }
 
   return {
     escena,
@@ -249,7 +246,6 @@ export function creaEscena(canvas, puesto) {
       deja.limpia();
       marca.limpia();
       cierre.quita();
-      ganada.quita();
     },
     // Con menos movimiento, la cámara se queda donde estaba.
     mira(p, alVacio) {
@@ -267,7 +263,6 @@ export function creaEscena(canvas, puesto) {
     asoma: deja.asoma,
     azota: deja.azota,
     remate: cierre,
-    premio: ganada,
     foto: foto.pide,
     sigue: mira.sigue,
     tuyo: sena.pon,
@@ -275,22 +270,14 @@ export function creaEscena(canvas, puesto) {
       const { clientWidth: w, clientHeight: h } = canvas;
       resuelve();
       mira.mide(w, h);
-      const { scrollPaddingTop, scrollPaddingBottom } =
-        getComputedStyle(canvas);
-      menu.mide(
-        w / h,
-        [scrollPaddingTop, scrollPaddingBottom].map(
-          (px) => (Number.parseFloat(px) || 0) / h,
-        ),
-      );
-      portada.visible = menu.acostado();
       mira.ponCaja(caja.mirada(w / h));
+      libre(tapada, true);
     },
-    menu: {
-      ...menu,
-      marco: (clave) =>
-        menu.marco(clave, mira.cam, canvas.clientWidth, canvas.clientHeight),
+    libre,
+    tapa(si) {
+      cubierta = si;
     },
+    menu,
     caja: {
       ...caja,
       asoma: mira.asoma,
@@ -313,6 +300,7 @@ export function creaEscena(canvas, puesto) {
     modo(si) {
       menu.grupo.visible = si;
       mesa.visible = !si;
+      lugar.suelo.visible = true;
       if (parte < 1) resuelve();
       escena.background = si ? menu.lejos : fondo;
       ilumina(si);
@@ -328,19 +316,25 @@ export function creaEscena(canvas, puesto) {
       deja.avanza(dt);
       if (menu.grupo.visible) {
         mira.ponMenu(menu.avanza(dt, seg, mira.llego()));
+        lugar.suelo.visible = !menu.solo();
+        portada.visible = menu.acostado() && !menu.solo();
         ilumina(true);
       }
       mira.avanza(dt);
       mira.cam.updateMatrixWorld();
-      // Una carga a la vez: el cajón, que se abre con un toque; la mesa, y lo
-      // de Tesoros. Es carga, no lentitud del aparato.
-      const falta = avanzaCajon() || lugar.avanza();
-      if (caja.avanza(dt, mira.llego(), falta) || falta) reloj.olvida();
+      // Una carga a la vez: lo de la pelea, la mesa y lo de Tesoros. Es carga, no
+      // lentitud del aparato.
+      const falta = avanzaCarga() || lugar.avanza();
+      const pinta = caja.avanza(dt, mira.llego(), falta) || falta;
+      // Lo que talla el daño baja cuando ya se ve el menú, y trabaja a ratos.
+      if (!pinta) pideGubia();
+      // En el menú espera a lo demás; en la mesa, ella va primero.
+      const talla = (!falta || !menu.grupo.visible) && adelanta(ratoDe(dt));
+      if (talla || pinta) reloj.olvida();
       marca.avanza(dt, t);
       cierre.avanza(dt, t);
-      ganada.avanza(dt, t);
       foto.avanza();
-      render.render(escena, mira.cam);
+      if (!cubierta) render.render(escena, mira.cam);
     },
     linea,
     encuadre(o) {

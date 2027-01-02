@@ -8,6 +8,7 @@ import { fieltro, estampa, sello, tabla } from "./madera.js";
 import { textura } from "./lienzo.js";
 import { contorno, entinta, GRUESO, redonda, UMBRAL } from "./tinta.js";
 /** @import { P } from "./lienzo.js" */
+/** @import { Pegada } from "./pegadas.js" */
 
 // En cm. x, a la derecha; z, hacia quien mira; y, desde el piso.
 const CAJA = {
@@ -329,6 +330,8 @@ function marco() {
  * @typedef {object} Estuche
  * @property {THREE.Group} grupo
  * @property {THREE.Texture[]} texturas
+ * @property {(suyas: readonly Pegada[], timbre: (vecino: string) => HTMLCanvasElement | undefined) => void} pega
+ *   las estampas de los vecinos, dentro de la tapa
  * @property {(k: number) => void} abre  0, cerrada; 1, abierta
  * @property {(i: number) => void} senala  marca un lugar; -1, ninguno
  * @property {(rayo: THREE.Ray) => THREE.Vector3 | null} tocaTapa  dónde la toca,
@@ -340,7 +343,8 @@ function marco() {
 /** @type {() => Estuche} */
 export function estuche() {
   const grupo = new THREE.Group();
-  const texturas = [tabla(), fieltro(COLOR.pano), estampa(), sello()].map((g) =>
+  const adentro = estampa();
+  const texturas = [tabla(), fieltro(COLOR.pano), adentro, sello()].map((g) =>
     textura(g),
   );
   const [palo, pano, rotulo, afuera] = texturas;
@@ -371,6 +375,10 @@ export function estuche() {
   return {
     grupo,
     texturas,
+    pega(suyas, timbre) {
+      estampa(suyas, timbre, adentro);
+      rotulo.needsUpdate = true;
+    },
     abre(k) {
       tapa.rotation.x = -TAPA.abre * k;
     },

@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { camino } from "../src/interfaz/camino.js";
-import { aDedo } from "../src/interfaz/blancos.js";
-import { completa, eleccion, GRUPOS } from "../src/interfaz/opciones.js";
 import { resorte } from "../src/dibujo/cerillera/resorte.js";
-import { escribe, lee } from "../src/piezas/ficha.js";
 
 /** Un historial de navegador, sin navegador: `sal` cuenta las veces que «atrás»
  * se fue de la página. `lento` no se mueve hasta que `llega`, como los de
@@ -57,29 +54,43 @@ function arma(h = historial()) {
   });
   h.oye(va.regresa);
   va.arranca();
-  const juega = () => {
-    va.abre("reta");
+  /** Por el camino completo, hasta la partida. */
+  const juega = (...por) => {
+    for (const p of por) va.abre(p);
     va.juega();
     v.partida = true;
   };
-  return { h, v, va, juega, atras: () => h.go(-1), llega: h.llega };
+  /** Cuál se ve y cuántas entradas hay debajo. */
+  const esta = () => [v.pantalla, h.state?.hondo ?? 0];
+  return { h, v, va, juega, esta, atras: () => h.go(-1), llega: h.llega };
 }
 
-test("atrás regresa una pantalla, y solo desde Inicio sale del juego", () => {
-  const { h, v, va, atras } = arma();
-  for (const p of ["taller", "reta"]) {
+test("atrás regresa una pantalla a la vez, y solo desde Inicio sale del juego", () => {
+  const { h, va, esta, atras } = arma();
+  const por = ["cuadra", "vecino", "taller"];
+  for (const [i, p] of por.entries()) {
     va.abre(p);
-    assert.equal(v.pantalla, p);
+    assert.deepEqual(esta(), [p, i + 1]);
+  }
+  for (const p of ["vecino", "cuadra", "inicio"]) {
     atras();
-    assert.equal(v.pantalla, "inicio");
+    assert.equal(esta()[0], p);
   }
   assert.equal(h.sal, 0);
   atras();
   assert.equal(h.sal, 1);
 });
+test("adelante vuelve a abrir la que se cerró", () => {
+  const { h, va, esta, atras } = arma();
+  va.abre("cuadra");
+  va.abre("vecino");
+  atras();
+  h.go(1);
+  assert.deepEqual(esta(), ["vecino", 2]);
+});
 test("a media partida, atrás pregunta todas las veces y no sale", () => {
   const { h, v, juega, atras } = arma();
-  juega();
+  juega("cuadra", "vecino");
   for (let i = 1; i < 7; i++) {
     atras();
     assert.equal(v.abierta, i % 2 === 1, `vez ${i}`);
@@ -87,166 +98,98 @@ test("a media partida, atrás pregunta todas las veces y no sale", () => {
   }
   assert.equal(h.sal, 0);
 });
-test("salir de la partida da a Inicio, venga de donde venga", () => {
-  for (const antes of [0, 1]) {
-    const { h, v, va, juega, atras } = arma();
-    juega();
-    for (let i = 0; i < antes; i++) atras();
-    va.inicio();
-    assert.equal(v.pantalla, "inicio");
-    assert.equal(h.state.hondo, 0);
-    // Adelante no revive la partida.
-    h.go(1);
-    assert.equal(v.pantalla, "inicio");
-    assert.equal(h.state.hondo, 0);
-  }
+test("la partida toma el lugar de donde se pidió, y de ella se va a donde sea", () => {
+  for (const por of [[], ["vecino"], ["cuadra", "vecino"], ["rapida"]])
+    for (const a of [
+      [],
+      ["cuadra"],
+      ["vecino"],
+      ["vecino", "taller"],
+      ["cuadra", "estreno"],
+    ])
+      for (const veces of [0, 1]) {
+        const { h, va, juega, esta, atras } = arma();
+        juega(...por);
+        for (let i = 0; i < veces; i++) atras();
+        va.ve(...a);
+        assert.deepEqual(esta(), [a.at(-1) ?? "inicio", a.length]);
+        // Lo de abajo es lo que se pidió, no por donde se vino.
+        for (const p of ["inicio", ...a].slice(0, -1).reverse()) {
+          atras();
+          assert.equal(esta()[0], p, `${por} → ${a}`);
+        }
+        assert.equal(h.sal, 0);
+        // Adelante no revive la partida.
+        h.go(1);
+        assert.notEqual(esta()[0], "juego");
+      }
 });
-test("de Inicio también se juega, sin pasar por La reta: salir da a Inicio", () => {
-  const { h, v, va, atras } = arma();
-  va.juega();
-  v.partida = true;
-  assert.deepEqual([v.pantalla, h.state.hondo], ["juego", 2]);
-  atras();
-  assert.ok(v.abierta);
-  va.inicio();
-  assert.deepEqual([v.pantalla, h.state.hondo], ["inicio", 0]);
-  h.go(1);
-  assert.equal(v.pantalla, "inicio");
-  assert.equal(h.sal, 0);
-});
-test("acabada la partida, atrás da a Inicio sin preguntar", () => {
-  const { h, v, juega, atras } = arma();
-  juega();
+test("acabada la partida, atrás da a donde se pidió, sin preguntar", () => {
+  const { v, juega, esta, atras } = arma();
+  juega("cuadra", "vecino");
   v.partida = false;
   atras();
-  assert.deepEqual([v.pantalla, v.abierta], ["inicio", false]);
-  assert.equal(h.state.hondo, 0);
+  assert.deepEqual([...esta(), v.abierta], ["cuadra", 1, false]);
 });
-test("recargar deja la misma pantalla; a media partida, Inicio", () => {
+test("recargar deja la misma pantalla; a media partida, la de abajo", () => {
   const uno = arma();
+  uno.va.abre("cuadra");
   uno.va.abre("taller");
-  assert.equal(arma(uno.h).v.pantalla, "taller");
-  const otro = arma();
-  otro.juega();
-  const { h, v } = arma(otro.h);
-  assert.equal(v.pantalla, "inicio");
-  assert.equal(h.state.hondo, 0);
+  const otra = arma(uno.h);
+  assert.deepEqual(otra.esta(), ["taller", 2]);
+  otra.atras();
+  assert.equal(otra.v.pantalla, "cuadra");
+  const jugando = arma();
+  jugando.juega("rapida");
+  assert.deepEqual(arma(jugando.h).esta(), ["inicio", 0]);
 });
 test("en la caja, atrás deshace un paso a la vez", () => {
-  const { h, v, va, atras } = arma();
+  const { h, va, esta, atras } = arma();
   va.abre("tesoros");
   va.abre("pieza");
   atras();
-  assert.equal(v.pantalla, "tesoros");
+  assert.equal(esta()[0], "tesoros");
   // Acomodar toma el lugar de la pieza: cancelar da a la caja.
   va.abre("pieza");
   va.cambia("acomoda");
-  assert.equal(h.state.hondo, 2);
+  assert.deepEqual(esta(), ["acomoda", 2]);
   va.cierra();
-  assert.deepEqual([v.pantalla, h.state.hondo], ["tesoros", 1]);
+  assert.deepEqual(esta(), ["tesoros", 1]);
   va.cierra();
-  assert.deepEqual([v.pantalla, h.state.hondo], ["inicio", 0]);
+  assert.deepEqual(esta(), ["inicio", 0]);
   assert.equal(h.sal, 0);
 });
-test("recargar con una pieza abierta deja la caja", () => {
+test("lo que va de paso no se revive al recargar ni con adelante", () => {
   for (const [encima, abajo] of [
     ["pieza", "tesoros"],
     ["acomoda", "tesoros"],
-    ["paga", "taller"],
+    ["estreno", "cuadra"],
   ]) {
     const { h, va } = arma();
     va.abre(abajo);
     va.abre(encima);
     const otra = arma(h);
-    assert.deepEqual([otra.v.pantalla, h.state.hondo], [abajo, 1]);
-    // Adelante tampoco la revive.
+    assert.deepEqual(otra.esta(), [abajo, 1]);
     h.go(1);
-    assert.deepEqual([otra.v.pantalla, h.state.hondo], [abajo, 1]);
+    assert.deepEqual(otra.esta(), [abajo, 1]);
   }
 });
 test("si el navegador tarda en regresar, manda la pantalla que se ve", () => {
-  const { h, v, va, llega } = arma(historial(true));
+  const { h, va, esta, llega } = arma(historial(true));
   va.abre("tesoros");
   // Se cierra y se vuelve a abrir antes de que llegue el regreso.
   va.cierra();
   va.abre("tesoros");
   llega();
-  assert.deepEqual([v.pantalla, h.state.hondo], ["tesoros", 1]);
+  assert.deepEqual(esta(), ["tesoros", 1]);
   // Se cierran las dos de un jalón: no sale del juego.
   va.abre("pieza");
   va.cierra();
   va.cierra();
   llega();
-  assert.deepEqual([v.pantalla, h.state.hondo], ["inicio", 0]);
-  assert.equal(h.state.pantalla, "inicio");
+  assert.deepEqual(esta(), ["inicio", 0]);
+  assert.deepEqual(h.state.pila, ["inicio"]);
   assert.equal(h.sal, 0);
-});
-
-test("la ficha de la versión anterior carga completa", () => {
-  const elige = {
-    punta: "clavo",
-    cuerpo: "alto",
-    cabeza: "corona",
-    mano: "zurda",
-    rival: "experto",
-  };
-  const vieja = JSON.stringify({
-    v: 1,
-    semilla: 7,
-    nombre: "Doña Mari",
-    elige,
-  });
-  const ficha = lee(vieja);
-  // Los lugares llegaron después: empieza en el patio y lo demás no cambia. Las
-  // piezas ahora las dice la colección (ADR 0032).
-  const { mano, rival } = elige;
-  assert.deepEqual(completa(ficha.elige), {
-    mano,
-    rival,
-    lugar: "patio",
-    va: "mentis",
-  });
-  assert.deepEqual(ficha.elige, elige);
-  assert.deepEqual(lee(escribe(ficha)), ficha);
-});
-test("lo que falta o ya no existe queda en su inicial", () => {
-  const { rival, mano } = completa({ rival: "campeón", mano: "zurda" });
-  assert.deepEqual([rival, mano], ["aprendiz", "zurda"]);
-  assert.deepEqual(completa(), completa({}));
-});
-test("se escoge lo que existe, y avisa si cambió", () => {
-  const e = eleccion({ semilla: 7, nombre: "Doña Mari", elige: {} }, "");
-  assert.ok(e.pon("rival", "experto"));
-  assert.ok(!e.pon("rival", "experto"));
-  assert.ok(!e.pon("rival", "campeón"));
-  assert.ok(!e.pon("nada", "experto"));
-  assert.ok(!e.pon("punta", "clavo"), "eso es de la colección");
-  assert.equal(e.de("rival"), "experto");
-  e.otraMano();
-  assert.equal(e.de("mano"), "zurda");
-  e.otraMano();
-  assert.equal(e.de("mano"), "derecha");
-  assert.ok(!e.nombra("  Doña Mari "));
-  assert.ok(e.nombra(""));
-  assert.equal(e.nombre(), "");
-  assert.deepEqual(e.todo(), { ...completa(), rival: "experto" });
-});
-test("lo que se toca mide como un dedo y no se sale de la pantalla", () => {
-  for (const [m, quiere] of [
-    [
-      { x: 100, y: 100, w: 80, h: 60 },
-      { x: 100, y: 100, w: 80, h: 60 },
-    ],
-    [
-      { x: 100, y: 100, w: 20, h: 60 },
-      { x: 87, y: 100, w: 46, h: 60 },
-    ],
-    [
-      { x: -30, y: 620, w: 60, h: 60 },
-      { x: 0, y: 594, w: 46, h: 46 },
-    ],
-  ])
-    assert.deepEqual(aDedo(m, 360, 640), quiere);
 });
 test("el resorte llega, aunque un cuadro tarde; con calma, de una vez", () => {
   for (const [dt, calma] of [
@@ -259,13 +202,4 @@ test("el resorte llega, aunque un cuadro tarde; con calma, de una vez", () => {
     for (let i = 0; i < (calma ? 1 : 240); i++) r.avanza(dt);
     assert.ok(Math.abs(r.x - 1) < 0.01, `${dt} ${r.x}`);
   }
-});
-test("cada grupo tiene su nombre y su inicial es una de sus opciones", () => {
-  const todos = Object.values(GRUPOS).flat();
-  assert.equal(new Set(todos.map((g) => g.id)).size, todos.length);
-  for (const { id, opciones, inicial } of todos)
-    assert.ok(
-      opciones.some(([o]) => o === inicial),
-      id,
-    );
 });

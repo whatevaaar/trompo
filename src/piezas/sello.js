@@ -1,10 +1,8 @@
-// De quién era cada pieza ganada (ADR 0039). Lo que se ve hoy es `comoHoy`; cuando
-// haya pantalla, tu trompo se verá siempre como es (`pintaDeTrompo`) y cada
-// ganada llevará el sello del vecino.
-import { LUGARES } from "./catalogo.js";
-import { FAMILIAS, pintaDe, seConoce, sePinta } from "./familias.js";
+// Cómo se ve un trompo y de quién era cada pieza ganada (ADR 0039): el tuyo se ve
+// siempre como es (`pintaDeTrompo`), y cada ganada lleva quemado el sello de su vecino
+// (ADR 0042).
+import { FAMILIAS, pintaDe, seConoce } from "./familias.js";
 import { puestas } from "./juego.js";
-import { conTrofeos } from "./pinta.js";
 import { paraDibujar } from "./pintado.js";
 import { pintaDe as deGanada, vecinoDe } from "./trofeos.js";
 /** @import { Lugar } from "./catalogo.js" */
@@ -17,6 +15,9 @@ import { pintaDe as deGanada, vecinoDe } from "./trofeos.js";
  * @property {string} vecino   su clave
  * @property {string} nombre   cómo se llama
  * @property {Colores} colores  los del trompo del que salió
+ *
+ * @typedef {Partial<Record<Lugar, Pick<Sello, "vecino">>>} Sellos  los de un trompo; lo
+ *   que falte no lleva
  */
 
 /** Un trompo como es, sin importar qué traiga puesto: el arte de su modelo, o como lo
@@ -48,15 +49,3 @@ export const sellosDe = (j, t) =>
       return sello ? [[e.lugar, sello]] : [];
     }),
   );
-
-/** Como se ve hoy (ADR 0032): cada ganada lo repinta con lo del vecino. A uno de
- * familia especial no: su arte es fijo.
- * @type {(j: Juego, t: Trompo) => Pinta} */
-export function comoHoy(j, t) {
-  const suya = pintaDeTrompo(t);
-  if (!sePinta(t)) return suya;
-  const trofeos = puestas(j, t).flatMap((e, i) =>
-    e.inicial ? [] : [[LUGARES[i], deGanada(e)]],
-  );
-  return conTrofeos(suya, Object.fromEntries(trofeos));
-}

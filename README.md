@@ -1,6 +1,6 @@
 # Trompo
 
-Sucesor espiritual de Volteazo, en trompo. Armas el tuyo con punta, cuerpo y cabeza, lo lanzas y gana el último en pie. Hoy es un patio de pruebas: la mecánica, sin campañas ni colección.
+Sucesor espiritual de Volteazo, en trompo. Armas el tuyo con punta, cuerpo y cabeza, lo lanzas y gana el último en pie. Se juega una campaña contra los vecinos de la cuadra, que te dan sus piezas, o una partida rápida contra uno o dos.
 
 ## Correrlo
 

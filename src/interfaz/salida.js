@@ -1,39 +1,49 @@
-// Salir a media partida (ADR 0020 y 0034). De a mentís se confirma y ya; de a
-// devis se deja para al rato o te rajas, que cuesta la pieza y se confirma aparte.
+// Salir a media partida (ADR 0020 y 0038). En la rápida se confirma y ya; en la
+// campaña se deja para al rato o te rajas, que es perder y se confirma aparte.
 
-/** Lo que está en juego: con quién, la pieza que se perdería, «tu cuerpo alto», y
- * cómo va lo que se queda guardado, «0 a 1».
+/** Una de la campaña: contra quién, la pieza que se perdería, «tu cuerpo alto», y cómo
+ * va lo que se queda guardado, «0 a 1»; vacío, si apenas empieza. Sin `pieza`, no hay nada apostado.
  * @typedef {{ quien: string, pieza: string, van: string }} EnJuego */
 
 /** @type {(id: string) => HTMLElement} */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
+/** @type {(va: EnJuego | null, seguro: boolean) => { titulo: string, texto: string }} */
+export function comoSePregunta(va, seguro) {
+  if (!va)
+    return { titulo: "¿Te vas?", texto: "Si sales, esta partida se pierde." };
+  const { quien, pieza, van } = va;
+  if (seguro)
+    return {
+      titulo: "¿Te rajas?",
+      texto: pieza
+        ? `Cuenta como perder: ${quien} se queda con ${pieza} hasta que le ganes.`
+        : "Cuenta como perder, y empiezas ésta otra vez.",
+    };
+  return {
+    titulo: "¿Te vas?",
+    texto: `Tranquilo: se queda guardada.${van ? ` Van ${van}.` : ""}`,
+  };
+}
+
 /** @param {{ enJuego: () => EnJuego | null, sigue: () => void, sale: () => void, raja: () => void }} on */
 export function salida({ enJuego, sigue, sale, raja }) {
   const caja = /** @type {HTMLDialogElement} */ ($("salida"));
-  const [mentis, devis] = [$("salida-mentis"), $("salida-devis")];
-  const [titulo, texto] = [$("salida-titulo"), $("salida-texto")];
-  /** @param {EnJuego | null} va @param {boolean} [seguro]  ya dijo que se raja */
-  function pon(va, seguro = false) {
-    mentis.hidden = !!va;
-    devis.hidden = !va || seguro;
+  /** @param {boolean} seguro  ya dijo que se raja */
+  function pon(seguro) {
+    const va = enJuego();
+    const { titulo, texto } = comoSePregunta(va, seguro);
+    $("salida-titulo").textContent = titulo;
+    $("salida-texto").textContent = texto;
+    $("salida-botones").hidden = seguro;
     $("salida-rajarse").hidden = !seguro;
-    titulo.textContent = va && !seguro ? "¿Te vas?" : "¿Te rajas?";
-    if (!va) texto.textContent = "Si sales, esta partida se pierde.";
-    else if (seguro)
-      texto.textContent = `${va.quien} se queda con ${va.pieza}. Esa pieza ya no regresa.`;
-    else
-      texto.textContent = `«Al rato» deja la reta pendiente: van ${va.van}. Si te rajas, pierdes ${va.pieza}.`;
-  }
-  $("me-rajo").addEventListener("click", () => {
-    pon(enJuego(), true);
+    $("me-rajo").hidden = !va;
+    $("al-rato").textContent = va ? "Al rato" : "Salir";
     // Lo seguro es lo que trae el foco.
-    $("no-me-rajo").focus();
-  });
-  $("no-me-rajo").addEventListener("click", () => {
-    pon(enJuego());
-    $("sigue-devis").focus();
-  });
+    $(seguro ? "no-me-rajo" : "sigue").focus();
+  }
+  $("me-rajo").addEventListener("click", () => pon(true));
+  $("no-me-rajo").addEventListener("click", () => pon(false));
   caja.addEventListener("close", () => {
     const que = caja.returnValue;
     if (que === "raja") raja();
@@ -44,10 +54,8 @@ export function salida({ enJuego, sigue, sale, raja }) {
     abierta: () => caja.open,
     pregunta() {
       caja.returnValue = "";
-      const va = enJuego();
-      pon(va);
       caja.showModal();
-      if (va) $("sigue-devis").focus();
+      pon(false);
     },
     cierra: () => caja.close(),
   };

@@ -1,6 +1,6 @@
 # ADR 0032 · Lo ganado va en Tu trompo
 
-Estado: aceptada (2026-12-31)
+Estado: aceptada (2026-12-31). El ADR 0038 quita reparar y pagar, y el 0041 deja de repintar tu trompo con lo ganado. El ADR 0042 reemplaza el cajón por una pantalla y le pone a cada ganada el sello de su vecino.
 
 ## Contexto
 
@@ -18,8 +18,8 @@ La colección ya tenía reglas y guardado (ADR 0031), pero no se veía. Además 
 ### Cómo se ve
 
 - **Una ganada lleva la pintura de su origen:** el cuerpo, su pintura con el nombre del vecino; la cabeza y la punta, franjas con sus colores (`src/dibujo/esmalte.js`), porque en un trompo armado casi no llevan pintura y se confundirían con las iniciales. La punta trae además su pedazo de cono. Sin origen, la pinta sale de su número: siempre la misma.
-- **Su daño se ve** con las grietas del ADR 0030, las mismas que en el trompo, pero más gordas. La rota está caída y su letrero va en rojo oscuro con tache: nunca solo el color.
-- **Puesta, esa parte de tu trompo se ve así** (`conTrofeos`, en `src/piezas/pinta.js`). Del cuerpo salen juntos la base, la letra, los filetes y el adorno: son combinaciones escogidas a mano, así que el nombre siempre se lee. El nombre y su tipo de letra son los tuyos. El cono va con la punta, como sus grietas.
+- **Su daño se ve** como dice el ADR 0030, igual que en el trompo. La rota está caída y su letrero va en rojo oscuro con tache: nunca solo el color.
+- **Puesta, esa parte de tu trompo se ve así** (`conTrofeos`, en `src/piezas/pinta.js`). Del cuerpo salen juntos la base, la letra, los filetes y el adorno: son combinaciones escogidas a mano, así que el nombre siempre se lee. El nombre y su tipo de letra son los tuyos. El cono va con la punta.
 
 ### Reparar
 

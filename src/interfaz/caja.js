@@ -2,24 +2,33 @@
 // (ADR 0021). En qué paso va lo dice el camino; dibujarla le toca a otro.
 import { cambia, HUECO } from "./acomodo.js";
 import { gesto } from "./arrastre.js";
-import {
-  aprendeACerrar,
-  guardaCaja,
-  recuerdaCaja,
-  sabeCerrar,
-  vecesEnCaja,
-} from "./guardado.js";
+import { aprendeACerrar, sabeCerrar, vecesEnCaja } from "./guardado.js";
+import { danado } from "./dichos.js";
 import { comoSeLeen } from "./opciones.js";
 /** @import { Armado } from "../piezas/catalogo.js" */
+/** @import { Estados } from "../piezas/coleccion.js" */
 /** @import { Camino, Pantalla } from "./camino.js" */
 
 /**
- * @typedef {{ nombre: string, armado: Armado, propio: boolean }} Ejemplar
+ * @typedef {{ nombre: string, armado: Armado, dano: Estados, activo: boolean }} Ejemplar
+ *   `activo`: con el que juegas
+ * @typedef {object} Tuyos  tus trompos y dónde va cada uno
+ * @property {() => Ejemplar[]} todos
+ * @property {() => number[]} orden  cuál va en cada lugar, por su número en la lista
+ * @property {(i: number, j: number) => boolean} mueve  → si quedó guardado
+ * @property {(cual: number) => string} juega  con ése. → por qué no se pudo
+ * @property {() => Pegada[]} estampas  las de los vecinos, pegadas en la tapa
+ * @property {() => Apartado[]} faltan  los trompos que se ganan y no has ganado
  *
- * @typedef {object} Dibujo  la caja de verdad. Los trompos van por número: el 0
- *   es el tuyo. Los pixeles, desde la esquina de la pantalla
- * @property {(orden: number[]) => Ejemplar[]} abre
+ * @typedef {{ vecino: string, nombre: string, es: "normal" | "dorada" | null }} Pegada
+ * @typedef {{ quien: string, dice: string }} Apartado  de quién es, y cómo se gana
+ *
+ * @typedef {object} Dibujo  la caja de verdad. Los trompos van por su número en la
+ *   lista. Los pixeles, desde la esquina de la pantalla
+ * @property {(orden: number[]) => void} abre
  * @property {() => void} cierra
+ * @property {(suyas: Pegada[], faltan: string[]) => void} pega
+ * @property {(i: number) => string} apartado  de quién es el que va en ese lugar
  * @property {(orden: number[]) => void} acomoda
  * @property {(id: number) => void} mira  trae uno a la cámara; -1, lo regresa
  * @property {(y: number, x: number) => void} gira  el que se mira (rad)
@@ -64,8 +73,20 @@ const FLECHA = Math.PI / 12;
 /** @type {(id: string) => HTMLElement} */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
-/** @type {(dibujo: Dibujo, va: Camino) => { pon: (p: Pantalla) => boolean }} */
-export function caja(dibujo, va) {
+/** Las de la tapa, para quien no las ve. @type {(suyas: Pegada[]) => string} */
+export function seOyen(suyas) {
+  const hay = suyas.filter((s) => s.es);
+  const faltan = suyas.filter((s) => !s.es).map((s) => s.nombre);
+  const van = hay.map((s) => s.nombre + (s.es === "dorada" ? ", dorada" : ""));
+  return [
+    hay.length ? `Estampas en la tapa: ${van.join("; ")}.` : "",
+    faltan.length ? `Faltan: ${faltan.join(", ")}.` : "",
+  ]
+    .join(" ")
+    .trim();
+}
+/** @type {(dibujo: Dibujo, tuyos: Tuyos, va: Camino) => { pon: (p: Pantalla) => boolean }} */
+export function caja(dibujo, tuyos, va) {
   const seccion = $("tesoros");
   const rotulo = $("rotulo");
   const pista = $("pista");
@@ -74,7 +95,7 @@ export function caja(dibujo, va) {
   /** @type {Ejemplar[]} */
   let ejemplares = [];
   /** @type {number[]} */
-  let orden = recuerdaCaja();
+  let orden = tuyos.orden();
   /** El lugar del que se mira o se mueve. */
   let tomado = 0;
   let dice = "";
@@ -122,20 +143,26 @@ export function caja(dibujo, va) {
     const eligiendo = pantalla === "acomoda";
     lugares.forEach((boton, i) => {
       const id = orden[i];
-      const nombre = ejemplares[id]?.nombre ?? "Hueco";
+      const quien = dibujo.apartado(i);
+      const hueco = quien ? `Apartado para ${quien}` : "Hueco";
+      const nombre = ejemplares[id]?.nombre ?? hueco;
       boton.ariaLabel = `${nombre}, lugar ${i + 1}`;
       boton.ariaPressed = eligiendo && i === tomado ? "true" : null;
       // Un hueco solo sirve de destino.
-      boton.disabled = id === HUECO && !eligiendo;
+      boton.disabled = id === HUECO && !eligiendo && !quien;
     });
     $("lugares").hidden = pantalla === "pieza";
     const e = ejemplares[orden[tomado]];
     rotulo.hidden = pantalla !== "pieza";
     if (pantalla === "pieza") {
-      const que = e.propio ? "Tu trompo" : "Muestra";
       rotulo.children[0].textContent = e.nombre;
-      rotulo.children[1].textContent = `${que} · ${comoSeLeen(e.armado)}`;
+      const mal = danado(e.dano);
+      rotulo.children[1].textContent = mal
+        ? `${mal} · se compone cuando ganes`
+        : comoSeLeen(e.armado);
+      $("juega-con").hidden = e.activo;
     }
+    $("con-el").hidden = pantalla !== "pieza";
     $("volver").ariaLabel =
       pantalla === "tesoros" ? "Cerrar la caja" : "Regresar a la caja";
     pista.textContent = eligiendo
@@ -167,7 +194,7 @@ export function caja(dibujo, va) {
     if (i === j) return;
     orden = cambia(orden, i, j);
     tomado = j;
-    if (!guardaCaja(orden)) dice = TEMPORAL;
+    if (!tuyos.mueve(i, j)) dice = TEMPORAL;
     dibujo.acomoda(orden);
     dibujo.siente("cae");
     delata(LUEGO.uso);
@@ -182,6 +209,10 @@ export function caja(dibujo, va) {
     } else if (i >= 0 && orden[i] !== HUECO) {
       tomado = i;
       va.abre("pieza");
+    } else if (i >= 0 && dibujo.apartado(i)) {
+      const quien = dibujo.apartado(i);
+      dice = tuyos.faltan().find((f) => f.quien === quien)?.dice ?? "";
+      rotula();
     }
   }
 
@@ -264,6 +295,17 @@ export function caja(dibujo, va) {
   });
   $("volver").addEventListener("click", va.cierra);
   $("mudar").addEventListener("click", () => va.cambia("acomoda"));
+  $("juega-con").addEventListener("click", () => {
+    dice = tuyos.juega(orden[tomado]);
+    ejemplares = tuyos.todos();
+    va.cierra();
+  });
+  // Al taller va el que traes: con éste, desde ahora.
+  $("caja-taller").addEventListener("click", () => {
+    dice = tuyos.juega(orden[tomado]);
+    if (dice) va.cierra();
+    else va.cambia("taller");
+  });
   addEventListener("keydown", (e) => {
     if (!MIA.includes(pantalla)) return;
     if (e.key === "Escape") va.cierra();
@@ -278,8 +320,15 @@ export function caja(dibujo, va) {
     sabe = sabeCerrar() || veces > VECES.cerrar;
     dice = falta ? "" : PISTA;
     delata(falta ? LUEGO.falta : LUEGO.quieto);
-    orden = recuerdaCaja();
-    ejemplares = dibujo.abre(orden);
+    orden = tuyos.orden();
+    ejemplares = tuyos.todos();
+    const estampas = tuyos.estampas();
+    dibujo.pega(
+      estampas,
+      tuyos.faltan().map((f) => f.quien),
+    );
+    $("estampas").textContent = seOyen(estampas);
+    dibujo.abre(orden);
     seccion.hidden = false;
     sigue();
     seccion.querySelector("h2")?.focus();

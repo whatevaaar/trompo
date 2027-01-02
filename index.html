@@ -69,13 +69,10 @@
           />
         </svg>
       </button>
-      <canvas id="retrato" hidden aria-hidden="true"></canvas>
+      <canvas id="retrato" hidden></canvas>
     </header>
     <p id="aviso" role="status">Torneando los trompos…</p>
     <p id="consejo" role="status"></p>
-    <p id="premio" role="status">
-      <b id="premio-dice"></b><span id="premio-pie"></span>
-    </p>
     <button type="button" id="adelanta" hidden>Toca para adelantar</button>
     <svg class="oculto" aria-hidden="true">
       <symbol id="cerillo" viewBox="0 0 16 30">
@@ -84,6 +81,13 @@
           class="cabeza"
           d="M8 7.5Q11.6 8 11.4 12 11.2 15 8 15 4.8 15 4.6 12 4.4 8 8 7.5Z"
         />
+      </symbol>
+      <!-- El bote de las juntas: del color que se gana. -->
+      <symbol id="bote" viewBox="0 0 60 64">
+        <path class="suyo" d="M8 16V54Q8 61 30 61T52 54V16Z" />
+        <path class="faja" d="M8 33H52V43H8Z" />
+        <ellipse class="suyo" cx="30" cy="16" rx="22" ry="8" />
+        <path class="luz" d="M15 15Q24 10 36 12" />
       </symbol>
       <symbol id="cerillo-arde" viewBox="0 0 16 30">
         <path class="palo" d="M6.4 16H9.6V28.5H6.4Z" />
@@ -99,17 +103,25 @@
     </svg>
     <div id="picada"><b>Picada</b>arrastra</div>
     <div id="cuerda"><i></i><b>Jala</b></div>
-    <div id="fin" class="botones">
-      <button type="button" id="a-inicio">Salir</button>
-      <button
-        type="button"
-        id="otra-vez"
-        class="principal"
-        aria-describedby="aviso"
-      >
-        Otra vez
-      </button>
-    </div>
+    <section id="fin" aria-labelledby="fin-titulo">
+      <div id="resultado" hidden>
+        <h2 id="fin-titulo" tabindex="-1">Así quedó</h2>
+        <ul id="cosas"></ul>
+        <p id="fin-dice"></p>
+      </div>
+      <div class="botones">
+        <button type="button" id="a-inicio">Salir</button>
+        <button type="button" id="ponselo" hidden></button>
+        <button
+          type="button"
+          id="otra-vez"
+          class="principal"
+          aria-describedby="aviso"
+        >
+          Otra vez
+        </button>
+      </div>
+    </section>
     <aside id="invita" aria-labelledby="invita-titulo" hidden>
       <img src="%icono-192.png%" alt="" loading="lazy" />
       <div>
@@ -134,131 +146,258 @@
         </button>
       </div>
     </aside>
-    <main>
-      <div id="menu" hidden>
+    <main data-banco="%banco.css%">
+      <!-- Lo demás de estas dos lo arma lo que baja aparte (ADR 0042). -->
+      <section
+        id="taller"
+        class="pantalla banco"
+        aria-labelledby="taller-titulo"
+        hidden
+      >
+        <div class="cabecera">
+          <button type="button" class="icono atras" aria-label="Regresar">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 2 18 5 11 12 18 19 15 22 5 12Z" />
+            </svg>
+          </button>
+          <div class="titular">
+            <h2 id="taller-titulo" tabindex="-1">Taller</h2>
+            <button
+              type="button"
+              id="nombrar"
+              class="icono"
+              aria-label="Cámbiale el nombre"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 22 4 15 16 3Q19 2 21 4 22 6 21 8L9 20Z" />
+              </svg>
+            </button>
+          </div>
+          <button
+            type="button"
+            id="a-pintura"
+            class="icono"
+            aria-label="Píntalo"
+          >
+            <svg class="bote" viewBox="0 0 60 64" aria-hidden="true">
+              <use href="#bote" />
+            </svg>
+          </button>
+        </div>
+        <div class="estrado"></div>
+        <p id="taller-falta" role="status"></p>
+        <div id="taller-pie" class="pie"></div>
+      </section>
+      <section
+        id="pintura"
+        class="pantalla banco"
+        aria-labelledby="pintura-titulo"
+        hidden
+      >
+        <div class="cabecera">
+          <button type="button" class="icono atras" aria-label="Regresar">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 2 18 5 11 12 18 19 15 22 5 12Z" />
+            </svg>
+          </button>
+          <h2 id="pintura-titulo" tabindex="-1">Píntalo</h2>
+        </div>
+        <div class="estrado"></div>
+        <p id="pintura-falta" role="status"></p>
+        <div id="pintura-pie" class="pie estante"></div>
+      </section>
+      <section id="inicio" class="pantalla" aria-labelledby="titulo" hidden>
         <h1 id="titulo" class="oculto">Trompo</h1>
-        <section id="inicio" class="caja" aria-labelledby="titulo" hidden>
-          <button
-            type="button"
-            id="jugar"
-            class="blanco"
-            aria-label="Jugar"
-          ></button>
-          <button
-            type="button"
-            id="a-taller"
-            class="blanco"
-            aria-label="Tu trompo"
-          ></button>
-          <button
-            type="button"
-            id="a-reta"
-            class="blanco"
-            aria-label="La reta"
-          ></button>
-          <button
-            type="button"
-            id="a-tesoros"
-            class="blanco"
-            aria-label="Tesoros"
-          ></button>
-        </section>
-        <section
-          id="taller"
-          class="caja"
-          aria-labelledby="taller-titulo"
-          hidden
-        >
-          <h2 id="taller-titulo" class="oculto" tabindex="-1">Tu trompo</h2>
-          <button
-            type="button"
-            id="cierra-taller"
-            class="blanco"
-            aria-label="Cerrar la caja"
-          ></button>
-          <div class="grupos"></div>
-          <button
-            type="button"
-            id="otra-pinta"
-            class="blanco"
-            aria-label="Otra pinta"
-          ></button>
-          <button
-            type="button"
-            id="mano"
-            class="blanco"
-            aria-label="Cuerda"
-          ></button>
-          <button
-            type="button"
-            id="nombrar"
-            class="blanco"
-            aria-label="Nombre"
-          ></button>
-          <button
-            type="button"
-            id="reparar"
-            class="blanco"
-            aria-describedby="taller-dice"
-          ></button>
-        </section>
-        <section id="paga" class="caja" aria-labelledby="paga-titulo" hidden>
-          <h2 id="paga-titulo" class="oculto" tabindex="-1">Reparar</h2>
-          <fieldset id="pagos" aria-labelledby="paga-titulo"></fieldset>
-          <button
-            type="button"
-            id="mejor-no"
-            class="blanco"
-            aria-label="Mejor no"
-          ></button>
-          <button
-            type="button"
-            id="pagar"
-            class="blanco"
-            aria-label="Pagar"
-          ></button>
-        </section>
-        <p id="taller-dice" class="oculto" role="status"></p>
-        <p id="reta-dice" class="oculto" role="status"></p>
-        <section id="reta" class="caja" aria-labelledby="reta-titulo" hidden>
-          <h2 id="reta-titulo" class="oculto" tabindex="-1">La reta</h2>
-          <button
-            type="button"
-            id="cierra-reta"
-            class="blanco"
-            aria-label="Cerrar la caja"
-          ></button>
-          <div class="grupos"></div>
-          <button
-            type="button"
-            id="entrale"
-            class="blanco"
-            aria-label="Éntrale"
-          ></button>
-        </section>
-        <div id="siempre" class="caja lista">
-          <button
-            type="button"
-            id="echa"
-            class="blanco"
-            aria-label="Echar a girar"
-          ></button>
+        <div class="fichas">
           <button
             type="button"
             id="sonido"
-            class="blanco bocina"
+            class="ficha bocina"
             aria-label="Sonido"
-          ></button>
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 9 8 8.6 14 3.6 14.6 20.6 8 15.6 3 15.2Z" />
+              <path
+                class="suena"
+                d="M17 8.4Q19.8 12 17.2 15.8M19.6 5.4Q24 12 19.8 18.8"
+              />
+              <path class="calla" d="M17.4 8.8 22.8 15.4M22.8 8.6 17.2 15.6" />
+            </svg>
+          </button>
           <button
             type="button"
             id="vibra"
-            class="blanco tiembla"
+            class="ficha bocina tiembla"
             aria-label="Vibración"
-          ></button>
+            hidden
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 3H16V21H8Z" />
+              <path
+                class="suena"
+                d="M4.6 7V17M19.4 7V17M1.6 10V14M22.4 10V14"
+              />
+              <path class="calla" d="M3 21 21 3" />
+            </svg>
+          </button>
         </div>
-      </div>
-      <section id="tesoros" aria-labelledby="tesoros-titulo" hidden>
+        <button type="button" class="echa" aria-label="Échalo a girar"></button>
+        <div class="pie">
+          <div class="puertas">
+            <button type="button" id="a-tesoros" class="puerta">
+              <span class="cuadro pano"><canvas></canvas></span>
+              <b>Mis trompos</b>
+            </button>
+            <button type="button" id="a-rapida" class="puerta">
+              <span class="cuadro ruedo"
+                ><img alt="" /><canvas></canvas><canvas></canvas
+              ></span>
+              <b>Partida rápida</b>
+            </button>
+          </div>
+          <div class="cajita">
+            <div class="tapa">
+              <span class="caras"><canvas></canvas><canvas></canvas></span>
+              <div>
+                <h2>La cuadra</h2>
+                <p id="inicio-dice"></p>
+                <span class="avance" aria-hidden="true"></span>
+              </div>
+              <button type="button" id="a-cuadra">Ver el camino</button>
+            </div>
+            <div class="raspa">
+              <button type="button" id="jugar" class="lija">
+                <b>Jugar</b><i aria-hidden="true">«««</i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section
+        id="cuadra"
+        class="pantalla"
+        aria-labelledby="cuadra-titulo"
+        hidden
+      >
+        <div class="cabecera">
+          <button type="button" class="icono atras" aria-label="Regresar">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 2 18 5 11 12 18 19 15 22 5 12Z" />
+            </svg>
+          </button>
+          <h2 id="cuadra-titulo" tabindex="-1">La cuadra</h2>
+        </div>
+        <ol id="camino"></ol>
+        <div class="pie hoja">
+          <p id="cuadra-dice" role="status"></p>
+          <div class="raspa">
+            <button type="button" id="vamos" class="lija">
+              <b>¡Vamos!</b><i aria-hidden="true">«««</i>
+            </button>
+          </div>
+        </div>
+      </section>
+      <section
+        id="vecino"
+        class="pantalla"
+        aria-labelledby="vecino-titulo"
+        hidden
+      >
+        <div class="cabecera">
+          <button type="button" class="icono atras" aria-label="Regresar">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 2 18 5 11 12 18 19 15 22 5 12Z" />
+            </svg>
+          </button>
+          <h2 id="vecino-titulo" tabindex="-1">El vecino</h2>
+        </div>
+        <div class="frente"><p id="globo"></p></div>
+        <div class="gis">
+          <p id="regla" hidden></p>
+          <ul id="en-juego"></ul>
+        </div>
+        <div class="pie hoja">
+          <div class="llevas">
+            <button type="button" id="cambia-aqui" class="foto">
+              <canvas></canvas>
+            </button>
+            <p><b id="vas-con"></b><span id="vas-dano"></span></p>
+            <button type="button" id="al-taller">Al taller</button>
+          </div>
+          <p id="aviso-lugar" class="aviso-lugar"></p>
+          <div class="raspa">
+            <button type="button" id="va" class="lija">
+              <b>¡Va!</b><i aria-hidden="true">«««</i>
+            </button>
+          </div>
+          <p id="nota" role="status"></p>
+        </div>
+      </section>
+      <section
+        id="rapida"
+        class="pantalla"
+        aria-labelledby="rapida-titulo"
+        hidden
+      >
+        <div class="cabecera">
+          <button type="button" class="icono atras" aria-label="Regresar">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 2 18 5 11 12 18 19 15 22 5 12Z" />
+            </svg>
+          </button>
+          <h2 id="rapida-titulo" tabindex="-1">Partida rápida</h2>
+        </div>
+        <div class="ruedo-libre">
+          <button type="button" id="otro-rival"></button>
+          <p id="contra" role="status"></p>
+          <p id="aviso-rapida" class="aviso-lugar" role="status"></p>
+          <button type="button" id="cambia-rapida">Cambiar</button>
+        </div>
+        <div class="pie estante">
+          <fieldset id="bravos">
+            <legend class="oculto">Qué tan bravos</legend>
+          </fieldset>
+          <fieldset id="lugares-rapida">
+            <legend class="oculto">Dónde</legend>
+          </fieldset>
+          <div class="raspa">
+            <button type="button" id="juega-rapida" class="lija">
+              <b>Jugar</b><i aria-hidden="true">«««</i>
+            </button>
+          </div>
+        </div>
+      </section>
+      <section
+        id="estreno"
+        class="pantalla"
+        aria-labelledby="estreno-titulo"
+        hidden
+      >
+        <h2 id="estreno-titulo" tabindex="-1">Trompo nuevo</h2>
+        <button type="button" class="echa" aria-label="Échalo a girar"></button>
+        <div class="pie hoja">
+          <div class="dicho">
+            <canvas></canvas>
+            <p id="estreno-dice"></p>
+          </div>
+          <div id="las-siete"></div>
+          <h3 id="estreno-nombre">Ya tienes otro</h3>
+          <div class="botones">
+            <button type="button" id="estreno-caja">A la caja</button>
+            <button type="button" id="estreno-juega" class="principal">
+              Jugar con él
+            </button>
+          </div>
+        </div>
+      </section>
+      <section
+        id="tesoros"
+        aria-labelledby="tesoros-titulo"
+        aria-describedby="estampas"
+        hidden
+      >
         <h2 id="tesoros-titulo" class="oculto" tabindex="-1">Tesoros</h2>
+        <p id="estampas" class="oculto"></p>
         <button type="button" id="volver" class="icono">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -269,6 +408,12 @@
         <div id="lugares"></div>
         <p id="rotulo" tabindex="-1" hidden><b></b><span></span></p>
         <button type="button" id="mudar">Cambiar de lugar</button>
+        <div id="con-el" class="botones" hidden>
+          <button type="button" id="caja-taller">Al taller</button>
+          <button type="button" id="juega-con" class="principal">
+            Jugar con éste
+          </button>
+        </div>
         <p id="pista" role="status"></p>
       </section>
     </main>
@@ -306,15 +451,13 @@
             <path class="calla" d="M17.4 8.8 22.8 15.4M22.8 8.6 17.2 15.6" />
           </svg>
         </button>
-        <div id="salida-mentis" class="botones">
-          <button value="salir">Salir</button>
-          <button value="" class="principal" autofocus>Seguir</button>
-        </div>
-        <div id="salida-devis" class="apilados" hidden>
-          <button value="" id="sigue-devis" class="principal">Seguir</button>
+        <div id="salida-botones" class="apilados">
+          <button value="" id="sigue" class="principal" autofocus>
+            Seguir
+          </button>
           <div class="botones">
-            <button type="button" id="me-rajo">Me rajo</button>
-            <button value="salir">Al rato</button>
+            <button type="button" id="me-rajo" hidden>Me rajo</button>
+            <button value="salir" id="al-rato">Salir</button>
           </div>
         </div>
         <div id="salida-rajarse" class="botones" hidden>
@@ -325,44 +468,12 @@
         </div>
       </form>
     </dialog>
-    <dialog
-      id="trato"
-      class="hoja"
-      aria-labelledby="trato-titulo"
-      aria-describedby="trato-pide"
-    >
+    <dialog id="noticia" aria-labelledby="noticia-titulo">
       <form method="dialog">
-        <h2 id="trato-titulo" tabindex="-1">De a devis</h2>
-        <div class="pide">
-          <span aria-hidden="true"><canvas id="trato-mia"></canvas></span>
-          <p>
-            <b id="trato-pide"></b>
-            Si pierdes, se queda con esa pieza.
-          </p>
-        </div>
-        <fieldset id="suyas">
-          <legend id="trato-escoge">Si ganas, ¿con cuál te quedas?</legend>
-        </fieldset>
-        <div class="botones">
-          <button value="">Mejor no</button>
-          <button value="entra" id="le-entro" class="principal">
-            ¡Le entro!
-          </button>
-        </div>
+        <h2 id="noticia-titulo">Aviso</h2>
+        <div id="noticia-dice"></div>
+        <button class="principal" autofocus>Ya vi</button>
       </form>
-    </dialog>
-    <dialog
-      id="llena"
-      class="hoja"
-      aria-labelledby="llena-titulo"
-      aria-describedby="llena-dice"
-    >
-      <h2 id="llena-titulo" tabindex="-1">Tu caja está llena</h2>
-      <p id="llena-dice"></p>
-      <fieldset id="sobran">
-        <legend id="llena-escoge" class="oculto">¿Cuál se va?</legend>
-      </fieldset>
-      <button type="button" id="se-va" class="principal">Que se vaya</button>
     </dialog>
     <script type="module" src="%patio.js%"></script>
   </body>

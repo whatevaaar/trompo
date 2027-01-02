@@ -29,6 +29,8 @@ const MESA = {
 // Lo que tarda en ir de la portada a la caja y en regresar (s), y cuánto se
 // asoma (cm) cuando el dedo va a la orilla.
 const VIAJE = { va: 0.46, vuelve: 0.4, asoma: [1.1, 0.9], sigue: 5 };
+// Qué tan rápido se acomoda a lo que la página deja libre (1/s), y cuándo ya llegó.
+const LIBRE = { ritmo: 9, nada: 0.5 };
 /** Más angosto que esto (ancho/alto) es vertical. */
 const VERTICAL = 0.8;
 /** @type {(fov: number) => number} */
@@ -46,10 +48,11 @@ export const VISTA = {
 };
 /** Dónde se para el ojo para ver ese punto, con ese medio ancho (cm) y tanto más de
  * lo normal levantado (rad).
- * @type {(ve: { x: number, y: number, z: number, ancho: number, sube: number }, aspecto: number) => Vec} */
-export function ojoDe(ve, aspecto) {
+ * `como`: si la pantalla está acostada, cuando lo que se ve es solo una parte.
+ * @type {(ve: { x: number, y: number, z: number, ancho: number, sube: number }, aspecto: number, como?: number) => Vec} */
+export function ojoDe(ve, aspecto, como = VISTA.como(aspecto)) {
   const largo = ve.ancho / (mitad(MESA.fov) * Math.min(1, aspecto));
-  const sube = MESA.sube[VISTA.como(aspecto)] + ve.sube;
+  const sube = MESA.sube[como] + ve.sube;
   const alto = ve.y - MESA.mira;
   return {
     x: ve.x,
@@ -70,6 +73,10 @@ export function camara(calma) {
   let enfoca = 0;
   let enMenu = true;
   let [w, h] = [1, 1];
+  /** Lo que la página deja libre (px): donde va lo que se encuadra. El resto de la
+   * pantalla también se dibuja, alrededor. */
+  const hueco = { x: 0, y: 0, w: 1, h: 1 };
+  let libre = { ...hueco };
   /** La caja: su mirada y qué tanto se llegó. @type {Mirada | null} */
   let caja = null;
   /** Desde dónde se ve el menú. @type {Mirada | null} */
@@ -78,7 +85,7 @@ export function camara(calma) {
   let va = 0;
   const asoma = { x: 0, y: 0, quiereX: 0, quiereY: 0 };
   const mira = new THREE.Vector3();
-  const cual = () => VISTA.como(cam.aspect);
+  const cual = () => VISTA.como(w / h);
 
   /** @type {(dt: number) => void} */
   function delMenu(dt) {
@@ -112,14 +119,23 @@ export function camara(calma) {
     const va = quiere.ancho > ve.ancho ? MESA.abre : MESA.cierra;
     const cambia = enfoca ? k : 1 - Math.exp(-va * dt);
     ve.ancho += (quiere.ancho - ve.ancho) * cambia;
-    const { x, y, z } = ojoDe(ve, cam.aspect);
+    const { x, y, z } = ojoDe(ve, hueco.w / hueco.h, cual());
     cam.position.set(x, y, z);
     cam.lookAt(ve.x, ve.y, ve.z);
   }
   function ajusta() {
-    cam.aspect = w / h;
     cam.fov = enMenu ? FOV : MESA.fov;
-    cam.updateProjectionMatrix();
+    // También pone la proporción y recalcula.
+    cam.setViewOffset(hueco.w, hueco.h, -hueco.x, -hueco.y, w, h);
+  }
+  /** Se acomoda a lo libre. @type {(k: number) => void} */
+  function corre(k) {
+    /** @type {("x" | "y" | "w" | "h")[]} */
+    const lados = ["x", "y", "w", "h"];
+    const falta = lados.some((l) => Math.abs(libre[l] - hueco[l]) > LIBRE.nada);
+    if (!falta) return;
+    for (const l of lados) hueco[l] += (libre[l] - hueco[l]) * k;
+    ajusta();
   }
   return {
     cam,
@@ -147,6 +163,16 @@ export function camara(calma) {
     /** @type {(ancho: number, alto: number) => void} */
     mide(ancho, alto) {
       [w, h] = [ancho, alto];
+      libre = { x: 0, y: 0, w, h };
+      Object.assign(hueco, libre);
+      ajusta();
+    },
+    /** Lo que tapa la página (px). `ya`: de una vez.
+     * @type {(tapa: { arriba: number, abajo: number, derecha: number }, ya?: boolean) => void} */
+    libre({ arriba, abajo, derecha }, ya = false) {
+      libre = { x: 0, y: arriba, w: w - derecha, h: h - arriba - abajo };
+      if (!ya && !calma) return;
+      Object.assign(hueco, libre);
       ajusta();
     },
     /** @type {(si: boolean) => void} */
@@ -186,11 +212,12 @@ export function camara(calma) {
       quiere = { ...p, ancho, sube };
     },
     /** Ancho entre alto. */
-    aspecto: () => cam.aspect,
+    aspecto: () => w / h,
     /** 1 si la pantalla está acostada; si no, 0. */
     acostado: cual,
     /** @type {(dt: number) => void} */
     avanza(dt) {
+      corre(1 - Math.exp(-LIBRE.ritmo * dt));
       if (enMenu) delMenu(dt);
       else enMesa(dt);
     },

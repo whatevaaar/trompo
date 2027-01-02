@@ -53,12 +53,7 @@ import {
 import { seConoce } from "../src/piezas/familias.js";
 import { escribe, lee } from "../src/piezas/lectura.js";
 import { paraDibujar } from "../src/piezas/pintado.js";
-import {
-  comoHoy,
-  pintaDeTrompo,
-  selloDe,
-  sellosDe,
-} from "../src/piezas/sello.js";
+import { pintaDeTrompo, selloDe, sellosDe } from "../src/piezas/sello.js";
 
 const { pasos, doradas } = CAMPANAS[CUADRA];
 const TODAS = conEstampa(CAMPANAS[CUADRA]);
@@ -349,23 +344,53 @@ test("cada vecino guarda la suya, y se regresa solo la de quien venciste", () =>
   // Las del otro trompo también se pueden apostar, quitándoselas.
   for (const l of LUGARES) j = ok(quita(j, "t2", l)).juego;
   assert.equal(revanchas(j).length, 7);
+  // Las cabezas no se piden: se ganan seis puntas y cuerpos para siete vecinos.
   const suya = {};
-  for (const v of TODAS) {
+  const seis = TODAS.slice(0, 6);
+  for (const v of seis) {
     j = ponTodo(j);
     const r = juega(j, false, {}, { revancha: v });
     suya[v] = r.cambio.pierde.id;
     ({ j } = r);
   }
-  assert.equal(new Set(Object.values(suya)).size, 7);
-  for (const v of TODAS.toReversed()) {
+  assert.equal(new Set(Object.values(suya)).size, 6);
+  const quedan = cajon(ponTodo(j)).map((e) => e.lugar);
+  assert.ok(quedan.every((l) => l === "cabeza"));
+  // Con todas empeñadas, al séptimo no hay qué arriesgarle; a los otros seis se les
+  // juega por la que ya tienen, y al regresar una ya se puede.
+  const septimo = TODAS[6];
+  const puede = () => !falta(ponTodo(j), { revancha: septimo });
+  assert.ok(!puede());
+  for (const v of seis.toReversed()) {
     const r = juega(j, true, {}, { revancha: v });
     assert.deepEqual(
       r.cambio.regresan.map((e) => e.id),
       [suya[v]],
     );
     ({ j } = r);
+    assert.ok(puede());
   }
+  ({ j } = juega(ponTodo(j), true, {}, { revancha: septimo }));
   assert.equal(j.trompos.length, 3);
+});
+
+test("ni con un vecino con varias prendas se atora, ni una cabeza entra a la apuesta", () => {
+  // Ganada la junta, pierde todo lo que puede contra Doña Aguja, sin ganarle.
+  let j = nuevo(5);
+  for (let k = 0; k < 5; k++) ({ j } = juega(ponTodo(j), true));
+  const pierde = [];
+  for (let k = 0; k < 6; k++) {
+    const r = juega(ponTodo(j), false);
+    ({ j } = r);
+    if (r.cambio.pierde) pierde.push(r.cambio.pierde);
+  }
+  assert.equal(pierde.length, 3);
+  assert.ok(pierde.every((e) => e.lugar !== "cabeza"));
+  // Ya no pide nada, pero las que tiene siguen en juego: ganarle es dorada.
+  assert.equal(pide(ponTodo(j)), null);
+  const r = juega(ponTodo(j), true);
+  assert.equal(r.cambio.regresan.length, 3);
+  assert.equal(r.cambio.estampa.es, "dorada");
 });
 
 // Jugando como sea: qué hay siempre se cuenta aparte.
@@ -443,11 +468,11 @@ test("los trompos de premio existen, y uno desconocido se ve como del patio", as
   const [mio, suyo] = j.trompos;
   // Antes de bajar su arte ya se sabe qué es, y se ve como los de siempre.
   assert.equal(pintaDeTrompo(suyo).familia, "merced");
-  assert.equal(trajeDe(comoHoy(j, suyo)), null);
+  assert.equal(trajeDe(pintaDeTrompo(suyo)), null);
   await cargaFamilias();
   // Sus piezas ganadas no lo repintan: su arte es fijo.
-  assert.ok(trajeDe(comoHoy(j, suyo)));
-  assert.equal(trajeDe(comoHoy(j, mio)), null);
+  assert.ok(trajeDe(pintaDeTrompo(suyo)));
+  assert.equal(trajeDe(pintaDeTrompo(mio)), null);
   const sinNombre = { ...suyo, nombre: "" };
   assert.equal(pintaDeTrompo(sinNombre).nombre, "La Báscula");
   for (const raro of [
@@ -458,7 +483,7 @@ test("los trompos de premio existen, y uno desconocido se ve como del patio", as
     const con = vale({ ...j, trompos: [mio, raro] });
     const leido = lee(escribe(con), 1).juego.trompos[1];
     assert.deepEqual(leido, raro);
-    const p = comoHoy(con, leido);
+    const p = pintaDeTrompo(leido);
     assert.deepEqual(p, paraDibujar(raro.pinta, raro.nombre));
     assert.equal(trajeDe(p), null);
     assert.equal(repinta(con, raro.id, { base: "azul" }).motivo, "arte-fijo");

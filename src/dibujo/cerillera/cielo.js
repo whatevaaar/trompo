@@ -1,5 +1,5 @@
 // El cielo del menú: rayos y sol de etiqueta de cerillos, con el letrero aparte
-// para que suba cuando tu trompo crece y nunca lo tape (ADR 0025).
+// (ADR 0025).
 import * as THREE from "three";
 import { lista } from "../../base/num.js";
 import { azar, rango, una } from "../../base/rng.js";
@@ -14,6 +14,7 @@ import {
   traza,
   VUELTA,
 } from "../lienzo.js";
+import { deCorrido } from "../pintura.js";
 import { achura, grieta, trazo } from "../plumilla.js";
 import { entinta, UMBRAL } from "../tinta.js";
 import { cara } from "./cosas.js";
@@ -22,7 +23,7 @@ import { cara } from "./cosas.js";
 /** @import { G, P } from "../lienzo.js" */
 /** @import { Pausado } from "../terreno.js" */
 
-const { menu: AZUL } = CIELO;
+const { menu: AZUL, fiesta: FIESTA } = CIELO;
 // En cuántas partes se descarapeló.
 const PELADOS = 70;
 const BARDA = {
@@ -92,13 +93,14 @@ function pelado(g, r, x, y, q, tonos) {
   if (q > PELADO.sombra)
     achura(g, r, { x: x + q * corre, y: y + q * corre, ...rayas }, tinta.base);
 }
-/** @type {(g: G, delSol: string[]) => Pausado<void>} */
-function* pinta(g, delSol) {
+/** @type {(g: G, delSol: string[], deFiesta: boolean) => Pausado<void>} */
+function* pinta(g, delSol, deFiesta) {
+  const { rayos: suyos, pelado: pelados } = deFiesta ? FIESTA : AZUL;
   const [w, h] = BARDA.px;
   const r = azar(w);
   g.save();
   g.translate(w / 2, h * BARDA.centro);
-  rayos(g, w, AZUL.rayos.claro, AZUL.rayos.oscuro, BARDA.rayos);
+  rayos(g, w, suyos.claro, suyos.oscuro, BARDA.rayos);
   sol(g, delSol[0], delSol[1]);
   g.restore();
   yield;
@@ -108,7 +110,7 @@ function* pinta(g, delSol) {
     const x = r();
     const q = tam[0] + tam[1] * r() ** curva;
     if (Math.abs(x - 1 / 2) < PELADO.libre) continue;
-    pelado(g, r, x * w, y, q, AZUL.pelado);
+    pelado(g, r, x * w, y, q, pelados);
   }
   yield;
   for (let i = 0; i < GRIETAS.n; i++) {
@@ -142,7 +144,7 @@ function titulo() {
   return malla;
 }
 
-/** @type {(base: Tinta) => { grupo: THREE.Group, lejos: THREE.Color, pon: (base: Tinta) => void, letrero: () => number, alza: (cm: number) => void }} */
+/** @type {(base: Tinta) => { grupo: THREE.Group, lejos: THREE.Color, pon: (base: Tinta) => void, letrero: () => number, fiesta: (si: boolean) => void }} */
 export function cielo(base) {
   const g = lienzo(BARDA.px[0], BARDA.px[1]);
   const map = textura(g);
@@ -154,12 +156,16 @@ export function cielo(base) {
   barda.receiveShadow = true;
   const letrero = titulo();
   let puesto = "";
+  let suya = base;
+  let deFiesta = false;
   /** @type {(base: Tinta) => void} */
   function pon(base) {
+    suya = base;
     const suyo = base === "papel" ? AZUL.solDePapel : AZUL.sol;
-    if (suyo.join() === puesto) return;
-    puesto = suyo.join();
-    for (const _ of pinta(g, suyo));
+    const clave = `${suyo.join()} ${deFiesta}`;
+    if (clave === puesto) return;
+    puesto = clave;
+    deCorrido(pinta(g, suyo, deFiesta));
     map.needsUpdate = true;
   }
   pon(base);
@@ -169,8 +175,11 @@ export function cielo(base) {
     pon,
     /** A qué altura va el letrero (cm). */
     letrero: () => letrero.position.y,
-    alza(cm) {
-      letrero.position.y = LETRERO.en[1] + cm;
+    /** Rojo y oro, o el de siempre. */
+    fiesta(si) {
+      deFiesta = si;
+      letrero.visible = !si;
+      pon(suya);
     },
   };
 }

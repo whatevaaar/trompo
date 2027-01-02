@@ -26,8 +26,9 @@ Las combinaciones de un trompo se escogen a mano (`COLORES`, en `src/piezas/pint
 - Todo objeto lleva contorno, y su grueso cambia como hecho a mano. Los trompos llevan el más grueso; las piedras, el más delgado.
 - El contorno tiembla a ocho cuadros por segundo. Con «reducir movimiento» se queda quieto.
 - La sombra es semitono: puntos a 45 grados.
+- Lo que dice de quién es una pieza se quema, no se pega: trazo negro, pintura que saltó y la orilla que agarra la luz (ADR 0042).
 - Los trazos empiezan y acaban en punta (`trazo`, en `src/dibujo/plumilla.js`). Nada de líneas parejas.
-- El daño se dibuja con grietas de tinta con orilla de papel, para que se lean sobre cualquier base. Nunca tocan el nombre (ADR 0030).
+- El daño cambia la pieza, no se le dibuja encima: falta un pedazo, se ve la madera cruda, la lámina se abolla, el plástico se estrella o el fierro está chueco. Se reconoce por la silueta y nunca toca el nombre (ADR 0030).
 
 ## Piso
 
@@ -47,10 +48,12 @@ Patio, Carpintería, Cancha y Azotea (ADR 0022). Cada uno se reconoce en tres co
 
 ## El menú
 
-Una caja de cerillos en el suelo del lugar (ADR 0025).
+Tu trompo contra el cielo de etiqueta, o el ruedo donde se va a jugar, y encima papel, cartón y madera (ADR 0041). Una caja de cerillos siempre trae lo que sigue: se raspa para avanzar. En el taller y en la pintura, tu trompo solo, contra un sol de papel, y abajo el banco de madera (ADR 0042).
 
 - El cielo es azul y papel, en todos los lugares. Rojo solo la lija, que es lo que se raspa; así «Jugar» manda.
 - Los colores salen de las escalas de Lotería (`src/piezas/tintas.js`): sombra, base y luz de cada uno. Nada de hexadecimales sueltos.
+- Lo que es del juego se enseña con el juego: la pieza, el trompo y el vecino son fotos suyas, recortadas, nunca un ícono.
+- Una estampa ganada va pegada, chueca y con su orilla picada; la dorada, en papel de oro. La que falta es puro retrato, con la orilla punteada.
 - Lo escogido va en oro y con paloma: nunca solo el color.
 - El letrero y el nombre van siempre completos. Si el trompo crece, el letrero sube.
 - Cada cosa que se toca se mueve al tocarla. Lo que se arrastra se asoma solo.

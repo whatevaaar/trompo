@@ -1,6 +1,6 @@
 # ADR 0025 · El menú es una caja de cerillos
 
-Estado: aceptada (2026-12-31). Reemplaza del ADR 0020 cómo se ven las pantallas y los dos toques para jugar; su camino, sus datos y la salida de la partida siguen igual.
+Estado: aceptada (2026-12-31). Reemplaza del ADR 0020 cómo se ven las pantallas y los dos toques para jugar; su camino, sus datos y la salida de la partida siguen igual. El ADR 0041 reemplaza Inicio y La reta: y el ADR 0042, el taller. Raspar sigue igual, con el cerillo dibujado en la página.
 
 ## Contexto
 

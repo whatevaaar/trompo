@@ -7,6 +7,7 @@ import { TEX } from "../pintura.js";
 import { tornea } from "../torno.js";
 /** @import * as THREE from "three" */
 /** @import { Forma } from "../../piezas/catalogo.js" */
+/** @import { Molde } from "../dano.js" */
 /** @import { P } from "../lienzo.js" */
 
 /** La planta: su lado y su radio (px). Abajo queda el frente, donde va un nombre;
@@ -23,23 +24,24 @@ const CUELLO = 2;
 // Lo poco del hombro que queda debajo de la cabeza.
 const METIDO = 0.04;
 
-/** Le da a cada punto del perfil su lugar en la planta; los que dicen `null` se
- * quedan en el lado.
+/** Dónde cae en el lienzo un punto: con `q`, en la planta, a esa parte de su radio;
+ * si es `null`, en el lado. `u`, su vuelta; `t`, su altura.
+ * @type {(q: number | null, u: number, t: number) => P} */
+export function enLienzo(q, u, t) {
+  if (q === null) return [u, 1 - ((1 - t) * TEX.alto) / ATLAS.alto];
+  const medio = PLANTA.lado / 2;
+  const a = u * 2 * Math.PI;
+  const x = medio + q * PLANTA.radio * Math.cos(a);
+  const y = TEX.alto + medio - q * PLANTA.radio * Math.sin(a);
+  return [x / ATLAS.ancho, 1 - y / ATLAS.alto];
+}
+/** Le da a cada punto del perfil su lugar en el lienzo.
  * @type {(g: THREE.LatheGeometry, qs: (number | null)[]) => THREE.LatheGeometry} */
 function acomoda(g, qs) {
   const { uv } = g.attributes;
-  const medio = PLANTA.lado / 2;
   for (let i = 0; i < uv.count; i++) {
-    const q = qs[i % qs.length];
-    if (q === null) {
-      const y = (1 - uv.getY(i)) * TEX.alto;
-      uv.setY(i, 1 - y / ATLAS.alto);
-      continue;
-    }
-    const a = uv.getX(i) * 2 * Math.PI;
-    const x = medio + q * PLANTA.radio * Math.cos(a);
-    const y = TEX.alto + medio - q * PLANTA.radio * Math.sin(a);
-    uv.setXY(i, x / ATLAS.ancho, 1 - y / ATLAS.alto);
+    const [u, v] = enLienzo(qs[i % qs.length], uv.getX(i), uv.getY(i));
+    uv.setXY(i, u, v);
   }
   return g;
 }
@@ -58,10 +60,30 @@ function parte(pts) {
   const en = [mezcla(ar, br, k), mezcla(ay, by, k)];
   return { pts: [...pts.slice(0, i), en, en, ...pts.slice(i)], corte: i };
 }
-/** @type {(pts: P[], f: Forma) => THREE.LatheGeometry} */
-export function moldeaCuerpo(perfil, { cara }) {
+/** El perfil del cuerpo y dónde lee la planta cada punto.
+ * @type {(perfil: P[], f: Forma) => { pts: P[], corte: number, qs: (number | null)[] }} */
+function deCuerpo(perfil, { cara }) {
   const { pts, corte } = parte(perfil);
   const orilla = pts[corte][0];
+  const qs = pts.map(([r], i) => {
+    if (i <= corte) return null;
+    const q = CABEZA + ((1 - CABEZA) * (r - cara.r)) / (orilla - cara.r);
+    return Math.max(CABEZA - METIDO, q);
+  });
+  return { pts, corte, qs };
+}
+/** @type {(pts: P[], f: Forma) => number[]} */
+const deCabeza = (pts, { cara }) =>
+  pts.map(([r], i) => (i < CUELLO ? CABEZA : (CABEZA * r) / cara.r));
+/** Lo mismo que se moldea, para quien lo talle (ADR 0030).
+ * @type {Record<"cuerpo" | "cabeza", (pts: P[], f: Forma) => Molde>} */
+export const MOLDE = {
+  cuerpo: (pts, f) => ({ ...deCuerpo(pts, f), en: enLienzo }),
+  cabeza: (pts, f) => ({ pts, qs: deCabeza(pts, f), en: enLienzo }),
+};
+/** @type {(pts: P[], f: Forma) => THREE.LatheGeometry} */
+export function moldeaCuerpo(perfil, f) {
+  const { pts, corte, qs } = deCuerpo(perfil, f);
   const g = tornea(pts);
   const { normal } = g.attributes;
   // Los dos puntos del corte miran igual: si no, se ve el doblez.
@@ -75,14 +97,7 @@ export function moldeaCuerpo(perfil, { cara }) {
         ),
       )
       .setXYZ(i + 1, normal.getX(i), normal.getY(i), normal.getZ(i));
-  return acomoda(
-    g,
-    pts.map(([r], i) => {
-      if (i <= corte) return null;
-      const q = CABEZA + ((1 - CABEZA) * (r - cara.r)) / (orilla - cara.r);
-      return Math.max(CABEZA - METIDO, q);
-    }),
-  );
+  return acomoda(g, qs);
 }
 /** @type {(a: number[], b: number[]) => [number, number, number]} */
 function sumadas(a, b) {
@@ -91,8 +106,4 @@ function sumadas(a, b) {
   return [x / largo, y / largo, z / largo];
 }
 /** @type {(pts: P[], f: Forma) => THREE.LatheGeometry} */
-export const moldeaCabeza = (pts, { cara }) =>
-  acomoda(
-    tornea(pts),
-    pts.map(([r], i) => (i < CUELLO ? CABEZA : (CABEZA * r) / cara.r)),
-  );
+export const moldeaCabeza = (pts, f) => acomoda(tornea(pts), deCabeza(pts, f));

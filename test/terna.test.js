@@ -7,7 +7,7 @@ import { alPasar, mueca } from "../src/dibujo/rivales/reacciones.js";
 import { MANAS, conMana } from "../src/partida/manas.js";
 import { partidaDe } from "../src/partida/partida.js";
 import { PAREJAS } from "../src/partida/parejas.js";
-import { seTurnan } from "../src/bolita.js";
+import { teTocan } from "../src/partida/cuadra.js";
 import { pelea } from "../src/pelea.js";
 import { COLORES, contrarias, pinta } from "../src/piezas/pinta.js";
 import { TINTAS } from "../src/piezas/tintas.js";
@@ -28,10 +28,10 @@ const quien = (i) => QUIEN[i];
 test("las parejas son de vecinos que se pueden parar enfrente, y se turnan", () => {
   for (const mana of Object.values(PAREJAS).flat(2))
     assert.equal(conocido(mana)?.mana, mana);
-  const sigue = seTurnan();
-  for (const par of [...PAREJAS.cancha, PAREJAS.cancha[0]])
-    assert.deepEqual(sigue("cancha"), par);
-  assert.deepEqual(sigue("patio"), PAREJAS.patio[0]);
+  for (const [i, par] of [...PAREJAS.cancha, PAREJAS.cancha[0]].entries())
+    assert.deepEqual(teTocan("cancha", 2, i), par);
+  // Donde no hay pareja, sale uno.
+  assert.deepEqual(teTocan("azotea", 2, 0), ["paloma"]);
 });
 
 // --- Los colores ------------------------------------------------------------
@@ -240,7 +240,7 @@ const deja = (reto) => {
 };
 test("apurar lo que falta no cambia en qué acaba", () => {
   let vistas = 0;
-  for (let s = 0; s < 8; s++) {
+  for (let s = 0; s < 16; s++) {
     const [normal, aprisa] = [false, true].map((si) => {
       const { reto } = unaPelea(s);
       reto.otraVez({ abre: 0 });
@@ -254,7 +254,7 @@ test("apurar lo que falta no cambia en qué acaba", () => {
   }
   assert.ok(vistas > 1, `solo ${vistas} con algo que apurar`);
 });
-test("ni cobra ni guarda avances: la colección no se entera", () => {
+test("con tres también se anota cada ronda y se cobra una vez, al decidirse", () => {
   const { reto, cobros, fases } = unaPelea(3);
   reto.otraVez();
   for (let i = 0; i < 60 * 400 && reto.partida().gana === null; i++) {
@@ -265,7 +265,8 @@ test("ni cobra ni guarda avances: la colección no se entera", () => {
   assert.equal(Math.max(...reto.partida().marcador), 3);
   for (let i = 0; i < 90; i++) reto.avanza("acabo", 1 / 30);
   assert.ok(fases.includes("luego"));
-  assert.deepEqual(cobros, []);
+  assert.equal(cobros.at(-1), "cobra");
+  assert.ok(cobros.slice(0, -1).every((q) => q === "anota"));
 });
 test("abre cualquiera de los tres y lanzan todos, en orden", () => {
   for (const abre of [0, 1, 2]) {

@@ -6,8 +6,8 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import * as esbuild from "esbuild";
+import { juega, juegaRapida, LENTO, sale, VIEJA } from "./comunes.js";
 
-const LENTO = 180000;
 const TIPOS = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -19,7 +19,10 @@ const TIPOS = {
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
 const enFase = (page, f) => page.waitForSelector(`[data-fase=${f}]`);
-const lista = (page) => page.waitForSelector("#inicio.lista");
+const lista = async (page) => {
+  await page.waitForSelector("[data-pantalla=inicio]");
+  await enFase(page, "arma");
+};
 const cajas = (page) => page.evaluate(() => caches.keys());
 const version = (page) =>
   page.evaluate(() => document.documentElement.dataset.version);
@@ -39,11 +42,6 @@ async function gana(page) {
   });
   await enFase(page, "fin");
 }
-async function juega(page) {
-  await page.press("#jugar", "Enter");
-  await enFase(page, "lanza");
-}
-
 /** Un sitio que se puede apagar y volver a publicar. */
 async function publica() {
   const sitio = new Map();
@@ -89,12 +87,19 @@ async function publica() {
     },
   };
 }
-async function abre(browser, mas = {}) {
+/** `yaGano`: con la rápida abierta. */
+async function abre(browser, mas = {}, yaGano = false) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     ...mas,
   });
   context.setDefaultTimeout(LENTO);
+  if (yaGano)
+    await context.addInitScript((ficha) => {
+      if (localStorage.getItem("trompo.mio")) return;
+      localStorage.setItem("trompo.mio", ficha);
+      localStorage.setItem("trompo.cuadra", "1");
+    }, JSON.stringify(VIEJA));
   const page = await context.newPage();
   return { context, page };
 }
@@ -114,15 +119,21 @@ async function sinInternet(browser) {
   await lista(page);
   // Con su letra y su estampa, no con las de reserva.
   assert.ok(await page.evaluate(() => document.fonts.check('20px "Chango"')));
+  // También lo que baja aparte: los vecinos y el taller.
   await juega(page);
+  await page.waitForFunction(
+    () => window.__trompo.careo.como().paso !== "nadie",
+  );
   await gana(page);
-  await page.click("#otra-vez");
-  await enFase(page, "lanza");
+  await page.click("#ponselo");
+  await page.waitForSelector("#taller .carta");
+  await page.click("#a-pintura");
+  await page.waitForSelector("#pintura .opcion-pinta");
   // Con internet, la página se vuelve a pedir.
   casa.corta(false);
   await context.setOffline(false);
   await page.reload();
-  await lista(page);
+  await enFase(page, "arma");
   assert.ok(casa.pedidos.includes("/index.html"));
   assert.ok(!casa.pedidos.some((r) => r.startsWith("/patio-")));
   assert.deepEqual(malas, []);
@@ -132,7 +143,7 @@ async function sinInternet(browser) {
 
 async function versionNueva(browser) {
   const casa = await publica();
-  const { context, page } = await abre(browser);
+  const { context, page } = await abre(browser, {}, true);
   await page.goto(casa.url);
   await lista(page);
   const primera = await version(page);
@@ -146,7 +157,7 @@ async function versionNueva(browser) {
 
   // Sale otra a media partida: se guarda, pero la partida sigue.
   await lista(page);
-  await juega(page);
+  await juegaRapida(page);
   await page.evaluate(() => (window.sigue = true));
   casa.otraVersion("SEGUNDA2", "TERCERA3");
   await page.evaluate(async () =>
@@ -196,14 +207,13 @@ const ofrece = (page) =>
     return e.defaultPrevented;
   });
 const papelito = (page) => page.locator("#invita");
-/** No tapa los botones ni se sale. */
+/** Se lee completo y no se sale. */
 async function cabe(page, donde) {
   const mal = await page.evaluate(() => {
-    const caja = (id) => document.getElementById(id).getBoundingClientRect();
-    const [suyo, fin] = [caja("invita"), caja("fin")];
+    const r = document.getElementById("invita").getBoundingClientRect();
+    const fuera = r.top < 0 || r.left < 0;
     return [
-      suyo.bottom > fin.top && "tapa los botones",
-      (suyo.top < 0 || suyo.left < 0 || suyo.right > innerWidth) && "se sale",
+      (fuera || r.right > innerWidth || r.bottom > innerHeight) && "se sale",
       ...[...document.querySelectorAll("#invita button")]
         .filter((b) => b.checkVisibility() && b.offsetHeight < 44)
         .map((b) => `${b.id}: chico`),
@@ -212,21 +222,18 @@ async function cabe(page, donde) {
   assert.deepEqual(mal, [], donde);
 }
 async function invitacion(browser, url) {
-  const android = await abre(browser);
+  const android = await abre(browser, {}, true);
   const { page } = android;
   await page.goto(url);
   await lista(page);
   assert.ok(await ofrece(page), "el navegador no invita por su cuenta");
-  assert.ok(!(await papelito(page).isVisible()), "en el menú no invita");
-  await juega(page);
+  assert.ok(!(await papelito(page).isVisible()), "sin jugar no invita");
+  await juegaRapida(page);
   assert.ok(!(await papelito(page).isVisible()), "a media partida no invita");
   await gana(page);
+  assert.ok(!(await papelito(page).isVisible()), "ni encima de cómo quedó");
+  await sale(page);
   await papelito(page).waitFor();
-  assert.equal(
-    await page.evaluate(() => document.activeElement.id),
-    "otra-vez",
-    "no roba el foco",
-  );
   for (const [nombre, width, height] of [
     ["390x844", 390, 844],
     ["360x640", 360, 640],
@@ -241,20 +248,22 @@ async function invitacion(browser, url) {
   assert.ok(await page.evaluate(() => window.pidio));
   assert.ok(!(await papelito(page).isVisible()));
   // Una vez y ya: ni en la siguiente partida ni al volver a abrir.
-  await page.click("#otra-vez");
-  await enFase(page, "lanza");
-  await ofrece(page);
-  await gana(page);
-  assert.ok(!(await papelito(page).isVisible()));
-  await page.reload();
-  await lista(page);
-  await ofrece(page);
-  await juega(page);
-  await gana(page);
-  assert.ok(!(await papelito(page).isVisible()));
+  for (const otra of [false, true]) {
+    if (otra) await page.reload();
+    await lista(page);
+    await ofrece(page);
+    await juegaRapida(page);
+    await gana(page);
+    await sale(page);
+    assert.ok(!(await papelito(page).isVisible()));
+  }
   await android.context.close();
 
-  const iphone = await abre(browser, { userAgent: IPHONE, hasTouch: true });
+  const iphone = await abre(
+    browser,
+    { userAgent: IPHONE, hasTouch: true },
+    true,
+  );
   await iphone.page.goto(url);
   await lista(iphone.page);
   // Lo que enseña mientras abre.
@@ -262,8 +271,9 @@ async function invitacion(browser, url) {
     await iphone.page.locator("link[rel=apple-touch-startup-image]").count(),
     1,
   );
-  await juega(iphone.page);
+  await juegaRapida(iphone.page);
   await gana(iphone.page);
+  await sale(iphone.page);
   await papelito(iphone.page).getByText("Agregar a inicio").waitFor();
   await cabe(iphone.page, "iPhone");
   await iphone.page.screenshot({ path: "artifacts/invita-iphone.png" });
@@ -274,7 +284,7 @@ async function invitacion(browser, url) {
 
 /** Ya instalada no invita, respeta la muesca y su «atrás» es el del camino. */
 async function instalada(browser, url) {
-  const { context, page } = await abre(browser);
+  const { context, page } = await abre(browser, {}, true);
   const cdp = await context.newCDPSession(page);
   // Chromium no deja fingir `display-mode`: se finge lo que dice un iPhone.
   await page.addInitScript(() =>
@@ -285,6 +295,12 @@ async function instalada(browser, url) {
   await page.goto(url);
   await lista(page);
   const libre = async (donde) => {
+    // La hoja sube al entrar: se mide donde se queda.
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll(".pie, #fin, .paso")].every(
+        (e) => !e.getAnimations().length,
+      ),
+    );
     const mal = await page.evaluate(
       ({ top, bottom }) =>
         [...document.querySelectorAll("button, header > *, #consejo")]
@@ -310,18 +326,22 @@ async function instalada(browser, url) {
   await libre("tesoros");
   await page.evaluate(() => history.back());
   await lista(page);
+  await page.click("#a-cuadra");
+  await libre("cuadra");
+  await page.evaluate(() => history.back());
+  await lista(page);
   await juega(page);
   await libre("partida");
   await page.evaluate(() => history.back());
-  await page.getByRole("dialog", { name: "¿Te rajas?" }).waitFor();
+  await page.getByRole("dialog", { name: "¿Te vas?" }).waitFor();
   await page.getByRole("button", { name: "Seguir" }).click();
   await ofrece(page);
   await gana(page);
   await libre("fin");
-  assert.ok(!(await papelito(page).isVisible()), "ya está instalada");
-  await page.click("#a-inicio");
+  await page.evaluate(() => history.back());
   await lista(page);
   await page.waitForFunction(() => history.state.hondo === 0);
+  assert.ok(!(await papelito(page).isVisible()), "ya está instalada");
   await context.close();
 }
 

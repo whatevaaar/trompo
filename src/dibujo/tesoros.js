@@ -2,10 +2,12 @@
 // lugar, en la mano o de cerca. Cada uno persigue su sitio con un resorte, y
 // así todo se puede interrumpir.
 import * as THREE from "three";
-import { entre, lista } from "../base/num.js";
-import { armados, armar, nombre } from "../piezas/catalogo.js";
-import { pinta as pintaDe } from "../piezas/pinta.js";
+import { entre } from "../base/num.js";
+import { armar, nombre } from "../piezas/catalogo.js";
+import { cachivaches } from "./cachivaches.js";
 import { estuche } from "./estuche.js";
+import { estaMal } from "./dano.js";
+import { TIMBRE } from "./pegadas.js";
 import { mirador } from "./mirador.js";
 import { brinca, descansa, nace, pasa, persigue, quieto } from "./ejemplar.js";
 import { tapa as tapaDe } from "./tapa.js";
@@ -13,14 +15,13 @@ import { tino } from "./tino.js";
 import { velo } from "./velo.js";
 import { pinturero } from "./pinturero.js";
 /** @import { Armado } from "../piezas/catalogo.js" */
+/** @import { Estados } from "./dano.js" */
 /** @import { Pinta } from "../piezas/pinta.js" */
+/** @import { Sellos } from "../piezas/sello.js" */
 /** @import { Pieza } from "./ejemplar.js" */
+/** @import { Pegada } from "./pegadas.js" */
 /** @import { Mirada } from "./mirador.js" */
-/** @import { Pintura } from "./modelo.js" */
 
-/** Las semillas de las muestras. Su orden es el número con el que se guarda el
- * acomodo: no se cambia. */
-const MUESTRAS = [12, 35, 43, 73, 81, 94, 127];
 // De dónde llegan la primera vez (cm), de este lado de la pantalla, y cada
 // cuánto (s).
 const LLEGA = { x: 0.3, y: 34, z: 36, cada: 0.05 };
@@ -41,34 +42,34 @@ const CERCA = {
 const TAPA = { libra: 0.47, llegan: 0.25 };
 const NUNCA = -1;
 
-/** @typedef {{ clave: string, nombre: string, armado: Armado, propio: boolean }} Ejemplar */
+/** Uno tuyo. @typedef {{ pinta: Pinta, armado: Armado, dano?: Estados, sellos?: Sellos }} Suyo */
+/** @typedef {Suyo & { clave: string }} Ejemplar */
 /**
  * @param {THREE.Scene} escena  aquí va el velo; la caja, donde la ponga quien la usa
  * @param {THREE.PerspectiveCamera} cam
  * @param {boolean} calma  sin vuelos ni rebotes
  * @param {(que: THREE.Texture | THREE.Object3D) => void} sube  manda a la tarjeta de
  *   video una textura, o los programas de un objeto
+ * @param {(lienzo: HTMLCanvasElement, que: { vecino: string, es: "normal" | "dorada" }, lista: () => void) => void} retrata
+ *   la estampa de un vecino, en ese lienzo; avisa cuando ya está
  */
-export function tesoros(escena, cam, calma, sube) {
+export function tesoros(escena, cam, calma, sube, retrata) {
   const caja = estuche();
   // Lo de adentro se mide en cm de la caja; en el menú va a escala (ADR 0025).
   const { grupo } = caja;
+  const adornos = cachivaches(grupo);
+  /** Las estampas, por vecino y por cómo son. @type {Map<string, HTMLCanvasElement>} */
+  const timbres = new Map();
+  /** Las que van en la tapa. @type {readonly Pegada[]} */
+  let pegadas = [];
   const oscurece = velo(cam, calma);
   escena.add(oscurece.malla);
   caja.abre(0);
 
-  const todos = armados();
-  /** @type {{ p: Pinta, armado: Armado }[]} */
-  const fichas = MUESTRAS.map((s) => ({
-    p: pintaDe(s),
-    armado: todos[s % todos.length],
-  }));
-  /** @type {(Pieza | null)[]} */
-  const piezas = lista(MUESTRAS.length + 1, () => null);
+  /** Uno por trompo, en el orden en que llegaron. @type {(Pieza | null)[]} */
+  const piezas = [];
   /** @type {Ejemplar[]} */
   let ejemplares = [];
-  /** @type {Pintura | null} */
-  let mia = null;
   /** @type {number[]} */
   let orden = [];
   let abierta = false;
@@ -82,11 +83,7 @@ export function tesoros(escena, cam, calma, sube) {
   const giro = { y: 0, x: 0, vy: 0, vx: 0, suelto: true };
   const dedo = new THREE.Vector3();
   const agarre = new THREE.Vector3();
-  const pinta = pinturero(
-    fichas.map(({ p }) => p),
-    [...caja.texturas, grupo, oscurece.malla],
-    sube,
-  );
+  const pinta = pinturero([...caja.texturas, grupo, oscurece.malla], sube);
   /** Lo que falta para que llegue otro (s). */
   let turno = 0;
   const lejos = new THREE.Vector3();
@@ -98,25 +95,34 @@ export function tesoros(escena, cam, calma, sube) {
   const enAlto = (y) => 1 - (2 * y) / innerHeight;
   /** Pone el que falta, si ya está pintado. @type {(id: number) => void} */
   function llega(id) {
-    const piel = id ? pinta.pieles[id - 1] : mia;
+    const { clave, armado, dano, sellos, pinta: suya } = ejemplares[id];
+    const piel = pinta.pieles.get(JSON.stringify(suya));
     if (!piel) return;
-    const { clave, armado } = ejemplares[id];
-    const nueva = nace(clave, armar(armado), piel, orden.indexOf(id));
+    const nueva = nace(clave, armar(armado), piel, orden.indexOf(id), sellos);
     const { position: en } = nueva.raiz;
     if (!calma) en.set(en.x * LLEGA.x, LLEGA.y, LLEGA.z);
     grupo.add(nueva.raiz);
     // Alguien ya lo había pedido.
     if (id === cerca) pasa(nueva, "cerca");
     piezas[id] = nueva;
+    dana(id, dano);
     turno = LLEGA.cada;
   }
-  /** El tuyo cambió en el taller: el de antes se va. */
-  function quitaMio() {
-    const p = piezas[0];
+  /** Cómo está uno de la caja; sin decir, sano (ADR 0030).
+   * @type {(id: number, estados?: Estados) => void} */
+  function dana(id, estados) {
+    const suyo = piezas[id]?.modelo;
+    suyo?.raja();
+    // Aquí no le va a pasar nada más: con tallar cómo está, basta.
+    if (estaMal(estados)) suyo?.raja(estados, true);
+  }
+  /** Cambió, o ya no está: el de antes se va. @type {(id: number) => void} */
+  function quita(id) {
+    const p = piezas[id];
     if (!p) return;
     grupo.remove(p.raiz);
     p.modelo.libera();
-    piezas[0] = null;
+    piezas[id] = null;
   }
 
   const quiere = new THREE.Vector3();
@@ -173,7 +179,7 @@ export function tesoros(escena, cam, calma, sube) {
      * @type {(dt: number, llego: number, espera: boolean) => boolean} */
     avanza(dt, llego, espera) {
       const carga = (abierta || !espera) && pinta.pinta(abierta);
-      if (abierta || !espera) pintada = !carga;
+      pintada = (abierta || !espera) && !carga;
       if (!abierta && !llego && !tapa.cuanto()) return carga;
       const paso = tapa.avanza(dt, abierta && llego > TAPA.libra);
       if (paso) avisa(paso);
@@ -194,23 +200,54 @@ export function tesoros(escena, cam, calma, sube) {
       oscurece.avanza(dt, p ? lejos : null, grupo.scale.x);
       return carga;
     },
-    /** Abre la caja con este acomodo.
-     * @type {(suyo: { piel: Pintura, armado: Armado }, acomodo: number[]) => Ejemplar[]} */
-    abre({ piel, armado }, acomodo) {
+    /** Los va pintando, aunque siga cerrada. @type {(suyos: Suyo[]) => void} */
+    trae(suyos) {
+      const antes = ejemplares;
+      ejemplares = suyos.map((e) => ({
+        ...e,
+        clave: JSON.stringify([e.pinta, nombre(e.armado), e.sellos]),
+      }));
+      ejemplares.forEach(({ clave, pinta: p, dano }, id) => {
+        pinta.encarga(JSON.stringify(p), p);
+        if (antes[id]?.clave !== clave) quita(id);
+        else if (JSON.stringify(antes[id].dano) !== JSON.stringify(dano))
+          dana(id, dano);
+        piezas[id] ??= null;
+      });
+      for (let id = ejemplares.length; id < piezas.length; id++) quita(id);
+      piezas.length = ejemplares.length;
+    },
+    /** Las estampas que llevas y de quiénes son los trompos que faltan.
+     * @type {(suyas: readonly Pegada[], faltan: string[]) => void} */
+    pega(suyas, faltan) {
+      adornos.aparta(faltan);
+      const otras = JSON.stringify(suyas) !== JSON.stringify(pegadas);
+      pegadas = suyas;
+      const es = new Map(suyas.map((s) => [s.vecino, s.es]));
+      const pinta = () =>
+        caja.pega(pegadas, (v) => {
+          const lienzo = timbres.get(`${v} ${es.get(v)}`);
+          return lienzo && "lista" in lienzo.dataset ? lienzo : undefined;
+        });
+      if (otras) pinta();
+      for (const { vecino, es } of suyas) {
+        const clave = `${vecino} ${es}`;
+        // La que no pudo bajar se queda sin su seña, y se pide otra vez.
+        if (!es || timbres.get(clave)?.dataset.foto) continue;
+        const lienzo = document.createElement("canvas");
+        [lienzo.width, lienzo.height] = TIMBRE;
+        lienzo.dataset.suelto = "";
+        timbres.set(clave, lienzo);
+        retrata(lienzo, { vecino, es }, pinta);
+      }
+    },
+    dana,
+    /** Abre la caja con este acomodo. @type {(suyos: Suyo[], acomodo: number[]) => void} */
+    abre(suyos, acomodo) {
       abierta = true;
       tapa.abre();
-      orden = acomodo;
-      const todas = [{ p: piel.pinta, armado }, ...fichas];
-      ejemplares = todas.map(({ p, armado: a }, id) => ({
-        clave: `${p.semilla} ${p.nombre} ${nombre(a)}`,
-        nombre: p.nombre,
-        armado: a,
-        propio: !id,
-      }));
-      if (piezas[0]?.clave !== ejemplares[0].clave || mia !== piel) quitaMio();
-      mia = piel;
+      this.trae(suyos);
       this.acomoda(acomodo);
-      return ejemplares;
     },
     cierra() {
       abierta = false;
@@ -223,6 +260,7 @@ export function tesoros(escena, cam, calma, sube) {
       piezas.forEach((p, id) => {
         if (p) p.lugar = orden.indexOf(id);
       });
+      adornos.acomoda(orden.flatMap((id, i) => (id < 0 ? i : [])));
     },
     /** Trae uno a la cámara; -1 lo regresa. @type {(id: number) => void} */
     mira(id) {
@@ -236,9 +274,7 @@ export function tesoros(escena, cam, calma, sube) {
       tapa.abre();
       Object.assign(giro, { x: 0, y: 0, vx: 0, vy: 0, suelto: true });
       pasa(piezas[id], "cerca");
-      // El tuyo ya trae la completa.
-      if (!id) return;
-      pinta.afina(id - 1, (quieto, bulto) =>
+      pinta.afina(ejemplares[id].pinta, (quieto, bulto) =>
         piezas[id]?.modelo.viste(quieto, bulto),
       );
     },
@@ -281,6 +317,8 @@ export function tesoros(escena, cam, calma, sube) {
       mano = NUNCA;
       caja.senala(NUNCA);
     },
+    /** De quién es el trompo que va ahí, si falta. */
+    apartado: adornos.apartado,
     /** Marca un lugar sin arrastrar; -1, ninguno. */
     senala: caja.senala,
     ...ve,

@@ -3,16 +3,20 @@
 // que lo adelanta y las fotos de cada caso.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import {
+  boton,
+  enFase,
+  enPantalla,
+  entra as abreCon,
+  juegaRapida,
+  sale,
+} from "./comunes.js";
 
-// El CI dibuja sin GPU: todo tarda más (ms).
-const LENTO = 180000;
 const TAMANOS = [
   ["390x844", 390, 844],
   ["360x640", 360, 640],
   ["acostado", 844, 390],
 ];
-const boton = (page, name) => page.getByRole("button", { name, exact: true });
-const enFase = (page, f) => page.waitForSelector(`[data-fase=${f}]`);
 const estado = (page, e) =>
   page.waitForFunction((e) => window.__trompo.oido.estado() === e, e);
 /** Lo que sale de la consola llega a cero, o sube de ahí. */
@@ -30,10 +34,7 @@ const oculta = (page, si) =>
     });
     document.dispatchEvent(new Event("visibilitychange"));
   }, si);
-async function entra(page) {
-  await page.press("#jugar", "Enter");
-  await enFase(page, "lanza");
-}
+const entra = (page) => juegaRapida(page, { donde: "patio", dos: false });
 /** Los dos ya giran y la ronda sigue. */
 async function lanza(page) {
   const { x, y, width } = await page.locator("#cuerda").boundingBox();
@@ -61,15 +62,20 @@ const acaba = (page, gana, marcador) =>
     [gana, marcador],
   );
 
+async function abreYCierra(page) {
+  await page.click("#a-cuadra");
+  await enPantalla(page, "cuadra");
+  await page.evaluate(() => history.back());
+  await enPantalla(page, "inicio");
+}
 async function suena(page) {
   assert.equal(
     await page.evaluate(() => window.__trompo.oido.estado()),
     "sin abrir",
     "sin tocar nada no se pide audio",
   );
-  await page.click("#a-reta");
+  await abreYCierra(page);
   await estado(page, "running");
-  await page.evaluate(() => history.back());
   // Silenciar se queda, aunque se recargue.
   await boton(page, "Sonido").click();
   await estado(page, "mudo");
@@ -80,8 +86,7 @@ async function suena(page) {
     await boton(page, "Sonido").getAttribute("aria-pressed"),
     "false",
   );
-  await page.click("#a-reta");
-  await page.evaluate(() => history.back());
+  await abreYCierra(page);
   await estado(page, "mudo");
   // Se vuelve a poner con el mismo toque, sin buscar otro.
   await boton(page, "Sonido").click();
@@ -112,12 +117,6 @@ async function calla(page) {
   await page.mouse.click(195, 300);
   await estado(page, "running");
 }
-async function salte(page) {
-  await boton(page, "Salir de la partida").click();
-  await boton(page, "Salir").click();
-  await enFase(page, "arma");
-  await page.waitForFunction(() => history.state.hondo === 0);
-}
 async function remata(page) {
   const letrero = (t) =>
     page.waitForFunction(
@@ -125,7 +124,7 @@ async function remata(page) {
       t,
     );
   // Una ronda nueva: la otra pudo acabar sola.
-  await salte(page);
+  await sale(page);
   await entra(page);
   await lanza(page);
   await acaba(page, 1, [0, 0]);
@@ -137,14 +136,9 @@ async function remata(page) {
   await enFase(page, "lanza");
 }
 /** Las fotos: van sin movimiento, así salen iguales en cualquier máquina. */
-async function retrata(browser, url, errores) {
+async function retrata(sitio) {
   fs.mkdirSync("artifacts/final", { recursive: true });
-  const contexto = await browser.newContext({ reducedMotion: "reduce" });
-  const page = await contexto.newPage();
-  page.setDefaultTimeout(LENTO);
-  page.on("pageerror", (e) => errores.push(e.message));
-  await page.goto(url);
-  await enFase(page, "arma");
+  const { page, cierra } = await abreCon(sitio, 390, 844);
   for (const [tam, width, height] of TAMANOS) {
     await page.setViewportSize({ width, height });
     for (const [caso, gana, marcador] of [
@@ -167,31 +161,26 @@ async function retrata(browser, url, errores) {
           ),
       );
       await page.screenshot({ path: `artifacts/final/${caso}-${tam}.png` });
-      await page.evaluate(() => history.back());
-      if (!marcador[0]) await boton(page, "Salir").click();
-      await enFase(page, "arma");
-      await page.waitForFunction(() => history.state.hondo === 0);
+      if (marcador[0]) await enFase(page, "fin");
+      await sale(page);
     }
   }
-  await contexto.close();
+  await cierra();
 }
 
-export default async function sonido({ browser, url }) {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  page.setDefaultTimeout(LENTO);
-  const errores = [];
-  page.on("pageerror", (e) => errores.push(e.message));
-  page.on("console", (m) => m.type() === "error" && errores.push(m.text()));
-  // Como en un iPhone: sin vibración.
-  await page.addInitScript(() => {
-    delete Navigator.prototype.vibrate;
+export default async function sonido(sitio) {
+  const { page, cierra } = await abreCon(sitio, 390, 844, {
+    reducedMotion: "no-preference",
+    // Como en un iPhone: sin vibración.
+    al: [
+      () => {
+        delete Navigator.prototype.vibrate;
+      },
+    ],
   });
-  await page.goto(url);
-  await enFase(page, "arma");
   await suena(page);
   await calla(page);
   await remata(page);
-  await page.close();
-  await retrata(browser, url, errores);
-  assert.deepEqual(errores, []);
+  await cierra();
+  await retrata(sitio);
 }

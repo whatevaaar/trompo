@@ -1,6 +1,6 @@
 # ADR 0022 · Los lugares son aspecto, y se escogen por su estampa
 
-Estado: aceptada (2026-12-31)
+Estado: aceptada (2026-12-31). Desde el ADR 0041 el lugar lo pone el paso de la campaña y solo se escoge en la partida rápida.
 
 Ajustada por el ADR 0026, la azotea tiene barranco, y por el 0033, la carpintería tiene montones. El Patio y la Cancha siguen siendo solo aspecto.
 

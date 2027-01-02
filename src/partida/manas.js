@@ -39,6 +39,9 @@ export const MANAS = {
       osadia: 0.27,
       alcance: [3, 30],
     },
+    // Ligeros, él, Chispa y La Seño embisten rapidísimo (ADR 0037): entre tres
+    // novatos casi todo lo sacaban ellos. Ahí jalan más flojito.
+    bolita: { novato: { jalon: [0.15, 0.2], reflejo: 0.03 } },
   },
   // Dormilón: se planta y espera. Casi no se quita de una picada.
   clavo: {
@@ -74,7 +77,7 @@ export const MANAS = {
     novato: { madre: 0.7, brio: [0.8, 2], osadia: 0.55 },
     // Con tres le sobraba giro: los demás no le pegan y se quedaba al último.
     bolita: {
-      novato: { madre: 0.15, reflejo: 0.012 },
+      novato: { jalon: [0.15, 0.2], madre: 0.1, reflejo: 0.012 },
       aprendiz: { madre: 0.7 },
     },
   },
@@ -120,14 +123,17 @@ export const MANAS = {
       alcance: [5, 24],
       malicia: 0.2,
     },
+    bolita: { novato: { jalon: [0.15, 0.2], malicia: 0.08 } },
   },
 };
 
-/** La mano del nivel, con la maña encima. `n`: cuántos juegan.
- * @type {(nivel: keyof typeof MANOS, mana: Mana, n?: number) => Mano} */
-export const conMana = (nivel, { estilo, novato, bolita }, n = 2) => ({
+/** La mano del nivel, con la maña encima. `n`: cuántos juegan. `paso`: lo
+ * que el de la campaña le cambia (ADR 0038).
+ * @type {(nivel: keyof typeof MANOS, mana: Mana, n?: number, paso?: Partial<Mano>) => Mano} */
+export const conMana = (nivel, { estilo, novato, bolita }, n = 2, paso) => ({
   ...MANOS[nivel],
   ...estilo,
   ...(nivel === "novato" && novato),
   ...(n > 2 && bolita?.[nivel]),
+  ...paso,
 });

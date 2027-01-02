@@ -8,7 +8,8 @@ import { cuadroDe } from "../src/dibujo/rivales/cara.js";
 import { brazo, firme, impulso } from "../src/dibujo/rivales/gestos.js";
 import { MUECAS } from "../src/dibujo/rivales/muecas.js";
 import { alPasar, mueca } from "../src/dibujo/rivales/reacciones.js";
-import { elenco, reparto } from "../src/dibujo/rivales/vecinos.js";
+import { elenco } from "../src/dibujo/rivales/vecinos.js";
+import { VIVEN, teTocan } from "../src/partida/cuadra.js";
 import { ESCENARIOS } from "../src/piezas/escenarios.js";
 import { PIEL, TINTA } from "../src/piezas/tintas.js";
 
@@ -35,10 +36,11 @@ test("siete vecinos repartidos en los cuatro lugares, por turnos", () => {
   const nombres = todos.map((f) => f.nombre);
   assert.equal(new Set(nombres).size, 7);
   assert.ok(nombres.every((n) => n.length <= 12));
-  const sigue = reparto();
   for (const lugar of Object.keys(ESCENARIOS)) {
-    for (const ficha of elenco[lugar]) assert.equal(sigue(lugar), ficha);
-    assert.equal(sigue(lugar), elenco[lugar][0]);
+    const suyos = elenco[lugar].map((f) => f.mana);
+    assert.deepEqual(VIVEN[lugar], suyos);
+    for (const [i, quien] of [...suyos, suyos[0]].entries())
+      assert.deepEqual(teTocan(lugar, 1, i), [quien]);
   }
 });
 test("cada quien tiene su piel, y la tinta se lee sobre todas", () => {

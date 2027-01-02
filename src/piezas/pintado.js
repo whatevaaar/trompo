@@ -8,7 +8,7 @@ import { MADERA, TINTA, TINTAS, contraste } from "./tintas.js";
 
 /**
  * @typedef {object} Guardada  todo lo que hace falta para dibujarlo igual siempre
- * @property {number} semilla  de sus raspones, su veta y sus grietas
+ * @property {number} semilla  de sus raspones, su veta y su daño
  * @property {string} nombre   el que trae de suyo, si tú no le pones otro
  * @property {Letra} letra
  * @property {Colores} colores

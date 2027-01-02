@@ -4,14 +4,14 @@
     "a": ["vecinos"],
     "b": ["tamanos", "barranco"],
     "c": ["menu"],
-    "d": ["caja", "coleccion"],
+    "d": ["caja"],
     "e": ["instalable"],
     "f": ["patio"],
-    "g": ["portada"],
-    "h": ["lugares"],
-    "i": ["sonido"],
-    "j": ["tesoros", "monticulos"],
-    "k": ["devis"],
+    "g": ["portada", "pintura"],
+    "h": ["lugares", "dano"],
+    "i": ["sonido", "coleccion"],
+    "j": ["tesoros", "monticulos", "guardado"],
+    "k": ["cuadra"],
     "l": ["bolita"]
   },
   "balance": {
@@ -20,7 +20,7 @@
     "c": ["embestida", "barranco"],
     "d": ["manas"],
     "e": ["monticulos"],
-    "f": ["bolita"]
+    "f": ["bolita", "caracter"]
   },
   "campo": {
     "1": ["1/3"],

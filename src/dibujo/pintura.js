@@ -83,8 +83,9 @@ const tonos = ({ colores: c, madera, palo = madera }) => ({
   palo,
   tinta: TINTA,
 });
-// Cuántas vetas se pintan de una vez.
+// Cuántas vetas, renglones o copias del nombre se pintan de una vez.
 const TANDA = 40;
+const COPIAS = 4;
 const EN_ALTURA = {
   ...ALTURA,
   base: ALTURA.fondo,
@@ -215,7 +216,7 @@ export const quietaPorPasos = (p, parte = 1) =>
   pinta(p, tonos(p), false, parte);
 /** @type {(p: Pinta) => Generator<void, G>} */
 export const relievePorPasos = (p) => pinta(p, EN_ALTURA, true, 1);
-/** @template T @param {Generator<void, T>} pasos @returns {T} */
+/** @template T @param {Generator<unknown, T>} pasos @returns {T} */
 export function deCorrido(pasos) {
   let r = pasos.next();
   while (!r.done) r = pasos.next();
@@ -245,14 +246,17 @@ function renglon(datos, y) {
   const { manda } = BARRE;
   return dePixel(c.map((v, k) => v * manda + (suma[k] / n) * (1 - manda)));
 }
-/** Franjas de color, el nombre con su rastro y rayas de velocidad.
- * @type {(g: G, semilla: number) => G} */
-export function girando(g, semilla) {
+/** Franjas de color, el nombre con su rastro y rayas de velocidad. También se detiene:
+ * de corrido son muchos cuadros. Entrega el lienzo para que quien la lleve lo seque.
+ * @type {(g: G, semilla: number) => Generator<G, G>} */
+export function* girandoPorPasos(g, semilla) {
   const { ancho, alto } = TEX;
   const o = lienzo(ancho, alto);
   const r = azar(semilla);
   const { data } = g.getImageData(0, 0, ancho, alto);
+  yield o;
   for (let y = 0; y < alto; y++) {
+    if (y % TANDA === 0) yield o;
     o.fillStyle = renglon(data, y);
     o.fillRect(0, y, ancho, 1);
   }
@@ -262,6 +266,7 @@ export function girando(g, semilla) {
     o.globalAlpha = k ? pesa[0] + (pesa[1] - pesa[0]) * cerca : RASTRO.cara;
     for (const x of [-k * paso, ancho - k * paso])
       o.drawImage(g.canvas, 0, y, ancho, h, x, y, ancho, h);
+    if (k % COPIAS === 0) yield o;
   }
   o.globalAlpha = 1;
   for (let i = 0; i < RAYAS.cuantas; i++) {
@@ -283,3 +288,5 @@ export function girando(g, semilla) {
   }
   return o;
 }
+/** @type {(g: G, semilla: number) => G} */
+export const girando = (g, semilla) => deCorrido(girandoPorPasos(g, semilla));

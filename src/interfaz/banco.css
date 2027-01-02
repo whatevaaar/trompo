@@ -1,0 +1,3 @@
+/* Lo que baja aparte con el taller (ADR 0042). */
+@import "./banco/taller.css";
+@import "./banco/pintura.css";

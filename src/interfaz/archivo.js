@@ -1,7 +1,7 @@
-// Dónde queda el juego en este aparato, versión 2 (ADR 0039). Todavía no lo usa nadie:
-// se conecta junto con sus pantallas. Otra pestaña pudo cambiarlo, así que se vuelve a
-// leer antes de cada acción. Lo de antes nunca se borra ni se toca.
-import { esDeDespues, muda, recoge } from "../piezas/mudanza.js";
+// Dónde queda el juego en este aparato, versión 2 (ADR 0039). Otra pestaña pudo
+// cambiarlo, así que se vuelve a leer antes de cada acción. Lo de antes nunca se borra
+// ni se toca.
+import { cancelada, esDeDespues, muda, recoge } from "../piezas/mudanza.js";
 import { escribe, esFuturo, lee } from "../piezas/lectura.js";
 import { acomodo } from "./acomodo.js";
 /** @import { Juego } from "../piezas/juego.js" */
@@ -168,6 +168,16 @@ export function archivo(semilla, almacen = delAparato()) {
   return {
     juego: actual,
     aviso: () => aviso,
+    /** Si ya jugaba antes de la campaña y, si dejó una apuesta a medias, con quién.
+     * @returns {{ jugaba: boolean, cancelada: string }} */
+    deAntes() {
+      try {
+        const { jugo, coleccion } = viejo();
+        return { jugaba: jugo, cancelada: cancelada(coleccion) };
+      } catch {
+        return { jugaba: false, cancelada: "" };
+      }
+    },
     /** Si lo que se ve ya quedó en el aparato. */
     guardado: () => !debe,
     /** Hace algo con lo último y lo guarda. Lo que conteste la regla regresa completo;

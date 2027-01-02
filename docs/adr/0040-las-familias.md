@@ -22,7 +22,7 @@ Todos los trompos salían de una semilla y se parecían: la misma tapa lisa, el 
 
 - **Un lienzo con dos dibujos:** el lado, con las medidas de siempre, y la planta, lo que se ve desde arriba. La cabeza y el hombro leen la planta. Así un dibujo cruza de una pieza a la otra, y la tapa deja de ser lisa.
 - **El dibujo se acomoda a la pieza.** La cabeza siempre ocupa la mitad del radio de la planta y el hombro, lo demás. Por eso sirve en los 27 armados, y cambiar de pieza no repinta.
-- **El nombre va donde siempre,** dos veces. Así ninguna grieta lo toca (ADR 0030) y el menú siempre encuentra uno de frente. Uno largo se estira un poco a lo alto.
+- **El nombre va donde siempre,** dos veces. Así ningún daño lo toca (ADR 0030) y el menú siempre encuentra uno de frente. Uno largo se estira un poco a lo alto.
 - **El giro se dibuja:** el lado, como los de siempre; la planta, en aros con un rastro corto de su dibujo. La cabeza también se barre: si no, parpadea.
 - **El material cambia con números, no con sombreadores:** barniz, lámina repujada o plástico son los mismos programas con otro brillo y otro relieve. Nada es transparente.
 - **Una pieza ganada manda en su lugar** (ADR 0032): una cabeza ganada tapa la de la familia, y un cuerpo ganado trae su propia pintura.
@@ -35,19 +35,19 @@ Todos los trompos salían de una semilla y se parecían: la misma tapa lisa, el 
 - **Canica 7:** la carcasa es turquesa y no azul, para no parecerse al Candado. La canica lleva dos hojas de color, como las de ojo de gato. La órbita va más adentro, donde la cámara la alcanza.
 - **Los colores son mezclas de Lotería** casi iguales a los de las guías (ADR 0024). Solo el turquesa `#36cabb` es nuevo: ninguna mezcla llega a ser tan viva.
 
-### Cómo se vería el daño
+### Cómo se daña
 
-No se hizo aquí. Hoy las tres usan las grietas de tinta del ADR 0030. Cada material pide lo suyo:
+Cada material trae su tabla (`src/dibujo/familias/danos.js`) y se talla como todos (ADR 0030):
 
-- **Madera:** astillas a lo largo de la veta, con madera clara adentro.
-- **Lámina:** no se raja. Se abolla, se dobla en la orilla y se despinta hasta el metal; lo roto es un borde levantado.
+- **Madera:** astillas a lo largo de la veta, con madera más clara adentro.
+- **Lámina:** no se raja. Se abolla, se dobla en la orilla y se despinta hasta el metal; lo roto es un agujero de borde levantado.
 - **Plástico:** se estrella en líneas rectas que salen del golpe, con orilla blanca, y al final le falta un pedazo por donde se asoma el invento.
 
 ## Consecuencias
 
 - Al partir la descarga, Three.js queda en su propio archivo. La página lo pide a la par del juego.
 - Pintar uno cuesta como un tercio más que uno de siempre, y ocupa unos 29 MB de video en vez de 25. En la caja, 5 en vez de 2.
-- Una pieza suelta de familia, en el menú o en una foto, todavía se ve con las tintas de `colores` y no con su arte. Falta cuando se conecten.
+- Las piezas de un trompo de familia salen en el taller con su arte (ADR 0042).
 - Nada de esto sale aún en el juego: falta guardar la familia y escogerla.
 
 ## Verificación

@@ -26,6 +26,7 @@ import {
   repuesto,
   sinDorada,
   terminada,
+  seApuesta,
 } from "./juego.js";
 import { PINTURAS, lee as leePinta } from "./pintado.js";
 /** @import { Ejemplar, Estados } from "./coleccion.js" */
@@ -112,7 +113,8 @@ function partidaDe(j, p) {
   if (!paso || son !== paso.contra.join()) return null;
   const mia = p.mia === null ? null : busca(j, p.mia);
   const trae = mia && Object.values(activo(j).puestas).includes(mia.id);
-  if (mia !== null && (!trae || mia.inicial || rivales.length > 1)) return null;
+  if (mia !== null && (!trae || !seApuesta(mia) || rivales.length > 1))
+    return null;
   // En una revancha siempre hay una tuya en juego.
   const { prendas } = j.campanas[p.campana];
   const enJuego = mia || prendas.some((q) => q.tiene === son);

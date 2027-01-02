@@ -39,3 +39,12 @@ export function desgasta(p, lugar) {
   p[lugar] = Math.min(ROTA, p[lugar] + 1);
   return p[lugar] === ROTA;
 }
+
+/** Lo peor de cada pieza. Entre rondas una rota se cambia por un repuesto: hay que
+ * juntar el daño antes de `anota`, o la rotura se olvida.
+ * @type {(a: Piezas, b: Piezas) => Piezas} */
+export const peor = (a, b) => ({
+  punta: Math.max(a.punta, b.punta),
+  cuerpo: Math.max(a.cuerpo, b.cuerpo),
+  cabeza: Math.max(a.cabeza, b.cabeza),
+});

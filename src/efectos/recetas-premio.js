@@ -1,9 +1,10 @@
-// La pieza que cambia de manos (ADR 0034): cae en la tierra, bota y, si es para
-// ti, tres teclas que suben. La que se llevan solo bota, y una tecla se cae. Y el
-// punto de la bolita (ADR 0036): el cerillo que prende y dos teclas.
+// Lo que cambia de manos (ADR 0041): cae en la hoja, bota y, si es para ti, tres
+// teclas que suben. La que se llevan solo bota, y una tecla se cae. Y el punto de la
+// bolita (ADR 0036): el cerillo que prende y dos teclas.
 /** @import { Receta } from "./recetas.js" */
 
-// Tarda 0.25 s en caer (`CAE`, en src/dibujo/premio.js), y estos son sus botes.
+// Lo que tarda en pegar la primera estampa de la hoja, y la segunda (`estampa`, en
+// src/interfaz/fin.css).
 const BOTES = [0.25, 0.53];
 /** Notas (Hz). */
 const N = {

@@ -1,5 +1,6 @@
 // Los de la Merced: madera cruda que se ve, y encima lo que pintó el rotulista.
 // La guía: docs/estetica/familias/merced.md.
+import { MERCED as DE_MERCED } from "./danos.js";
 import { lista } from "../../base/num.js";
 import { rango } from "../../base/rng.js";
 import {
@@ -271,5 +272,6 @@ export const MERCED = {
     envMapIntensity: 1.1,
     bumpScale: 4,
   },
+  dano: DE_MERCED,
   dibujos: { bascula: BASCULA },
 };

@@ -85,55 +85,10 @@ button:focus-visible {
   color: var(--papel);
 }
 
-/* --- La caja de cerillos ---------------------------------------------------
- * Se ve en 3D: aquí van los botones, transparentes y encima de cada cosa. */
-#menu {
-  position: fixed;
-  inset: 0 0 auto;
-  height: 100dvh;
-  overflow: hidden;
-  touch-action: none;
-}
-.caja {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-/* Lo de siempre va debajo: la caja abierta le gana. */
-#siempre {
-  z-index: 0;
-}
-.caja:not(#siempre) {
-  z-index: 1;
-}
 fieldset {
   margin: 0;
   padding: 0;
   border: 0;
-}
-.blanco {
-  position: absolute;
-  top: 0;
-  left: 0;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  appearance: none;
-  background: none;
-  touch-action: none;
-  -webkit-tap-highlight-color: transparent;
-}
-.lista .blanco {
-  pointer-events: auto;
-}
-.blanco:focus-visible {
-  outline: 4px solid var(--oro);
-  outline-offset: 0;
-  box-shadow:
-    0 0 0 7px var(--tinta),
-    inset 0 0 0 3px var(--tinta);
 }
 
 /* El fogonazo: papel, oro y rojo, con su orilla de tinta. */
@@ -148,9 +103,11 @@ fieldset {
 #telon i {
   position: absolute;
   inset: 0;
-  background: var(--tinta);
   /* Hasta que le toca, no se ve. */
   clip-path: circle(0);
+}
+#telon i:first-child {
+  background: var(--azul-sombra);
 }
 #telon i:nth-child(2) {
   background: var(--rojo);
@@ -206,7 +163,7 @@ fieldset {
   outline: 3px solid var(--oro);
 }
 
-/* --- La partida: salir y otra vez ------------------------------------------ */
+/* --- La partida: salir ----------------------------------------------------- */
 #salir {
   grid-column: 1;
   pointer-events: auto;
@@ -215,20 +172,14 @@ fieldset {
 body:not([data-fase="fin"]) #fin {
   display: none;
 }
-#fin {
-  position: fixed;
-  inset: auto 14px calc(env(safe-area-inset-bottom) + 18px);
-  max-width: 440px;
-  margin: auto;
-  animation: espera 0.5s step-end;
-}
 /* El último toque de la pelea no escoge por ti. */
 @keyframes espera {
   from {
     pointer-events: none;
   }
 }
-#salida {
+#salida,
+#noticia {
   width: min(340px, 100% - 40px);
   padding: 20px 16px 21px;
   border: 4px solid var(--tinta);
@@ -237,27 +188,30 @@ body:not([data-fase="fin"]) #fin {
   color: inherit;
   text-align: center;
 }
-#salida::backdrop {
+#salida::backdrop,
+#noticia::backdrop {
   background: color-mix(in srgb, var(--tinta) 55%, transparent);
 }
-#salida h2 {
+#salida h2,
+#noticia h2 {
   color: var(--rojo);
   font-size: 30px;
 }
-#salida p {
+#salida p,
+#noticia p {
+  text-wrap: balance;
   margin: 10px 0 18px;
   font-size: 20px;
 }
 
-/* Acostado, va a un lado y no tapa el trompo. */
-@media (min-aspect-ratio: 1/1) {
-  #fin {
-    right: calc(env(safe-area-inset-right) + 14px);
-    left: auto;
-    width: 310px;
-  }
+.apilados {
+  display: grid;
+  gap: 14px;
 }
-
+.peligro {
+  border-color: var(--rojo);
+  color: var(--rojo);
+}
 #salida .bocina {
   position: absolute;
   top: 12px;

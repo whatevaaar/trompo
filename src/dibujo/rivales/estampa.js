@@ -52,9 +52,9 @@ function picada(x, y, w, h) {
 }
 /** @typedef {{ x: number, y: number, w: number, h: number, faja: number }} Hueco
  *   dónde va el retrato, y lo que mide la faja del nombre */
-/** Borra y dibuja el papel. `k`: 1, ya chico y sin nombre.
- * @type {(g: G, k: number) => Hueco} */
-export function marco(g, k) {
+/** Borra y dibuja el papel, de ese color. `k`: 1, ya chico y sin nombre.
+ * @type {(g: G, k: number, hoja?: string) => Hueco} */
+export function marco(g, k, hoja = papel.base) {
   const { width: w, height: h } = g.canvas;
   const { aire, sombra, orilla, tinta, faja } = TIMBRE;
   g.clearRect(0, 0, w, h);
@@ -69,7 +69,7 @@ export function marco(g, k) {
   g.stroke(papelito);
   g.restore();
   g.stroke(papelito);
-  g.fillStyle = papel.base;
+  g.fillStyle = hoja;
   g.fill(papelito);
   const o = w * orilla;
   const suya = w * faja * (1 - k);

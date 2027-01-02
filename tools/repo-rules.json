@@ -90,7 +90,7 @@
       {
         "label": "primera descarga",
         "dir": "dist",
-        "match": "^(?!(icono|recortable|iphone|pestana|arte)-)",
+        "match": "^(?!(icono|recortable|iphone|pestana|arte|banco|muestras|careo|gubia)-)",
         "max": 1048576
       },
       {
@@ -104,6 +104,18 @@
         "dir": "dist",
         "match": "^arte-",
         "max": 102400
+      },
+      {
+        "label": "los vecinos y el taller, que bajan aparte (ADR 0041 y 0042)",
+        "dir": "dist",
+        "match": "^(careo|banco|muestras)-",
+        "max": 102400
+      },
+      {
+        "label": "lo que talla el daño, que baja aparte (ADR 0030)",
+        "dir": "dist",
+        "match": "^gubia-",
+        "max": 30720
       }
     ]
   },
@@ -126,7 +138,7 @@
       "grupos": {
         "e2e": {
           "trabajos": ["e2e"],
-          "raices": ["tools/e2e.js", "tools/build.js", "index.html", "src/estilo.css", "src/main.js"]
+          "raices": ["tools/e2e.js", "tools/build.js", "index.html", "src/estilo.css", "src/interfaz/banco.css", "src/main.js"]
         },
         "balance": {
           "trabajos": ["balance", "campo", "campo-junto"],
@@ -143,7 +155,7 @@
     "mapa": [
       {
         "id": "juego",
-        "match": "^src/(main|pelea|sucesos|reta|cobro|marca|bolita|puntaje|trompos)\\.js$",
+        "match": "^src/(main|pelea|sucesos|reta|rumbo|paginas|marca|puntaje|trompos)\\.js$",
         "usa": [
           "interfaz",
           "dibujo",

@@ -1,0 +1,270 @@
+/* --- La cuadra: un avión de gis sobre la tierra ------------------------------ */
+#cuadra {
+  background:
+    radial-gradient(var(--papel-sombra) 1.4px, transparent 1.7px) 0 0/9px 9px,
+    var(--tierra);
+}
+#camino {
+  /* Lo que alcanza para tres renglones entre el título y la hoja. */
+  --alto: clamp(92px, calc((100dvh - 232px) / 3), 176px);
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: space-evenly;
+  gap: 0 22px;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 2px 20px 6px;
+}
+#camino li {
+  position: relative;
+}
+/* De abajo para arriba y de ida y vuelta, como se brinca. */
+#camino li:nth-child(1) {
+  grid-area: 3 / 1;
+}
+#camino li:nth-child(2) {
+  grid-area: 3 / 2;
+}
+#camino li:nth-child(3) {
+  grid-area: 3 / 3;
+}
+#camino li:nth-child(4) {
+  grid-area: 2 / 3;
+}
+#camino li:nth-child(5) {
+  grid-area: 2 / 2;
+}
+#camino li:nth-child(6) {
+  grid-area: 2 / 1;
+}
+#camino li:nth-child(7) {
+  grid-area: 1 / 1;
+}
+#camino li:nth-child(8) {
+  grid-area: 1 / 2;
+}
+#camino li:nth-child(9) {
+  grid-area: 1 / 3;
+}
+/* La flecha al que sigue. */
+#camino li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 11px);
+  left: calc(100% + 3px);
+  width: 16px;
+  height: 22px;
+  background: var(--tinta);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+#camino li:is(:nth-child(4), :nth-child(5))::after {
+  left: auto;
+  right: calc(100% + 3px);
+  scale: -1 1;
+}
+#camino li:is(:nth-child(3), :nth-child(6))::after {
+  z-index: 2;
+  top: -19px;
+  left: calc(50% - 8px);
+  rotate: -90deg;
+}
+.paso {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  width: 100%;
+  height: var(--alto);
+  padding: 0;
+  border: 5px solid var(--papel-luz);
+  border-radius: 2px;
+  background: var(--papel-sombra);
+  animation: cae 0.3s backwards;
+}
+.paso .donde {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: calc(100% - 24px);
+  object-fit: cover;
+}
+.paso .caras {
+  position: relative;
+  align-items: center;
+  min-height: 0;
+}
+.paso .caras canvas {
+  width: calc(var(--alto) * 0.56);
+  height: calc(var(--alto) * 0.67);
+}
+.paso .caras canvas:not([hidden]) + canvas:not([hidden]) {
+  margin: 12px 0 -6px calc(var(--alto) * -0.17);
+}
+.paso .caras:has(canvas + canvas:not([hidden])) canvas {
+  width: calc(var(--alto) * 0.42);
+  height: calc(var(--alto) * 0.5);
+}
+.paso b {
+  position: relative;
+  width: 100%;
+  padding: 2px 0 3px;
+  background: var(--papel-sombra);
+  font-size: 17px;
+  line-height: 19px;
+  white-space: nowrap;
+}
+.paso em {
+  position: absolute;
+  top: -11px;
+  left: -11px;
+  z-index: 1;
+  min-width: 27px;
+  height: 27px;
+  border: 3px solid var(--tinta);
+  border-radius: 50%;
+  background: var(--papel-luz);
+  font: 400 15px/21px var(--cartel);
+  text-align: center;
+}
+.premiecito {
+  position: absolute;
+  right: -11px;
+  bottom: 17px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  border: 3px solid var(--tinta);
+  border-radius: 50%;
+  background: var(--papel-luz);
+}
+.premiecito :is(canvas, svg) {
+  width: 34px;
+  height: 34px;
+}
+/* Todavía no: su puro retrato, con una orilla punteada donde va la estampa. */
+.falta .caras canvas {
+  border: 2px dashed var(--papel-luz);
+  outline: 2px solid var(--tinta);
+}
+.falta {
+  background: var(--papel-sombra);
+}
+/* Vencido: su estampa pegada, chueca, y su paloma. El premio ya es tuyo. */
+:is(.ya, .dorada) .caras {
+  rotate: -5deg;
+}
+:is(.ya, .dorada) .premiecito {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 0;
+  background: var(--tinta);
+  clip-path: polygon(0 52%, 18% 34%, 38% 56%, 82% 6%, 100% 24%, 39% 94%);
+}
+:is(.ya, .dorada) .premiecito > * {
+  display: none;
+}
+:is(.ya, .dorada) .premiecito::after {
+  content: "";
+  width: 100%;
+  height: 100%;
+  background: var(--papel-luz);
+  clip-path: polygon(9% 52%, 18% 43%, 38% 66%, 82% 16%, 91% 25%, 38% 82%);
+}
+.dorada .premiecito::after {
+  background: var(--oro);
+}
+.dorada b {
+  background: var(--oro-luz);
+}
+.paso.va {
+  border-color: var(--tinta);
+  background: var(--oro);
+  outline: 5px solid var(--papel-luz);
+}
+.paso.va b,
+.revancha b {
+  background: var(--oro);
+}
+.va .caras canvas {
+  border: 0;
+  outline: 2px solid var(--tinta);
+}
+/* De la que se habla. */
+.paso[aria-pressed="true"] {
+  z-index: 2;
+  scale: 1.07;
+  outline: 5px solid var(--papel-luz);
+  border-color: var(--tinta);
+}
+@keyframes cae {
+  from {
+    scale: 1.25;
+    opacity: 0;
+  }
+}
+#camino li:nth-child(3n + 2) .paso {
+  animation-delay: 0.05s;
+}
+#camino li:nth-child(3n) .paso {
+  animation-delay: 0.1s;
+}
+#cuadra .hoja {
+  display: grid;
+  gap: 10px;
+}
+#cuadra-dice {
+  display: grid;
+  align-content: center;
+  min-height: 44px;
+}
+#bote .suyo {
+  fill: var(--suyo);
+  stroke: var(--tinta);
+  stroke-width: 3;
+}
+#bote .faja {
+  fill: var(--papel);
+  stroke: var(--tinta);
+  stroke-width: 2.5;
+}
+#bote .luz {
+  fill: none;
+  stroke: var(--papel-luz);
+  stroke-width: 2.5;
+}
+.de-rojo {
+  --suyo: var(--rojo);
+}
+.de-azul {
+  --suyo: var(--azul);
+}
+.de-oro {
+  --suyo: var(--oro);
+}
+.de-papel {
+  --suyo: var(--papel);
+}
+.de-turquesa {
+  --suyo: var(--turquesa);
+}
+.de-rosa {
+  --suyo: var(--rosa);
+}
+
+@media (min-aspect-ratio: 1/1) {
+  #camino {
+    --alto: clamp(84px, calc((100dvh - 84px) / 3), 176px);
+    width: auto;
+    margin: 0 min(50%, 360px) 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paso {
+    animation: none;
+  }
+}

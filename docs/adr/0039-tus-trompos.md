@@ -1,6 +1,6 @@
 # ADR 0039 · Tus trompos, su pinta y el guardado v2
 
-Estado: aceptada (2027-01-01). Están los datos, el guardado y sus pruebas; **todavía no se conecta** al juego. Mientras tanto, siguen los ADR 0013, 0021, 0031 y 0032.
+Estado: aceptada (2027-01-01). Lo conecta el ADR 0041.
 
 ## Contexto
 
@@ -17,18 +17,18 @@ Hoy hay un solo trompo, repartido en tres textos: la ficha, la colección y el a
 
 ### Pinta
 
-- **Se guarda por campos:** colores, letra, adorno, cono y madera, más la semilla de sus raspones, su veta y sus grietas. La madera va por su nombre y no por su color. Cambiar las listas de `src/piezas/pinta.js` ya no le cambia la cara a nadie.
+- **Se guarda por campos:** colores, letra, adorno, cono y madera, más la semilla de sus raspones, su veta y su daño. La madera va por su nombre y no por su color. Cambiar las listas de `src/piezas/pinta.js` ya no le cambia la cara a nadie.
 - **Qué se puede escoger son datos** (`OPCIONES`, en `src/piezas/pintado.js`). Las dos juntas abren una tinta cada una, turquesa y rosa, para los cuatro colores.
 - **El nombre siempre se lee** (`seLee`): la letra resalta del fondo, o una de las dos del contorno de tinta. La letra y los filetes no pueden ser del color del fondo. La tapa no toca al nombre: es libre.
 - **Turquesa y rosa se parecen a azul y a rojo.** Para escogerle color a un vecino, la pinta pasa antes por `paraRivales`.
-- **Una ganada ya no repinta tu trompo:** lleva el sello de su vecino (`src/piezas/sello.js`). Lo que se dibuja hoy no cambia; `comoHoy` da exactamente eso.
+- **Una ganada ya no repinta tu trompo:** lleva el sello de su vecino (`src/piezas/sello.js`). Cómo se dibuja, en el ADR 0042.
 
 ### Familias
 
 - La de hoy es `patio`. Vienen `merced/bascula`, `ring/candado` y `atomicos/canica-7` (`src/piezas/familias.js`, ADR 0040). **Son pura apariencia** (ADR 0010).
 - **El arte de una familia especial es fijo:** se le cambian el nombre, las piezas y la mano, pero no la pinta.
 - **Un modelo desconocido se conserva tal cual y se dibuja como del patio,** con la pinta por campos que lleva guardada: el trompo es de una versión más nueva, no basura. Mientras no ha bajado el arte de uno conocido, también se ve como uno de siempre.
-- **Cómo se ve un trompo** lo contesta solo `pintaDeTrompo` (`src/piezas/sello.js`). Sin nombre tuyo, uno especial lleva el de fábrica. Sus piezas ganadas no lo repintan, tampoco hoy.
+- **Cómo se ve un trompo** lo contesta solo `pintaDeTrompo` (`src/piezas/sello.js`). Sin nombre tuyo, uno especial lleva el de fábrica. Las piezas ganadas no lo repintan.
 
 ### Guardado
 
@@ -42,7 +42,7 @@ Hoy hay un solo trompo, repartido en tres textos: la ficha, la colección y el a
 - **Una versión vieja del juego, abierta después,** sigue con lo suyo sin ver lo nuevo. Las piezas que se ganen ahí entran al cajón la siguiente vez, una sola vez; lo que allá se pierda o se gaste, aquí se conserva. El nombre, la pinta y las reparaciones de allá no pasan.
 - **Agregar una campaña, una pintura o un campo sube la versión.** Si no, una pestaña vieja lo borraría al guardar. Una familia nueva no hace falta: se conserva.
 
-## Qué reemplaza, cuando se conecte
+## Qué reemplaza
 
 - Del ADR 0013: la ficha y que la pinta salga de su semilla.
 - Del ADR 0021: que la caja guarde solo el acomodo, y `trompo.tesoros.1`.
@@ -51,7 +51,7 @@ Hoy hay un solo trompo, repartido en tres textos: la ficha, la colección y el a
 
 ## Consecuencias
 
-- Quien traiga ganadas puestas verá regresar su propia pintura cuando se dibujen los sellos. La suya es la que se guarda, no la mezcla.
+- Quien traía ganadas puestas ve regresar su propia pintura. La suya es la que se guarda, no la mezcla.
 - Sigue sin ser a prueba de trampas (ADR 0031).
 - Dos pestañas que escriban en el mismo instante todavía pueden pisarse: `localStorage` no tiene candados.
 

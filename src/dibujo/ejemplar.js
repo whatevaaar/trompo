@@ -3,9 +3,11 @@
 import * as THREE from "three";
 import { entre, mezcla, rampa } from "../base/num.js";
 import { centro, COJIN, RECUESTA } from "./estuche.js";
+import { halo } from "./cerillera/halo.js";
 import { modelo } from "./modelo.js";
 import { GRUESO } from "./tinta.js";
 /** @import { Forma } from "../piezas/catalogo.js" */
+/** @import { Sellos } from "../piezas/sello.js" */
 /** @import { Modelo, Pintura } from "./modelo.js" */
 
 // Resorte (1/s²) y freno (1/s): en su lugar rebota; en la mano, no.
@@ -78,9 +80,9 @@ function deCara(eje, ve) {
 }
 
 /** Uno recién llegado, ya en su lugar.
- * @type {(clave: string, forma: Forma, piel: Pintura, lugar: number) => Pieza} */
-export function nace(clave, forma, piel, lugar) {
-  const m = modelo(forma, piel);
+ * @type {(clave: string, forma: Forma, piel: Pintura, lugar: number, sellos?: Sellos) => Pieza} */
+export function nace(clave, forma, piel, lugar, sellos) {
+  const m = modelo(forma, piel, sellos);
   m.posa(
     {
       pos: { x: 0, y: forma.cm - forma.esferas[1].z, z: 0 },
@@ -109,9 +111,26 @@ export function nace(clave, forma, piel, lugar) {
     grueso: CONTORNO.lejos,
   };
 }
+/** La orilla de papel de cada uno, desde que se mira de cerca la primera vez.
+ * @type {WeakMap<Modelo, (si: boolean) => void>} */
+const orillas = new WeakMap();
+/** De cerca va recortado, como en el menú: contra lo oscuro, la punta se perdía.
+ * @type {(p: Pieza, si: boolean) => void} */
+function recorta({ modelo: m }, si) {
+  let orilla = orillas.get(m);
+  if (!orilla) {
+    if (!si) return;
+    // Se mide del contorno con el que se ve de cerca.
+    m.contorno(GRUESO.trompo);
+    orilla = halo(m.grupo);
+    orillas.set(m, orilla);
+  }
+  orilla(si);
+}
 /** @type {(p: Pieza | null, como: Como) => void} */
 export function pasa(p, como) {
   if (!p) return;
+  recorta(p, como === "cerca");
   p.como = como;
   p.hace = 0;
 }

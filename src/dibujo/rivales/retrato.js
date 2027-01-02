@@ -124,12 +124,16 @@ export function retrato(render) {
     },
     /** Dibuja la estampa completa en `g`, que ya tiene su tamaño. Va antes que
      * la mesa: lo que pinta en su lienzo, ella lo tapa.
-     * @type {(g: G, c: { t: number, dt?: number, cual: Cual, k: number, nitidez: number }) => void} */
-    pinta(g, { t, dt, cual, k, nitidez }) {
+     * `hoja`: el color de su papel. `sola`: sin papel, de orilla a orilla.
+     * @type {(g: G, c: { t: number, dt?: number, cual: Cual, k: number, nitidez: number, hoja?: string, sola?: boolean }) => void} */
+    pinta(g, { t, dt, cual, k, nitidez, hoja, sola = false }) {
       if (!quien) return;
       const { ficha, actor } = quien;
       actor.anima(t, cual, dt, k === 0);
-      const { x, y, w, h, faja } = marco(g, k);
+      const { width, height } = g.canvas;
+      const { x, y, w, h, faja } = sola
+        ? { x: 0, y: 0, w: width, h: height, faja: 0 }
+        : marco(g, k, hoja);
       const { domElement: mesa } = render;
       const [ancho, alto] = [
         Math.min(mesa.width, Math.round(w)),
@@ -137,7 +141,7 @@ export function retrato(render) {
       ];
       retrata(ancho, alto, k, (nitidez * ancho) / w, ficha);
       g.drawImage(mesa, 0, mesa.height - alto, ancho, alto, x, y, w, h);
-      rotulo(g, ficha.nombre, { x, y, w, h, faja });
+      if (!sola) rotulo(g, ficha.nombre, { x, y, w, h, faja });
     },
   };
 }

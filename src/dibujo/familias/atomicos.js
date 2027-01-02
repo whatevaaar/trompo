@@ -1,5 +1,6 @@
 // Los Atómicos: plástico de los sesenta con un invento adentro. Lo de adentro está
 // pintado: nada es transparente. La guía: docs/estetica/familias/atomicos.md.
+import { ATOMICOS as DE_ATOMICOS } from "./danos.js";
 import {
   ALTURA,
   ATOMICOS as A,
@@ -226,5 +227,6 @@ const CANICA_7 = {
 /** Plástico liso: un brillo chico y muy duro. @type {Taller} */
 export const ATOMICOS = {
   material: { roughness: 0.3, metalness: 0, envMapIntensity: 2, bumpScale: 3 },
+  dano: DE_ATOMICOS,
   dibujos: { "canica-7": CANICA_7 },
 };

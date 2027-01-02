@@ -7,7 +7,7 @@ import {
   chispea,
   friccion,
   GRANO,
-} from "../src/dibujo/cerillera/friccion.js";
+} from "../src/dibujo/lija/friccion.js";
 import { granosDeLija, raspon } from "../src/efectos/raspon.js";
 import { sinDedo } from "../src/interfaz/arrastre.js";
 import { crece } from "../src/interfaz/telon.js";

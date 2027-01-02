@@ -323,3 +323,7 @@ export function estrena(
   const trompos = [...j.trompos, t];
   return { ...con, trompos, caja: acomoda(j.caja, trompos) };
 }
+/** Si un vecino la puede pedir: una punta o un cuerpo que hayas ganado. La cabeza es de
+ * adorno (ADR 0037): arriesgarla no costaría nada.
+ * @type {(e: Ejemplar) => boolean} */
+export const seApuesta = ({ inicial, lugar }) => !inicial && lugar !== "cabeza";

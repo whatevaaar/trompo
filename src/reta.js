@@ -1,359 +1,308 @@
-// La reta, de la lija al cobro (ADR 0031 y 0034): quién sale, si va de a mentís o
-// de a devis, el trato, y qué se guarda y cuándo. Las reglas son de
-// `src/partida/`; lo tuyo, de `src/interfaz/armario.js`.
-import { bolita } from "./bolita.js";
-import { cobro } from "./cobro.js";
-import { llena } from "./interfaz/llena.js";
-import { comoEs, trato } from "./interfaz/trato.js";
+// Una partida, de «¡Va!» a lo que queda (ADR 0038 y 0041): quiénes se paran enfrente,
+// qué se guarda y cuándo. La de la campaña se guarda al aceptar, al acabar cada ronda
+// y al decidirse, siempre antes de enseñarlo; la rápida no guarda nada. Las reglas son
+// de `src/partida/`.
+import { seLlaman } from "./interfaz/armario.js";
+import { pieza } from "./interfaz/dichos.js";
 import {
-  antojo,
-  apuesta,
-  danoDe,
-  deshace,
-  desdeDonde,
+  empieza,
+  falta,
+  mesaDe,
+  pasoDe,
+  pide,
+  sena,
   sigue,
   termina,
-} from "./partida/apuesta.js";
-import { estado, sanas } from "./partida/dano.js";
+} from "./partida/campana.js";
+import {
+  armadoDeVecino,
+  cosasDe,
+  pintaDeVecino,
+  semillasDe,
+  susSemillas,
+  teTocan,
+} from "./partida/cuadra.js";
 import { MANAS, conMana } from "./partida/manas.js";
-import { MANOS } from "./partida/manos.js";
-import { loQueCambio } from "./partida/premios.js";
-import { gana } from "./partida/regalo.js";
-import { busca, no, porLugar } from "./piezas/coleccion.js";
-import { contraria, pinta } from "./piezas/pinta.js";
-/** @import { Azar } from "./base/rng.js" */
+import { activo, busca, cajon, danoDe, pon } from "./piezas/juego.js";
+/** @import { Estados } from "./dibujo/dano.js" */
 /** @import { Escena } from "./dibujo/escena.js" */
-/** @import { Oido } from "./efectos/sonido.js" */
-/** @import { EnJuego } from "./interfaz/salida.js" */
+/** @import { Archivo } from "./interfaz/archivo.js" */
 /** @import { Mio } from "./interfaz/mio.js" */
+/** @import { EnJuego } from "./interfaz/salida.js" */
+/** @import { Quedo } from "./interfaz/pantallas/resultado.js" */
 /** @import { Tablero } from "./interfaz/tablero.js" */
-/** @import { Eleccion } from "./interfaz/opciones.js" */
-/** @import { Fin } from "./partida/apuesta.js" */
+/** @import { Paso } from "./piezas/campanas.js" */
+/** @import { Cambio, Cual } from "./partida/campana.js" */
 /** @import { Mano } from "./partida/manos.js" */
-/** @import { Fase, Reto } from "./pelea.js" */
-/** @import { Armado, Lugar } from "./piezas/catalogo.js" */
-/** @import { Avance, Coleccion, Ejemplar, Resultado, Rival } from "./piezas/coleccion.js" */
+/** @import { Fin, Reto } from "./pelea.js" */
+/** @import { Armado } from "./piezas/catalogo.js" */
+/** @import { Escenario } from "./piezas/escenarios.js" */
+/** @import { Avance, Juego } from "./piezas/juego.js" */
 /** @import { Pinta } from "./piezas/pinta.js" */
 /** @import { Trompos } from "./trompos.js" */
 
-/** @typedef {keyof typeof MANOS} Nivel */
-// Lo que dura un aviso ya en el menú (s).
-const AVISO = 3.2;
-const NO_GUARDA = "No se pudo guardar: tu reta sigue pendiente";
+/** @typedef {"novato" | "aprendiz" | "experto"} Nivel */
+const OTRA_PESTANA = "Esa partida ya se acabó en otra pestaña";
 const DICE = {
-  devis: "De a devis: el daño se queda",
-  sano: "De a mentís: todo entra sano",
-  sinGanadas: "Ya no traes ganadas: va de a mentís",
+  campana: "El daño se queda hasta que ganes",
+  rapida: "Aquí nada se daña ni se pierde",
 };
-/** Con qué se reconoce la reta que se está jugando: otra pestaña pudo acabarla, y
- * hasta empezar otra igual. @type {(c: Coleccion) => string} */
-const clave = (c) => JSON.stringify([c.sigue, c.reta]);
-
-/** Cómo va la reta guardada, primero lo tuyo: «0 a 1». @type {(c: Coleccion) => string} */
-const van = (c) => (desdeDonde(c)?.marcador ?? [0, 0]).join(" a ");
+/** Lo que traes golpeado o guardado así. @type {(j: Juego) => boolean} */
+const danado = (j) =>
+  cajon(j).some((e) => e.estado) ||
+  Object.values(danoDe(j, activo(j))).some(Boolean);
 
 /**
  * @param {object} on
+ * @param {Archivo} on.archivo
  * @param {Mio} on.mio
- * @param {Eleccion} on.elige
  * @param {Escena} on.vista
- * @param {Oido} on.oido
- * @param {Azar} on.rand
- * @param {() => number} on.semilla
  * @param {() => Reto} on.reto
  * @param {Armado[]} on.equipo
  * @param {Trompos} on.mesa
  * @param {Tablero} on.tablero
  * @param {(lado: number, p: Pinta) => void} on.repinta
- * @param {() => string | undefined} on.fase
- * @param {(f: Fase) => void} on.ponFase
- * @param {(texto: string, s?: number) => void} on.avisa
- * @param {(donde: string, texto: string) => void} on.escribe
- * @param {() => void} on.cambia   vuelve a leer lo tuyo y lo pone en el menú
- * @param {() => void} on.inicio   al menú
  */
 export function retas({
+  archivo,
   mio,
-  elige,
   vista,
-  oido,
-  rand,
-  semilla,
   reto,
   equipo,
   mesa,
   tablero,
   repinta,
-  fase,
-  ponFase,
-  avisa,
-  escribe,
-  cambia,
-  inicio,
 }) {
-  const { armario } = mio;
-  const { pintas, viste } = mesa;
-  const tres = bolita({
-    vista,
-    mesa,
-    equipo,
-    tablero,
-    semilla,
-    reto,
-    danado: () => armario.devis().dano,
-  });
-  /** El vecino de enfrente. */
-  let el = { nombre: "", mana: "chicharo" };
-  /** La que se juega de a devis; vacía, de a mentís o ya cobrada. */
-  let jugada = "";
-  /** Lo que hay que decir de regreso en el menú. */
+  const { careo } = vista;
+  /** La que se está jugando. @type {"campana" | "rapida" | ""} */
+  let modo = "";
+  /** Los de enfrente, por su maña. @type {string[]} */
+  let contra = [];
+  /** @type {Nivel} */
+  let nivel = "novato";
+  /** Lo que cambia el paso. @type {Paso["mano"]} */
+  let afina;
+  /** Con qué se reconoce la guardada: otra pestaña pudo acabarla. */
+  let clave = "";
+  /** La revancha que se escogió; vacío, el paso que toca. @type {Cual} */
+  let cual = {};
+  /** Lo que cambió con la última. @type {Cambio | null} */
+  let cambio = null;
+  /** @type {Quedo | null} */
+  let quedo = null;
   let recado = "";
-  /** @type {(e: Ejemplar) => string} */
-  const comoEsta = (e) => estado(e.lugar, e.estado);
+  /** Cuántas van en cada lugar: los vecinos se turnan.
+   * @type {Partial<Record<Escenario, number>>} */
+  const turnos = {};
 
-  /** @returns {Rival} */
-  const rival = () => ({
-    vecino: el.mana,
-    semilla: pintas[1].pinta.semilla,
-    piezas: porLugar((l) => ({ modelo: equipo[1][l], estado: 0 })),
-  });
-  /** @type {(l: Lugar) => Ejemplar} */
-  const suya = (l) => ({
-    id: l,
-    lugar: l,
-    ...rival().piezas[l],
-    origen: { vecino: el.mana, semilla: pintas[1].pinta.semilla },
-    inicial: false,
-  });
-  const muestra = cobro({
-    vista,
-    oido,
-    dice(frase, pie) {
-      escribe("premio-dice", frase);
-      escribe("premio-pie", pie);
-    },
-    acabo: () => sobra.revisa() || ponFase("fin"),
-  });
-  const sobra = llena({
-    armario,
-    foto: vista.foto,
-    estado: comoEsta,
-    listo() {
-      if (fase() === "premio") ponFase("fin");
-      else if (fase() === "arma") cambia();
-    },
-  });
-  const hoja = trato({
-    foto: vista.foto,
-    estado: comoEsta,
-    acaba(quiero) {
-      if (fase() !== "apuesta") return;
-      if (!quiero) return inicio();
-      const mia = pedida;
-      // Si otra pestaña te cambió las piezas, ya no es el trato que viste.
-      const r = armario.fija((c) =>
-        antojo(c, el.mana)?.id === mia
-          ? apuesta(c, rival(), quiero, {
-              donde: vista.lugar.cual(),
-              nivel: elige.de("rival"),
-            })
-          : no("no-existe"),
-      );
-      if (r?.ok) return empieza(r.coleccion);
-      recado = r ? "Cambiaste de piezas: otra vez" : "No se pudo guardar";
-      inicio();
-    },
-  });
-  /** La que pidió en la hoja. */
-  let pedida = "";
-
-  /** A pelear. `c`: la colección con la reta ya guardada; sin ella, de a mentís.
-   * @type {(c?: Coleccion, dice?: string) => void} */
-  function empieza(c, dice) {
-    const va = c && desdeDonde(c);
-    jugada = c && va ? clave(c) : "";
-    const deMentis = armario.devis().dano ? DICE.sano : "";
-    const deVeras = c?.reta?.avance ? `Le siguen: van ${van(c)}` : DICE.devis;
-    reto().otraVez(va ?? undefined, dice ?? (jugada ? deVeras : deMentis));
+  /** Los sienta a la mesa, cada uno con su trompo.
+   * @type {(quienes: string[], semillas: number[]) => void} */
+  function sienta(quienes, semillas) {
+    contra = quienes;
+    if (quienes.length < 2) mesa.deja();
+    equipo[0] = mio.armario.armado();
+    quienes.forEach((vecino, i) => {
+      equipo[i + 1] = armadoDeVecino(vecino);
+      repinta(i + 1, pintaDeVecino(vecino, semillas[i]));
+    });
+    mesa.viste();
+    reto().prueba();
+    const pintas = mesa.pintas.map((p) => p.pinta);
+    tablero.viste(quienes.length > 1 ? pintas : []);
   }
-  function propone() {
-    const c = armario.lee();
-    jugada = "";
-    avisa("");
-    vista.limpia();
-    reto().prueba([danoDe(c), sanas()]);
-    ponFase("apuesta");
+  /** Los sienta antes de jugar y empieza a tallar el daño: el tuyo y lo que les
+   * puede pasar (ADR 0030). Al empezar son los mismos, con lo que ya lleven.
+   * @type {(quienes: string[], suyo?: Estados) => void} */
+  function alista(quienes, suyo = {}) {
+    sienta(quienes, semillasDe(mio.pinta(), quienes));
+    mesa.raja([suyo, ...quienes.map(() => ({}))]);
   }
-  /** Quién se para enfrente. @type {(suya: Pinta) => void} */
-  function enfrente(suya) {
-    equipo[1] = MANAS[el.mana].armado;
-    repinta(1, { ...suya, nombre: el.nombre });
-  }
-  /** De a devis, si así se escogió y se puede. */
-  function empiezaOtra(dice = "") {
-    const { hay, falta } = armario.devis();
-    if (elige.de("va") === "devis" && hay && !falta) propone();
-    else empieza(undefined, dice || undefined);
-  }
-  /** Del menú a la mesa. */
-  function juega() {
-    const c = armario.lee();
-    const { reta } = c;
-    const { lugar } = vista;
-    if (reta && reta.donde !== lugar.cual()) {
-      // La dejó otra pestaña: primero, su lugar.
-      cambia();
-      lugar.listo(juega);
-      return;
-    }
-    if (!reta && elige.de("va") === "bolita") return tres.juega();
-    el = vista.careo.llega(lugar.cual(), reta?.rival.vecino);
-    enfrente(
-      reta ? pinta(reta.rival.semilla) : contraria(pintas[0].pinta, semilla),
+  /** A pelear la que está guardada. */
+  function arranca() {
+    const j = archivo.juego();
+    const va = mesaDe(j);
+    if (!va) return false;
+    modo = "campana";
+    clave = sena(j);
+    nivel = va.paso.nivel;
+    afina = va.paso.mano;
+    sienta(
+      va.rivales.map((r) => r.vecino),
+      va.rivales.map((r) => r.semilla),
     );
-    viste();
-    if (reta) empieza(c);
-    else empiezaOtra();
+    const { marcador, abre, piezas, cuenta } = va;
+    const sigue = marcador.some(Boolean);
+    const apuesta = j.partida?.mia || danado(j) ? DICE.campana : "";
+    const dice = sigue ? `Le siguen: van ${marcador.join(" a ")}` : apuesta;
+    reto().otraVez({ marcador, abre, piezas, cuenta }, dice);
+    return true;
   }
-  /** Ya con la partida decidida: primero se cobra y se guarda. @type {(f: Fin) => void} */
-  function cobra(f) {
-    const antes = armario.lee();
-    /** @type {Resultado | null} */
-    let r = null;
-    if (jugada)
-      r = armario.fija((c) =>
-        clave(c) === jugada ? termina(c, f, rand) : no("sin-reta"),
-      );
-    else if (f.gano) r = armario.fija((c) => gana(c, rival(), rand));
-    if (jugada && !r) recado = NO_GUARDA;
-    jugada = "";
-    muestra.prepara(
-      r?.ok ? loQueCambio(antes, r, f.mias) : { premios: [], rotas: [] },
-      el.nombre,
-    );
+  /** Quiénes te tocan en la rápida. */
+  function quienesRapida() {
+    const { donde, enemigos } = archivo.juego().rapida;
+    return teTocan(donde, enemigos, turnos[donde] ?? 0);
+  }
+  function rapida() {
+    modo = "rapida";
+    nivel = /** @type {Nivel} */ (archivo.juego().rapida.nivel);
+    afina = undefined;
+    careo.llega(contra);
+    const sano = mio.armario.dano() ? DICE.rapida : "";
+    reto().otraVez(undefined, sano);
+  }
+  /** Como acabó, para enseñarlo. @type {(c: Cambio, traia: boolean, guardado: boolean) => void} */
+  function anota(c, traia, guardado) {
+    cambio = c;
+    quedo = {
+      gano: c.gano,
+      pierde: c.pierde,
+      rotas: c.rotas,
+      contra,
+      danado: c.gano ? traia : danado(archivo.juego()),
+      cosas: cosasDe(c),
+      guardado,
+    };
+  }
+  /** @type {(f: Fin) => void} */
+  function acaba(f) {
+    const antes = archivo.juego();
+    const traia = danado(antes) || Object.values(f.mias).some(Boolean);
+    const r = archivo.haz((j) => termina(j, clave, f));
+    clave = "";
+    if (r.ok) anota(r.cambio, traia, r.guardado);
+    else recado = OTRA_PESTANA;
   }
   return {
-    juega,
-    cobra,
+    /** Contra quién: el paso que toca o una revancha. */
+    cual: () => cual,
+    /** @type {(revancha?: string) => void} */
+    escoge(revancha) {
+      cual = revancha === undefined ? {} : { revancha };
+    },
+    /** Se presentan en grande, antes de jugar. @type {(quienes: string[]) => void} */
+    presenta(quienes) {
+      alista(quienes, mio.armario.dano());
+      careo.llega(quienes, true);
+    },
+    /** Cambiaste de trompo sin moverte de ahí. */
+    cambiaste: () => alista(contra, mio.armario.dano()),
+    /** Le entras. `mia`: la que se enseñó que pedía. → si se pudo.
+     * @type {(mia: string | null) => boolean} */
+    entra(mia) {
+      const r = archivo.haz((j) =>
+        empieza(j, susSemillas(j, quienesToca(j)), mia, cual),
+      );
+      if (!r.ok) return false;
+      const ya = arranca();
+      careo.pasa();
+      return ya;
+    },
+    /** La que quedó a medias. */
+    sigue() {
+      const { partida } = archivo.juego();
+      careo.llega(partida?.rivales.map((r) => r.vecino) ?? []);
+      return arranca();
+    },
+    /** La rápida, antes de jugar: los pone en el ruedo. → quiénes son. */
+    prepara() {
+      const quienes = quienesRapida();
+      // Aquí se juega con todo sano.
+      alista(quienes);
+      return quienes;
+    },
+    rapida() {
+      const { donde } = archivo.juego().rapida;
+      turnos[donde] = (turnos[donde] ?? 0) + 1;
+      rapida();
+    },
+    /** Los mismos, otra vez. → si hay que pasar antes con el vecino, porque pide
+     * algo. */
+    otraVez() {
+      vista.limpia();
+      if (modo === "rapida") {
+        reto().otraVez(undefined, "");
+        return false;
+      }
+      const j = archivo.juego();
+      if (falta(j, cual) || pide(j, cual)) return true;
+      const r = archivo.haz((j) =>
+        empieza(j, susSemillas(j, contra), null, cual),
+      );
+      cambio = quedo = null;
+      if (!r.ok) return true;
+      // Lo que se te rompió ya no lo traes.
+      const { pinta } = mio.cambio();
+      if (pinta) repinta(0, mio.pinta());
+      return !arranca();
+    },
+    /** Ya con la partida decidida: primero se cobra y se guarda. @type {(f: Fin) => void} */
+    cobra(f) {
+      cambio = quedo = null;
+      if (modo === "campana") acaba(f);
+    },
     /** Acabó una ronda y falta otra: al volver, se sigue de aquí. Si no se pudo
      * guardar, la partida sigue igual. @type {(a: Avance) => void} */
     anotada(a) {
-      if (!jugada) return;
-      const r = armario.fija((c) =>
-        clave(c) === jugada ? sigue(c, a) : no("sin-reta"),
-      );
-      // La reta guardada ya es otra: con esta se reconoce para cobrarla.
-      if (r?.ok) jugada = clave(r.coleccion);
+      if (modo !== "campana") return;
+      const r = archivo.haz((j) => sigue(j, clave, a));
+      if (r.ok) clave = sena(r.juego);
     },
     /** Cómo juega el de ese lado. @type {(i: number) => Mano} */
-    mano: (i) =>
-      conMana(
-        /** @type {Nivel} */ (elige.de("rival")),
-        MANAS[tres.va() ? tres.mana(i) : el.mana],
-        equipo.length,
-      ),
-    /** Ya se vio el remate: lo que cambió de manos, y a seguir. */
-    luego() {
-      if (tres.va()) return ponFase("fin");
-      if (!muestra.hay()) {
-        if (!sobra.revisa()) ponFase("fin");
-        if (recado) escribe("premio-dice", recado);
-        recado = "";
-        return;
-      }
-      muestra.empieza(
-        reto()
-          .ronda()
-          .lados.map((l) => l.trompo.pos),
-      );
-      ponFase("premio");
+    mano: (i) => conMana(nivel, MANAS[contra[i - 1]], equipo.length, afina),
+    quedo: () => quedo,
+    /** Los trompos que llegaron, para estrenarlos uno por uno. */
+    llegaron: () => cambio?.trompos.map((t) => t.id) ?? [],
+    gano: () => !!cambio?.gano,
+    /** La pieza que ganaste, a tu trompo. → cómo se llama su botón. */
+    ponselo() {
+      const nueva = cambio?.gana[0];
+      if (!nueva) return "";
+      archivo.haz((j) => pon(j, activo(j).id, nueva.lugar, nueva.id));
+      return `${nueva.lugar}:${nueva.id}`;
     },
-    /** Un cuadro, ya sin presentación. @type {(f: string | undefined, dt: number) => void} */
-    avanza(f, dt) {
-      if (f === "premio" && !sobra.abierta()) muestra.avanza(dt);
-      if (f !== "apuesta" || hoja.abierto()) return;
-      const mia = antojo(armario.lee(), el.mana);
-      if (!mia) return inicio();
-      pedida = mia.id;
-      hoja.abre({ vecino: el.mana, mia, suyas: porLugar(suya) });
-    },
-    adelanta: muestra.adelanta,
-    /** Los mismos, con lo que traes ahora. */
-    otraVez() {
-      const queria = elige.de("va");
-      muestra.quita();
-      vista.limpia();
-      const { pinta: otra, algo } = mio.cambio();
-      if (otra) repinta(0, mio.pinta());
-      equipo[0] = armario.armado();
-      if (tres.va()) return tres.otraVez(algo);
-      const [mia, suya] = pintas.map((p) => p.pinta);
-      const choca = mia.colores.base === suya.colores.base;
-      if (choca) enfrente(contraria(mia, semilla));
-      if (algo || choca) viste();
-      ajusta();
-      const ya = queria === elige.de("va");
-      empiezaOtra(ya ? "" : DICE.sinGanadas);
-    },
-    /** Lo que se quedó sin caber. */
-    revisa: sobra.revisa,
-    /** De regreso en el menú. */
-    sale() {
-      tres.quita();
-      hoja.cierra();
-      muestra.quita();
-      cambia();
-      if (recado) avisa(recado, AVISO);
+    /** Lo que habrá que decir de regreso en el menú. */
+    recado() {
+      const dice = recado;
       recado = "";
-      sobra.revisa();
+      return dice;
     },
-    /** Se rinde: paga lo apostado, con el daño que llevaba. */
+    /** Se levantan todos. */
+    sale() {
+      modo = "";
+      contra = [];
+      cambio = quedo = null;
+      careo.quita();
+      tablero.viste([]);
+      mesa.deja();
+      reto().prueba();
+    },
+    /** Se rinde: cuenta como perder, con el daño que llevaba. */
     raja() {
-      const c = armario.lee();
-      const mia = busca(c, c.reta?.mia ?? "");
-      const [mias, suyas] = reto().cuentas();
-      const r = armario.fija((c) =>
-        clave(c) === jugada
-          ? termina(c, { gano: false, mias, suyas }, rand)
-          : no("sin-reta"),
-      );
-      if (r?.ok && mia) recado = `${el.nombre} se llevó tu ${mia.lugar}`;
-      if (!r) recado = NO_GUARDA;
-      jugada = "";
+      if (modo !== "campana") return;
+      const { partida } = archivo.juego();
+      const mia = busca(archivo.juego(), partida?.mia ?? "");
+      const nombre = seLlaman(contra);
+      acaba({ gano: false, mias: reto().cuentas()[0] });
+      if (mia && cambio) recado = `${nombre} se quedó con tu ${pieza(mia)}`;
     },
-    /** Lo que se pierde si te rajas. @returns {EnJuego | null} */
+    /** Lo que se pierde si te rajas; nada, en la rápida. @returns {EnJuego | null} */
     enJuego() {
-      const c = armario.lee();
-      const mia = jugada && c.reta ? busca(c, c.reta.mia) : null;
-      if (!mia) return null;
-      const ya = { ...mia, estado: reto().cuentas()[0][mia.lugar] };
-      const pieza = `tu ${comoEs(ya, comoEsta)}`;
-      return { quien: el.nombre, pieza, van: van(c) };
+      const j = archivo.juego();
+      const { partida } = j;
+      if (modo !== "campana" || !partida) return null;
+      const mia = busca(j, partida.mia ?? "");
+      const { marcador } = reto().partida();
+      return {
+        quien: seLlaman(contra),
+        pieza: mia ? `tu ${pieza(mia)}` : "",
+        van: marcador.some(Boolean) ? marcador.join(" a ") : "",
+      };
     },
-    ajusta,
   };
-  /** La reta pendiente manda en lo que se escoge; y de a devis, solo si se puede. */
-  function ajusta() {
-    let { reta } = armario.lee();
-    // Ese vecino o ese nivel ya no existen: cada quien con lo suyo.
-    if (
-      reta &&
-      !(Object.hasOwn(MANAS, reta.rival.vecino) && reta.nivel in MANOS)
-    ) {
-      armario.fija(deshace);
-      reta = null;
-    }
-    if (reta) {
-      elige.pon("lugar", reta.donde);
-      elige.pon("rival", reta.nivel);
-      elige.pon("va", "devis");
-      vista.lugar.cambia(reta.donde);
-      return;
-    }
-    const { hay, falta } = armario.devis();
-    const va = elige.de("va");
-    if (va === "devis" && (!hay || falta)) elige.pon("va", "mentis");
-    const b = mio.bolita();
-    if (va === "bolita" && (!b.hay || b.falta)) elige.pon("va", "mentis");
+  /** @type {(j: Juego) => string[]} */
+  function quienesToca(j) {
+    const { revancha } = cual;
+    return revancha ? [revancha] : (pasoDe(j)?.contra ?? []);
   }
 }
+/** @typedef {ReturnType<typeof retas>} Retas */
