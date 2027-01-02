@@ -27,6 +27,7 @@ import {
  * @property {number} fase  ángulo del dibujo alrededor del eje
  * @property {number} gasta  cuánto más raspa su punta: 1, lo normal
  * @property {number} ancla  cuántas veces más pesa si otro le pega de lado
+ * @property {number} lastre  cuántas veces su peso cuenta al chocar de lado con otro
  * @property {boolean} dentro  ya está en la mesa
  */
 
@@ -40,6 +41,7 @@ export const trompo = (forma) => ({
   fase: 0,
   gasta: 1,
   ancla: 1,
+  lastre: 1,
   dentro: true,
 });
 

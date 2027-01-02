@@ -15,7 +15,7 @@
     "l": ["bolita"]
   },
   "balance": {
-    "a": ["duelos", "piso", "contras"],
+    "a": ["duelos", "piso", "contras", "cuadra"],
     "b": ["acciones", "mesa"],
     "c": ["embestida", "barranco"],
     "d": ["manas"],

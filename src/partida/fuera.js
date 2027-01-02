@@ -40,7 +40,7 @@ export const FUERA = {
 /** Lo que traía a medias se acaba. @type {(l: Lado) => void} */
 export function suelta(l) {
   l.aprieta = false;
-  l.embiste = l.pica = null;
+  l.embiste = l.pica = l.choca = null;
   l.planta = 0;
   l.trompo.ancla = 1;
 }

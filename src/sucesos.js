@@ -15,6 +15,7 @@ import {
   suenaEnFinal,
   ultimo,
 } from "./partida/final.js";
+import { amenazado } from "./partida/picada.js";
 import { plantado } from "./partida/plantarse.js";
 import { otros } from "./partida/rival.js";
 import { comoAcabaron } from "./puntaje.js";
@@ -42,13 +43,19 @@ const QUIEN = ["Tu", "Su"];
 const DICE = {
   rebota: ["¡Topaste con pared!", "¡Ni te movió!"],
   acierta: ["¡Le caíste encima!", "¡Te picó!"],
+  choca: ["¡Te la contestó!", "¡Se la contestaste!"],
 };
+// Robarle al menos esta parte de lo que da un golpe lleno ya se dice.
+const ROBA = 0.5;
 
 export const JALASTE = {
   corto: "Jalón corto: firme, con poco giro",
   bueno: "¡Buen jalón!",
   madre: "¡Con madre! Sale bravo y ladeado",
 };
+/** Qué parte de lo más que se roba le quitó ese golpe a quien lo recibió.
+ * @type {(r: Ronda, a?: number) => number} */
+const robo = ({ lados }, a = 1) => lados[a].encajo?.parte ?? 0;
 /** Si un aviso de ese lado es contra ti: lo puedes contestar.
  * @type {(r: Ronda, quien: number) => boolean} */
 const teAvisa = (r, quien) =>
@@ -85,6 +92,8 @@ export function relata({ vista, oido, avisa, marcador, pausa, toca, salio }) {
   const oye = suenan(oido);
   // Lo que se hacen dos vecinos entre ellos se ve y se oye, pero ni se te dice ni
   // se siente: no te tocó a ti.
+  /** Te quitaste de la que te iba a caer. */
+  let quite = false;
   /** @type {(r: Ronda, quien: number, como: string, a?: number) => void} */
   function embestida(r, quien, como, a) {
     const { pos } = r.lados[quien].trompo;
@@ -92,10 +101,14 @@ export function relata({ vista, oido, avisa, marcador, pausa, toca, salio }) {
     const aviso = como === "avisa" && teAvisa(r, quien);
     if (aviso) siente("aviso");
     if (como === "avisa" || como === "sale") vista.arranca(pos);
+    if (como === "avisa" && !quien) quite = !!r.lados[0].embiste?.quite;
     if (aviso && r.lados[0].planta < 1) toca("mantener");
-    else if (como === "acierta" && !quien) salio("latigazo");
-    else if (como === "falla" && !quien) avisa("Embestida al aire");
-    else if (como === "rebota") {
+    else if (como === "acierta" && !quien) {
+      salio("latigazo");
+      if (robo(r, a) > ROBA) avisa("¡Le robaste giro!");
+    } else if (como === "falla" && !quien) {
+      if (!quite) avisa("Embestida al aire");
+    } else if (como === "rebota") {
       vista.jugada("rebota", pos);
       pausa(PAUSA.jugada);
       if (!mia) return;
@@ -107,10 +120,28 @@ export function relata({ vista, oido, avisa, marcador, pausa, toca, salio }) {
   /** @type {(r: Ronda, quien: number, como: string, a?: number) => void} */
   function picada(r, quien, como, a) {
     const { pos } = r.lados[quien].trompo;
-    if (como === "avisa" && teAvisa(r, quien)) siente("chifla");
+    if (como === "avisa" && teAvisa(r, quien)) {
+      quite = false;
+      siente("chifla");
+      if (amenazado(r, 0) === quien) toca("quitate");
+    }
+    if (como === "choca") {
+      vista.jugada("choca", pos);
+      pausa(PAUSA.jugada);
+      if (quien && a !== 0) return;
+      siente("rebota");
+      avisa(DICE.choca[Math.min(1, quien)]);
+      if (quien) salio("quitate");
+      return;
+    }
     if (como !== "acierta") {
       vista.arranca(pos);
       if (como === "falla" && !quien) avisa("Picaste en la tierra");
+      if (como === "falla" && quien && quite) {
+        quite = false;
+        avisa("¡Te quitaste!");
+        salio("quitate");
+      }
       return;
     }
     vista.jugada("pica", pos);

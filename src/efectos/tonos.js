@@ -72,6 +72,7 @@ const VOCES = {
   "picada avisa": { cual: "chifla", nivel: 0.62 },
   "picada sale": { cual: "vuela", nivel: 0.55 },
   "picada acierta": { cual: "picado", nivel: 1 },
+  "picada choca": { cual: "nones", nivel: 1, tono: 1.3 },
   "picada falla": { cual: "entierra", nivel: 0.8 },
   "jalon corto": { cual: "jalonCorto", nivel: 0.55 },
   "jalon bueno": { cual: "jalonBueno", nivel: 0.75 },

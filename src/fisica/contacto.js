@@ -35,7 +35,7 @@ const blandoGiro = (t, n) => punto(n, entreInercia(t, n));
 
 /** Cuántas veces menos cede en este golpe: el ancla (ADR 0017) aguanta de lado,
  * no desde arriba. @type {(t: Trompo, n: Vec) => number} */
-const firme = (t, n) => mezcla(t.ancla, 1, n.y * n.y);
+const firme = (t, n) => mezcla(t.ancla * t.lastre, 1, n.y * n.y);
 
 /** Resuelve un contacto de `a` contra `b` (o el piso, null).
  * → el impulso normal, 0 si se separan.

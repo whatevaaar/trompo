@@ -10,7 +10,7 @@ import { antojo, espera, firme, hambre, rajado } from "./estilo.js";
 import { JALON } from "./lanzar.js";
 import { camino } from "./lomas.js";
 import { ORILLA, loTira, medida, sePasa } from "./orilla.js";
-import { PICADA, pica } from "./picada.js";
+import { PICADA, contrapica, pica } from "./picada.js";
 import { siguePlantado } from "./plantarse.js";
 import { otros, rival } from "./rival.js";
 /** @import { Vec } from "../base/vec.js" */
@@ -35,24 +35,27 @@ import { otros, rival } from "./rival.js";
  * @property {number} osadia  con cuánta inclinación todavía embiste (rad)
  * @property {[number, number]} alcance  a qué distancias embiste (cm)
  * @property {number} ojo   probabilidad de notar un aviso del otro
+ * @property {number} quita   probabilidad de notar una picada
  * @property {[number, number]} reaccion  cuánto tarda en contestarlo (s),
  *   media y desviación. Con lo que espera a pensar (PIENSA) es 0.1 s más
  * @property {number} yerra   qué tanto falla al adivinar a dónde va el otro, en
  *   partes de lo que se mueva
  * @property {number} orilla  qué tanto le falla al medir la orilla, donde hay (en
  *   partes, una desviación)
+ * @property {number} choca   probabilidad de contestar una picada con la suya, si
+ *   la notó y la trae; si no, se quita
  * @property {number} malicia  probabilidad de aprovechar una ocasión de picar,
  *   cada vez que piensa
  *
  * Lo que pone una maña (ADR 0029). Sin esto, la mano es la de siempre:
  * @property {number} [espera]  se planta a esperar a quien se le acerque a esto (cm)
- * @property {number} [quita]   probabilidad de notar una picada, si no es su ojo
  * @property {number} [lee]     cuánto tarda de más en leer una picada (s)
  * @property {number} [guarda]  si no está plantado ni rajado, cuántas veces
  *   menos se le antoja picarlo
  * @property {number} [coraje]  ver a uno plantado le da coraje: lo embiste
  *   tantas veces más, aunque se esté cayendo
- * @property {boolean} [paciente]  solo embiste a quien se tambalea o anda en otra cosa
+ * @property {number} [paciente]  a quien no se tambalea ni anda en otra cosa, cuántas veces
+ *   menos lo embiste
  * @property {[number, number]} [brio]  con más que esta parte del giro de un buen
  *   jalón, cuántas veces más embiste
  * @property {[number, number]} [empuja]  cuántas veces más embiste hacia la orilla,
@@ -78,9 +81,11 @@ export const MANOS = {
     osadia: 0,
     alcance: [0, 0],
     ojo: 0,
+    quita: 0,
     reaccion: [1, 0],
     yerra: 1,
     orilla: 0.6,
+    choca: 0,
     malicia: 0,
   },
   aprendiz: {
@@ -97,9 +102,11 @@ export const MANOS = {
     osadia: 0.2,
     alcance: [4, 24],
     ojo: 0.4,
+    quita: 0.25,
     reaccion: [0.22, 0.08],
     yerra: 0.4,
     orilla: 0.25,
+    choca: 0.15,
     malicia: 0.03,
   },
   experto: {
@@ -116,9 +123,11 @@ export const MANOS = {
     osadia: 0.2,
     alcance: [5.5, 24],
     ojo: 0.9,
+    quita: 0.5,
     reaccion: [0.14, 0.04],
     yerra: 0.1,
     orilla: 0.08,
+    choca: 0.25,
     malicia: 0.06,
   },
 };
@@ -130,7 +139,7 @@ export const JUICIO = {
   // Lo más pronto que alguien contesta un aviso (s).
   minimo: 0.1,
   // Lo que se tarda de más en ver dónde cae una picada y quitarse (s).
-  lee: 0.4,
+  lee: 0.3,
   // Cree que la embestida va contra él si va a pasarle a menos de esto (cm).
   viene: 6,
   // Se quita de una picada que va a caerle a menos de esto (cm).
@@ -227,6 +236,7 @@ function contesta(r, i, m, rand) {
   if (de === undefined || m.embiste === "nunca") return;
   l.aprieta = false;
   l.mente.avisos[de].actua = Infinity;
+  if (!l.pico && m.choca && rand() < m.choca && contrapica(r, i)) return;
   const a = rand() * 2 * Math.PI;
   const lejos = { x: Math.cos(a), z: Math.sin(a) };
   const fuerza = medida(r, i, lejos, m, rand);
@@ -241,7 +251,7 @@ function noto(r, i, j, m, rand) {
   if (aviso && !esParaEl(r, i, j)) return false;
   if (aviso && aviso !== mente.visto) {
     const tarda = m.reaccion[0] + normal(rand) * m.reaccion[1];
-    const nota = rand() < (pica ? (m.quita ?? m.ojo) : m.ojo);
+    const nota = rand() < (pica ? m.quita : m.ojo);
     mente.visto = aviso;
     mente.actua = nota ? r.mundo.t + Math.max(JUICIO.minimo, tarda) : Infinity;
   }
@@ -359,8 +369,8 @@ function ocasion(r, i, m) {
   const ocupado = !r.mundo.relieve.filo && (embiste || pica);
   const facil = ocupado || inclina(trompo) > JUICIO.tambalea;
   if (facil) return m.reflejo * JUICIO.facil;
-  if (m.paciente) return 0;
-  return loTira(r, i) ? m.malicia * ORILLA.tienta : m.reflejo;
+  const calma = m.paciente ?? 1;
+  return calma * (loTira(r, i) ? m.malicia * ORILLA.tienta : m.reflejo);
 }
 /** Latigazo hacia donde va a estar el rival, con el error de su mano.
  * @type {(r: Ronda, i: number, m: Mano, rand: Azar) => void} */

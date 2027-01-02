@@ -43,6 +43,8 @@ export const PLANTARSE = {
  * @property {number} de     quién se la dio
  * @property {{ x: number, z: number }} rumbo
  * @property {number} golpe  impulso (g·cm/s)
+ * @property {number} robo    el giro que le quitó quien se la dio (rad/s)
+ * @property {number} parte   y qué parte es de lo más que se roba
  * @property {number} gira    cómo venía: su giro (rad/s)
  * @property {number} ladeo   y su inclinación (rad)
  */
@@ -93,6 +95,7 @@ export function alcanza(r, i) {
   const v = (PLANTARSE.regresa * e.golpe) / o.forma.masa;
   o.vel.x = -e.rumbo.x * v;
   o.vel.z = -e.rumbo.z * v;
+  ponGiro(o, Math.sign(giro(o)) * Math.max(0, Math.abs(giro(o)) - e.robo));
   topa(o);
   return e.de;
 }

@@ -19,6 +19,7 @@ import { ronda } from "../src/partida/ronda.js";
 import { SITIOS, embestida, rondas } from "./barranco.js";
 import { juegaCampo, resume } from "./campo.js";
 import { mideBolita } from "./bolita.js";
+import { mideQuieto } from "./campana.js";
 import { mideCaracter } from "./piezas.js";
 import { contra } from "./contras.js";
 import { juega } from "./juega.js";
@@ -42,7 +43,8 @@ const BUENO = { ...EXPERTO, madre: 0 };
 const MADRE = { ...EXPERTO, madre: 1 };
 const DISTRAIDO = { ...EXPERTO, planta: "nunca" };
 const CLAVADO = { ...EXPERTO, planta: "siempre" };
-const SIN_PICAR = { ...EXPERTO, pica: "nunca" };
+// Ni con la suya contesta.
+const SIN_PICAR = { ...EXPERTO, pica: "nunca", choca: 0 };
 const HUYE = { ...EXPERTO, pica: "huye" };
 const SEMILLAS = {
   duelo: 1e6,
@@ -127,6 +129,7 @@ export const N = {
     pareja: 16,
   },
   caracter: 980,
+  cuadra: 100,
   campo: 100,
 };
 const MS = 1000;
@@ -178,10 +181,11 @@ export const BLOQUES = {
   mesa: async () => ({
     abrir: media(
       serie(N.duelos, (k) => {
+        // Se turnan: el lado 1 ve antes los avisos, y eso no es abrir.
+        const abre = k % 2;
         const lado = { armado: COMUN, mano: EXPERTO };
-        return Number(
-          juega(lado, lado, { semilla: SEMILLAS.duelo + k }).gana === 0,
-        );
+        const j = juega(lado, lado, { semilla: SEMILLAS.duelo + k, abre });
+        return Number(j.gana === abre);
       }),
     ),
     sanas: roturas(N.partidas, 0),
@@ -216,6 +220,8 @@ export const BLOQUES = {
   bolita: () => mideBolita(N.bolita),
   // Que las piezas se sientan distintas (ADR 0037). La tabla: node tools/piezas.js
   caracter: () => mideCaracter(N.caracter),
+  // Que no hacer nada no gane la campaña (ADR 0045).
+  cuadra: () => mideQuieto(N.cuadra),
   campo: async () => {
     const c = resume(await juegaCampo(N.campo, {}));
     return extremos(c);

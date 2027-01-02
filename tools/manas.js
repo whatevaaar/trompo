@@ -26,13 +26,13 @@ export const CONTRAS = {
   // Se planta en cuanto viene, y al que ya se tambalea va por él.
   cuete: { espera: 18, ojo: 1, madre: 0, reflejo: 0.06 },
   // Espera a verlo clavado, y ahí le cae.
-  clavo: { guarda: 0.05, malicia: 1, madre: 0, reflejo: 0.01 },
+  clavo: { guarda: 0.05, malicia: 1, madre: 0, reflejo: 0.03 },
   // Aguanta plantado mientras trae con qué.
   chispa: { espera: 16, ojo: 1, madre: 0 },
   // Está pendiente de la marca y se mueve luego luego.
   aguja: { lee: 0.1, quita: 1, madre: 0 },
-  // Tira al centro, y solo embiste hacia adentro.
-  paloma: { centro: 1, empuja: [0, 2], ojo: 1 },
+  // Tira al centro y la espera plantado: que se vaya ella sola.
+  paloma: { centro: 1, espera: 16, ojo: 1, madre: 0 },
 };
 /** El triángulo de estilos (ADR 0009): cada uno le ganaría al que sigue. El
  * tercero no sale: se mide en la tabla y no en la compuerta. */
@@ -75,7 +75,14 @@ function una([a, b, donde], k) {
   const lados = (yo ? [b, a] : [a, b]).map((q) =>
     typeof q === "string" ? quien(q) : q,
   );
-  const hizo = { embiste: 0, afuera: 0, topa: 0, pica: 0, aPunto: 0, atina: 0 };
+  const hizo = {
+    embiste: 0,
+    afuera: 0,
+    topa: 0,
+    pica: 0,
+    aPunto: 0,
+    atina: 0,
+  };
   let [clavado, pasos, arriba] = [0, 0, 0];
   const relieve = relieveDe(donde);
   const j = juega(...lados, {
@@ -171,11 +178,11 @@ const dondeJuega = (id) => (id === "paloma" ? "azotea" : "patio");
 const DECENA = 10;
 /** En qué se le nota a cada quien: una cifra de lo que hace. */
 export const RASGOS = {
-  chicharo: (f) => f.corto,
+  chicharo: (f) => (DECENA * f.embiste) / f.dura,
   cuete: (f) => (DECENA * f.embiste) / f.dura,
   clavo: (f) => f.planta,
   chispa: (f) => f.madre,
-  aguja: (f) => f.aPunto / f.pica,
+  aguja: (f) => f.pica,
   paloma: (f) => f.afuera / f.embiste,
   seno: (f) => f.todo,
 };

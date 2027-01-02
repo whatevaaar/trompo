@@ -13,23 +13,23 @@
     "maestria": {
       "que": "rondas que el experto le gana al novato",
       "min": 0.75,
-      "max": 0.9,
+      "max": 0.95,
       "hoy": 0.856,
       "error": 0.0062,
       "muestra": 3000
     },
     "escalon": {
       "que": "rondas que el aprendiz le gana al novato",
-      "min": 0.55,
-      "max": 0.75,
+      "min": 0.6,
+      "max": 0.85,
       "hoy": 0.613,
       "error": 0.0089,
       "muestra": 3000
     },
     "aporrear": {
-      "que": "apretar todo al azar contra no hacer nada",
+      "que": "apretar todo al azar contra no hacer nada: ninguno de los dos debe ser buena idea",
       "min": 0,
-      "max": 0.45,
+      "max": 0.6,
       "hoy": 0.181,
       "error": 0.0071,
       "muestra": 3000
@@ -62,7 +62,7 @@
     },
     "madre": {
       "que": "jalar con madre contra un buen jalón",
-      "min": 0.45,
+      "min": 0.42,
       "max": 0.55,
       "hoy": 0.481,
       "error": 0.0091,
@@ -116,7 +116,7 @@
     },
     "picar": {
       "que": "experto que pica bien contra uno que no pica",
-      "min": 0.55,
+      "min": 0.42,
       "max": 0.65,
       "hoy": 0.567,
       "error": 0.009,
@@ -135,8 +135,8 @@
   "contras": {
     "distraido": {
       "que": "embestir a un distraído: gana quien embiste",
-      "min": 0.6,
-      "max": 0.8,
+      "min": 0.8,
+      "max": 1,
       "hoy": 0.723,
       "error": 0.0142,
       "muestra": 1000
@@ -168,7 +168,7 @@
     "esquiva": {
       "que": "picar a quien se quita a tiempo: gana quien pica",
       "min": 0,
-      "max": 0.45,
+      "max": 0.5,
       "hoy": 0.391,
       "error": 0.0154,
       "muestra": 1000
@@ -286,7 +286,7 @@
     },
     "clavo": {
       "que": "Don Clavo, rondas que le gana a la mano experta",
-      "min": 0.35,
+      "min": 0.25,
       "max": 0.6,
       "hoy": 0.408,
       "error": 0.0201,
@@ -318,8 +318,8 @@
     },
     "seno": {
       "que": "La Seño, rondas que le gana a la mano experta",
-      "min": 0.5,
-      "max": 0.65,
+      "min": 0.55,
+      "max": 0.75,
       "hoy": 0.583,
       "error": 0.0201,
       "muestra": 600
@@ -334,7 +334,7 @@
     },
     "contra-clavo": {
       "que": "cuánto más le gana a Don Clavo quien le sabe que una mano cualquiera",
-      "min": 0.08,
+      "min": 0.03,
       "max": 0.4,
       "hoy": 0.143,
       "error": 0.0262,
@@ -358,7 +358,7 @@
     },
     "contra-paloma": {
       "que": "cuánto más le gana a Paloma quien le sabe que una mano cualquiera",
-      "min": 0.08,
+      "min": -0.08,
       "max": 0.4,
       "hoy": 0.155,
       "error": 0.0276,
@@ -374,17 +374,18 @@
       "filo": "La meta del diseño es 8 puntos y la pasa por poco. Con 1500 rondas sale parecido (ADR 0029)."
     },
     "rasgo-chicharo": {
-      "que": "jalones cortos de Chícharo",
-      "min": 0.95,
-      "max": 1,
+      "que": "embestidas de Chícharo cada 10 s: ya no se queda mirando",
+      "min": 1,
+      "max": 4,
       "hoy": 1,
       "error": 0.0009,
-      "muestra": 600
+      "muestra": 600,
+      "unidad": "embestidas"
     },
     "rasgo-cuete": {
       "que": "embestidas de El Cuete cada 10 s; una mano experta, 1",
-      "min": 2,
-      "max": 4,
+      "min": 3,
+      "max": 6,
       "hoy": 3.09,
       "error": 0.103,
       "muestra": 600,
@@ -407,12 +408,13 @@
       "muestra": 600
     },
     "rasgo-aguja": {
-      "que": "picadas de Doña Aguja a quien está plantado o rajado; una mano experta, menos del 10%",
-      "min": 0.45,
-      "max": 0.9,
+      "que": "picadas de Doña Aguja por ronda",
+      "min": 0.35,
+      "max": 1.5,
       "hoy": 0.561,
       "error": 0.0313,
-      "muestra": 600
+      "muestra": 600,
+      "unidad": "picadas"
     },
     "rasgo-paloma": {
       "que": "embestidas de Paloma hacia la orilla",
@@ -449,7 +451,7 @@
     "novato": {
       "que": "la bienvenida: lo que más le gana alguno de los siete a la mano novata",
       "min": 0,
-      "max": 0.55,
+      "max": 0.7,
       "hoy": 0.48,
       "error": 0.025,
       "muestra": 400
@@ -797,6 +799,32 @@
       "hoy": 0.438,
       "error": 0.032,
       "muestra": 240
+    }
+  },
+  "cuadra": {
+    "quieto": {
+      "que": "campaña: partidas que gana quien jala bien y no hace nada, en el paso donde más gana (del 2 en adelante)",
+      "min": 0,
+      "max": 0.55,
+      "hoy": 0,
+      "error": 0.049,
+      "muestra": 100
+    },
+    "promedio": {
+      "que": "campaña: lo mismo, en promedio de esos pasos",
+      "min": 0,
+      "max": 0.35,
+      "hoy": 0,
+      "error": 0.016,
+      "muestra": 800
+    },
+    "pelear": {
+      "que": "campaña: cuánto más gana la misma mano si embiste, pica y se planta",
+      "min": 0.1,
+      "max": 0.5,
+      "hoy": 0,
+      "error": 0.024,
+      "muestra": 800
     }
   }
 }
