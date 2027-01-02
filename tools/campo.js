@@ -33,7 +33,7 @@ function juegaParejas({ hilo, hilos, rondas, serie, parte, partes }) {
 
 // Los resultados de una parte de las parejas: [[i, j, parte que gana i]].
 export async function juegaCampo(rondas, { serie = 0, parte = 0, partes = 1 }) {
-  const hilos = Math.max(1, os.availableParallelism());
+  const hilos = Number(process.env.HILOS) || os.availableParallelism();
   const trozos = await Promise.all(
     Array.from(
       { length: hilos },

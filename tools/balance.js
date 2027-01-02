@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { azar } from "../src/base/rng.js";
 import { trompo } from "../src/fisica/cuerpo.js";
 import { detenido, mundo, paso } from "../src/fisica/mundo.js";
-import { armados, armar } from "../src/piezas/catalogo.js";
+import { CABEZAS, armados, armar } from "../src/piezas/catalogo.js";
 import { GANA, anota, partida } from "../src/partida/partida.js";
 import { lanza, puesto } from "../src/partida/lanzar.js";
 import { MANOS, tiroDe } from "../src/partida/manos.js";
@@ -19,6 +19,7 @@ import { ronda } from "../src/partida/ronda.js";
 import { SITIOS, embestida, rondas } from "./barranco.js";
 import { juegaCampo, resume } from "./campo.js";
 import { mideBolita } from "./bolita.js";
+import { mideCaracter } from "./piezas.js";
 import { contra } from "./contras.js";
 import { juega } from "./juega.js";
 import { mideMontones } from "./monticulos.js";
@@ -125,6 +126,7 @@ export const N = {
     manos: 130,
     pareja: 16,
   },
+  caracter: 980,
   campo: 100,
 };
 const MS = 1000;
@@ -212,6 +214,8 @@ export const BLOQUES = {
   monticulos: () => mideMontones(N.monticulos, N.extremos),
   // Tres, todos contra todos (ADR 0035). Las tablas: node tools/bolita.js
   bolita: () => mideBolita(N.bolita),
+  // Que las piezas se sientan distintas (ADR 0037). La tabla: node tools/piezas.js
+  caracter: () => mideCaracter(N.caracter),
   campo: async () => {
     const c = resume(await juegaCampo(N.campo, {}));
     return extremos(c);
@@ -221,7 +225,15 @@ function extremos(c) {
   const mejor = c.armados[0];
   const peor = c.armados.at(-1);
   console.log(`  arriba ${mejor[0]}, abajo ${peor[0]}`);
-  return { mejor: mejor[1], peor: peor[1] };
+  return { mejor: mejor[1], peor: peor[1], adorno: adorno(c) };
+}
+/** La cabeza es de adorno (ADR 0037): lo que gana, en promedio, la que más le saca
+ * a la que menos. */
+function adorno({ armados: todos }) {
+  const gana = Object.keys(CABEZAS).map((cabeza) =>
+    media(todos.filter(([id]) => id.endsWith(`-${cabeza}`)).map(([, g]) => g)),
+  );
+  return Math.max(...gana) - Math.min(...gana);
 }
 export const CONTROLES = JSON.parse(
   fs.readFileSync(new URL("./balance-controles.json", import.meta.url), "utf8"),

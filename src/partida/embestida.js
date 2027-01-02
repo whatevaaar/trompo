@@ -24,6 +24,8 @@ export const EMBESTIDA = {
   planta: 10,
   // A qué rapidez sale (cm/s), sin potencia y con toda.
   rapidez: [80, 170],
+  // Cuánto pesa (g) el que sale justo a esa rapidez.
+  masa: 75,
   // Lo que pega un trompo ya cansado, en partes de uno fresco.
   cansado: 0.7,
   // Lo que se inclina siempre (rad) y lo que suma si no toca a nadie.
@@ -96,6 +98,10 @@ function avisa(t, e, desde, k) {
   t.vel.x *= queda;
   t.vel.z *= queda;
 }
+/** Cuántas veces más rápido sale por lo que pesa (ADR 0037): el latigazo da el
+ * mismo empujón a todos, y uno ligero corre más.
+ * @type {(t: Trompo) => number} */
+export const ligereza = (t) => EMBESTIDA.masa / t.forma.masa;
 /** A qué rapidez sale (cm/s) con esa potencia, tal como está ahora.
  * @type {(l: Lado, potencia: number) => number} */
 export function rapidezDe({ trompo: t, zona }, potencia) {
@@ -104,7 +110,8 @@ export function rapidezDe({ trompo: t, zona }, potencia) {
   return (
     mezcla(lento, veloz, potencia) *
     mezcla(EMBESTIDA.cansado, 1, vigor) *
-    JALON[zona].pega
+    JALON[zona].pega *
+    ligereza(t)
   );
 }
 /** @type {(l: Lado, e: Embiste) => void} */

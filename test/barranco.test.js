@@ -53,12 +53,12 @@ const corre = (r, s, pasa) => {
 test("sin relieve, la física de siempre: las mismas rondas, al paso", () => {
   // Medidas en main antes del barranco: quién gana, pasos, golpes y giros.
   const HUELLA = [
-    [0, 8026, 649, 418.96, 13.871],
-    [1, 3665, 3, 12.867, 286.522],
-    [1, 11722, 3, 13.912, 220.031],
-    [0, 6124, 121, 222.476, 13.99],
-    [0, 6146, 63, 322.192, 13.878],
-    [0, 20623, 4903, 165.442, 13.869],
+    [1, 7878, 4, 13.996, 242.118],
+    [1, 5742, 3, 11.3, 220.124],
+    [0, 10641, 1, 216.37, 13.923],
+    [0, 10659, 37, 47.383, 9.451],
+    [0, 6684, 191, 319.431, 13.985],
+    [0, 9350, 5910, 201.618, 13.921],
   ];
   HUELLA.forEach((espera, k) => {
     const lado = (i, mano) => ({ armado: armados()[i % 27], mano });

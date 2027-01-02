@@ -8,7 +8,7 @@ Juegas «La cuadra»: nueve pasos contra los vecinos, en orden, y al final te ll
 
 Todo lo tuyo vive en un solo texto, `trompo.juego` (ADR 0039): tus trompos, sus piezas, su pinta por campos, tu caja y la campaña. Lo de versiones anteriores se muda solo y no se borra; a quien ya jugaba se le dice una vez. Una partida de campaña a medias se sigue desde la última ronda.
 
-La mecánica: física 3D con bordo, jalón en tres zonas, embestida, plantarse y picada, que se contestan entre sí (ADR 0017 y 0018), desgaste y 27 armados, con el estilo «Patio dibujado» (ADR 0011) y la paleta «Lotería» (ADR 0024). Los gestos se enseñan con pistas mientras juegas (ADR 0019). Cuatro lugares: el Patio y la Cancha solo cambian el aspecto; la Carpintería tiene montones de aserrín (ADR 0033), y la Azotea no tiene bordo y caerse pierde la ronda (ADR 0026). Siete vecinos que hacen gestos y juegan a su modo (ADR 0027 y 0029). Contra dos se juega a tres puntos, con cerillos (ADR 0035 y 0036). Suena (ADR 0023), el daño se ve (ADR 0030) y se instala como app, sin internet (ADR 0028).
+La mecánica: física 3D con bordo, jalón en tres zonas, embestida, plantarse y picada, que se contestan entre sí (ADR 0017 y 0018), desgaste y 27 armados cuyas puntas y cuerpos se distinguen en la pelea (la cabeza es de adorno, ADR 0037), con el estilo «Patio dibujado» (ADR 0011) y la paleta «Lotería» (ADR 0024). Los gestos se enseñan con pistas mientras juegas (ADR 0019). Cuatro lugares: el Patio y la Cancha solo cambian el aspecto; la Carpintería tiene montones de aserrín (ADR 0033), y la Azotea no tiene bordo y caerse pierde la ronda (ADR 0026). Siete vecinos que hacen gestos y juegan a su modo (ADR 0027 y 0029). Contra dos se juega a tres puntos, con cerillos (ADR 0035 y 0036). Suena (ADR 0023), el daño se ve (ADR 0030) y se instala como app, sin internet (ADR 0028).
 
 El taller es todavía la caja de cerillos abierta, con solo las piezas que tienes (ADR 0025 y 0032). La caja de Tesoros enseña tus trompos de verdad y ahí se escoge con cuál juegas (ADR 0021). Hay tres familias con un modelo cada una (ADR 0040); dos se ganan en la campaña.
 
@@ -51,7 +51,7 @@ El taller es todavía la caja de cerillos abierta, con solo las piezas que tiene
 - Falta oír el resto en iPhone y Android: volumen, si cansa, y que regrese después de una llamada.
 - Los vecinos nadie los ha visto en un teléfono: falta saber si sus gestos se notan sin distraer y si la presentación cansa (`TIEMPO`, en `src/dibujo/rivales/careo.js`).
 - Las mañas solo las han jugado manos simuladas: falta saber si se reconocen sin ver el nombre.
-- Dos defectos que se dejaron porque arreglarlos mueve las cifras del balance: `adivina` (`src/partida/manos.js`) le cambia un poco la velocidad vertical al rival al calcular a dónde va, y en `tools/juega.js` el lado 1 ve los avisos del otro 0.1 s antes. `tools/manas.js` alterna los lados por eso.
+- Tres defectos que se dejaron porque arreglarlos mueve las cifras del balance: una mano adelanta su embestida como si su trompo pesara 75 g (`embisteCon`, en `src/partida/manos.js`); `adivina` (`src/partida/manos.js`) le cambia un poco la velocidad vertical al rival al calcular a dónde va, y en `tools/juega.js` el lado 1 ve los avisos del otro 0.1 s antes. `tools/manas.js` alterna los lados por eso.
 - El daño nadie lo ha visto en un teléfono: falta saber si en la pelea se entiende que la punta está chueca porque el trompo cojea, y cuánto tarda en tallarse al empezar.
 - El gesto solo se ha probado con mouse simulado: sus umbrales (`GESTO` y `LATIGO`, en `src/entrada/gesto.js`) piden dedos reales. Sobre todo, dónde empieza «con madre» y qué tan rápido hay que ir para despegarse estando plantado (`ultimo`).
 - El barranco solo lo han jugado manos simuladas. Falta sentirlo en un teléfono: si la orilla da miedo, si la cámara de la caída marea y si «con madre» ahí es demasiado (ADR 0026).
@@ -59,9 +59,10 @@ El taller es todavía la caja de cerillos abierta, con solo las piezas que tiene
 - En la bolita esconderse ya no paga (29 %, con tope de 30), salvo en la Azotea, donde por eso no se ofrece. Las parejas de vecinos por lugar están en `src/partida/parejas.js` y qué metas se movieron, en el ADR 0035.
 - La bolita nadie la ha jugado en un teléfono: falta saber si con tres se entiende quién ataca a quién, si la flechita basta para hallar el tuyo, si los cerillos se leen y cómo corre con tres en gama media (ADR 0036).
 - Las familias nuevas solo se han visto en computadora: falta verlas en un teléfono y preguntar cuál se llevarían.
-- Los niveles de la campaña se midieron con manos simuladas y la física está cambiando: al terminar, `node tools/campana.js` y ajustar `nivel` en `src/piezas/campanas.js` (ADR 0038).
 - El guardado v2 se ha probado en Node y en Chromium con guardados de versiones viejas: falta en Safari y en modo privado.
-- El paso 9 (La Seño, experto) lo ganan pocas manos simuladas, 13 % de novata: puede ser un muro al final.
+- El carácter de las piezas lo midió una mano simulada, con un corte puesto por nosotros: falta que una persona diga sin ayuda qué cambia con el clavo o con el ancho (ADR 0037).
+- En la Azotea lo ligero sale volando: los 27 armados van de 30 a 67 % (chata y alto, el peor; bola y ancho, el mejor), cuando antes iban de 40 a 61. Falta decidir si se empareja (ADR 0037). Ahí la compuerta no revisa los 27 armados.
+- El taller todavía no enseña las frases ni las medidas de cada pieza: ya están en `src/piezas/caracter.js`.
 - Los nombres de piezas y acciones son provisionales.
 
 ## Cómo se trabaja
@@ -70,6 +71,7 @@ El taller es todavía la caja de cerillos abierta, con solo las piezas que tiene
 - Una rama y un PR por fase, y se integra solo en verde (ADR 0003). En borrador el CI solo corre lo barato: márcalo como listo y espera la corrida completa.
 - Cada función trae sus pruebas. Al tocar física, piezas, acciones o manos, corre `npm run balance`.
 - El tuning vive en tablas con nombre: `PISO`, `BORDO`, `BARRANCO` y `LOMA` (`src/fisica/relieve.js`), `CHOQUE` (`src/fisica/mundo.js`), `ORILLA` (`src/partida/orilla.js`), `CAMINO` (`src/partida/lomas.js`), `CUERDA` y `JALON` (`src/partida/lanzar.js`), `EMBESTIDA` (`src/partida/embestida.js`), `PLANTARSE` (`src/partida/plantarse.js`), `PICADA` (`src/partida/picada.js`), `AGUANTE` (`src/partida/dano.js`), `MANAS` (`src/partida/manas.js`), `ESTILO` (`src/partida/estilo.js`), `ATIENDE` y `CALMA` (`src/partida/atiende.js`), `FUERA` (`src/partida/fuera.js`), `PUNTOS` (`src/partida/puntos.js`), `PAREJAS` (`src/partida/parejas.js`), `APURA` (`src/pelea.js`) y el catálogo (`src/piezas/catalogo.js`).
+- Qué se nota de cada pieza lo dice `node tools/piezas.js`; `datos`, las cifras que van en `src/piezas/caracter.js`. Si mueves una pieza, vuelve a escribirlas y busca los extremos de la Carpintería con `node tools/monticulos.js campo`.
 - Para cambiar un sonido, edita su receta (`src/efectos/recetas.js`) y corre `npm run sonido`: lo mide y deja los WAV en `artifacts/sonido/`.
 - Dónde y cuánto se daña una pieza son tablas: `PATIO` (`src/dibujo/heridas.js`), `DELGADA` y `CHATA` (`src/dibujo/mellas.js`) y una por familia (`src/dibujo/familias/danos.js`).
 - Un lugar es un `Acabado` (`src/dibujo/escenarios.js`): su suelo, bordo o vacío, fondo y utilería. Para verlo sin pasar por el menú, `/?escenario=carpinteria`, `cancha`, `azotea` o `patio`.
