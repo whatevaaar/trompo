@@ -54,7 +54,7 @@ De a mentís, de a devis y la bolita se escogen desde el principio, sin orden ni
 ### La partida rápida
 
 - Uno o dos enemigos, dificultad y lugar, todo abierto desde el principio. Todos entran sanos, y nada se gana, se pierde ni se daña: la regla (`src/partida/rapida.js`) ni siquiera recibe lo guardado.
-- **Dos enemigos en la Azotea todavía no se ofrece:** contesta `sin-pareja`, porque `PAREJAS` no tiene ahí. Abajo están la medida y la recomendación.
+- **Dos enemigos se ofrece en los cuatro lugares.** En la Azotea, Paloma y La Seño: abajo está la medida. Un lugar sin nadie en `PAREJAS` contesta `sin-pareja`.
 
 ### La partida a medias
 
@@ -107,9 +107,17 @@ Las tres dificultades se separan en todos lados. La Cancha es la más brava y el
 
 ### Dos enemigos en la Azotea
 
-El ADR 0035 no la ofrece porque esconderse ganaba 38 % con 150 partidas. Con 300 y error de 3 puntos gana **32 % entre expertos y 19 % entre aprendices**; huir siempre, 7 %. En el Patio, esconderse da 26 %. Lo parejo es 33 %: ya no conviene.
+El ADR 0035 no la ofrecía porque esconderse ganaba 38 % con 150 partidas. Con 300 y error de 3 puntos gana **32 % entre expertos y 19 % entre aprendices**; huir siempre, 7 %. En el Patio, esconderse da 26 %. Lo parejo es 33 %: ya no conviene.
 
-**Recomendación: ofrecerla con Paloma y La Seño,** la pareja más repartida de las seis con Paloma. Gana la mano sin maña / Paloma / La Seño: 33 / 42 / 25 de novata, 21 / 25 / 54 de aprendiz y 25 / 38 / 38 entre expertos, con 24 partidas por cifra y error de 10 puntos: antes hay que repetirla con más. No se cambió `PAREJAS` porque la bolita de hoy la enseñaría en el menú. Basta agregarla ahí.
+**Se ofrece con Paloma y La Seño** desde el 2 de enero de 2027. Con 24 partidas por cifra parecía la más repartida de las seis con Paloma; se repitió con más antes de agregarla, y cumple las metas del ADR 0035: la mano sin maña gana de 20 a 50 % y nadie pasa de 55 %.
+
+| Nivel | La mano sin maña | Paloma | La Seño | Partidas y error |
+|---|---|---|---|---|
+| Novato | 25 % | 45 % | 31 % | 400, 2.5 puntos |
+| Aprendiz | 26 % | 32 % | 42 % | 400, 2.5 puntos |
+| Experto | 43 % | 27 % | 30 % | 600, 2 puntos |
+
+**Contra ellas esconderse da lo mismo que pelear:** 25, 26 y 42 % (200 partidas de novato y de aprendiz, error de 3.5; 600 de experto). Huir siempre, de 5 a 11 %.
 
 ### Tres enemigos
 
@@ -136,4 +144,4 @@ Lo que lo detiene no es la física. Entre novatos una partida dura dos minutos y
 
 ## Verificación
 
-`test/campana.test.js`: la campaña completa, la apuesta, el daño, las revanchas, las doradas y cientos de caminos al azar que llevan aparte la cuenta de qué piezas debe haber y que desde cualquier punto todo se pueda completar. Los niveles se vuelven a medir con `node tools/campana.js`, y la rápida, con `rapida`, en cerca de un minuto con la computadora libre; ocupada tarda mucho más. `todos` mide cada paso en los tres niveles, y `mesas` y `parejas`, lo que no se ofrece.
+`test/campana.test.js`: la campaña completa, la apuesta, el daño, las revanchas, las doradas y cientos de caminos al azar que llevan aparte la cuenta de qué piezas debe haber y que desde cualquier punto todo se pueda completar. Los niveles se vuelven a medir con `node tools/campana.js`, y la rápida, con `rapida`, en cerca de un minuto con la computadora libre; ocupada tarda mucho más. `todos` mide cada paso en los tres niveles, y `mesas` y `parejas`, la mesa de cuatro y la Azotea de a tres.

@@ -1,12 +1,12 @@
 // La campaña medida con manos simuladas (ADR 0038): cuánto le gana a cada paso
-// quien trae lo que ya ganó, y las mesas que todavía no se ofrecen.
+// quien trae lo que ya ganó, y otras mesas.
 //
 //   node tools/campana.js          los niveles propuestos (cerca de un minuto)
 //   node tools/campana.js todos    cada paso en los tres niveles: unos seis minutos.
 //                                  Con PASO=4, solo ese
 //   node tools/campana.js rapida   la partida rápida: cada lugar en los tres niveles
 //   node tools/campana.js mesas    la Azotea de a tres y la mesa de cuatro
-//   node tools/campana.js parejas  con quiénes se podría en la Azotea
+//   node tools/campana.js parejas  Paloma con cada vecino, en la Azotea
 //
 // Al final, cuánto medir contra lo normal: node tools/campana.js todos 2. Cada
 // parte corre en su proceso; usa un cuarto de los núcleos, o los que diga HILOS.

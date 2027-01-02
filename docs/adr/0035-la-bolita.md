@@ -33,8 +33,7 @@ Solo lo contesta `src/partida/rival.js`: quiénes siguen (`otros`), a quién le 
 
 ### Con quiénes y dónde
 
-- **Las parejas son un dato** (`PAREJAS`, en `src/partida/parejas.js`): por lugar y por la clave de la maña. Hay una en el Patio, dos en la Carpintería y tres en la Cancha.
-- **En la Azotea no se ofrece:** no tiene parejas. Ahí esconderse todavía gana 38 %.
+- **Las parejas son un dato** (`PAREJAS`, en `src/partida/parejas.js`): por lugar y por la clave de la maña. Hay una en el Patio, dos en la Carpintería, tres en la Cancha y una en la Azotea. La de la Azotea llegó después (ADR 0038): al principio esconderse ahí ganaba 38 %.
 
 ### Las manos
 
@@ -87,6 +86,9 @@ La mano sin maña, con el trompo de entrada, contra dos vecinos de su nivel: gan
 | Cancha | Chispa y La Seño | 25 / 47 / 28 | 23 / 33 / 43 | 25 / 24 / 51 |
 | Cancha | Doña Aguja y La Seño | 23 / 38 / 39 | 30 / 21 / 49 | 34 / 26 / 40 |
 | Cancha | El Cuete y Paloma | 25 / 43 / 31 | 28 / 47 / 25 | 47 / 25 / 29 |
+| Azotea | Paloma y La Seño ‡ | 25 / 45 / 31 | 26 / 32 / 42 | 43 / 27 / 30 |
+
+‡ Del 2 de enero de 2027, con 400 partidas, y 600 entre expertos (ADR 0038).
 
 † Con 750 partidas. Con 150, La Seño salía en 56 % en la primera.
 
@@ -105,7 +107,7 @@ No siempre se cumplió todo. Así quedó lo que se movió, y por qué:
 | Nadie arriba de 50 % en las 35 ternas de vecinos, por nivel (a dos rondas) | 37 de 105 se pasaban | Las parejas del juego contra una mano sin maña: ella 20–50 %, nadie arriba de 55 %, o de 60 % con Chícharo | Tres vecinos entre sí nunca se juegan. A puntos, con tope de 55 % y de 65 % con Chícharo, se pasaban 15 de 105 |
 | Entre novatos, mediana de 2 a 4 rondas y 95 % en 6 | 5 y 7 | Hasta 5 y 7 | Nadie saca a nadie: cada ronda da un punto. Con una persona que ataca debería durar menos; no está medido |
 | El Cuete, 25 % en promedio entre expertos | 21 % | Sin meta | Es su maña. Se queda como dato |
-| La bolita en la Azotea | Esconderse, 38 % | No se ofrece | Quien embiste y falla se va solo y nadie lo cobra |
+| La bolita en la Azotea | Esconderse, 38 % | Se ofrece desde el ADR 0038 | Medido con más partidas y contra su pareja, esconderse ya no conviene |
 
 ## Alternativas descartadas
 

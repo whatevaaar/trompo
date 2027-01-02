@@ -547,9 +547,8 @@ test("la partida rápida: todos los lugares y niveles, y todos sanos", () => {
   for (const enemigos of ENEMIGOS)
     for (const nivel of NIVELES)
       for (const donde of Object.keys(ESCENARIOS)) {
-        const sola = enemigos === 2 && donde === "azotea";
         const r = { enemigos, nivel, donde };
-        assert.equal(estorba(r), sola ? "sin-pareja" : null);
+        assert.equal(estorba(r), null);
         assert.deepEqual(
           entranSanos(r),
           Array.from({ length: enemigos + 1 }, sanas),

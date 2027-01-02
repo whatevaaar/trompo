@@ -11,7 +11,7 @@ import {
   Worker,
   workerData,
 } from "node:worker_threads";
-import { entreVarios } from "../src/dibujo/remate.js";
+import { arriba, entreVarios } from "../src/dibujo/remate.js";
 import { seLee, seVe } from "../src/dibujo/hueco.js";
 import { DT } from "../src/fisica/mundo.js";
 import { relieveDe } from "../src/fisica/relieve.js";
@@ -46,8 +46,13 @@ function mira(r, p, quien, cobros, rel, toca) {
   const trompos = r.lados.map((l) => l.trompo).filter((t) => t.dentro);
   const dice = comoAcabaron(r, p, quien, cobros);
   const cajas = Object.values(PANTALLAS).map((aspecto) => {
-    const { x, z } = r.lados[mio].trompo.pos;
-    const c = entreVarios({ mio: { x, z }, dice, trompos, aspecto, rel });
+    const c = entreVarios({
+      mio: arriba(r.lados[mio].trompo.pos, rel),
+      dice,
+      trompos,
+      aspecto,
+      rel,
+    });
     const puesta = c.puesta(c.en());
     const oculta = !seVe(puesta, r.lados[mio].trompo);
     return { puesta, oculta, tapa: 0, sale: 0 };

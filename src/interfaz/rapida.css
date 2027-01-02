@@ -6,8 +6,9 @@
 }
 #otro-rival {
   position: absolute;
-  top: 12%;
+  top: max(12%, 42px);
   right: 5%;
+  z-index: 1;
   min-height: 44px;
 }
 #otro-rival.quita {
@@ -40,6 +41,12 @@
 #aviso-rapida.ojo {
   color: var(--tinta);
   -webkit-text-stroke: 0;
+}
+/* Contra dos hay uno en cada esquina de arriba: en un renglón, y nunca sobre la ×. */
+.quita ~ #aviso-rapida {
+  max-width: 97%;
+  padding-inline: 8px;
+  font-size: 17px;
 }
 #cambia-rapida {
   position: absolute;

@@ -19,6 +19,7 @@ import { relieveDe } from "../src/fisica/relieve.js";
 import { armar } from "../src/piezas/catalogo.js";
 import { aLaVista } from "../src/trompos.js";
 import { azar } from "../src/base/rng.js";
+import { estorba } from "../src/partida/rapida.js";
 import { final, sigueFinal } from "../src/partida/final.js";
 import { juegan } from "../tools/juega.js";
 
@@ -30,8 +31,16 @@ test("las parejas son de vecinos que se pueden parar enfrente, y se turnan", () 
     assert.equal(conocido(mana)?.mana, mana);
   for (const [i, par] of [...PAREJAS.cancha, PAREJAS.cancha[0]].entries())
     assert.deepEqual(teTocan("cancha", 2, i), par);
-  // Donde no hay pareja, sale uno.
+  assert.deepEqual(teTocan("azotea", 2, 0), ["paloma", "seno"]);
+});
+test("donde no hay pareja, sale uno", (t) => {
+  const { azotea } = PAREJAS;
+  t.after(() => (PAREJAS.azotea = azotea));
+  PAREJAS.azotea = [];
   assert.deepEqual(teTocan("azotea", 2, 0), ["paloma"]);
+  const r = { enemigos: 2, nivel: "novato", donde: "azotea" };
+  assert.equal(estorba(r), "sin-pareja");
+  assert.equal(estorba({ ...r, enemigos: 1 }), null);
 });
 
 // --- Los colores ------------------------------------------------------------

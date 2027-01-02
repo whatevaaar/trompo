@@ -76,6 +76,15 @@ async function recorre(page, nombre) {
   await enLugar(page, "azotea");
   assert.ok(await page.isVisible("#aviso-rapida.ojo"), nombre);
   await mira("rapida-azotea");
+  await boton(page, "Poner otro rival").click();
+  await mira("rapida-azotea-dos");
+  const [aviso, quita] = await Promise.all(
+    ["#aviso-rapida", "#otro-rival"].map((id) =>
+      page.locator(id).boundingBox(),
+    ),
+  );
+  assert.ok(aviso.y + aviso.height <= quita.y, `el aviso y la ×, ${nombre}`);
+  await boton(page, "Quitar a uno").click();
   await page.check("[name=donde][value=patio]");
   await enLugar(page, "patio");
   await lija("juega-rapida");
