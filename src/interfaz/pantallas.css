@@ -23,6 +23,17 @@
   padding: 0;
   list-style: none;
 }
+/* Tu trompo: lo que queda libre se toca y lo echa a girar. */
+.echa {
+  flex: 1;
+  min-height: 0;
+  border: 0;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.echa:focus-visible {
+  outline-offset: -8px;
+}
 .pie {
   position: relative;
   flex: none;
@@ -143,6 +154,10 @@
   .estante {
     border-top: 0;
     border-left: 4px solid var(--tinta);
+  }
+  .echa {
+    position: absolute;
+    inset: 0 min(50%, 360px) 0 62px;
   }
   .cabecera,
   #estreno > h2,

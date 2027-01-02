@@ -11,7 +11,7 @@ import { telon } from "./telon.js";
 /** @import { Pantalla } from "./camino.js" */
 /** @import { Cerillo, Roce } from "./raspar.js" */
 /** @import { EnJuego } from "./salida.js" */
-/** @import { Pedidos as DelTaller } from "./taller.js" */
+/** @import { Pedidos as DelTaller } from "./banco/banco.js" */
 
 /**
  * @typedef {object} Propios
@@ -34,13 +34,15 @@ import { telon } from "./telon.js";
  * @property {Cerillo} cerillo
  * @property {Dibujo} caja  quién dibuja la caja de Tesoros
  * @property {Tuyos} tuyos
- * @typedef {Propios & DelTaller} Pedidos
+ * @property {{ ve: (p: string) => void }} cerillera  quien dibuja el menú
+ * @typedef {Propios & Omit<DelTaller, "abre" | "cierra" | "mide">} Pedidos
  */
 
 // Al regresar, el foco va al botón de donde saliste.
 /** @type {Partial<Record<Pantalla, string>>} */
 const DE = {
   taller: "al-taller",
+  pintura: "a-pintura",
   cuadra: "a-cuadra",
   rapida: "a-rapida",
   tesoros: "a-tesoros",
@@ -48,11 +50,19 @@ const DE = {
   acomoda: "a-tesoros",
 };
 /** Las que son página. */
-const PAGINAS = ["inicio", "cuadra", "vecino", "rapida", "estreno"];
+const PAGINAS = [
+  "inicio",
+  "cuadra",
+  "vecino",
+  "rapida",
+  "estreno",
+  "taller",
+  "pintura",
+];
 /** Las que se ven sobre el ruedo; las demás, sobre el menú. */
 const EN_RUEDO = ["vecino", "rapida", "juego"];
-/** Donde tu trompo se ve en grande, y se toca. */
-const CON_TROMPO = ["inicio", "taller", "estreno"];
+/** Donde tu trompo va entre el título y lo de abajo. */
+const EN_BANCO = ["taller", "pintura"];
 /** Lo que ocupa el marcador (px): la caja del remate va abajo de él. */
 const MARCADOR = 84;
 const ACOSTADO = matchMedia("(min-aspect-ratio: 1/1)");
@@ -75,6 +85,9 @@ export function menu(on) {
     const esta = pantalla !== "juego" || conHoja();
     // Mientras entra va de camino: cuenta dónde se queda.
     if (pantalla === "juego" && esta) tapa.arriba = MARCADOR;
+    const titulo = document.querySelector(`#${pantalla} > .cabecera`);
+    if (EN_BANCO.includes(pantalla) && titulo instanceof HTMLElement)
+      tapa.arriba = titulo.offsetHeight;
     if (esta && hoja instanceof HTMLElement && hoja.offsetHeight) {
       if (ACOSTADO.matches) tapa.derecha = hoja.offsetWidth;
       else tapa.abajo = $("mesa").clientHeight - hoja.offsetTop;
@@ -89,10 +102,9 @@ export function menu(on) {
     pantalla = p;
     document.body.dataset.pantalla = p;
     for (const s of secciones) s.hidden = s.id !== p;
-    $("menu").hidden = !CON_TROMPO.includes(p);
-    suTaller.pon(p === "taller");
     cerillera.ve(p);
     on.ve(p, antes);
+    suTaller.pon(p);
     const suya = document.getElementById(p);
     if (suya && PAGINAS.includes(p)) lijas.muda(suya);
     // Con otro fondo no hay de dónde venir: se encuadra de una vez.
@@ -125,7 +137,12 @@ export function menu(on) {
       va.sigue();
     },
   });
-  const suTaller = taller(on, va.cierra);
+  const suTaller = taller({
+    ...on,
+    abre: va.abre,
+    cierra: va.cierra,
+    mide: () => mide(false),
+  });
   const suSalida = salida({
     enJuego: on.enJuego,
     raja: on.raja,
@@ -169,10 +186,12 @@ export function menu(on) {
   ]).forEach(([id, p]) =>
     $(id).addEventListener("click", () => void abre(p, $(id))),
   );
+  for (const b of document.querySelectorAll(".echa"))
+    b.addEventListener("click", on.echa);
   for (const b of document.querySelectorAll(".atras"))
     b.addEventListener("click", va.cierra);
   addEventListener("keydown", (e) => {
-    const mia = pantalla === "taller" || PAGINAS.includes(pantalla);
+    const mia = PAGINAS.includes(pantalla);
     const estorba = document.querySelector("dialog[open]");
     if (e.key === "Escape" && mia && !estorba) va.cierra();
   });
@@ -189,6 +208,7 @@ export function menu(on) {
     arranca() {
       muestra("inicio", "inicio");
       va.arranca();
+      suTaller.alista();
     },
     /** La partida cambió de fase. @type {(f: string) => void} */
     fase(f) {
@@ -203,10 +223,7 @@ export function menu(on) {
     /** Si se está preguntando. */
     pausa: suSalida.abierta,
     cual: () => pantalla,
-    cuadro() {
-      if (CON_TROMPO.includes(pantalla)) suTaller.cuadro();
-      on.roza(cerillo.roce());
-    },
+    cuadro: () => on.roza(cerillo.roce()),
     dice: suTaller.dice,
     ensena: suTaller.ensena,
   };

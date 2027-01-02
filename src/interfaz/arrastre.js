@@ -46,11 +46,12 @@ export function gesto(sobre, on, arrastran = false) {
   sobre.addEventListener("pointerdown", (e) => {
     if (dedo >= 0 || e.button) return;
     boton = /** @type {Element} */ (e.target).closest("button, input");
+    // El arrastre de antes ya no cuenta: si no, se come el clic de este botón.
+    arrastra = false;
     if (boton && !arrastran) return;
     // Atrapar el dedo le quitaría el clic al botón: hasta que arrastre.
     if (!boton) sobre.setPointerCapture(e.pointerId);
     dedo = e.pointerId;
-    arrastra = false;
     trazo = [];
     junta(e);
     on.empieza(e.clientX, e.clientY, boton?.id ?? "");

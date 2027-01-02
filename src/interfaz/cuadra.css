@@ -237,6 +237,18 @@
   stroke: var(--papel-luz);
   stroke-width: 2.5;
 }
+.de-rojo {
+  --suyo: var(--rojo);
+}
+.de-azul {
+  --suyo: var(--azul);
+}
+.de-oro {
+  --suyo: var(--oro);
+}
+.de-papel {
+  --suyo: var(--papel);
+}
 .de-turquesa {
   --suyo: var(--turquesa);
 }

@@ -6,6 +6,7 @@ import { centro, COJIN, RECUESTA } from "./estuche.js";
 import { modelo } from "./modelo.js";
 import { GRUESO } from "./tinta.js";
 /** @import { Forma } from "../piezas/catalogo.js" */
+/** @import { Sellos } from "../piezas/sello.js" */
 /** @import { Modelo, Pintura } from "./modelo.js" */
 
 // Resorte (1/s²) y freno (1/s): en su lugar rebota; en la mano, no.
@@ -78,9 +79,9 @@ function deCara(eje, ve) {
 }
 
 /** Uno recién llegado, ya en su lugar.
- * @type {(clave: string, forma: Forma, piel: Pintura, lugar: number) => Pieza} */
-export function nace(clave, forma, piel, lugar) {
-  const m = modelo(forma, piel);
+ * @type {(clave: string, forma: Forma, piel: Pintura, lugar: number, sellos?: Sellos) => Pieza} */
+export function nace(clave, forma, piel, lugar, sellos) {
+  const m = modelo(forma, piel, sellos);
   m.posa(
     {
       pos: { x: 0, y: forma.cm - forma.esferas[1].z, z: 0 },

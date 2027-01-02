@@ -14,11 +14,13 @@ import {
   quietaPorPasos,
   relievePorPasos,
 } from "./pintura.js";
+import { marcasDe, sella } from "./sellado.js";
 import { aire, coma, delinea, entinta, GRUESO } from "./tinta.js";
 import { silueta, tornea } from "./torno.js";
 /** @import { Vec } from "../base/vec.js" */
 /** @import { Forma } from "../piezas/catalogo.js" */
 /** @import { Pinta } from "../piezas/pinta.js" */
+/** @import { Sellos } from "../piezas/sello.js" */
 /** @import { Trompo } from "../fisica/cuerpo.js" */
 /** @import { Estados, Grietas } from "./grietas.js" */
 /** @import { Traje } from "./familias/arte.js" */
@@ -33,6 +35,7 @@ import { silueta, tornea } from "./torno.js";
  * @property {(grueso: number) => void} contorno
  * @property {(quieto: THREE.Texture, bulto: THREE.Texture) => void} viste
  *   cambia lo pintado, sin soltar lo anterior
+ * @property {(p: Pintura) => void} repinta  lo mismo, con otra pintura de siempre
  * @property {(e?: Estados) => void} raja  cómo está cada pieza; sin decir,
  *   suelta las grietas. La primera vez las arma: que no sea en un golpe
  * @property {() => void} libera
@@ -124,8 +127,9 @@ export function despinta(p) {
   for (const t of [p.quieto, p.bulto, p.barrido]) t?.dispose();
 }
 
-/** @type {(f: Forma, p: Pintura) => Modelo} */
-export function modelo(f, p) {
+/** `sellos`: de quién era cada pieza ganada que trae.
+ * @type {(f: Forma, p: Pintura, sellos?: Sellos) => Modelo} */
+export function modelo(f, p, sellos = {}) {
   const grupo = new THREE.Group();
   const gira = new THREE.Group();
   grupo.add(gira);
@@ -134,6 +138,7 @@ export function modelo(f, p) {
   /** @type {(o: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial} */
   const material = (o) =>
     entinta(new THREE.MeshStandardMaterial({ ...PALO, ...o }));
+  const marcas = marcasDe(f, p.pinta, sellos);
   const pintado = material({
     map: p.quieto,
     bumpMap: p.bulto,
@@ -173,6 +178,7 @@ export function modelo(f, p) {
     pieza(cabeza ?? tornea(forma.cabeza), tapa),
     pieza(tornea(forma.clavo), clavo),
   ].map((m) => delinea(m, GRUESO.trompo));
+  for (const m of new Set([pintado, barrido, tapa])) sella(m, marcas);
   const capas = [cuerpo, cabeza].flatMap((g) => (g ? pieza(g, barrido) : []));
   for (const c of capas) c.castShadow = false;
   const lineas = vientos(f, grupo);
@@ -214,6 +220,13 @@ export function modelo(f, p) {
     viste(quieto, bulto) {
       pintado.map = quieto;
       pintado.bumpMap = bulto;
+    },
+    repinta(otra) {
+      this.viste(otra.quieto, otra.bulto);
+      barrido.map = otra.barrido;
+      if (!cabeza && !de.cabeza)
+        tapa.color.set(TINTAS[otra.pinta.colores.tapa]);
+      marcas.sAbajo.value.set(otra.pinta.madera);
     },
     raja(estados) {
       if (!estados) {

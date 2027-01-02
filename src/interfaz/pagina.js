@@ -2,10 +2,11 @@
 /** @import { Armado } from "../piezas/catalogo.js" */
 /** @import { Ejemplar, Estados } from "../piezas/coleccion.js" */
 /** @import { Pinta } from "../piezas/pinta.js" */
+/** @import { Sellos } from "../piezas/sello.js" */
 
 /** Una foto recortada de una cosa del juego, en ese lienzo.
- * @typedef {{ pieza: Ejemplar }
- *   | { trompo: { pinta: Pinta, armado: Armado, dano?: Estados } }
+ * @typedef {{ pieza: Ejemplar, tuya?: Pinta }
+ *   | { trompo: { pinta: Pinta, armado: Armado, dano?: Estados, sellos?: Sellos } }
  *   | { vecino: string, es?: "dorada" | "normal" | "falta" }} Que
  * @typedef {(lienzo: HTMLCanvasElement, que: Que) => void} Foto */
 

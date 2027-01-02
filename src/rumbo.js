@@ -4,16 +4,17 @@ import { cargaFamilias } from "./dibujo/familias/familias.js";
 import { siente } from "./efectos/haptica.js";
 import { resultado } from "./interfaz/pantallas/resultado.js";
 import { paginas } from "./paginas.js";
-import { frente, pendiente } from "./partida/cuadra.js";
+import { apartados, estampas, frente, pendiente } from "./partida/cuadra.js";
+import { sePinta } from "./piezas/familias.js";
 /** @import { Escena } from "./dibujo/escena.js" */
 /** @import { Oido } from "./efectos/sonido.js" */
 /** @import { Archivo } from "./interfaz/archivo.js" */
 /** @import { Pantalla } from "./interfaz/camino.js" */
+/** @import { Pedidos as DelBanco } from "./interfaz/banco/banco.js" */
 /** @import { Menu } from "./interfaz/menu.js" */
 /** @import { Mio } from "./interfaz/mio.js" */
 /** @import { Foto } from "./interfaz/pagina.js" */
-/** @import { Fase } from "./pelea.js" */
-/** @import { Armado } from "./piezas/catalogo.js" */
+/** @import { Fase, Reto } from "./pelea.js" */
 /** @import { Rapida } from "./piezas/juego.js" */
 /** @import { Pinta } from "./piezas/pinta.js" */
 /** @import { Retas } from "./reta.js" */
@@ -29,7 +30,6 @@ const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  * @param {Escena} on.vista
  * @param {Oido} on.oido
  * @param {Trompos} on.mesa
- * @param {Armado[]} on.equipo
  * @param {(como: string) => void} on.suena
  * @param {(r: Partial<Rapida>) => void} on.ponRapida
  * @param {(f: string) => void} on.enApp
@@ -39,6 +39,7 @@ const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
  * @param {(f: Fase) => void} on.ponFase
  * @param {() => Menu} on.menu
  * @param {() => Retas} on.reta
+ * @param {() => Reto} on.reto
  */
 export function rumbos({
   archivo,
@@ -46,7 +47,6 @@ export function rumbos({
   vista,
   oido,
   mesa,
-  equipo,
   suena,
   ponRapida,
   enApp,
@@ -56,6 +56,7 @@ export function rumbos({
   ponFase,
   menu,
   reta,
+  reto,
 }) {
   /** Un trompo de familia espera a que baje su arte. @type {Foto} */
   const foto = (lienzo, que) => {
@@ -94,7 +95,8 @@ export function rumbos({
   });
   /** Con otro de los tuyos, desde donde se ve con cuál vas. */
   function otroTrompo() {
-    if (mio.armario.detenida()) return avisa(mio.armario.cajon().dice);
+    const aMedias = mio.armario.aMedias();
+    if (aMedias) return avisa(aMedias);
     mio.otro();
     cambia("pieza");
     if (menu().cual() === "rapida") paraRapida();
@@ -180,8 +182,7 @@ export function rumbos({
     const pinta = () => {
       if (menu().cual() !== "estreno") return;
       repinta(0, t.pinta);
-      equipo[0] = t.armado;
-      mesa.viste();
+      mesa.ensena(t.armado, t);
       mesa.echa();
       oido.suena({ que: "premio", como: "ganas" });
       siente("premio");
@@ -197,8 +198,7 @@ export function rumbos({
   function vuelveAlMio() {
     vista.menu.fiesta(false);
     repinta(0, mio.pinta());
-    equipo[0] = mio.armario.armado();
-    mesa.viste();
+    mesa.ensena(mio.armario.armado());
   }
   /** El que sigue por estrenar o, si ya no hay, a donde se pidió.
    * @type {(luego: Pantalla) => void} */
@@ -216,6 +216,8 @@ export function rumbos({
   });
   $("cambia-aqui").addEventListener("click", otroTrompo);
 
+  /** La pintura que acabas de ganar. @type {string | undefined} */
+  let bote;
   /** Acabó: lo que quedó, y qué sigue. */
   function ensena() {
     acabo = true;
@@ -226,10 +228,12 @@ export function rumbos({
     );
     const suya = pieza?.da.que === "pieza" ? pieza.da.pieza.lugar : "";
     const perdio = !!q && !q.gano;
-    $("ponselo").hidden = !suya && !perdio;
-    $("ponselo").textContent = perdio
-      ? "Al taller"
-      : `Póns${suya === "cuerpo" ? "elo" : "ela"}`;
+    bote = q?.cosas.flatMap(({ da }) =>
+      da.que === "pintura" ? da.cual : [],
+    )[0];
+    $("ponselo").hidden = !suya && !perdio && !bote;
+    const gana = bote ? "Píntalo" : `Póns${suya === "cuerpo" ? "elo" : "ela"}`;
+    $("ponselo").textContent = perdio ? "Al taller" : gana;
     $("a-inicio").hidden = !!q?.gano;
     const gano = reta().llegaron().length ? "¡A ver!" : "Al camino";
     $("otra-vez").textContent = q?.gano ? gano : "Otra vez";
@@ -252,6 +256,10 @@ export function rumbos({
   }
   /** Lo que ganaste, a tu trompo; o, si perdiste, a ver con qué vas. */
   function ponselo() {
+    if (bote) {
+      menu().ensena(bote);
+      return menu().va.ve("taller", "pintura");
+    }
     const clave = reta().ponselo();
     menu().ensena(clave);
     if (clave) menu().va.ve("taller");
@@ -269,9 +277,46 @@ export function rumbos({
     mesa.echa();
     if (dice) avisa(dice);
   }
+  /** Lo que piden el taller y la mesa de pintura (ADR 0042).
+   * @satisfies {Partial<DelBanco>} */
+  const banco = {
+    foto,
+    juego: archivo.juego,
+    mio() {
+      const { nombre, mano } = mio.puesto();
+      const [puso, deSuyo] = [mio.nombre(), mio.deSuyo()];
+      return { nombre, mano, puso, deSuyo, pinta: mio.pinta() };
+    },
+    /** @type {DelBanco["prueba"]} */
+    prueba(q) {
+      mesa.ensena(q?.armado ?? mio.armario.armado(), q ?? undefined);
+      reto().prueba();
+      vista.menu.salta();
+    },
+    /** @type {DelBanco["pinta"]} */
+    pinta(p) {
+      mesa.pinta(p);
+      vista.menu.salta();
+    },
+    repinta: mio.repinta,
+    ensena: vista.menu.ensena,
+    voltea: vista.menu.voltea,
+    /** @type {DelBanco["muestra"]} */
+    muestra: (...q) =>
+      void import("./dibujo/muestras.js").then((m) => m.muestra(...q)),
+    otroTrompo() {
+      mio.usa(archivo.juego().trompos.findIndex((t) => sePinta(t)));
+      cambia("pieza");
+    },
+  };
   return {
     /** Lo que le toca del menú. */
-    pide: { alista, entra, ve, otraVez, ponselo, sale },
+    pide: { ...banco, alista, entra, ve, otraVez, ponselo, sale },
+    /** Lo que dice la caja de la campaña. */
+    caja: {
+      estampas: () => estampas(archivo.juego()),
+      faltan: () => apartados(archivo.juego()),
+    },
     ensena,
   };
 }

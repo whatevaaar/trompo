@@ -1,5 +1,5 @@
 // El cielo del menú: rayos y sol de etiqueta de cerillos, con el letrero aparte
-// para que suba cuando tu trompo crece y nunca lo tape (ADR 0025).
+// (ADR 0025).
 import * as THREE from "three";
 import { lista } from "../../base/num.js";
 import { azar, rango, una } from "../../base/rng.js";
@@ -144,7 +144,7 @@ function titulo() {
   return malla;
 }
 
-/** @type {(base: Tinta) => { grupo: THREE.Group, lejos: THREE.Color, pon: (base: Tinta) => void, letrero: () => number, alza: (cm: number) => void, fiesta: (si: boolean) => void }} */
+/** @type {(base: Tinta) => { grupo: THREE.Group, lejos: THREE.Color, pon: (base: Tinta) => void, letrero: () => number, fiesta: (si: boolean) => void }} */
 export function cielo(base) {
   const g = lienzo(BARDA.px[0], BARDA.px[1]);
   const map = textura(g);
@@ -180,9 +180,6 @@ export function cielo(base) {
       deFiesta = si;
       letrero.visible = !si;
       pon(suya);
-    },
-    alza(cm) {
-      letrero.position.y = LETRERO.en[1] + cm;
     },
   };
 }

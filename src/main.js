@@ -19,7 +19,6 @@ import { menu } from "./interfaz/menu.js";
 import { tuTrompo } from "./interfaz/mio.js";
 import { noticias } from "./interfaz/noticia.js";
 import { tablero } from "./interfaz/tablero.js";
-import { estado } from "./partida/dano.js";
 import { embiste } from "./partida/embestida.js";
 import { pica } from "./partida/picada.js";
 import { marca } from "./marca.js";
@@ -95,7 +94,7 @@ const equipo = [mio.armario.armado(), mio.armario.armado()];
 const mesa = trompos({
   vista,
   equipo,
-  dano: () => mio.armario.dano(),
+  trae: () => ({ dano: mio.armario.dano(), sellos: mio.armario.sellos() }),
   enMenu: () => fase() === "arma",
   enEspera: () => fase() === "mira",
 });
@@ -117,7 +116,6 @@ const rumbo = rumbos({
   vista,
   oido,
   mesa,
-  equipo,
   suena,
   ponRapida,
   enApp,
@@ -127,27 +125,32 @@ const rumbo = rumbos({
   ponFase: (f) => ponFase(f),
   menu: () => elMenu,
   reta: () => reta,
+  reto: () => reto,
 });
 const elMenu = menu({
   armario: mio.armario,
-  estado: (e) => estado(e.lugar, e.estado),
   cambia,
   otraMano() {
     mio.otraMano();
     suena("toca");
     guardaMio();
   },
+  suena: (como) => {
+    suena(como);
+    siente("escoge");
+  },
   nombra(nombre) {
     if (mio.nombra(nombre)) cambia("pinta");
-  },
-  otraPinta() {
-    if (mio.armario.detenida() || !mio.repinta(semilla())) return cambia();
-    cambia("pinta");
   },
   echa() {
     suena("gira");
     vista.menu.salta();
     mesa.echa();
+  },
+  echalo() {
+    suena("gira");
+    // Con menos movimiento gira en su lugar, sin pasearse.
+    mesa.echa(calma ? undefined : { zurda: mio.mano() === "zurda" });
   },
   cerillera: vista.menu,
   cerillo,
@@ -167,8 +170,10 @@ const elMenu = menu({
     todos: mio.enCaja,
     orden: mio.orden,
     mueve: mio.mueve,
+    ...rumbo.caja,
     juega(cual) {
-      if (mio.armario.detenida()) return mio.armario.cajon().dice;
+      const aMedias = mio.armario.aMedias();
+      if (aMedias) return aMedias;
       mio.usa(cual);
       cambia("pieza");
       return "";
@@ -337,6 +342,7 @@ const asoma = {
   linea,
   oido,
   portada,
+  taller: { prueba: mesa.probando, pintado: mesa.pintado },
 };
 Object.defineProperty(window, "__trompo", {
   get: () => ({
@@ -357,13 +363,7 @@ function guardaMio() {
   const q = mio.puesto();
   vista.menu.pinta(q);
   vista.caja.trae(mio.todos());
-  elMenu.dice({
-    nombre: q.nombre,
-    puso: mio.nombre(),
-    deSuyo: mio.deSuyo(),
-    mano: q.mano,
-    sePinta: mio.sePinta(),
-  });
+  elMenu.dice();
   $("nombre-0").textContent = q.nombre;
   if (!archivo.guardado()) noticia.noGuarda();
 }

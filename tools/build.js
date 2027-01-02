@@ -69,8 +69,18 @@ const estilo = await esbuild.build({
   // El fondo de un diálogo no hereda de :root en navegadores de antes de 2024.
   banner: { css: `:root,::backdrop{${css}}` },
 });
-// Los que nombra la página: una parte que baja aparte también es «entrada».
-const ENTRADAS = ["src/main.js", "src/estilo.css"];
+/** El del taller baja aparte, con lo suyo (ADR 0042). */
+const banco = await esbuild.build({
+  ...opciones,
+  entryPoints: { banco: "src/interfaz/banco.css" },
+});
+// Los que nombra la página, y cómo los llama: una parte que baja aparte también es
+// «entrada».
+const ENTRADAS = {
+  "src/main.js": "patio.js",
+  "src/estilo.css": "patio.css",
+  "src/interfaz/banco.css": "banco.css",
+};
 const juego = {
   ...opciones,
   entryPoints: { patio: "src/main.js" },
@@ -81,7 +91,7 @@ const juego = {
 /** Lo que `patio.js` importa de entrada: la página lo pide a la par, no después.
  * @type {string[]} */
 let junto = [];
-const salidas = [estilo];
+const salidas = [estilo, banco];
 if (sirve) {
   const c = await esbuild.context(juego);
   await c.watch();
@@ -92,8 +102,9 @@ const compilados = salidas
   .flatMap(({ metafile }) => Object.entries(metafile.outputs))
   .map(([ruta, { entryPoint, imports }]) => {
     const archivo = path.basename(ruta);
-    if (ENTRADAS.includes(entryPoint ?? "")) {
-      sale[`patio${path.extname(ruta)}`] = archivo;
+    const suyo = ENTRADAS[entryPoint ?? ""];
+    if (suyo) {
+      sale[suyo] = archivo;
       const suyos = imports.filter((i) => i.kind === "import-statement");
       junto = [...junto, ...suyos.map((i) => path.basename(i.path))];
     }

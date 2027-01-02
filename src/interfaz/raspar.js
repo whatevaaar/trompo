@@ -2,9 +2,9 @@
 // cada pantalla desde donde se avanza, y un solo cerillo que se muda a la que se ve.
 import { gesto, sinDedo } from "./arrastre.js";
 import { sabeRaspar } from "./guardado.js";
-/** @import { Marco } from "./blancos.js" */
 /** @import { Telon } from "./telon.js" */
 
+/** @typedef {{ x: number, y: number, w: number, h: number }} Marco */
 /** Dónde va el dedo se dice en partes de la lija.
  * @typedef {object} Cerillo
  * @property {(lija: HTMLElement) => void} en  se muda a ésa

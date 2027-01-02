@@ -146,51 +146,66 @@
         </button>
       </div>
     </aside>
-    <main>
-      <div id="menu" hidden>
-        <section
-          id="taller"
-          class="caja"
-          aria-labelledby="taller-titulo"
-          hidden
-        >
-          <h2 id="taller-titulo" class="oculto" tabindex="-1">Tu trompo</h2>
+    <main data-banco="%banco.css%">
+      <!-- Lo demás de estas dos lo arma lo que baja aparte (ADR 0042). -->
+      <section
+        id="taller"
+        class="pantalla banco"
+        aria-labelledby="taller-titulo"
+        hidden
+      >
+        <div class="cabecera">
+          <button type="button" class="icono atras" aria-label="Regresar">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 2 18 5 11 12 18 19 15 22 5 12Z" />
+            </svg>
+          </button>
+          <div class="titular">
+            <h2 id="taller-titulo" tabindex="-1">Taller</h2>
+            <button
+              type="button"
+              id="nombrar"
+              class="icono"
+              aria-label="Cámbiale el nombre"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 22 4 15 16 3Q19 2 21 4 22 6 21 8L9 20Z" />
+              </svg>
+            </button>
+          </div>
           <button
             type="button"
-            id="cierra-taller"
-            class="blanco"
-            aria-label="Cerrar la caja"
-          ></button>
-          <div class="grupos"></div>
-          <button
-            type="button"
-            id="otra-pinta"
-            class="blanco"
-            aria-label="Otra pinta"
-          ></button>
-          <button
-            type="button"
-            id="mano"
-            class="blanco"
-            aria-label="Cuerda"
-          ></button>
-          <button
-            type="button"
-            id="nombrar"
-            class="blanco"
-            aria-label="Nombre"
-          ></button>
-        </section>
-        <p id="taller-dice" class="oculto" role="status"></p>
-        <div id="siempre" class="caja lista">
-          <button
-            type="button"
-            id="echa"
-            class="blanco"
-            aria-label="Echar a girar"
-          ></button>
+            id="a-pintura"
+            class="icono"
+            aria-label="Píntalo"
+          >
+            <svg class="bote" viewBox="0 0 60 64" aria-hidden="true">
+              <use href="#bote" />
+            </svg>
+          </button>
         </div>
-      </div>
+        <div class="estrado"></div>
+        <p id="taller-falta" role="status"></p>
+        <div id="taller-pie" class="pie"></div>
+      </section>
+      <section
+        id="pintura"
+        class="pantalla banco"
+        aria-labelledby="pintura-titulo"
+        hidden
+      >
+        <div class="cabecera">
+          <button type="button" class="icono atras" aria-label="Regresar">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 2 18 5 11 12 18 19 15 22 5 12Z" />
+            </svg>
+          </button>
+          <h2 id="pintura-titulo" tabindex="-1">Píntalo</h2>
+        </div>
+        <div class="estrado"></div>
+        <p id="pintura-falta" role="status"></p>
+        <div id="pintura-pie" class="pie estante"></div>
+      </section>
       <section id="inicio" class="pantalla" aria-labelledby="titulo" hidden>
         <h1 id="titulo" class="oculto">Trompo</h1>
         <div class="fichas">
@@ -226,6 +241,7 @@
             </svg>
           </button>
         </div>
+        <button type="button" class="echa" aria-label="Échalo a girar"></button>
         <div class="pie">
           <div class="puertas">
             <button type="button" id="a-tesoros" class="puerta">
@@ -356,6 +372,7 @@
         hidden
       >
         <h2 id="estreno-titulo" tabindex="-1"></h2>
+        <button type="button" class="echa" aria-label="Échalo a girar"></button>
         <div class="pie hoja">
           <div class="dicho">
             <canvas></canvas>
@@ -371,8 +388,14 @@
           </div>
         </div>
       </section>
-      <section id="tesoros" aria-labelledby="tesoros-titulo" hidden>
+      <section
+        id="tesoros"
+        aria-labelledby="tesoros-titulo"
+        aria-describedby="estampas"
+        hidden
+      >
         <h2 id="tesoros-titulo" class="oculto" tabindex="-1">Tesoros</h2>
+        <p id="estampas" class="oculto"></p>
         <button type="button" id="volver" class="icono">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -383,9 +406,12 @@
         <div id="lugares"></div>
         <p id="rotulo" tabindex="-1" hidden><b></b><span></span></p>
         <button type="button" id="mudar">Cambiar de lugar</button>
-        <button type="button" id="juega-con" class="principal" hidden>
-          Jugar con éste
-        </button>
+        <div id="con-el" class="botones" hidden>
+          <button type="button" id="caja-taller">Al taller</button>
+          <button type="button" id="juega-con" class="principal">
+            Jugar con éste
+          </button>
+        </div>
         <p id="pista" role="status"></p>
       </section>
     </main>

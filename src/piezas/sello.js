@@ -1,5 +1,6 @@
 // Cómo se ve un trompo y de quién era cada pieza ganada (ADR 0039): el tuyo se ve
-// siempre como es (`pintaDeTrompo`). Falta dibujarle el sello del vecino a cada ganada.
+// siempre como es (`pintaDeTrompo`), y cada ganada lleva quemado el sello de su vecino
+// (ADR 0042).
 import { FAMILIAS, pintaDe, seConoce } from "./familias.js";
 import { puestas } from "./juego.js";
 import { paraDibujar } from "./pintado.js";
@@ -14,6 +15,9 @@ import { pintaDe as deGanada, vecinoDe } from "./trofeos.js";
  * @property {string} vecino   su clave
  * @property {string} nombre   cómo se llama
  * @property {Colores} colores  los del trompo del que salió
+ *
+ * @typedef {Partial<Record<Lugar, Pick<Sello, "vecino">>>} Sellos  los de un trompo; lo
+ *   que falte no lleva
  */
 
 /** Un trompo como es, sin importar qué traiga puesto: el arte de su modelo, o como lo

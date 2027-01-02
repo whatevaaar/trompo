@@ -11,6 +11,7 @@ import { vecinos } from "./rivales/llegada.js";
 /** @import { Armado } from "../piezas/catalogo.js" */
 /** @import { Ejemplar, Estados } from "../piezas/coleccion.js" */
 /** @import { Pinta } from "../piezas/pinta.js" */
+/** @import { Sellos } from "../piezas/sello.js" */
 /** @import { G } from "./lienzo.js" */
 /** @import { Vecinos } from "./rivales/llegada.js" */
 
@@ -20,6 +21,9 @@ const CAMARA = {
   sube: { punta: 0.3, cuerpo: 0.3, cabeza: 0.72, trompo: 0.22 },
   aire: { punta: 1, cuerpo: 1, cabeza: 1, trompo: 0.9 },
 };
+/** Las piezas de un mismo lugar, a la misma escala: así se ve cuál es ancha. Lo que se ve
+ * a lo alto (cm). */
+const IGUAL = { punta: 3, cuerpo: 5.6, cabeza: 2.7 };
 const SOL = { fuerza: 2.6, desde: [-0.7, 1, 1], cielo: 1.1 };
 /** El contorno, en partes de la foto: en chico va más grueso. */
 const FILO = { pieza: 0.028, trompo: 0.02 };
@@ -30,9 +34,10 @@ const RATO = 6;
 /** Un cuarto de vuelta: el nombre, de frente. */
 const DE_FRENTE = Math.PI / 2;
 
-/**
- * @typedef {{ pieza: Ejemplar }
- *   | { trompo: { pinta: Pinta, armado: Armado, dano?: Estados } }
+/** Un trompo completo. @typedef {{ pinta: Pinta, armado: Armado, dano?: Estados, sellos?: Sellos }} Suyo */
+/** `tuya`: la pinta del trompo donde va esa pieza.
+ * @typedef {{ pieza: Ejemplar, tuya?: Pinta }
+ *   | { trompo: Suyo }
  *   | { vecino: string, es?: "dorada" | "normal" | "falta" }} Que  `falta`: todavía no
  *   es estampa, es su puro retrato
  * @typedef {{ lienzo: HTMLCanvasElement, que: Que }} Pedido
@@ -40,24 +45,26 @@ const DE_FRENTE = Math.PI / 2;
  * @property {THREE.Group} grupo
  * @property {keyof typeof CAMARA.sube} como
  * @property {number} filo
+ * @property {number} [cabe]  lo que se ve a lo alto (cm); sin decir, lo que mida
  * @property {() => void} suelta
  */
-/** @type {(e: Ejemplar) => Generator<void, Posa>} */
-function* dePieza(e) {
-  const { grupo, pasos } = pieza(e, true);
+/** @type {(e: Ejemplar, tuya?: Pinta) => Generator<void, Posa>} */
+function* dePieza(e, tuya) {
+  const { grupo, pasos } = pieza(e, true, tuya);
   if (pasos) yield* pasos;
   return {
     grupo,
     como: e.lugar,
     filo: FILO.pieza,
+    cabe: tuya && IGUAL[e.lugar],
     suelta: () => suelta(grupo),
   };
 }
-/** @type {(t: { pinta: Pinta, armado: Armado, dano?: Estados }) => Generator<void, Posa>} */
-function* deTrompo({ pinta, armado, dano }) {
+/** @type {(t: Suyo) => Generator<void, Posa>} */
+function* deTrompo({ pinta, armado, dano, sellos }) {
   const piel = yield* pinturaChica(pinta);
   yield;
-  const m = modelo(armar(armado), piel);
+  const m = modelo(armar(armado), piel, sellos);
   const [pos, eje] = [
     { x: 0, y: 0, z: 0 },
     { x: 0, y: 1, z: 0 },
@@ -78,6 +85,16 @@ function* deTrompo({ pinta, armado, dano }) {
   };
 }
 
+/** Lo que mide: el de la página, lo que se ve; el que no está en ella, lo que trae.
+ * @type {(lienzo: HTMLCanvasElement) => { ancho: number, alto: number, nitidez: number }} */
+function tamano(lienzo) {
+  const { isConnected: si, width, height } = lienzo;
+  return {
+    ancho: si ? lienzo.clientWidth : width,
+    alto: si ? lienzo.clientHeight : height,
+    nitidez: si ? Math.min(NITIDEZ, devicePixelRatio) : 1,
+  };
+}
 /** @param {THREE.WebGLRenderer} render */
 export function fotos(render) {
   const escena = new THREE.Scene();
@@ -100,6 +117,8 @@ export function fotos(render) {
     faltan = [...esperan, ...faltan];
     esperan = [];
   }
+  /** A quién avisarle que ya salió. @type {WeakMap<HTMLCanvasElement, () => void>} */
+  const avisan = new WeakMap();
   /** @type {Pedido[]} */
   let faltan = [];
   /** La que se está pintando.
@@ -107,7 +126,7 @@ export function fotos(render) {
   let va = null;
 
   /** @type {(p: Posa) => void} */
-  function posa({ grupo, como, filo }) {
+  function posa({ grupo, como, filo, cabe }) {
     grupo.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       const grueso = o.material.uniforms?.grueso;
@@ -117,11 +136,11 @@ export function fotos(render) {
     const { campo } = CAMARA;
     const [sube, aire] = [CAMARA.sube[como], CAMARA.aire[como]];
     const medio = Math.tan((campo * Math.PI) / 360);
-    const alto =
-      Math.max(
-        tam.y * Math.cos(sube) + tam.z * Math.sin(sube),
-        tam.x / cam.aspect,
-      ) * aire;
+    const suyo = Math.max(
+      tam.y * Math.cos(sube) + tam.z * Math.sin(sube),
+      tam.x / cam.aspect,
+    );
+    const alto = cabe ? cabe / Math.min(1, cam.aspect) : suyo * aire;
     const largo = alto / 2 / medio + tam.z / 2;
     cam.position.set(
       centro.x,
@@ -134,10 +153,14 @@ export function fotos(render) {
    * @type {(lienzo: HTMLCanvasElement) => G | null} */
   function abre(lienzo) {
     const { domElement: mesa } = render;
-    const nitidez = Math.min(NITIDEZ, devicePixelRatio);
-    const w = Math.min(mesa.width, Math.round(lienzo.clientWidth * nitidez));
-    const h = Math.min(mesa.height, Math.round(lienzo.clientHeight * nitidez));
-    if (!w || !h) return null;
+    const { ancho, alto, nitidez } = tamano(lienzo);
+    const w = Math.min(mesa.width, Math.round(ancho * nitidez));
+    const h = Math.min(mesa.height, Math.round(alto * nitidez));
+    if (!w || !h) {
+      // Quitaron la hoja mientras salía: si regresa, se vuelve a pedir.
+      delete lienzo.dataset.foto;
+      return null;
+    }
     [lienzo.width, lienzo.height] = [w, h];
     return lienzo.getContext("2d");
   }
@@ -183,17 +206,19 @@ export function fotos(render) {
       t: 0,
       cual: "reposo",
       k: 1,
-      nitidez: lienzo.width / (lienzo.clientWidth || 1),
+      nitidez: tamano(lienzo).nitidez,
       hoja: es === "dorada" ? oro.base : papel.base,
       sola: es === "falta",
     });
     dibujo.elige(null);
     lienzo.dataset.lista = "";
+    avisan.get(lienzo)?.();
   }
   return {
-    /** Lo mismo que ya trae ese lienzo no se toma otra vez.
-     * @type {(lienzo: HTMLCanvasElement, que: Que) => void} */
-    pide(lienzo, que) {
+    /** Lo mismo que ya trae ese lienzo no se toma otra vez. `lista`: ya salió la de un
+     * vecino. @type {(lienzo: HTMLCanvasElement, que: Que, lista?: () => void) => void} */
+    pide(lienzo, que, lista) {
+      if (lista) avisan.set(lienzo, lista);
       const clave = JSON.stringify(que);
       if (lienzo.dataset.foto === clave) return;
       lienzo.dataset.foto = clave;
@@ -213,7 +238,7 @@ export function fotos(render) {
         faltan = resto;
         const { lienzo, que } = pedido;
         // Ya quitaron la hoja: si regresa, se vuelve a pedir.
-        if (!lienzo.clientWidth) {
+        if (!tamano(lienzo).ancho) {
           delete lienzo.dataset.foto;
           return;
         }
@@ -221,7 +246,7 @@ export function fotos(render) {
           return void espera(pedido).catch(() => (esperan = []));
         if ("vecino" in que) return retrata(lienzo, que.vecino, que.es);
         const pasos =
-          "pieza" in que ? dePieza(que.pieza) : deTrompo(que.trompo);
+          "pieza" in que ? dePieza(que.pieza, que.tuya) : deTrompo(que.trompo);
         va = { pedido, pasos };
       }
       const { value, done } = va.pasos.next();

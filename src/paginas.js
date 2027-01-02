@@ -55,12 +55,13 @@ export function paginas({ archivo, mio, foto, escoge, cambia, otro }) {
     sePuedeDos: (donde) => PAREJAS[donde].length > 0,
   });
   const comoVas = () => {
-    const [pinta, armado, dano] = [
-      mio.pinta(),
-      mio.armario.armado(),
-      mio.armario.dano(),
-    ];
-    return { pinta, armado, dano };
+    const { armario } = mio;
+    return {
+      pinta: mio.pinta(),
+      armado: armario.armado(),
+      dano: armario.dano(),
+      sellos: armario.sellos(),
+    };
   };
   /** Nunca ha ganado nada: solo se ve por dónde empezar. */
   const nuevo = () => {

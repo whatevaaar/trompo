@@ -16,8 +16,10 @@ import {
 import { adorna } from "./adornos.js";
 import { rotula } from "./letras.js";
 import { disco, lienzo, rayos, VUELTA } from "./lienzo.js";
+import { pega } from "./pegadas.js";
 import { mancha, raya, trazo } from "./plumilla.js";
 /** @import { G, P } from "./lienzo.js" */
+/** @import { Pegada } from "./pegadas.js" */
 
 /** La veta clarita, cuánto cubre (%). */
 const VETA = 56;
@@ -133,36 +135,33 @@ const ESTAMPA = {
   px: [896, 1168],
   rayos: { n: 28, claro: TINTAS.oro, oscuro: rojo.base, centro: 0.7 },
   // El título va junto a la bisagra: acostado es lo único que se alcanza a ver.
-  titulo: { px: 168, ancho: 720, grueso: 15, fondo: 20, y: 0.83 },
-  adornos: { y: 0.61, x: [0.25, 0.5, 0.75] },
+  titulo: { px: 168, ancho: 720, grueso: 15, fondo: 20, y: 0.845 },
   marco: [
     { orilla: 0, w: 44, color: TINTA },
     { orilla: 26, w: 22, color: TINTAS.papel },
     { orilla: 48, w: 8, color: TINTA },
   ],
 };
-/** La estampa de adentro de la tapa. @type {() => G} */
-export function estampa() {
+/** La estampa de adentro de la tapa, con las de los vecinos pegadas; en el mismo
+ * lienzo, para volver a pintarla cuando llega otra.
+ * @type {(suyas?: readonly Pegada[], timbre?: (vecino: string) => HTMLCanvasElement | undefined, g?: G) => G} */
+export function estampa(
+  suyas = [],
+  timbre = () => undefined,
+  g = lienzo(ESTAMPA.px[0], ESTAMPA.px[1]),
+) {
   const [w, h] = ESTAMPA.px;
-  const g = lienzo(w, h);
   const { n, claro, oscuro, centro } = ESTAMPA.rayos;
   g.save();
   g.translate(w / 2, h * centro);
   rayos(g, h, claro, oscuro, n);
   g.restore();
+  pega(g, w, suyas, timbre);
   for (const { orilla, w: grueso, color } of ESTAMPA.marco) {
     g.strokeStyle = color;
     g.lineWidth = grueso;
     g.strokeRect(orilla, orilla, w - 2 * orilla, h - 2 * orilla);
   }
-  const { y, x } = ESTAMPA.adornos;
-  const tono = { filo: TINTAS.papel, base: TINTAS.rojo, tinta: TINTA };
-  for (const [i, que] of /** @type {const} */ ([
-    "estrella",
-    "sol",
-    "rayo",
-  ]).entries())
-    adorna(g, que, w * x[i], h * y, tono);
   const { y: alto, ...letra } = ESTAMPA.titulo;
   rotula(g, "Tesoros", w / 2, h * alto, {
     ...letra,

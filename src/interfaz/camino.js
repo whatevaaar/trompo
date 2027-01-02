@@ -3,7 +3,7 @@
 // la partida lleva dos: la de abajo recibe el «atrás» y da tiempo de preguntar sin
 // haber salido.
 
-/** @typedef {"inicio" | "cuadra" | "vecino" | "rapida" | "taller" | "tesoros" | "pieza" | "acomoda" | "estreno" | "juego"} Pantalla */
+/** @typedef {"inicio" | "cuadra" | "vecino" | "rapida" | "taller" | "pintura" | "tesoros" | "pieza" | "acomoda" | "estreno" | "juego"} Pantalla */
 /** @typedef {Pick<History, "state" | "pushState" | "replaceState" | "go">} Historia */
 /**
  * @typedef {object} Avisos

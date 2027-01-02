@@ -28,15 +28,16 @@
   bottom: calc(env(safe-area-inset-bottom) + 10px);
   min-height: 44px;
 }
-#juega-con {
+#con-el {
   position: absolute;
-  inset: auto 0 calc(env(safe-area-inset-bottom) + 16px);
-  width: fit-content;
+  inset: auto 12px calc(env(safe-area-inset-bottom) + 16px);
+  max-width: 400px;
   margin: auto;
-  padding: 0 22px;
 }
-#tesoros.con-boton #rotulo {
-  bottom: calc(env(safe-area-inset-bottom) + 92px);
+#con-el button {
+  padding: 0 8px;
+  font-size: 20px;
+  white-space: nowrap;
 }
 /* Con la mano se cierra bajando la tapa y se regresa tocando afuera: estos dos
  * son para el teclado y el lector, y solo se ven con el foco. */
@@ -56,6 +57,9 @@
   -webkit-text-stroke: 7px var(--tinta);
   paint-order: stroke fill;
   pointer-events: none;
+}
+#rotulo {
+  bottom: calc(env(safe-area-inset-bottom) + 92px);
 }
 #rotulo:focus {
   outline: 0;

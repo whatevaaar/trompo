@@ -9,14 +9,15 @@ import {
   escoge,
   mueve,
   nombra,
-  otraPinta,
+  repinta,
 } from "../piezas/juego.js";
 import { sePinta } from "../piezas/familias.js";
 import { paraDibujar } from "../piezas/pintado.js";
-import { pintaDeTrompo } from "../piezas/sello.js";
+import { pintaDeTrompo, sellosDe } from "../piezas/sello.js";
 import { armario } from "./armario.js";
 /** @import { Escenario } from "../piezas/escenarios.js" */
 /** @import { Juego, Trompo } from "../piezas/juego.js" */
+/** @import { Cambios } from "../piezas/pintado.js" */
 /** @import { Archivo } from "./archivo.js" */
 
 const HUECO = -1;
@@ -28,11 +29,11 @@ export function tuTrompo(archivo, lugar) {
   let [pintado, armado] = ["", ""];
   /** @type {(accion: (j: Juego, id: string) => ReturnType<typeof nombra>) => boolean} */
   const haz = (accion) => archivo.haz((j) => accion(j, activo(j).id)).ok;
-  /** @type {(j: Juego, t: Trompo) => { pinta: ReturnType<typeof pintaDeTrompo>, armado: ReturnType<typeof armadoDe>, dano: ReturnType<typeof danoDe> }} */
-  const como = (j, t) => ({
+  const como = (/** @type {Juego} */ j, /** @type {Trompo} */ t) => ({
     pinta: pintaDeTrompo(t),
     armado: armadoDe(j, t),
     dano: danoDe(j, t),
+    sellos: sellosDe(j, t),
   });
   return {
     armario: suyo,
@@ -55,13 +56,18 @@ export function tuTrompo(archivo, lugar) {
     },
     otraMano: () =>
       haz((j, id) => enreda(j, id, t().mano === "zurda" ? "derecha" : "zurda")),
-    /** @type {(semilla: number) => boolean} */
-    repinta: (semilla) => haz((j, id) => otraPinta(j, id, semilla)),
+    /** → si se pudo. @type {(cambios: Cambios) => boolean} */
+    repinta: (cambios) => haz((j, id) => repinta(j, id, cambios)),
     /** Qué le cambió desde la última vez: lo pintado, o algo de cómo está. */
     cambio() {
       const antes = [pintado, armado];
       pintado = JSON.stringify(this.pinta());
-      armado = JSON.stringify([pintado, suyo.armado(), suyo.dano()]);
+      armado = JSON.stringify([
+        pintado,
+        suyo.armado(),
+        suyo.dano(),
+        suyo.sellos(),
+      ]);
       return { pinta: pintado !== antes[0], algo: armado !== antes[1] };
     },
     /** Como lo pinta el menú. */
@@ -72,7 +78,6 @@ export function tuTrompo(archivo, lugar) {
         lugar: lugar(),
         nombre,
         base: colores.base,
-        cajon: suyo.cajon(),
       };
     },
     // --- Los demás ---
@@ -88,6 +93,7 @@ export function tuTrompo(archivo, lugar) {
       return j.trompos.map((t) => ({
         nombre: pintaDeTrompo(t).nombre,
         armado: armadoDe(j, t),
+        dano: danoDe(j, t),
         activo: t.id === j.activo,
       }));
     },

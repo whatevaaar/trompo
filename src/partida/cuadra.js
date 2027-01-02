@@ -161,6 +161,36 @@ export function frente(j, cual = {}) {
     falta: falta(j, cual),
   };
 }
+/** Las siete estampas, en el orden del camino; `es` vacío, todavía no la da.
+ * @type {(j: Juego) => { vecino: string, nombre: string, es: Estampa | null }[]} */
+export const estampas = (j) =>
+  conEstampa(CAMPANAS[CUADRA]).map((vecino) => ({
+    vecino,
+    nombre: VECINOS[vecino],
+    es: j.campanas[CUADRA].estampas[vecino] ?? null,
+  }));
+/** Los trompos que da la campaña y todavía no llegan: de quién son y cómo se ganan.
+ * @type {(j: Juego) => { quien: string, dice: string }[]} */
+export function apartados({ trompos }) {
+  const { pasos, doradas } = CAMPANAS[CUADRA];
+  const final = pasos[pasos.length - 1].premio;
+  /** @type {(p: Paso["premio"]) => boolean} */
+  const falta = (p) =>
+    p.que === "trompo" &&
+    !trompos.some((t) => t.familia === p.familia && t.modelo === p.modelo);
+  const deSeno = {
+    quien: "el de La Seño",
+    dice: "La Seño te da su trompo al final de La cuadra",
+  };
+  const deDoradas = {
+    quien: "el de las 7 doradas",
+    dice: "Junta las siete estampas doradas y te dan otro trompo",
+  };
+  return [
+    ...(falta(final) ? [deSeno] : []),
+    ...(falta(doradas) ? [deDoradas] : []),
+  ];
+}
 /** La partida que quedó a medias. @type {(j: Juego) => Pendiente | null} */
 export function pendiente(j) {
   const mesa = mesaDe(j);

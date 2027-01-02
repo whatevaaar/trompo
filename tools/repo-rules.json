@@ -90,7 +90,7 @@
       {
         "label": "primera descarga",
         "dir": "dist",
-        "match": "^(?!(icono|recortable|iphone|pestana|arte|cajon|careo)-)",
+        "match": "^(?!(icono|recortable|iphone|pestana|arte|banco|muestras|careo)-)",
         "max": 1048576
       },
       {
@@ -106,9 +106,9 @@
         "max": 102400
       },
       {
-        "label": "los vecinos y el cajón del taller, que bajan aparte (ADR 0041)",
+        "label": "los vecinos y el taller, que bajan aparte (ADR 0041 y 0042)",
         "dir": "dist",
-        "match": "^(careo|cajon)-",
+        "match": "^(careo|banco|muestras)-",
         "max": 102400
       }
     ]
@@ -132,7 +132,7 @@
       "grupos": {
         "e2e": {
           "trabajos": ["e2e"],
-          "raices": ["tools/e2e.js", "tools/build.js", "index.html", "src/estilo.css", "src/main.js"]
+          "raices": ["tools/e2e.js", "tools/build.js", "index.html", "src/estilo.css", "src/interfaz/banco.css", "src/main.js"]
         },
         "balance": {
           "trabajos": ["balance", "campo", "campo-junto"],
