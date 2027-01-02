@@ -50,7 +50,8 @@ import { PAREJAS } from "./parejas.js";
  * @property {boolean} revancha
  * @property {Ejemplar | null} pide   la tuya que quiere
  * @property {Ejemplar | null} tiene  la tuya que ya se quedó
- * @property {Da} da
+ * @property {boolean} repite     ya le ganaste: va por puro gusto
+ * @property {Da | null} da       nada, si va por gusto
  * @property {boolean} dorada    si le ganas así, su estampa es dorada
  * @property {string | null} falta  por qué no se puede todavía
  *
@@ -149,11 +150,17 @@ export function frente(j, cual = {}) {
   const tiene = prendas.find((p) => p.tiene === vecino)?.pieza ?? null;
   const sola = contra.length === 1;
   const revancha = cual.revancha !== undefined;
+  if (cual.repite)
+    return {
+      ...{ n, contra, donde, revancha, repite: true, da: null },
+      ...{ pide: null, tiene: null, dorada: false, falta: null },
+    };
   return {
     n,
     contra,
     donde,
     revancha,
+    repite: false,
     pide: suya,
     tiene: sola ? tiene : null,
     da: revancha ? { que: "estampa", vecino, es: "dorada" } : daEse(j, paso),

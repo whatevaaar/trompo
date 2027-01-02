@@ -181,8 +181,12 @@ export async function cabe(page, donde) {
         ([, r, e]) =>
           r.width && e.checkVisibility({ visibilityProperty: true }),
       );
-    /** De la tira de piezas, lo que sobra se recorre. */
+    /** De la tira de piezas y de la calle, lo que sobra se recorre. */
     const sobra = (e) => {
+      const calle = e.closest("#camino")?.getBoundingClientRect();
+      const casa = e.closest("#camino li")?.getBoundingClientRect();
+      if (casa && (casa.top < calle.top || casa.bottom > calle.bottom))
+        return true;
       const tira = e.closest(".tira")?.getBoundingClientRect();
       const c = e.closest(".tira li")?.getBoundingClientRect();
       return !!c && (c.left < tira.left || c.right > tira.right + 1);
