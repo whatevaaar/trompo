@@ -205,6 +205,7 @@
   display: grid;
   align-content: center;
   min-height: 2.3em;
+  white-space: pre-line;
   font-size: 20px;
   line-height: 1.12;
 }

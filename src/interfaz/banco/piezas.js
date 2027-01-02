@@ -175,7 +175,9 @@ export function piezas(on) {
     mano.replaceChildren(nodo("i", ""), "cuerda", nodo("span", "", suya));
     mano.ariaLabel = `Cuerda ${suya}: cámbiala de mano`;
     pintaTira();
-    escribe(dice, frase(c, traes.pieza.modelo));
+    // El pro en un renglón y el contra en el otro.
+    const suFrase = frase(c, traes.pieza.modelo);
+    escribe(dice, suFrase.replace(". Pero", ".\nPero"));
     cuerdas.replaceChildren(...susCuerdas(c, traes));
     if (c !== traes && cuerdas.children.length)
       cuerdas.append(

@@ -91,7 +91,7 @@ async function soloLoTuyo(sitio) {
   assert.match(await dice(page, "nota"), /Lo da El Cuete en La cuadra/);
   assert.match(
     await dice(page, "frase"),
-    /^Embiste más rápido\. Pero los golpes lo avientan más\.$/,
+    /^Embiste más rápido\.\sPero los golpes lo avientan más\.$/,
   );
   assert.equal((await armado(page)).cuerpo, "alto");
   assert.ok(!(await page.isVisible("#taller .botones .principal")));
