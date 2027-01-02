@@ -92,8 +92,9 @@ const esDanada = (que) =>
     ? que.pieza.estado > 0
     : "trompo" in que && estaMal(que.trompo.dano);
 
-/** @param {THREE.WebGLRenderer} render */
-export function fotos(render) {
+/** @param {THREE.WebGLRenderer} render
+ * @param {() => Promise<Vecinos>} [trae]  de dónde bajan los vecinos */
+export function fotos(render, trae = vecinos) {
   const escena = new THREE.Scene();
   const sol = new THREE.DirectionalLight(SIN_TINTE, SOL.fuerza);
   sol.position.fromArray(SOL.desde);
@@ -109,7 +110,7 @@ export function fotos(render) {
   async function espera(p) {
     esperan.push(p);
     if (esperan.length > 1) return;
-    const { conocido, retrato } = await vecinos();
+    const { conocido, retrato } = await trae();
     caras = { conocido, dibujo: retrato(render) };
     faltan = [...esperan, ...faltan];
     esperan = [];
