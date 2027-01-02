@@ -21,6 +21,7 @@ const TAMANOS = [
 const AIRE = 2;
 const TROMPOS = {
   alto: { punta: "clavo", cuerpo: "alto", cabeza: "corona" },
+  ancho: { punta: "clavo", cuerpo: "ancho", cabeza: "corona" },
   panzon: { punta: "chata", cuerpo: "panzon", cabeza: "plana" },
 };
 

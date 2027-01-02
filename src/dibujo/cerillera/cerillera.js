@@ -20,8 +20,8 @@ import { acomoda } from "./vistas.js";
 const RESORTE = { abre: [120, 20], golpe: [260, 13], voltea: [90, 15] };
 const TROMPO = {
   escala: 1.14,
-  // Lo más que mide en el sol (cm).
-  cabe: 11.4,
+  // Lo más que mide (cm): bajo el letrero del menú y en el sol del taller.
+  cabe: [10.2, 11.4],
   flota: [1.6, 0.16],
   golpe: { v: 7, sube: 1.6, chata: 0.12, estira: 0.18 },
   // Al acercarse a los Tesoros estorba.
@@ -96,7 +96,8 @@ export function cerillera(inicial, caja, calma) {
     const y = a.tarima + CARRETE;
     const ang = inclina.x * o;
     // En el sol va su centro, y por ahí se voltea. El más alto se achica para caber.
-    const cabe = mezcla(1, Math.min(1, TROMPO.cabe / mide), o);
+    const [menu, sol] = TROMPO.cabe.map((cm) => Math.min(1, cm / mide));
+    const cabe = mezcla(menu, sol, o);
     const centro = (mide * cabe) / 2;
     raiz.position.set(
       0,
